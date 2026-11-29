@@ -132,3 +132,8 @@ for(const [layer,expected] of [['base',[8]],['attack',[9,9]],['all',[9,9,8]]]){
  iceParts.length=0;env.layer=layer;vm.runInContext("paintMachine(g,'ice',0,0,null,layer)",env);assert.deepEqual(iceParts,expected);
 }
 console.log('PASS v482: separate cryo claws, raised idle blade, unchanged attack reach and build pose.');
+
+env.damageImage={};duckDraws.length=0;env.part=(g,...args)=>duckDraws.push(args);
+vm.runInContext("paintMachine(g,'lure',0,0,null,'all')",env);
+assert.deepEqual(duckDraws,[[5,2,3,60,60,0],[4,11,34-43*188/192,43,43,0,3]],'new mirrored thumbnail has no visible spring and rests on socket');
+env.damageImage=null;

@@ -38,15 +38,16 @@ let destroyedThisStage=0,lastRefund=0,lastBonus=0,lastHealed=0;
 // V441: combat-only bitmap debris, independent of removed colliders.
 const structureDebris=[],structureDebrisArt=new Map();
 let starting=false,startToken=0,onStartFeedback=null;
-const id=(col,row)=>row*COLS+col;
+// V493: half-tile index for touching 33px footprints.
+const id=(col,row)=>Math.round(row*2)*(COLS*2)+Math.round(col*2);
 const cell=(col,row)=>({col,row,x:X+col*T,y:Y+row*T,id:id(col,row)});
 const smallStructure=w=>!w?.kind||w.kind==='wall'||w.kind==='bollard';
 const span=w=>w?.kind==='bollard'?1.5:smallStructure(w)?1:2;
-const gridSpan=w=>Math.ceil(span(w));
+const gridSpan=w=>span(w);
 const structureSize=w=>T*span(w);
 const canDragBuild=()=>selectedBuild==='wall'||selectedBuild==='bollard';
 function footprint(w,visit){
- for(let row=w.row;row<w.row+gridSpan(w);row++)for(let col=w.col;col<w.col+gridSpan(w);col++)visit(id(col,row));
+ for(let row=w.row;row<w.row+gridSpan(w);row+=.5)for(let col=w.col;col<w.col+gridSpan(w);col+=.5)visit(id(col,row));
 }
 function removeStructure(w){
  walls.delete(w.id);
@@ -58,7 +59,8 @@ function pointerPosition(e,canvas){
  return {x:(e.clientX-r.left)*450/(r.width||450),y:(e.clientY-r.top)*710/(r.height||710)};
 }
 function positionCell(x,y){
- const col=Math.floor((x-X)/T),row=Math.floor((y-Y)/T);
+ const step=selectedBuild==='bollard'?.5:1;
+ const col=Math.floor((x-X)/T/step)*step,row=Math.floor((y-Y)/T/step)*step;
  return valid(col,row)?cell(col,row):null;
 }
 function pointerCell(e,canvas){
@@ -108,41 +110,52 @@ function refresh(){
   :placementTip?placementTip:stock?(selectedBuild==='bollard'?'1.5×1.5칸 · ':selectedBuild==='wall'?'1칸 · ':'2×2칸 · ')+BUILD_TYPES[selectedBuild].desc+' · 아이콘 직접 드래그 · 기존 구조물 터치: 철거'
   :'기존 구조물 철거로 자재 확보 가능';
 }
+function canPlace(t,kind){
+ if(t.col<0||t.row<0||t.col+span({kind})>COLS||t.row+span({kind})>ROWS)return false;
+ let blocked=false;
+ footprint({...t,kind},key=>{if(occupied.has(key))blocked=true});
+ if(blocked)return false;
+ const size=T*span({kind});
+ for(const q of pending.values())if(q.action==='build'&&intersects(t.x,t.y,size,size,q))return false;
+ return true;
+}
 function addCell(t,buildOnly=false){
  if(!t)return;
  const current=occupied.get(t.id);
  if(buildOnly&&current)return;
  if(current)t=cell(current.col,current.row);
  else {
-  const extent=gridSpan({kind:selectedBuild});
+  const extent=span({kind:selectedBuild});
   t=cell(Math.min(t.col,COLS-extent),Math.min(t.row,ROWS-extent));
-  let blocked=false;
-  footprint({...t,kind:selectedBuild},key=>{
-    if(occupied.has(key))blocked=true;
-    const col=key%COLS,row=Math.floor(key/COLS);
-    for(const q of pending.values())if(q.action==='build'&&col>=q.col&&col<q.col+gridSpan(q)&&row>=q.row&&row<q.row+gridSpan(q))blocked=true;
-   });
-  if(blocked){placementTip='설치 공간 부족';return}
+  if(selectedBuild==='bollard'){
+   const previous=[...pending.values()].filter(q=>q.action==='build'&&q.kind==='bollard');
+   if(previous.some(q=>t.col>=q.col&&t.col<q.col+1.5&&t.row>=q.row&&t.row<q.row+1.5))return;
+   const options=[];
+   for(const q of [...previous,...walls.values()])if(q.kind==='bollard'){
+    for(const [dx,dy] of [[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]]){
+     const c=cell(q.col+dx,q.row+dy),d=Math.hypot(c.col-t.col,c.row-t.row);
+     if(d<=.5&&canPlace(c,selectedBuild))options.push({c,d});
+    }
+   }
+   options.sort((a,b)=>a.d-b.d);
+   if(options.length)t=options[0].c;
+  }
+  if(!canPlace(t,selectedBuild)){placementTip='설치 공간 부족';return}
  }
  if(pending.has(t.id))return;
  const action=current?'remove':'build';
- if(!action)return;
- // Apply the budget BEFORE displaying each dragged tile. Demolition
- // refunds one material per cube, even at zero stock. No manual repairs.
  const item={...t,action,kind:current?.kind||selectedBuild};
  pending.set(t.id,item);
- if(!totals().valid){
-  pending.delete(t.id);
-  return;
- }
+ if(!totals().valid)pending.delete(t.id);
 }
 function lineTo(to){
  if(!to)return;
  if(!last){addCell(to);last=to;return}
- const count=Math.max(Math.abs(to.col-last.col),Math.abs(to.row-last.row),1);
+ const step=selectedBuild==='bollard'?.5:1;
+ const count=Math.max(Math.ceil(Math.abs(to.col-last.col)/step),Math.ceil(Math.abs(to.row-last.row)/step),1);
  for(let i=0;i<=count;i++){
-  const col=Math.round(last.col+(to.col-last.col)*i/count);
-  const row=Math.round(last.row+(to.row-last.row)*i/count);
+  const col=Math.round((last.col+(to.col-last.col)*i/count)/step)*step;
+  const row=Math.round((last.row+(to.row-last.row)*i/count)/step)*step;
   if(valid(col,row))addCell(cell(col,row));
  }
  last=to;
@@ -177,7 +190,7 @@ function touchLineTo(e,canvas,allowCorner=true){
   return;
  }
  if(stroke.axis==='x'){
-  const along=positionCell(p.x,Y+stroke.anchor.row*T+T*.5);
+  const along=positionCell(p.x,Y+stroke.anchor.row*T+T*.25);
   if(along)lineTo(along);
   // An intentional perpendicular turn needs >1.35 block widths of
   // displacement, far beyond fingertip contact jitter.
@@ -185,17 +198,17 @@ function touchLineTo(e,canvas,allowCorner=true){
    const corner=last;
    stroke.axis='y';stroke.anchor=corner;
    stroke.originX=p.x;stroke.originY=p.y;
-   const turn=positionCell(X+corner.col*T+T*.5,p.y);
+   const turn=positionCell(X+corner.col*T+T*.25,p.y);
    if(turn)lineTo(turn);
   }
  }else{
-  const along=positionCell(X+stroke.anchor.col*T+T*.5,p.y);
+  const along=positionCell(X+stroke.anchor.col*T+T*.25,p.y);
   if(along)lineTo(along);
   if(allowCorner&&Math.abs(p.x-stroke.originX)>TOUCH_CORNER_DEADZONE&&last){
    const corner=last;
    stroke.axis='x';stroke.anchor=corner;
    stroke.originX=p.x;stroke.originY=p.y;
-   const turn=positionCell(p.x,Y+corner.row*T+T*.5);
+   const turn=positionCell(p.x,Y+corner.row*T+T*.25);
    if(turn)lineTo(turn);
   }
  }
@@ -317,7 +330,7 @@ function setupEndless(wave,enemies,defenseY=565){
   for(let length=4;length<=6;length++){
    candidate(col,row,length,1,candidates.line);
    candidate(col,row,1,length,candidates.line);
-   if(length<=5){candidate(col,row,length*2,2,candidates.mole);candidate(col,row,2,length*2,candidates.mole);}
+   candidate(col,row,length*1.5,1.5,candidates.mole);candidate(col,row,1.5,length*1.5,candidates.mole);
   }
  }
  let best=[];
@@ -346,7 +359,7 @@ function setupEndless(wave,enemies,defenseY=565){
   const kind=p.kind,type=BUILD_TYPES[kind];
   const group=[];
   if(smallStructure(p)){
-   const step=gridSpan(p);
+   const step=span(p);
    for(let dy=0;dy<p.rows;dy+=step)for(let dx=0;dx<p.cols;dx+=step)group.push(cell(p.col+dx,p.row+dy));
   }else group.push(cell(p.col,p.row));
   for(const pos of group){
@@ -380,9 +393,9 @@ function intersects(x,y,w,h,other,margin=0){
 }
 function isSolid(w){return w&&(w.kind!=='bollard'||w.raised)}
 function firstWall(x,y,w,h){
- const c0=Math.max(0,Math.floor((x-X)/T)-1),c1=Math.min(COLS-1,Math.floor((x+w-X)/T)+1);
- const r0=Math.max(0,Math.floor((y-Y)/T)-1),r1=Math.min(ROWS-1,Math.floor((y+h-Y)/T)+1);
- for(let row=r0;row<=r1;row++)for(let col=c0;col<=c1;col++){
+ const c0=Math.max(0,(Math.floor((x-X)/T*2)/2)-1),c1=Math.min(COLS-.5,(Math.floor((x+w-X)/T*2)/2)+1);
+ const r0=Math.max(0,(Math.floor((y-Y)/T*2)/2)-1),r1=Math.min(ROWS-.5,(Math.floor((y+h-Y)/T*2)/2)+1);
+ for(let row=r0;row<=r1;row+=.5)for(let col=c0;col<=c1;col+=.5){
   const wall=occupied.get(id(col,row));if(isSolid(wall)&&intersects(x,y,w,h,wall))return wall;
  }
  return null;
@@ -438,10 +451,10 @@ function escapeWall(z,oldX,oldY){
 // The game advances balls in <=4px substeps so side selection is stable.
 function bounceBall(ball,oldX,oldY,radius){
  const r=Math.max(0,radius||0),bx=ball.x,by=ball.y;
- const c0=Math.max(0,Math.floor((bx-r-X)/T)),c1=Math.min(COLS-1,Math.floor((bx+r-X)/T));
- const r0=Math.max(0,Math.floor((by-r-Y)/T)),r1=Math.min(ROWS-1,Math.floor((by+r-Y)/T));
+ const c0=Math.max(0,(Math.floor((bx-r-X)/T*2)/2)),c1=Math.min(COLS-.5,(Math.floor((bx+r-X)/T*2)/2));
+ const r0=Math.max(0,(Math.floor((by-r-Y)/T*2)/2)),r1=Math.min(ROWS-.5,(Math.floor((by+r-Y)/T*2)/2));
  let best=null;
- for(let row=r0;row<=r1;row++)for(let col=c0;col<=c1;col++){
+ for(let row=r0;row<=r1;row+=.5)for(let col=c0;col<=c1;col+=.5){
   const wall=occupied.get(id(col,row));if(!isSolid(wall))continue;
   const nearX=Math.max(wall.x,Math.min(wall.x+T*span(wall),bx));
   const nearY=Math.max(wall.y,Math.min(wall.y+T*span(wall),by));
@@ -579,10 +592,10 @@ function startWithFeedback(){
 // A stopped boss still attacks nearby solid structures.
 function adjacentStructure(z){
  const gap=z.boss?6:3.5;
- const c0=Math.max(0,Math.floor((z.x-gap-X)/T)),c1=Math.min(COLS-1,Math.floor((z.x+z.w+gap-X)/T));
- const r0=Math.max(0,Math.floor((z.y-gap-Y)/T)),r1=Math.min(ROWS-1,Math.floor((z.y+z.h+gap-Y)/T));
+ const c0=Math.max(0,(Math.floor((z.x-gap-X)/T*2)/2)),c1=Math.min(COLS-.5,(Math.floor((z.x+z.w+gap-X)/T*2)/2));
+ const r0=Math.max(0,(Math.floor((z.y-gap-Y)/T*2)/2)),r1=Math.min(ROWS-.5,(Math.floor((z.y+z.h+gap-Y)/T*2)/2));
  let nearest=null,best=Infinity;
- for(let row=r0;row<=r1;row++)for(let col=c0;col<=c1;col++){
+ for(let row=r0;row<=r1;row+=.5)for(let col=c0;col<=c1;col+=.5){
   const w=occupied.get(id(col,row));
   if(!isSolid(w)||(!z.boss&&(!w.kind||w.kind==='wall')))continue;
   const size=T*span(w);
@@ -785,11 +798,11 @@ function paintMachine(g,kind,time,pulse,offset=null,layer='all'){
   // The chassis faces down-left, so use the matching left diagonal duck.
   if(layer!=='attack')part(g,5,2,3,60,60,combat?1:0);
   if(layer!=='base'){
-   if(!combat&&!damageImage){part(g,4,11,-11,43,43,0,1);return}
    if(!combat){
-    const mount=duckMount({spring:5});
-    part(g,10,16,mount.seat-5,32,mount.spring+12);
-    part(g,4,11,mount.foot+1.5-43*188/192,43,43,0,3);return;
+    // Compact thumbnail: duck sits on the mirrored socket; spring is combat-only.
+    if(damageImage)part(g,4,11,34-43*188/192,43,43,0,3);
+    else part(g,4,11,-11,43,43,0,1);
+    return;
    }
    const expression=offset?.angry?1:0,direction=offset?.direction??2;
    const mount=duckMount(offset);

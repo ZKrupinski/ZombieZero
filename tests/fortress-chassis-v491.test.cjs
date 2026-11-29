@@ -18,5 +18,5 @@ for(let i=0;i<5;i++){
  }
 }
 assert(!src.includes('g.scale(1.5,1.5)'));assert(src.includes("w?.kind==='bollard'?1.5:"));
-assert(src.includes('g.scale(-1,1)'));assert(src.includes('duckMount({spring:5})'));
+assert(src.includes('g.scale(-1,1)'));assert(!src.includes('duckMount({spring:5})'));
 console.log('PASS V491: full five chassis cels, 80% chassis scale, fixed coil socket, 150% mole art only.');

@@ -17,7 +17,7 @@ for(let repeat=0;repeat<50;repeat++){
   if(w.kind==='bollard')w.raised=true;
   assert(!f.isOpen({w:2,h:2},w.x+size-3,w.y+size-3),'collision covers enlarged far edge');
   // Test only exposed faces; a connected line's internal seam is not a free approach.
-  if(!f.getStructure(w.col+Math.ceil(span),w.row)){
+  if(!f.getStructure(w.col+span,w.row)){
    const b={x:w.x+size+1,y:w.y+size-8,vx:-100,vy:0};
    const hit=f.bounceBall(b,b.x+7,b.y,3);
    assert(hit&&hit.nx===1);assert(b.x>=w.x+size+3);
