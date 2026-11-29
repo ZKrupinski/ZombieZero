@@ -673,7 +673,7 @@ let parts=null,duckApproved=null;
 // V490: 23 independently articulated RGBA cels per durability stage.
 // Match the original wall's five health bands. No per-frame pixel processing.
 const damageFrames=Array(5).fill(null),DAMAGE_CELL=128;
-let damageImage=null,damageKind='',damageMoleHit=false;
+let damageImage=null,damageKind='',damageMoleHit=false,duckChassis491=null;
 function damageLevel(w){
  if(!Number.isFinite(w?.hp))return 0;
  // Tolerate floating-point HP at exact 20% damage boundaries.
@@ -687,9 +687,15 @@ function damageCel(g,row,x,y,w,h,sx=0,sy=0,sw=128,sh=128){
 function damagePart(g,index,x,y,w,h,expression,direction){
  if(!damageImage)return false;
  if(index===4){damageCel(g,(expression?5:0)+Math.max(0,Math.min(4,direction|0)),x,y,w,h);return true}
+ if(index===5&&duckChassis491){
+  // Full wheels in all five cels; reduce chassis only, not duck or spring cap.
+  const level=damageFrames.indexOf(damageImage);
+  g.drawImage(duckChassis491,Math.max(0,level)*128,0,128,128,x+w*.1,y+h/6,w*.8,h*.8);
+  return true;
+ }
  if(index===10){
   // Keep cap rigid; extend or compress only the independent coil.
-  damageCel(g,11,x+w*.20,y+12,w*.60,Math.max(1,h-12),36,26,57,102);
+  damageCel(g,11,x+w*.20,y+12,w*.60,Math.max(1,h-12+(duckChassis491?3:0)),36,26,57,102);
   damageCel(g,11,x,y,w,14,28,0,72,29);return true;
  }
  if(index===11){
@@ -905,6 +911,9 @@ if(typeof Image==='function'){
   }
  };
  approved.src='assets/ip/v2/barricades/duck-approved-v475.webp';
+ const chassis491=new Image();chassis491.decoding='async';
+ chassis491.onload=()=>{if(chassis491.naturalWidth===640&&chassis491.naturalHeight===128){duckChassis491=chassis491;makeDeviceIcons()}};
+ chassis491.src='assets/ip/v2/barricades/fortress-duck-chassis-v491.png';
  for(let level=0;level<5;level++){
   const im=new Image();im.decoding='async';
   im.onload=()=>{if(im.naturalWidth===128&&im.naturalHeight===2944){damageFrames[level]=im;if(damageReady()){structureDebrisArt.clear();makeDeviceIcons()}}};
@@ -1022,6 +1031,8 @@ function drawDevice(g,w,building=false,glow=null,drawGauge=true,layer='all'){
  const time=w.kind==='bollard'?(building?0:w.moleTime||0):run?run.time*3:0;
  const pulse=w.kind==='bollard'?(building?1:w.lift||0):progress;
  g.save();g.translate(w.x+shakeX,w.y+shakeY);g.scale(size/64,size/64);
+ // V491: enlarge only the mole visual around its ground contact, never its grid footprint.
+ if(w.kind==='bollard'&&!building){g.translate(32,62);g.scale(1.5,1.5);g.translate(-32,-62);}
  // A single original-art afterimage follows each rapidly moving head,
  // never the stationary base. No new canvases or per-frame assets.
  if(run&&offset&&layer!=='base'&&(w.kind==='lure'||w.kind==='saw')&&
