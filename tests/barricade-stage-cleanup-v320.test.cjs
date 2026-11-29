@@ -44,7 +44,7 @@ const advance=game.slice(game.indexOf('function advanceStage(){'),
 assert(advance.indexOf('clearStageVisuals()')>=0 && advance.indexOf('clearStageVisuals()')<advance.indexOf('wave++;'));
 assert(advance.indexOf('clearStageVisuals()')<advance.indexOf('fortress.begin(foes,wave)'));
 assert(advance.includes("if(isFortress()&&fortress){"),'barricade mode still prepares construction');
-assert(mod.includes('MAX_HP=30'),'walls have 2.5x the original 12 HP');
+assert(mod.includes('MAX_HP=60'),'walls have 5x the original 12 HP');
 const ids=['fortress-builder','fortress-actions','fortress-confirm','fortress-cancel',
  'fortress-ready','fortress-stock','fortress-tip','fortress-build-count',
  'fortress-supply','fortress-preview-summary','fortress-tool'];
@@ -57,12 +57,12 @@ const f=w.ZZFortress,c={getBoundingClientRect:()=>({left:0,top:0,width:450,heigh
  setPointerCapture(){}};
 const p={clientX:49,clientY:94,pointerId:1,button:0};
 f.reset();f.begin([],1);f.down(p,c);f.up(p,c);e['fortress-confirm'].click();
-assert.equal(f.getWallHP(0,0),30);
+assert.equal(f.getWallHP(0,0),60);
 const z={x:41,y:90,w:16,h:22};
-for(let i=0;i<29;i++){
+for(let i=0;i<59;i++){
  z.x=41;z.y=90;f.resolve(z,41,57,.79,()=>{});
 }
-assert.equal(f.getWallHP(0,0),1,'normal zombie needs 30 bites to destroy');
+assert.equal(f.getWallHP(0,0),1,'normal zombie needs 60 bites to destroy');
 z.x=41;z.y=90;f.resolve(z,41,57,.79,()=>{});
 assert.equal(f.getWallCount(),0);
 assert.equal(f.getPendingRefund(),1,'destroyed cube still refunds exactly one material');
@@ -70,4 +70,4 @@ f.begin([],2);assert.deepEqual(f.getSupply(),{refund:1,bonus:8,healed:0});
 assert(html.includes('src="fortress-mode.js?v='),'versioned barricade module is loaded');
 assert(html.includes('v320-clear-effects-strong-walls'),'main game script cache invalidated');
 assert(sw.includes('v320-clear-effects-strong-walls'),'PWA cache invalidated');
-console.log('PASS v320: frozen battle FX erased before building, all walls/materials persistent, 30-HP bite threshold and refunds.');
+console.log('PASS v320: frozen battle FX erased before building, all walls/materials persistent, 60-HP bite threshold and refunds.');

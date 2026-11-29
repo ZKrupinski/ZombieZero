@@ -51,7 +51,7 @@ assert.equal(fort.getWallCount(),3,'surviving walls persist to next stage');
 assert.equal(fort.getStock(),21,'wave 2 material added to unused stock');
 const attacker={x:41,y:90,w:16,h:22};
 let broken=0;
-for(let i=0;i<32;i++){
+for(let i=0;i<60;i++){
  attacker.x=41;attacker.y=90;
  fort.resolve(attacker,41,57,.9,()=>broken++);
 }

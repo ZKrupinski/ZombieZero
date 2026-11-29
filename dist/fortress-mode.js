@@ -4,7 +4,7 @@
 // One MINI-sized half cell (11px) of clearance on either side.
 // Construction spans [38,412] with 17 whole 22px wall blocks; the original
 // 18-column grid spanned [27,423]. All zombie colliders use this same strip.
-const MINI_TILE=22,ENDLESS_TILE=44,MAX_HP=30,MAX_WALLS=180;
+const MINI_TILE=22,ENDLESS_TILE=44,MAX_HP=60,MAX_WALLS=180;
 const INITIAL_MATERIAL=16;
 const FORTRESS_SIDE_INSET=4;
 let X=38,Y=82,T=MINI_TILE,COLS=17,ROWS=20,FIELD_LEFT=42,FIELD_RIGHT=408;
@@ -20,11 +20,11 @@ const occupied=new Map(); // Each occupied tile points to its single structure.
 const walls=new Map(),pending=new Map();
 // V442: wall and mole use one 22px cell; other machines retain 44px footprints.
 const BUILD_TYPES={
- wall:{name:'방벽',cost:1,hp:30,desc:'연속 드래그 설치 · 적과 공 차단'},
- bollard:{name:'두더지 차단봉',cost:2,hp:12,cycle:4.8,desc:'드래그 연속 설치 · 솟을 때 밀치고 길을 막음'},
- lure:{name:'꽥꽥 유인기',cost:4,hp:12,range:100,duration:.84,cycle:4.5,desc:'수직 스프링 점프 · 위쪽 90° 부채꼴 넉백'},
- saw:{name:'빙글 톱날',cost:5,hp:14,range:34,duration:1.1,cycle:1.65,desc:'주변 좀비 최대 3마리에 반복 피해'},
- ice:{name:'꽁꽁 포획기',cost:3,hp:16,range:126,duration:.85,cycle:3.5,desc:'최대 4마리 당겨 결빙 · 대기 중 피해 절반'}
+ wall:{name:'방벽',cost:1,hp:MAX_HP,desc:'연속 드래그 설치 · 적과 공 차단'},
+ bollard:{name:'두더지 차단봉',cost:2,hp:44,cycle:4.8,desc:'드래그 연속 설치 · 솟을 때 밀치고 길을 막음'},
+ lure:{name:'꽥꽥 유인기',cost:4,hp:48,range:100,duration:.84,cycle:4.5,desc:'수직 스프링 점프 · 위쪽 90° 부채꼴 넉백'},
+ saw:{name:'빙글 톱날',cost:5,hp:56,range:34,duration:1.1,cycle:1.65,desc:'주변 좀비 최대 3마리에 반복 피해'},
+ ice:{name:'꽁꽁 포획기',cost:3,hp:56,range:126,duration:.85,cycle:3.5,desc:'최대 4마리 당겨 결빙 · 대기 중 피해 절반'}
 };
 let selectedBuild='wall',placementTip='';
 const spec=w=>BUILD_TYPES[w?.kind]||BUILD_TYPES.wall;
@@ -605,10 +605,12 @@ function resolve(z,oldX,oldY,dt,onBreak,now=Infinity){
  }
  if((z.fortressFrozenUntil||0)>now||(z.trashStopUntil||0)>now||(z.hitShakeUntil||0)>now||(z.knockTime||0)>0)return true;
  if(z.fortressTarget!==hit.id){z.fortressTarget=hit.id;z.fortressBite=0}
- z.fortressBite=(z.fortressBite||0)+dt*(z.boss?2.25:Number.isInteger(z.eliteKind)?1.5:1);
+ // V489: sustained defenses; elite 3x and boss 4.5x normal bite DPS.
+ const elite=Number.isInteger(z.eliteKind);
+ z.fortressBite=(z.fortressBite||0)+dt*(z.boss||elite?1.5:1);
  const bitePeriod=hit.kind==='bollard'?.48:.78;
  if(z.fortressBite>=bitePeriod){
-  const damage=Math.floor(z.fortressBite/bitePeriod)*(z.boss?8:1);
+  const damage=Math.floor(z.fortressBite/bitePeriod)*(z.boss?3:elite?2:1);
   // Boss impacts overpower idle cryo armor; ordinary bites do not.
   const hpBefore=hit.hp;
   z.fortressBite%=bitePeriod;hit.hp-=hit.kind==='ice'&&!hit.run&&!z.boss?damage*.5:damage;hit.hit=.18;hit.biteShake=.18;

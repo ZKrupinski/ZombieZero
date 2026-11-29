@@ -37,12 +37,12 @@ drag(0,5);confirm();
 assert.equal(fort.getWallCount(),6);
 assert.equal(fort.getStock(),10);
 for(let i=0;i<6;i++)chip(i);
-assert.equal(fort.getWallHP(0,0),29,'survivor damaged during active wave');
+assert.equal(fort.getWallHP(0,0),59,'survivor damaged during active wave');
 assert.equal(fort.getStock(),10,'being bitten consumes no material');
 const count=fort.getWallCount(),stock=fort.getStock();
 fort.begin([],2);
 assert.equal(fort.getWallCount(),count,'surviving cubes persist in place');
-for(let i=0;i<6;i++)assert.equal(fort.getWallHP(i,0),30,'ALL survivors fully healed');
+for(let i=0;i<6;i++)assert.equal(fort.getWallHP(i,0),60,'ALL survivors fully healed');
 assert.equal(fort.getStock(),stock+8,'automatic repair is free on top of stage supply');
 assert.deepEqual(fort.getSupply(),{refund:0,bonus:8,healed:6});
 assert.equal(materialNumber.textContent,'6/24'); // 16 initial + 8 next-stage materials
@@ -54,5 +54,5 @@ assert.match(guide,/자동 수리/);
 // Every new stage heals again, even when all available construction material is gone.
 fort.begin([],3);
 assert.equal(fort.getStock(),stock+16);
-assert.equal(fort.getWallHP(0,0),30);
+assert.equal(fort.getWallHP(0,0),60);
 console.log('PASS v321/v329: free automatic full healing of all surviving barricades, no repair button or charges.');

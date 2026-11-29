@@ -30,7 +30,7 @@ for(let frame=0;saw.run&&frame<150;frame++)f.tickDevices(.01,enemies,10+frame*.0
 assert(!saw.run&&saw.cooldown>0);
 const previous=hits;
 f.tickDevices(Math.min(.1,saw.cooldown/2),enemies,12,ops);assert.equal(hits,previous);
-f.begin([],2);assert.equal(f.getStructure(12,5).hp,16);
+f.begin([],2);assert.equal(f.getStructure(12,5).hp,56);
 assert.equal(f.getStructure(12,5).cooldown,0);
 assert(f.selectBuild('ice'));let before=f.getStock();
 f.down(p(12,5),canvas);f.up(p(12,5),canvas);
@@ -86,9 +86,9 @@ const ice=f.getStructure(4,6);
 assert(ice.cooldown>=.3&&ice.cooldown<=.75);
 const biter=actor(ice.x+4,ice.y-21);
 const bite=()=>{biter.y=ice.y-21;f.resolve(biter,biter.x,ice.y-23,.79)};
-bite();assert.equal(ice.hp,15.5);
+bite();assert.equal(ice.hp,55.5);
 ice.cooldown=0;f.tickDevices(.05,[biter],1,{});assert(ice.run);
-bite();assert.equal(ice.hp,14.5);
+bite();assert.equal(ice.hp,54.5);
 assert(fs.readFileSync('dist/index.html','utf8').includes('꽁꽁 포획기</span><b>◆ 3'));
 f.reset();f.begin([],1);place('lure',5,10,4);f.deploy([]);
 const duck=f.getStructure(5,10),origin={x:duck.x+22,y:duck.y+44*18/64};
@@ -118,7 +118,7 @@ assert.equal(f.getStructure(15,19),undefined);assert.equal(f.getStructure(14,19)
 assert(f.isOpen(rider,rider.x,rider.y));assert.equal(ballAtPost(),null);
 post.cooldown=0;f.tickDevices(.02,group,1,bump);
 assert.deepEqual(bumped,new Set([rider,neighbor]));
-assert(post.raised&&post.cooldown>=4.5&&post.cooldown<=7);assert.equal(post.hp,12);
+assert(post.raised&&post.cooldown>=4.5&&post.cooldown<=7);assert.equal(post.hp,44);
 assert(!f.isOpen(rider,post.x,post.y));assert.equal(ballAtPost().nx,-1);
 post.cooldown=.01;f.tickDevices(.02,group,2,bump);
 assert(!post.raised);assert(f.isOpen(rider,post.x,post.y));assert.equal(ballAtPost(),null);
@@ -136,11 +136,11 @@ for(let col=1;col<=5;col++)assert.equal(f.getStructure(col,2).kind,'bollard');
 f.reset();f.begin([],1);assert(f.selectBuild('bollard'));f.down(p(4,6),canvas);f.up(p(4,6),canvas);nodes['fortress-confirm'].click();f.deploy([]);
 const mole=f.getStructure(4,6),attacker=actor(mole.x+3,mole.y-24);
 const gnaw=()=>f.resolve(attacker,attacker.x,attacker.y,1/60);
-for(let i=0;i<60;i++)gnaw();assert.equal(mole.hp,12);
+for(let i=0;i<60;i++)gnaw();assert.equal(mole.hp,44);
 mole.cooldown=0;f.tickDevices(.02,[],1,{});
 assert(mole.raised);
-for(let i=0;i<30;i++)gnaw();assert.equal(mole.hp,11);assert.equal(mole.biteShake,.18);
-for(let i=0;i<290;i++)gnaw();assert.equal(mole.hp,1);for(let i=0;i<30;i++)gnaw();assert.equal(f.getStructure(4,6),undefined);
+for(let i=0;i<30;i++)gnaw();assert.equal(mole.hp,43);assert.equal(mole.biteShake,.18);
+for(let i=0;i<1210;i++)gnaw();assert.equal(mole.hp,1);for(let i=0;i<30;i++)gnaw();assert.equal(f.getStructure(4,6),undefined);
 assert.equal(f.getPendingRefund(),1);
 f.reset();f.begin([],1);place('ice',4,6,3);f.deploy([]);
 const trap=f.getStructure(4,6),victim=actor(trap.x+125,trap.y+4),events=[];
@@ -168,20 +168,20 @@ assert.equal(bossCapture,1);assert(capturedBoss.fortressFrozenUntil>0);
 console.log('PASS v392: large boss body-edge saw damage, direct duck hit, ice capture.');
 
 
-for(const [kind,hp,expected] of [['lure',12,2],['saw',14,2],['ice',16,2],['wall',30,4]]){
+for(const [kind,hp,expected] of [['lure',48,16],['saw',56,19],['ice',56,19],['wall',60,20]]){
  f.reset();f.begin([],1);
  if(kind==='wall'){f.selectBuild(kind);f.down(p(5,8),canvas);f.up(p(5,8),canvas);nodes['fortress-confirm'].click()}
  else place(kind,5,8,kind==='lure'?4:kind==='saw'?5:3);
  f.deploy([]);
  const device=f.getStructure(5,8),boss={x:device.x+2,y:device.y-60-3,w:33,h:60,hp:50,boss:true};
  assert.equal(device.hp,hp);
- let destroyed=0;const hit=()=>f.resolve(boss,boss.x,boss.y,.35,()=>destroyed++,1);
- for(let i=1;i<expected;i++){hit();assert.equal(device.hp,hp-i*8)}
+ let destroyed=0;const hit=()=>f.resolve(boss,boss.x,boss.y,.53,()=>destroyed++,1);
+ for(let i=1;i<expected;i++){hit();assert.equal(device.hp,hp-i*3)}
  hit();assert.equal(f.getStructure(5,8),undefined);assert.equal(destroyed,1);
 }
 f.reset();f.begin([],1);place('ice',5,8,3);f.deploy([]);
 const armor=f.getStructure(5,8),frozen={x:armor.x+2,y:armor.y-63,w:33,h:60,hp:50,boss:true,fortressFrozenUntil:3};
-f.resolve(frozen,frozen.x,frozen.y,.35,null,1);assert.equal(armor.hp,16);
+f.resolve(frozen,frozen.x,frozen.y,.35,null,1);assert.equal(armor.hp,56);
 
 
  // v394: deterministic late crossing is interrupted by the rising hatch.
@@ -210,14 +210,14 @@ for(const kind of ['bollard','ice','saw','lure']){
 }
 console.log('PASS v387: stationary mole bites, no mole gauge, all machines flash and shake.');
 
-for(const [kind,hp] of [['lure',12],['saw',14],['ice',16]]){
+for(const [kind,hp] of [['lure',48],['saw',56],['ice',56]]){
  const rects=[];let glowCount=0;
  const ctx={save(){},restore(){},translate(){},scale(){},rotate(){},drawImage(){},fillRect(...r){rects.push(r)}};
  renderWin.ZZFortress.drawDevice(ctx,{kind,x:100,y:100,id:1,hp},false,paint=>{glowCount++;paint(ctx)});
  assert.equal(rects[0][1],144,'bar below sprite');assert.equal(rects[1][2],24,'full health bar');
  assert.equal(glowCount,1);
 }
-console.log('PASS v393: weaker machines, stationary boss breaks in 2-4 strikes, frozen boss cannot bite, full-health glowing bars below sprites.');
+console.log('PASS v393: durable machines, stationary boss breaks in 16-20 strikes, frozen boss cannot bite, full-health glowing bars below sprites.');
 
 const opening=Array.from({length:36},(_,i)=>({x:45+(i%9)*42,y:70+Math.floor(i/9)*60,w:33,h:44,hp:10}));
 const expected=['wall','bollard','ice','lure','saw'];
@@ -251,3 +251,21 @@ assert.equal(punch({kind:'saw',fxImpact:.20}),1);
 assert.equal(punch({kind:'saw',fxImpact:.20},true),0);
 assert.equal(punch({kind:'ice',run:{time:0}}),.55);
 console.log('PASS v469: local visual impact envelopes, building isolation and unchanged hit callbacks.');
+
+ // V489: every exposed structure survives ordinary attackers longer than elite and boss.
+ for(const [kind,hp] of [['wall',60],['bollard',44],['lure',48],['saw',56],['ice',56]]){
+  const life=[];
+  for(const rank of ['normal','elite','boss']){
+   f.reset();f.begin([],1);
+   f.selectBuild(kind);f.down(p(5,8),canvas);f.up(p(5,8),canvas);nodes['fortress-confirm'].click();f.deploy([]);
+   const device=f.getStructure(5,8);assert.equal(device.hp,hp);
+   if(kind==='bollard'){device.cooldown=0;f.tickDevices(.02,[],1,{});assert(device.raised)}
+   if(kind==='ice')device.run={}; // equal exposed armor state across ranks
+   const z={x:device.x+2,y:device.y-25,w:16,h:22,hp:50,...(rank==='boss'?{boss:true}:rank==='elite'?{eliteKind:0}:{})};
+   let frames=0;while(f.getStructure(5,8)&&frames<6000){z.x=device.x+2;z.y=device.y-21;f.resolve(z,z.x,device.y-25,1/60,null,1);frames++}
+   assert(!f.getStructure(5,8),kind+' eventually breaks');
+   life.push(frames/60);
+  }
+  assert(life[0]>=20&&life[0]>life[1]&&life[1]>life[2]&&life[2]>=4,kind+' survival hierarchy '+life);
+ }
+ console.log('PASS V489: all five structures survive ordinary contact for at least 20s, boss > elite > normal pressure.');
