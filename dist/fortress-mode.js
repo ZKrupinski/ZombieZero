@@ -676,7 +676,8 @@ const damageFrames=Array(5).fill(null),DAMAGE_CELL=128;
 let damageImage=null,damageKind='',damageMoleHit=false;
 function damageLevel(w){
  if(!Number.isFinite(w?.hp))return 0;
- const ratio=w.hp/spec(w).hp;
+ // Tolerate floating-point HP at exact 20% damage boundaries.
+ const ratio=w.hp/spec(w).hp-1e-9;
  return ratio>.8?0:ratio>.6?1:ratio>.4?2:ratio>.2?3:4;
 }
 function damageReady(){return damageFrames.every(Boolean)}

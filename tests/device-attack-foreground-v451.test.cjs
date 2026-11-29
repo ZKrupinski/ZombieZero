@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const src=fs.readFileSync('dist/fortress-mode.js','utf8'),game=fs.readFileSync('dist/game.js','utf8');
 const calls=[];const g={save(){},restore(){},translate(){},rotate(){}};
-const env={g,part:(g,n)=>calls.push(n),linkage:(g,n)=>calls.push(n)};
+const env={g,damageImage:null,part:(g,n)=>calls.push(n),linkage:(g,n)=>calls.push(n)};
 const section=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)+a.length));
 vm.createContext(env);vm.runInContext(section('function paintMachine(','// Dedicated high-DPI')+section('function frontAttack(','function draw(g,building'),env);
 for(const [kind,base,attack] of [['lure',[5],[10,4]],['saw',[6],[11,7]]]){
@@ -91,6 +91,16 @@ for(const [x,y,lift] of [[0,0,30],[12,-7,20],[-9,8,10]]){
  assert.deepEqual([ax+dx,ay+dy],[32+x,22+y-lift],'linkage terminates at unchanged blade pivot');
  assert.deepEqual(bladeCenters.at(-1),[32+x,22+y-lift]);
 }
+// New approved side-socket art must also preserve the exact old blade pivot.
+env.damageImage={};
+for(const [x,y,lift] of [[0,0,30],[12,-7,20],[-9,8,10]]){
+ vm.runInContext(`paintMachine(g,'saw',0,0,{x:${x},y:${y},lift:${lift}},'attack')`,env);
+ const [,ax,ay,dx,dy]=bladeLinks.at(-1);
+ assert.deepEqual([ax,ay],[51,39],'new side socket');
+ assert.deepEqual([ax+dx,ay+dy],[32+x,22+y-lift],'new art rod meets unchanged rotor pivot');
+ assert.deepEqual(bladeCenters.at(-1),[32+x,22+y-lift]);
+}
+env.damageImage=null;
 const tickSrc=section('function tick(dt)','if(confirmButton)');
 const rotor={kind:'saw'};
 const tickRotor=new Function('walls','tickStructureDebris',tickSrc+';return tick') (new Map([[0,rotor]]),()=>{});
