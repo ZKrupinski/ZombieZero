@@ -670,7 +670,39 @@ function tiles(){
 // Twelve transparent, separately articulated voxel sprite parts, 128px per cell.
 const partsURL='assets/ip/v2/barricades/fortress-voxels-v373.png';
 let parts=null,duckApproved=null;
+// V490: 23 independently articulated RGBA cels per durability stage.
+// Match the original wall's five health bands. No per-frame pixel processing.
+const damageFrames=Array(5).fill(null),DAMAGE_CELL=128;
+let damageImage=null,damageKind='',damageMoleHit=false;
+function damageLevel(w){
+ if(!Number.isFinite(w?.hp))return 0;
+ const ratio=w.hp/spec(w).hp;
+ return ratio>.8?0:ratio>.6?1:ratio>.4?2:ratio>.2?3:4;
+}
+function damageReady(){return damageFrames.every(Boolean)}
+function damageCel(g,row,x,y,w,h,sx=0,sy=0,sw=128,sh=128){
+ g.drawImage(damageImage,sx,row*DAMAGE_CELL+sy,sw,sh,x,y,w,h);
+}
+function damagePart(g,index,x,y,w,h,expression,direction){
+ if(!damageImage)return false;
+ if(index===4){damageCel(g,(expression?5:0)+Math.max(0,Math.min(4,direction|0)),x,y,w,h);return true}
+ if(index===10){
+  // Keep cap rigid; extend or compress only the independent coil.
+  damageCel(g,11,x+w*.20,y+12,w*.60,Math.max(1,h-12),36,26,57,102);
+  damageCel(g,11,x,y,w,14,28,0,72,29);return true;
+ }
+ if(index===11){
+  // The rod and cable are separately cut horizontal bitmaps. Stretch
+  // longitudinally only, so both ends meet their pivots at all distances.
+  const ice=damageKind==='ice';
+  damageCel(g,ice?22:19,x,y,w,h,0,ice?53:56,128,34);return true;
+ }
+ const row=index===0||index===1||index===2?(damageMoleHit?15:12+index):({3:16,5:10,6:18,7:17,8:20,9:21})[index];
+ if(row===undefined)return false;
+ damageCel(g,row,x,y,w,h);return true;
+}
 function part(g,index,x,y,w,h,expression=0,direction=2){
+ if(damagePart(g,index,x,y,w,h,expression,direction))return;
  // V475: the approved sheet is directly cropped into 192px transparent
  // cels: five idle, five rage, fixed red-wheel chassis and separate spring.
  if(duckApproved&&(index===4||index===5||index===10)){
@@ -727,8 +759,8 @@ function paintMachine(g,kind,time,pulse,offset=null,layer='all'){
    g.lineTo(69,85);g.lineTo(80,77);g.lineTo(93,71);
    g.lineTo(105,56);g.lineTo(116,47);g.lineTo(128,43);
    g.lineTo(128,128);g.lineTo(0,128);g.closePath();g.clip();
-   g.drawImage(parts,384,0,128,128,0,0,128,128);
-  }else g.drawImage(parts,384,77,128,51,0,77,128,51);
+   if(damageImage)damageCel(g,16,0,0,128,128);else g.drawImage(parts,384,0,128,128,0,0,128,128);
+  }else if(damageImage)damageCel(g,16,0,77,128,51,0,77,128,51);else g.drawImage(parts,384,77,128,51,0,77,128,51);
   g.restore();
   return;
  }
@@ -754,7 +786,10 @@ function paintMachine(g,kind,time,pulse,offset=null,layer='all'){
   if(layer!=='base'){
    const lift=offset?.lift||0,spin=offset?.spin??.3;
    // V488: socket on the original chassis top; retain the exact blade pivot.
-   linkage(g,11,33,25,x-1,y-3-lift,7);
+   // The approved red motor has a side socket, not the old top socket.
+   // Keep blade pivot and motion unchanged; only the rod anchor follows the art.
+   if(damageImage)linkage(g,11,51,39,x-19,y-17-lift,7);
+   else linkage(g,11,33,25,x-1,y-3-lift,7);
    g.save();g.translate(32+x,22+y-lift);g.rotate(spin);
    part(g,7,-22,-22,44,44);g.restore();
   }
@@ -816,6 +851,9 @@ function upscaleWallIcon(tile){
  wallIconSource=tile;wallIconHD=canvas;return canvas;
 }
 function makeDeviceIcons(){
+ const savedImage=damageImage,savedKind=damageKind,savedHit=damageMoleHit;
+ damageImage=damageReady()?damageFrames[0]:null;damageMoleHit=false;
+ try{
  const resolution=256,artSize=384;
  // All five silhouettes fit the same visual envelope and retain aspect ratio.
  const displayScale={wall:.82,bollard:.82,ice:.82,lure:.82,saw:.82};
@@ -825,6 +863,7 @@ function makeDeviceIcons(){
   ctx=source.getContext?.('2d');
  }
  for(const {kind,el} of buildButtons){
+  damageKind=kind;
   const icon=el?.querySelector?.('canvas');if(!icon)continue;
   if(icon.width!==resolution)icon.width=resolution;
   if(icon.height!==resolution)icon.height=resolution;
@@ -853,6 +892,7 @@ function makeDeviceIcons(){
   const w=x1-x0+1,h=y1-y0+1,scale=fit/Math.max(w,h);
   q.drawImage(source,x0,y0,w,h,(resolution-w*scale)/2,(resolution-h*scale)/2,w*scale,h*scale);
  }
+ }finally{damageImage=savedImage;damageKind=savedKind;damageMoleHit=savedHit}
 }
 if(typeof Image==='function'){
  const image=new Image();image.onload=()=>{
@@ -864,6 +904,11 @@ if(typeof Image==='function'){
   }
  };
  approved.src='assets/ip/v2/barricades/duck-approved-v475.webp';
+ for(let level=0;level<5;level++){
+  const im=new Image();im.decoding='async';
+  im.onload=()=>{if(im.naturalWidth===128&&im.naturalHeight===2944){damageFrames[level]=im;if(damageReady()){structureDebrisArt.clear();makeDeviceIcons()}}};
+  im.src='assets/ip/v2/barricades/fortress-v490-d'+level+'.png';
+ }
 }
 function selectBuild(kind){
  if(!active||dragging||starting||pending.size||!BUILD_TYPES[kind])return false;
@@ -876,6 +921,9 @@ function armReach(w,dx,dy){
 }
 const ICE_LATCH=.32,ICE_FREEZE=.62;
 function drawIceArms(g,w,layer='all'){
+ const previousImage=damageImage,previousKind=damageKind;
+ damageImage=damageReady()?damageFrames[damageLevel(w)]:null;damageKind='ice';
+ try{
  const run=w.run,progress=run.time/spec(w).duration;
  const ease=t=>1-(1-Math.max(0,Math.min(1,t)))**2;
  const cx=w.x+structureSize(w)/2,cy=w.y+structureSize(w)/2,visualScale=structureSize(w)/ENDLESS_TILE;
@@ -914,6 +962,7 @@ function drawIceArms(g,w,layer='all'){
   }
   g.restore();
  }
+ }finally{damageImage=previousImage;damageKind=previousKind}
 }
 // V469: presentation envelope only; never feeds movement or collision.
 function devicePunch(w,building=false){
@@ -938,6 +987,10 @@ function duckPose(w,run,progress,building=false){
 }
 function drawDevice(g,w,building=false,glow=null,drawGauge=true,layer='all'){
  if(!parts)return;
+ const previousImage=damageImage,previousKind=damageKind,previousHit=damageMoleHit;
+ damageImage=damageReady()?damageFrames[building?0:damageLevel(w)]:null;damageKind=w.kind;
+ damageMoleHit=!building&&w.kind==='bollard'&&(w.moleHit||0)>0;
+ try{
  const size=T*span(w),x=w.x+size/2,y=w.y+size/2;
  const run=building?null:w.run,progress=run?run.time/spec(w).duration:0;
  let offset=run&&w.kind==='ice'?{deployed:true}:null;
@@ -983,8 +1036,11 @@ function drawDevice(g,w,building=false,glow=null,drawGauge=true,layer='all'){
  paintMachine(g,w.kind,time,pulse,offset,layer);
  g.restore();
  if(drawGauge)drawDeviceGauge(g,w,glow);
+ }finally{damageImage=previousImage;damageKind=previousKind;damageMoleHit=previousHit}
 }
 function drawDeviceGauge(g,w,glow=null){
+ // Bitmap states replace HP bars once all five levels are loaded.
+ if(damageReady())return;
  // Moles and ordinary walls retain their gauge-free appearance.
  if(w.kind==='bollard'||!w.kind||w.kind==='wall'||!Number.isFinite(w.hp))return;
  const size=T*span(w),x=w.x+size/2;
