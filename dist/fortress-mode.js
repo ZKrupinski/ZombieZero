@@ -751,7 +751,8 @@ function paintMachine(g,kind,time,pulse,offset=null,layer='all'){
   if(layer!=='attack')part(g,6,2,20,60,43);
   if(layer!=='base'){
    const lift=offset?.lift||0,spin=offset?.spin??.3;
-   linkage(g,11,32,38,x,y-16-lift,7);
+   // V488: socket on the original chassis top; retain the exact blade pivot.
+   linkage(g,11,33,25,x-1,y-3-lift,7);
    g.save();g.translate(32+x,22+y-lift);g.rotate(spin);
    part(g,7,-22,-22,44,44);g.restore();
   }

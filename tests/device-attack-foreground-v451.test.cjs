@@ -81,9 +81,16 @@ g.translate=(x,y)=>bladeCenters.push([x,y]);g.rotate=a=>bladeAngles.push(a);
 env.linkage=(g,...args)=>bladeLinks.push(args);
 vm.runInContext("paintMachine(g,'saw',0,0,{x:0,y:0,lift:10,spin:1.2},'attack')",env);
 assert.deepEqual(bladeCenters.at(-1),[32,12]);assert.equal(bladeAngles.at(-1),1.2);
-assert.deepEqual(bladeLinks.at(-1),[11,32,38,0,-26,7]);
+assert.deepEqual(bladeLinks.at(-1),[11,33,25,-1,-13,7]);
 vm.runInContext("paintMachine(g,'saw',0,0,null,'attack')",env);
 assert.deepEqual(bladeCenters.at(-1),[32,22]);assert.equal(bladeAngles.at(-1),.3);
+for(const [x,y,lift] of [[0,0,30],[12,-7,20],[-9,8,10]]){
+ vm.runInContext(`paintMachine(g,'saw',0,0,{x:${x},y:${y},lift:${lift}},'attack')`,env);
+ const [,ax,ay,dx,dy]=bladeLinks.at(-1);
+ assert.deepEqual([ax,ay],[33,25],'linkage seated in top socket');
+ assert.deepEqual([ax+dx,ay+dy],[32+x,22+y-lift],'linkage terminates at unchanged blade pivot');
+ assert.deepEqual(bladeCenters.at(-1),[32+x,22+y-lift]);
+}
 const tickSrc=section('function tick(dt)','if(confirmButton)');
 const rotor={kind:'saw'};
 const tickRotor=new Function('walls','tickStructureDebris',tickSrc+';return tick') (new Map([[0,rotor]]),()=>{});
