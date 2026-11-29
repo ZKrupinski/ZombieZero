@@ -3866,7 +3866,8 @@ function updateEnemyVisuals(dt){
 // Bitmap-only zombies and bosses. The former procedural/vector fallback
 // must never replace approved character art during asynchronous image loads.
 function drawEnemyDeaths(){
- for(const d of enemyDeaths){
+ const single=arguments[0];
+ for(const d of single?[single]:enemyDeaths){
   if(d.source)drawTrashContact(d.source);
   if(d.t<(d.freeze||0)){
    g.save();
@@ -4078,10 +4079,11 @@ function drawActiveItemIcons(){
 function drawIcon(k,x,y){g.save();g.translate(x-12,y-12);g.scale(.75,.75);g.strokeStyle=SKILLS[k].color;g.lineWidth=2.5;g.lineCap='round';g.lineJoin='round';const circle=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke()};if(k==='dual'){circle(9,12,5);circle(23,20,5)}if(k==='triple'){circle(16,7,4);circle(7,23,4);circle(25,23,4)}if(k==='power'){circle(16,16,12);g.stroke(new Path2D('M17 6 10 18H16L15 26 23 13H17Z'))}if(k==='fire')g.stroke(new Path2D('M17 3C21 12 13 12 19 17L24 11C33 23 25 30 16 29S3 21 8 13L11 18C15 14 11 10 17 3Z'));if(k==='slow'){circle(16,17,11);g.stroke(new Path2D('M16 10V18L22 21M12 2H20M16 2V4'))}if(k==='bazooka')g.stroke(new Path2D('M5 21 20 6 27 13 12 28ZM18 8 24 14M6 22 4 28 10 26M19 3 21 1M28 10 31 9M26 3 29 0'));if(k==='pierce'){circle(6,16,4);g.beginPath();g.moveTo(12,16);g.lineTo(29,16);g.moveTo(22,9);g.lineTo(29,16);g.lineTo(22,23);g.stroke()}if(k==='shield')g.stroke(new Path2D('M16 3 27 7V17C27 23 16 29 16 29S5 23 5 17V7ZM10 16 14 20 22 11'));g.restore()}
 // Fire stays attached to each burning enemy and sits on top of its sprite.
 function drawBurningOverlays(){
- if(!fxEnabled||!burningCount())return;
+ const single=arguments[0],pass=arguments[1];
+ if(!fxEnabled||(single?!(single.burn>0):!burningCount()))return;
  // V365: all detail levels use the full original 7-column / 5-step flame.
  // Cache its animated artwork instead of deleting the bright tips or rows.
- const paint=()=>{for(const actor of foes){
+ const paint=()=>{for(const actor of single?[single]:foes){
   if(!(actor.burn>0)||actor.burnVisualDelay>0||actor.fortressFrozenUntil>clock)continue;
   const z=knockVisualPosition(actor),scale=z.miniScale||1;
   const cx=z.x+z.w/2,base=z.y+z.h-4*scale,fade=Math.min(1,z.burn/.25);
@@ -4101,7 +4103,7 @@ function drawBurningOverlays(){
   }
   g.restore();
  }};
- luminous(paint);
+ if(pass==='base')paint();else if(pass==='bloom')captureBloom(paint);else luminous(paint);
 }
 // Identical geometry, color progression and staggered flicker to the full
 // pre-LOD flame. Coordinates are shared by cached and immediate paths.
@@ -5067,7 +5069,20 @@ function drawSlowProjectileEchoes(){
   }
  }finally{g.restore()}
 }
-function draw(){recordSlowEchoHistory();trailRenderFrame++;if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();if(isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures()))fortress?.draw(g,mode==='building'||mode==='paused'&&resumeMode==='building',fxEnabled?paint=>{paint(g);captureBloom(()=>paint(g))}:null,true);
+// V494: use the rendered feet, not the top of a tall sprite or its airborne lift.
+function structureDepthFoot(z){
+ const p=knockVisualPosition(z);
+ return p.y+p.h;
+}
+function drawDepthZombie(z){
+ drawStruckZombie(z);
+ drawBurningOverlays(z,'base');
+}
+function draw(){recordSlowEchoHistory();trailRenderFrame++;if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
+ const buildingStructures=mode==='building'||mode==='paused'&&resumeMode==='building';
+ const structureGlow=fxEnabled?paint=>{paint(g);captureBloom(()=>paint(g))}:null;
+ const depthSorted=structureMode&&!buildingStructures&&typeof fortress?.drawDepth==='function';
+ if(structureMode&&!depthSorted)fortress?.draw(g,buildingStructures,structureGlow,true);
  // Visible afterimage and impact line show actual displacement and chain hits.
  if(fxEnabled)for(const z of foes)if((z.knockTime||0)>0&&knockMotionProgress(z)>0){
   // A ghost streak must not be drawn straight through a barricade either.
@@ -5082,7 +5097,15 @@ function draw(){recordSlowEchoHistory();trailRenderFrame++;if((!fxRenderer||fxRe
   g.beginPath();g.moveTo(z.knockFromX+z.w/2,z.knockFromY+z.h/2);
   g.lineTo(visible.x+z.w/2,visible.y+z.h/2);g.stroke();g.restore();
  }
- drawSlowZombieEchoes();for(const z of foes)drawStruckZombie(z);drawBurningOverlays();drawFireWaves();drawEnemyDeaths();if(!(mode==='building'||mode==='paused'&&resumeMode==='building')&&(isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures())))fortress?.drawAttackForeground?.(g);drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();for(const item of items)drawFallingItem(item);drawItemPickupFX();
+ drawSlowZombieEchoes();
+ if(depthSorted){
+  fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow);
+  drawBurningOverlays(null,'bloom');drawFireWaves();
+ }else{
+  for(const z of foes)drawStruckZombie(z);drawBurningOverlays();drawFireWaves();drawEnemyDeaths();
+  if(structureMode&&!buildingStructures)fortress?.drawAttackForeground?.(g);
+ }
+ drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();for(const item of items)drawFallingItem(item);drawItemPickupFX();
 drawKillCombo();drawBarrelBlasts();
  // v101: This is set once per render to avoid extra has()/ball-count checks
  // inside each spark and flame loop; standalone legacy tests default to false.

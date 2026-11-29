@@ -21,9 +21,9 @@ env.parts={};env.walls=new Map([['duck',{kind:'lure',run:{}}],['idle',{kind:'saw
 const painted=[];env.drawDevice=(g,w,building,glow,gauge,layer)=>painted.push([w.kind,building,gauge,layer]);env.drawIceArms=(g,w,layer)=>painted.push([w.kind,layer]);env.drawAttackForeground(g);
 assert.deepEqual(painted,[['lure',false,false,'attack'],['saw',false,false,'attack'],['saw',false,false,'attack'],['ice',false,false,'attack'],['ice','claw']]);
 const draw=game.slice(game.indexOf('function draw(){recordSlowEchoHistory()'));
-assert(draw.indexOf('fortress?.draw(g,')<draw.indexOf('drawStruckZombie(z)'));
-assert(draw.indexOf('drawStruckZombie(z)')<draw.indexOf('fortress?.drawAttackForeground?.(g)'));
-assert(draw.indexOf('fortress?.drawAttackForeground?.(g)')<draw.indexOf('drawImpactFlashes()'));
+assert(draw.indexOf('fortress.drawDepth(g,')<draw.indexOf('drawImpactFlashes()'));
+assert(draw.includes('if(structureMode&&!depthSorted)fortress?.draw(g,'));
+assert(draw.includes('if(structureMode&&!buildingStructures)fortress?.drawAttackForeground?.(g)'));
 assert(src.includes("!building&&splitAttacks&&frontAttack(w)?'base':'all'"));
 console.log('PASS v482: idle and active upper parts above enemies, intact building/base and impact layers.');
 

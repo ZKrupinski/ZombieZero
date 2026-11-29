@@ -1441,13 +1441,10 @@ function drawAttackForeground(g){
   if(w.kind==='ice'&&w.run)drawIceArms(g,w,'claw');
  }
 }
-function draw(g,building=false,glow=null,splitAttacks=false){
- const bitmap=bitmapTiles();
- const tile=bitmap||tiles();if(!tile)return;
- const frame=bitmap?BARRICADE_FRAME:MINI_TILE;
- if(!building&&parts)for(const w of walls.values())if(w.kind==='ice'&&w.run)drawIceArms(g,w,splitAttacks?'cable':'all');
- for(const w of walls.values()){
-  if(w.kind&&w.kind!=='wall'){drawDevice(g,w,building,glow,false,!building&&splitAttacks&&frontAttack(w)?'base':'all');continue}
+// V494: all world bodies share one stable ground-foot order. Reuse entries
+// instead of sorting or mutating simulation arrays, and never sort by a
+// jumping head's screen position.
+function drawWallSprite(g,w,tile,frame,bitmap){
   // The five authored PNG states are switched by actual remaining HP.
   const variant=w.hp>MAX_HP*.8?0:w.hp>MAX_HP*.6?1:
     w.hp>MAX_HP*.4?2:w.hp>MAX_HP*.2?3:4;
@@ -1462,6 +1459,46 @@ function draw(g,building=false,glow=null,splitAttacks=false){
   if(bite>0)g.filter='brightness('+String((1+1.8*bite).toFixed(2))+') saturate(.95)';
   g.drawImage(tile,index*frame,0,frame,frame,w.x+shakeX,w.y+shakeY,structureSize(w),structureSize(w));
   g.restore();
+}
+const depthQueue=[],depthPool=[];
+function depthCompare(a,b){return a.y-b.y||a.kind-b.kind||a.order-b.order}
+function drawDepth(g,actors,deaths,footY,paintActor,paintDeath,glow=null){
+ const bitmap=bitmapTiles(),tile=bitmap||tiles(),frame=bitmap?BARRICADE_FRAME:MINI_TILE;
+ let count=0;
+ function add(value,y,kind){
+  const entry=depthPool[count]||(depthPool[count]={});
+  entry.value=value;entry.y=y;entry.kind=kind;entry.order=count;
+  depthQueue[count++]=entry;
+ }
+ // Structure ground footprint is fixed even when the blade, duck or mole moves.
+ for(const w of walls.values())add(w,w.y+structureSize(w),0);
+ for(const z of actors)add(z,footY(z),1);
+ for(const d of deaths)add(d,footY(d.z),2);
+ depthQueue.length=count;depthQueue.sort(depthCompare);
+ for(const entry of depthQueue){
+  const w=entry.value;
+  if(entry.kind===1){paintActor(w);continue}
+  if(entry.kind===2){paintDeath(w);continue}
+  if(!w.kind||w.kind==='wall'){if(tile)drawWallSprite(g,w,tile,frame,bitmap);continue}
+  // Keep the cable behind its own base and the moving claw above that base.
+  if(parts&&w.kind==='ice'&&w.run)drawIceArms(g,w,'cable');
+  drawDevice(g,w,false,glow,false,'all');
+  if(parts&&w.kind==='ice'&&w.run)drawIceArms(g,w,'claw');
+  drawDeviceGauge(g,w,glow);
+ }
+ // Debris is a transient effect, not an obstacle body.
+ drawStructureDebris(g);
+ for(let i=0;i<count;i++)depthPool[i].value=null;
+ depthQueue.length=0;
+}
+function draw(g,building=false,glow=null,splitAttacks=false){
+ const bitmap=bitmapTiles();
+ const tile=bitmap||tiles();if(!tile)return;
+ const frame=bitmap?BARRICADE_FRAME:MINI_TILE;
+ if(!building&&parts)for(const w of walls.values())if(w.kind==='ice'&&w.run)drawIceArms(g,w,splitAttacks?'cable':'all');
+ for(const w of walls.values()){
+  if(w.kind&&w.kind!=='wall'){drawDevice(g,w,building,glow,false,!building&&splitAttacks&&frontAttack(w)?'base':'all');continue}
+  drawWallSprite(g,w,tile,frame,bitmap);
  }
  // Draw gauges after sprites so neighboring structures cannot hide them.
  for(const w of walls.values())drawDeviceGauge(g,w,glow);
@@ -1498,7 +1535,7 @@ function tick(dt){tickStructureDebris(dt);for(const w of walls.values()){
 if(confirmButton)confirmButton.addEventListener('click',confirm);
 if(cancelButton)cancelButton.addEventListener('click',cancel);
 if(readyButton)readyButton.addEventListener('click',startWithFeedback);
-window.ZZFortress={structureSize,duckKnockPlan,reset,setupEndless,begin,deploy,resolve,selectBuild,tickDevices,getBuildType:()=>selectedBuild,getStructure:(col,row)=>valid(col,row)?occupied.get(id(col,row)):undefined,isOpen,isPathClear,escapeWall,bounceBall,draw,drawAttackForeground,tick,down,iconDown,move,up,finish,cancel,ready,startWithFeedback,
+window.ZZFortress={structureSize,duckKnockPlan,reset,setupEndless,begin,deploy,resolve,selectBuild,tickDevices,getBuildType:()=>selectedBuild,getStructure:(col,row)=>valid(col,row)?occupied.get(id(col,row)):undefined,isOpen,isPathClear,escapeWall,bounceBall,draw,drawDepth,drawAttackForeground,tick,down,iconDown,move,up,finish,cancel,ready,startWithFeedback,
  bind(fn,feedback){onReady=fn;onStartFeedback=feedback},getStock:()=>stock,getWallCount:()=>walls.size,
  getQueueCount:()=>queued.length,getPendingRefund:()=>destroyedThisStage,
  getSupply:()=>({refund:lastRefund,bonus:lastBonus,healed:lastHealed}),
