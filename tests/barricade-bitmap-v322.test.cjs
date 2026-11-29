@@ -39,8 +39,8 @@ function bite(col,n){
  const x=41+col*22,z={x,y:90,w:16,h:22};
  for(let i=0;i<n;i++){z.x=x;z.y=90;fort.resolve(z,x,57,.79,()=>{})}
 }
-for(let i=1;i<5;i++)bite(i,i*6);
-for(let i=0;i<5;i++)assert.equal(fort.getWallHP(i,0),30-i*6);
+for(let i=1;i<5;i++)bite(i,i*12);
+for(let i=0;i<5;i++)assert.equal(fort.getWallHP(i,0),60-i*12);
 const g={drawn:[],filter:'none',save(){this._stack??=[];this._stack.push(this.filter)},
  restore(){this.filter=this._stack.pop()},drawImage(...a){this.drawn.push({a,filter:this.filter})}};
 fort.draw(g,false);g.drawn.length=0;

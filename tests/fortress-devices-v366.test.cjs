@@ -257,7 +257,7 @@ console.log('PASS v469: local visual impact envelopes, building isolation and un
   const life=[];
   for(const rank of ['normal','elite','boss']){
    f.reset();f.begin([],1);
-   f.selectBuild(kind);f.down(p(5,8),canvas);f.up(p(5,8),canvas);nodes['fortress-confirm'].click();f.deploy([]);
+   assert(f.selectBuild(kind));assert(f.down(p(5,8),canvas));assert(f.finish(p(5,8),canvas));assert(f.deploy([]));
    const device=f.getStructure(5,8);assert.equal(device.hp,hp);
    if(kind==='bollard'){device.cooldown=0;f.tickDevices(.02,[],1,{});assert(device.raised)}
    if(kind==='ice')device.run={}; // equal exposed armor state across ranks

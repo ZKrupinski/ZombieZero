@@ -40,7 +40,7 @@ assert.equal(f.resolve(zombie,startX,wallY+1,.9,()=>{}),true,
  'crossing a wall is blocked even when landing past its far side');
 assert(zombie.x+zombie.w<=wallX+.001,'zombie stopped at near face, not far face');
 assert(f.isOpen(zombie,zombie.x,zombie.y),'the corrected zombie is not embedded');
-assert.equal(f.getWallHP(3,3),29,'one actual bite damages one cube');
+assert.equal(f.getWallHP(3,3),59,'one actual bite damages one cube');
 const up={x:wallX+2,y:wallY+100,w:16,h:22};
 assert(f.resolve(up,wallX+2,wallY-110,.9,()=>{}),'a long vertical dash is blocked');
 assert(up.y+up.h<=82+22+.001,'zombie lands above the cube, not inside it');

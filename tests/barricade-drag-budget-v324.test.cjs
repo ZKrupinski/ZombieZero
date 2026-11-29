@@ -45,10 +45,10 @@ assert.equal(fort.getStock(),0);assert.equal(fort.getWallCount(),16);
 start(5,0);move(0,0);assert.equal(fort.getPreview().removes,3);assert.equal(fort.getPreview().builds,3);assert.equal(fort.getPreview().balance,0);stop(0,0);confirm();
 assert.equal(fort.getWallCount(),16);fort.begin([],2);assert.equal(fort.getStock(),8);
 for(let i=0;i<3;i++){const z={x:41,y:82+4*22+3,w:16,h:16};fort.resolve(z,z.x,z.y-30,.79,()=>{});}
-assert.equal(fort.getWallHP(0,4),27);
-fort.begin([],3);assert.equal(fort.getStock(),16);assert.equal(fort.getWallHP(0,4),30);assert.equal(fort.getSupply().healed,16);
+assert.equal(fort.getWallHP(0,4),57);
+fort.begin([],3);assert.equal(fort.getStock(),16);assert.equal(fort.getWallHP(0,4),60);assert.equal(fort.getSupply().healed,16);
 drag(0,7,5);confirm();drag(0,7,6);confirm();assert.equal(fort.getStock(),0);
-drag(0,2,4);assert.equal(fort.getPreview().removes,3);nodes['fortress-cancel'].click();assert.equal(fort.getWallHP(0,4),30);
+drag(0,2,4);assert.equal(fort.getPreview().removes,3);nodes['fortress-cancel'].click();assert.equal(fort.getWallHP(0,4),60);
 assert(html.includes('src="fortress-mode.js?v='),'fortress module remains cache-versioned');
 assert(sw.includes('v324-live-drag-budget'));
 // v382: materials are weighted by actual device cost, not object count.

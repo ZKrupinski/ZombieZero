@@ -81,7 +81,7 @@ drag(0,2,3);nodes['fortress-confirm'].click();
 assert.equal(fort.getStock(),12);
 assert.equal(fort.getWallCount(),4);
 fort.ready(); // No bound callback; production uses bind(deploy).
-bite(0,3,30);bite(1,3,30);
+bite(0,3,60);bite(1,3,60);
 assert.equal(fort.getPendingRefund(),2,'every zombie-destroyed wall counts once');
 assert.equal(fort.getWallCount(),2);
 assert.equal(fort.getStock(),12,'material only refunded on the next stage');
@@ -91,10 +91,10 @@ assert.deepEqual(fort.getSupply(),{refund:2,bonus:8,healed:2});
 
 assert.equal(materialNumber.textContent,'2/24');
 assert.equal(fort.getPendingRefund(),0,'stage refund counter resets');
-bite(2,3,3);assert.equal(fort.getWallHP(2,3),27);
+bite(2,3,3);assert.equal(fort.getWallHP(2,3),57);
 assert.equal(fort.getStock(),22,'no material is spent by zombie hits');
 fort.begin([],3);
-assert.equal(fort.getWallHP(2,3),30,'all surviving walls recover to full automatically');
+assert.equal(fort.getWallHP(2,3),60,'all surviving walls recover to full automatically');
 assert.equal(fort.getStock(),30,'free repair: only new +8 supply changes stock');
 assert.deepEqual(fort.getSupply(),{refund:0,bonus:8,healed:2});
 // When stock runs out, construction is blocked but removal is still possible.

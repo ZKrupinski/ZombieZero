@@ -55,7 +55,7 @@ for(let i=0;i<9;i++){
  fort.resolve(attacker,41,57,.79,()=>bites++);
 }
 assert.equal(bites,0,'zombie needs substantially more bites even after repeated ball hits');
-for(let i=0;i<23;i++){
+for(let i=0;i<51;i++){
  attacker.x=41;attacker.y=90;
  fort.resolve(attacker,41,57,.79,()=>bites++);
 }

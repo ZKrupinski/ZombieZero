@@ -44,7 +44,7 @@ up(6,3,0,11); // finger lift should not generate an accidental second row
 assert.equal(f.getPreview().builds,7,'horizontal finger drag paints one row');
 confirm();
 for(let col=0;col<=6;col++){
- assert.equal(f.getWallHP(col,3),30,'main horizontal wall row');
+ assert.equal(f.getWallHP(col,3),60,'main horizontal wall row');
  assert.equal(f.getWallHP(col,2),0,'jitter cannot paint the row above');
  assert.equal(f.getWallHP(col,4),0,'jitter cannot paint the row below');
 }
@@ -64,7 +64,7 @@ up(5,8,11);
 assert.equal(f.getPreview().builds,6);
 confirm();
 for(let row=3;row<=8;row++){
- assert.equal(f.getWallHP(5,row),30);
+ assert.equal(f.getWallHP(5,row),60);
  assert.equal(f.getWallHP(4,row),0);
  assert.equal(f.getWallHP(6,row),0);
 }
@@ -76,15 +76,15 @@ move(4,2);
 up(4,3);
 assert.equal(f.getPreview().builds,8,'five along top plus three at the corner');
 confirm();
-for(let col=0;col<=4;col++)assert.equal(f.getWallHP(col,0),30);
-for(let row=1;row<=3;row++)assert.equal(f.getWallHP(4,row),30);
+for(let col=0;col<=4;col++)assert.equal(f.getWallHP(col,0),60);
+for(let row=1;row<=3;row++)assert.equal(f.getWallHP(4,row),60);
 assert.equal(f.getWallHP(3,1),0,'corner does not create a thick second row');
 // Diagonal drawing is not forced to horizontal or vertical.
 f.reset();f.begin([],1);
 down(2,4);move(6,8);up(6,8);
 assert.equal(f.getPreview().builds,5,'true 45-degree drag still paints one diagonal');
 confirm();
-for(let i=0;i<5;i++)assert.equal(f.getWallHP(i+2,i+4),30);
+for(let i=0;i<5;i++)assert.equal(f.getWallHP(i+2,i+4),60);
 assert.equal(f.getWallHP(3,4),0);
 // Mouse input stays unfiltered for precise arbitrary drawing.
 f.reset();f.begin([],1);
