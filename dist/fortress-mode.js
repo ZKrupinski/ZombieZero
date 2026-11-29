@@ -18,7 +18,7 @@ function setStructureGrid(endless){
 }
 const occupied=new Map(); // Each occupied tile points to its single structure.
 const walls=new Map(),pending=new Map();
-// V442: wall and mole use one 22px cell; other machines retain 44px footprints.
+// V492: walls 22px, moles 33px, other machines 44px.
 const BUILD_TYPES={
  wall:{name:'방벽',cost:1,hp:MAX_HP,desc:'연속 드래그 설치 · 적과 공 차단'},
  bollard:{name:'두더지 차단봉',cost:2,hp:44,cycle:4.8,desc:'드래그 연속 설치 · 솟을 때 밀치고 길을 막음'},
@@ -41,11 +41,12 @@ let starting=false,startToken=0,onStartFeedback=null;
 const id=(col,row)=>row*COLS+col;
 const cell=(col,row)=>({col,row,x:X+col*T,y:Y+row*T,id:id(col,row)});
 const smallStructure=w=>!w?.kind||w.kind==='wall'||w.kind==='bollard';
-const span=w=>smallStructure(w)?1:2;
+const span=w=>w?.kind==='bollard'?1.5:smallStructure(w)?1:2;
+const gridSpan=w=>Math.ceil(span(w));
 const structureSize=w=>T*span(w);
 const canDragBuild=()=>selectedBuild==='wall'||selectedBuild==='bollard';
 function footprint(w,visit){
- for(let row=w.row;row<w.row+span(w);row++)for(let col=w.col;col<w.col+span(w);col++)visit(id(col,row));
+ for(let row=w.row;row<w.row+gridSpan(w);row++)for(let col=w.col;col<w.col+gridSpan(w);col++)visit(id(col,row));
 }
 function removeStructure(w){
  walls.delete(w.id);
@@ -104,7 +105,7 @@ function refresh(){
   if(el.dataset)el.dataset.affordable=String(stock>=BUILD_TYPES[kind].cost);
  }
  if(helpLabel)helpLabel.textContent=hasPreview?'놓으면 즉시 적용 · 전장 밖으로 놓으면 아이콘 설치 취소'
-  :placementTip?placementTip:stock?(span({kind:selectedBuild})===1?'1칸 · ':'2×2칸 · ')+BUILD_TYPES[selectedBuild].desc+' · 아이콘 직접 드래그 · 기존 구조물 터치: 철거'
+  :placementTip?placementTip:stock?(selectedBuild==='bollard'?'1.5×1.5칸 · ':selectedBuild==='wall'?'1칸 · ':'2×2칸 · ')+BUILD_TYPES[selectedBuild].desc+' · 아이콘 직접 드래그 · 기존 구조물 터치: 철거'
   :'기존 구조물 철거로 자재 확보 가능';
 }
 function addCell(t,buildOnly=false){
@@ -112,15 +113,16 @@ function addCell(t,buildOnly=false){
  const current=occupied.get(t.id);
  if(buildOnly&&current)return;
  if(current)t=cell(current.col,current.row);
- else if(span({kind:selectedBuild})===2){
-  t=cell(Math.min(t.col,COLS-2),Math.min(t.row,ROWS-2));
+ else {
+  const extent=gridSpan({kind:selectedBuild});
+  t=cell(Math.min(t.col,COLS-extent),Math.min(t.row,ROWS-extent));
   let blocked=false;
   footprint({...t,kind:selectedBuild},key=>{
     if(occupied.has(key))blocked=true;
     const col=key%COLS,row=Math.floor(key/COLS);
-    for(const q of pending.values())if(q.action==='build'&&col>=q.col&&col<q.col+span(q)&&row>=q.row&&row<q.row+span(q))blocked=true;
+    for(const q of pending.values())if(q.action==='build'&&col>=q.col&&col<q.col+gridSpan(q)&&row>=q.row&&row<q.row+gridSpan(q))blocked=true;
    });
-  if(blocked){placementTip='설치하려면 빈 2×2칸이 필요합니다';return}
+  if(blocked){placementTip='설치 공간 부족';return}
  }
  if(pending.has(t.id))return;
  const action=current?'remove':'build';
@@ -302,7 +304,7 @@ function setupEndless(wave,enemies,defenseY=565){
  const minY=Math.max(mapHeight/3,front+12),maxY=Math.min(mapHeight*2/3,defenseY-66);
  // V443: straight, independent small-cell lines, irregularly spaced machines.
  // Every candidate uses its actual rectangular footprint, not a 44px macro grid.
- const candidates={line:[],machine:[]};
+ const candidates={line:[],mole:[],machine:[]};
  const overlaps=(a,b,margin=0)=>a.x<b.x+b.w+margin&&a.x+a.w>b.x-margin&&a.y<b.y+b.h+margin&&a.y+a.h>b.y-margin;
  function candidate(col,row,cols,rows,list){
   if(col+cols>COLS||row+rows>ROWS)return;
@@ -315,24 +317,27 @@ function setupEndless(wave,enemies,defenseY=565){
   for(let length=4;length<=6;length++){
    candidate(col,row,length,1,candidates.line);
    candidate(col,row,1,length,candidates.line);
+   if(length<=5){candidate(col,row,length*2,2,candidates.mole);candidate(col,row,2,length*2,candidates.mole);}
   }
  }
  let best=[];
- // A bounded randomized search, with a different full-height 132px clear
- // corridor on each attempt. Close pairs and broad gaps are both possible.
- for(let attempt=0;attempt<40;attempt++){
+ const required=[...new Set(kinds)].sort((a,b)=>(b==='bollard')-(a==='bollard'));
+ const bonus=kinds.length>required.length?kinds.at(-1):null;
+ for(let attempt=0;attempt<320;attempt++){
   const corridor=Math.floor(Math.random()*(COLS-5));
   const fits=p=>p.col+p.cols<=corridor||p.col>=corridor+6;
-  const line=candidates.line.filter(fits),machine=candidates.machine.filter(fits);
+  const line=candidates.line.filter(fits),mole=candidates.mole.filter(fits),machine=candidates.machine.filter(fits);
   const chosen=[];
-  for(const kind of kinds){
-   const pool=smallStructure({kind})?line:machine;
-   // No fixed spacing: a small safety gap keeps separate groups identifiable.
-   // Different groups may sit close or far apart and use odd grid offsets.
+  function choose(kind){
+   const pool=kind==='bollard'?mole:smallStructure({kind})?line:machine;
    const available=pool.filter(p=>chosen.every(v=>!overlaps(p,v,6)));
-   if(!available.length)break;
+   if(!available.length)return false;
    const p=available[Math.floor(Math.random()*available.length)];
-   chosen.push({...p,kind});
+   chosen.push({...p,kind});return true;
+  }
+  for(const kind of required)if(!choose(kind))break;
+  if(chosen.length===required.length&&bonus){
+   if(!choose(bonus))for(const kind of shuffledEndless(required.filter(k=>k!==bonus)))if(choose(kind))break;
   }
   if(chosen.length>best.length)best=chosen;
   if(chosen.length===kinds.length)break;
@@ -341,7 +346,8 @@ function setupEndless(wave,enemies,defenseY=565){
   const kind=p.kind,type=BUILD_TYPES[kind];
   const group=[];
   if(smallStructure(p)){
-   for(let dy=0;dy<p.rows;dy++)for(let dx=0;dx<p.cols;dx++)group.push(cell(p.col+dx,p.row+dy));
+   const step=gridSpan(p);
+   for(let dy=0;dy<p.rows;dy+=step)for(let dx=0;dx<p.cols;dx+=step)group.push(cell(p.col+dx,p.row+dy));
   }else group.push(cell(p.col,p.row));
   for(const pos of group){
    const w={...pos,kind,hp:type.hp,hit:0,biteShake:0,run:null,pulse:0,raised:false,lift:0};
@@ -690,7 +696,8 @@ function damagePart(g,index,x,y,w,h,expression,direction){
  if(index===5&&duckChassis491){
   // Full wheels in all five cels; reduce chassis only, not duck or spring cap.
   const level=damageFrames.indexOf(damageImage);
-  g.drawImage(duckChassis491,Math.max(0,level)*128,0,128,128,x+w*.1,y+h/6,w*.8,h*.8);
+  g.save();g.translate(x+w/2,0);g.scale(-1,1);
+  g.drawImage(duckChassis491,Math.max(0,level)*128,0,128,128,-w*.4,y+h/6,w*.8,h*.8);g.restore();
   return true;
  }
  if(index===10){
@@ -778,7 +785,12 @@ function paintMachine(g,kind,time,pulse,offset=null,layer='all'){
   // The chassis faces down-left, so use the matching left diagonal duck.
   if(layer!=='attack')part(g,5,2,3,60,60,combat?1:0);
   if(layer!=='base'){
-   if(!combat){part(g,4,11,-11,43,43,0,1);return}
+   if(!combat&&!damageImage){part(g,4,11,-11,43,43,0,1);return}
+   if(!combat){
+    const mount=duckMount({spring:5});
+    part(g,10,16,mount.seat-5,32,mount.spring+12);
+    part(g,4,11,mount.foot+1.5-43*188/192,43,43,0,3);return;
+   }
    const expression=offset?.angry?1:0,direction=offset?.direction??2;
    const mount=duckMount(offset);
    // Cap and duck use one shared seat coordinate. Only the spring coil
@@ -1031,8 +1043,7 @@ function drawDevice(g,w,building=false,glow=null,drawGauge=true,layer='all'){
  const time=w.kind==='bollard'?(building?0:w.moleTime||0):run?run.time*3:0;
  const pulse=w.kind==='bollard'?(building?1:w.lift||0):progress;
  g.save();g.translate(w.x+shakeX,w.y+shakeY);g.scale(size/64,size/64);
- // V491: enlarge only the mole visual around its ground contact, never its grid footprint.
- if(w.kind==='bollard'&&!building){g.translate(32,62);g.scale(1.5,1.5);g.translate(-32,-62);}
+ // V492: structureSize is already 33px for moles; no second visual multiplier.
  // A single original-art afterimage follows each rapidly moving head,
  // never the stationary base. No new canvases or per-frame assets.
  if(run&&offset&&layer!=='base'&&(w.kind==='lure'||w.kind==='saw')&&

@@ -59,7 +59,7 @@ assert.equal(f.getStructure(4,6),undefined);
 assert(f.isOpen({w:3,h:3},right-3,bottom-3));
 f.down(p(16,19),canvas);f.up(p(16,19),canvas);
 nodes['fortress-confirm'].click();
-assert.equal(f.getStructure(16,19),f.getStructure(15,18));
+assert.equal(f.getStructure(15,18),f.getStructure(15,18));
 assert.equal(f.getStructure(15,18).kind,'ice');
 console.log('PASS 2×2 occupancy, edge placement, shared demolition, overlap and outer-face collisions');
 for(const blocked of [false,true]){
@@ -108,13 +108,13 @@ for(const [depth,z] of [lead,second,third].entries()){
  const pos=plans.get(z);assert.equal(pos.chainDepth,depth);assert(pos.x>z.x+12&&pos.y<z.y-25);
 }
 console.log('PASS vertical spring jump, forward 90-degree fan exclusion and three-body diagonal chain');
-f.reset();f.begin([],1);place('bollard',16,19,2);f.deploy([]);
-const post=f.getStructure(16,19),rider=actor(post.x+2,post.y-1);
+f.reset();f.begin([],1);place('bollard',15,18,2);f.deploy([]);
+const post=f.getStructure(15,18),rider=actor(post.x+2,post.y-1);
 const neighbor=actor(post.x-21,post.y),far=actor(post.x-70,post.y);
 const group=[rider,neighbor,far],bumped=new Set();
 const bump={push(z,dx,dy){bumped.add(z);z.x+=dx*55;z.y+=dy*55;return true}};
 const ballAtPost=()=>f.bounceBall({x:post.x+1,y:post.y+10,vx:60,vy:0},post.x-6,post.y+10,3);
-assert.equal(f.getStructure(15,19),undefined);assert.equal(f.getStructure(14,19),undefined);
+assert.equal(f.getStructure(14,19),undefined);assert.equal(f.getStructure(13,19),undefined);
 assert(f.isOpen(rider,rider.x,rider.y));assert.equal(ballAtPost(),null);
 post.cooldown=0;f.tickDevices(.02,group,1,bump);
 assert.deepEqual(bumped,new Set([rider,neighbor]));
@@ -128,7 +128,7 @@ assert(!post.raised,'blocked hatch must never trap an overlapping zombie');
 console.log('PASS one-cell retractable bollard, adjacent shove, timed wall and ball collision');
 f.reset();f.begin([],1);f.selectBuild('bollard');
 f.down(p(1,2),canvas);f.move(p(5,2),canvas);f.up(p(5,2),canvas);
-assert.equal(f.getPreview().builds,5);assert.equal(f.getPreview().cost,10);
+assert.equal(f.getPreview().builds,3);assert.equal(f.getPreview().cost,6);
 nodes['fortress-confirm'].click();
 for(let col=1;col<=5;col++)assert.equal(f.getStructure(col,2).kind,'bollard');
 

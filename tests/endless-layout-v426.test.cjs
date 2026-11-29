@@ -14,7 +14,7 @@ for(let i=0;i<60;i++)for(const wave of [1,2,3,4,5,6,7,8,9,10,14,15,25,100]){
  assert(Array.from({length:11},(_,i)=>i).some(col=>a.every(w=>w.col+f.structureSize(w)/22<=col||w.col>=col+6)),'132px open corridor');
  for(const w of a){
   const size=f.structureSize(w);assert(w.y>=710/3&&w.y+size<=710*2/3);
-  assert.equal(size,w.kind==='wall'||w.kind==='bollard'?22:44);
+  assert.equal(size,w.kind==='wall'?22:w.kind==='bollard'?33:44);
   assert(opening.every(z=>z.x>=w.x+size+12||z.x+z.w<=w.x-12||z.y>=w.y+size+12||z.y+z.h<=w.y-12));
   assert(a.every(v=>v===w||v.x>=w.x+size||v.x+f.structureSize(v)<=w.x||v.y>=w.y+size||v.y+f.structureSize(v)<=w.y));
   if(size===22){
