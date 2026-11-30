@@ -5,12 +5,15 @@ const begin=s.indexOf('function moleImpactPose('),end=s.indexOf('// Devices act 
 assert(begin>=0&&end>begin);
 const structureDebris=[],structureDebrisArt=new Map(),art={};
 const box={Math,structureDebris,structureDebrisArt,MAX_HP:30,BARRICADE_FRAME:56,stage:1,
- structureSize:()=>44,bitmapTiles:()=>art,parts:art,
+ structureSize:w=>w.kind==='bollard'?33:44,structureHeight:w=>w.kind==='bollard'?22:44,bitmapTiles:()=>art,parts:art,
  document:{createElement:()=>({getContext:()=>({drawImage(){}})})},paintMachine(){}};
 vm.createContext(box);vm.runInContext(s.slice(begin,end),box);
 for(const kind of ['wall','bollard','ice','lure','saw'])box.spawnStructureBreak({kind,id:3,x:100,y:200,raised:true},4);
 assert.equal(structureDebris.length,5);assert.equal(structureDebrisArt.size,5);
 for(const b of structureDebris)assert.equal(b.pieces.length,16);
+const molePieces=structureDebris[1].pieces;
+assert(molePieces.every(p=>p.x>=100&&p.x<133&&p.y>=200&&p.y<222),'mole debris starts inside the actual rectangular footprint');
+assert.equal(molePieces[15].y,200+3.5*22/4);
 const draws=[],ctx={save(){},restore(){},translate(x,y){draws.push([x,y])},rotate(){},drawImage(){}};
 box.tickStructureDebris(.65/1.15);box.drawStructureDebris(ctx);
 assert(Math.abs(structureDebris[0].t-.65)<1e-9,'visual clock runs 15% faster');
