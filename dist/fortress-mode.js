@@ -695,6 +695,69 @@ let parts=null,duckApproved=null;
 // Match the original wall's five health bands. No per-frame pixel processing.
 const damageFrames=Array(5).fill(null),DAMAGE_CELL=128;
 let damageImage=null,damageKind='',damageMoleHit=false,duckChassis491=null;
+// V498: recolor only the fur in the four approved mole poses (rows 12–15).
+// The 5 HP atlases keep their original alpha, eyes, nose, paws, rocks and geometry.
+const moleFurFrames=Array(5).fill(null);
+const moleFurOutline=[
+ [[8,80],[14,60],[23,46],[43,33],[54,31],[86,34],[104,56],[104,96],[100,105],[82,115],[54,116],[30,108],[13,97]],
+ [[20,84],[22,53],[42,34],[87,34],[108,54],[106,92],[103,106],[82,115],[46,114],[24,106]],
+ [[20,55],[38,37],[81,35],[102,47],[112,76],[115,88],[107,100],[92,111],[72,115],[35,113],[22,101]],
+ [[20,87],[21,58],[42,37],[86,36],[108,58],[107,95],[102,106],[83,114],[46,114],[25,107]]
+];
+const moleMuzzleOutline=[
+ [[5,78],[16,80],[29,85],[51,97],[57,109],[51,114],[26,111],[16,105],[7,90]],
+ [[42,89],[52,87],[64,86],[78,90],[84,102],[79,110],[65,112],[48,108],[40,101]],
+ [[69,100],[78,88],[93,81],[108,79],[118,83],[117,93],[107,105],[91,112],[75,112]],
+ [[39,90],[50,87],[64,86],[79,89],[88,101],[80,114],[47,114],[39,102]]
+];
+function moleInside(poly,x,y){
+ let inside=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const [a,b]=poly[i],[c,d]=poly[j];
+  if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+ }
+ return inside;
+}
+let moleMask=null;
+function moleFurMask(){
+ if(moleMask)return moleMask;
+ moleMask=new Float32Array(128*512);
+ for(let row=0;row<4;row++)for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  let coverage=0;
+  for(const dy of [.25,.75])for(const dx of [.25,.75])
+   if(moleInside(moleFurOutline[row],x+dx,y+dy)&&!moleInside(moleMuzzleOutline[row],x+dx,y+dy))coverage+=.25;
+  moleMask[(row*128+y)*128+x]=coverage;
+ }
+ return moleMask;
+}
+function tintMoleFur(data){
+ const mask=moleFurMask(),clamp=v=>Math.max(0,Math.min(1,v));
+ for(let i=0;i<mask.length;i++){
+  if(!mask[i])continue;
+  const p=i*4,r=data[p],g=data[p+1],b=data[p+2],a=data[p+3];
+  const lum=.2126*r+.7152*g+.0722*b;
+  // Preserve dark eyes, red nose and pale hands/bandages. Keep the original
+  // relative shade of each polygon, including cracks and hit expression.
+  const k=mask[i]*clamp((lum-28)/25)*clamp((230-r)/20)*clamp((175-g)/20)*
+   clamp((g-b-5)/12)*clamp((r-g-18)/16)*clamp((a-4)/15);
+  if(!k)continue;
+  const gray=Math.min(244,65+1.13*lum);
+  data[p]=r+(gray-r)*k;data[p+1]=g+(gray+1-g)*k;data[p+2]=b+(gray+3-b)*k;
+ }
+ return data;
+}
+function makeMoleFurFrame(im){
+ try{
+  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
+  const q=canvas.getContext?.('2d',{willReadFrequently:true});
+  if(!q||typeof q.getImageData!=='function'||typeof q.putImageData!=='function')return null;
+  q.drawImage(im,0,12*128,128,512,0,0,128,512);
+  const pixels=q.getImageData(0,0,128,512);
+  tintMoleFur(pixels.data);q.putImageData(pixels,0,0);
+  return canvas;
+ }catch{return null}
+}
+
 function damageLevel(w){
  if(!Number.isFinite(w?.hp))return 0;
  // Tolerate floating-point HP at exact 20% damage boundaries.
@@ -728,6 +791,7 @@ function damagePart(g,index,x,y,w,h,expression,direction){
  }
  const row=index===0||index===1||index===2?(damageMoleHit?15:12+index):({3:16,5:10,6:18,7:17,8:20,9:21})[index];
  if(row===undefined)return false;
+ if(index<=2){const fur=moleFurFrames[damageFrames.indexOf(damageImage)];if(fur){g.drawImage(fur,0,(row-12)*128,128,128,x,y,w,h);return true}}
  damageCel(g,row,x,y,w,h);return true;
 }
 function part(g,index,x,y,w,h,expression=0,direction=2){
@@ -945,7 +1009,7 @@ if(typeof Image==='function'){
  chassis491.src='assets/ip/v2/barricades/fortress-duck-chassis-v491.png';
  for(let level=0;level<5;level++){
   const im=new Image();im.decoding='async';
-  im.onload=()=>{if(im.naturalWidth===128&&im.naturalHeight===2944){damageFrames[level]=im;if(damageReady()){structureDebrisArt.clear();makeDeviceIcons()}}};
+  im.onload=()=>{if(im.naturalWidth===128&&im.naturalHeight===2944){damageFrames[level]=im;moleFurFrames[level]=makeMoleFurFrame(im);if(damageReady()){structureDebrisArt.clear();makeDeviceIcons()}}};
   im.src='assets/ip/v2/barricades/fortress-v490-d'+level+'.png';
  }
 }
@@ -1121,7 +1185,11 @@ function structureBreakArt(w,hpBefore){
   else return null;
  }else{
   if(!parts)return null;
-  paintMachine(ctx,kind,0,raised?1:0);
+  if(kind==='bollard'&&typeof damageReady==='function'&&damageReady()){
+   const oldImage=damageImage,oldKind=damageKind,oldHit=damageMoleHit;
+   damageImage=damageFrames[4];damageKind=kind;damageMoleHit=false;
+   try{paintMachine(ctx,kind,0,raised?1:0)}finally{damageImage=oldImage;damageKind=oldKind;damageMoleHit=oldHit}
+  }else paintMachine(ctx,kind,0,raised?1:0);
  }
  structureDebrisArt.set(key,source);return source;
 }
