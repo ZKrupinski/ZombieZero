@@ -32,6 +32,13 @@ for(let i=41;i<=400;i++)h.step(i/10);
 assert.equal(h.size(),32);assert.equal(h.draw().length,3);assert(Math.abs(h.old().at-37)<.101);
 h.pause();assert.equal(h.draw().length,3);h.toggle(false);assert.equal(h.draw().length,0);
 h.toggle(true);h.remove();assert.deepEqual(h.draw(),[]);h.reset();assert.equal(h.old(),null);
-assert(src.includes('drawSlowZombieEchoes();for(const z of foes)drawStruckZombie(z)'));
+// Echoes precede live bodies in both the Y-sorted and legacy rendering paths.
+const render=src.slice(src.indexOf('function draw(){recordSlowEchoHistory()'),src.indexOf('function frame('));
+const echo=render.indexOf('drawSlowZombieEchoes();');
+const sorted=render.indexOf('fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow)');
+const legacy=render.indexOf('for(const z of foes)drawStruckZombie(z)');
+assert(echo>=0&&sorted>echo&&legacy>echo);
+const actor=src.slice(src.indexOf('function drawDepthZombie(z)'),src.indexOf('function draw(){recordSlowEchoHistory()'));
+assert(actor.includes('drawStruckZombie(z)'));
 assert(src.includes("if(typeof drawSlowProjectileEchoes==='function')drawSlowProjectileEchoes()"));
 console.log('PASS V424: historical pose and clock, hostile projectiles only, one transparent echo per actor, bounded memory and reset.');
