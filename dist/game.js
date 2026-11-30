@@ -45,6 +45,18 @@ const garageCombat=()=>window.ZZGarage?.combatStats?.()||{attack:0,guard:0,resis
 let filterReady=0;
 let touchUsed=false,lastBuzz=0,buzzLockedUntil=0,buzzPriority=0,lastCameraFeedback=0,bubbles=[],bubbleTimer=.25;
 const HERO_ATTACK_DURATION=.42;let heroAttackTime=0;
+// Cosmetic only. Civilian casualties never affect the hero's movement, hitboxes or poison.
+let lunaCitizenHurtAt=-Infinity;
+function resetLunaCitizenHurt(){lunaCitizenHurtAt=-Infinity}
+function onHeroCitizenDeath(){if(selectedHero===5&&mode==='playing')lunaCitizenHurtAt=clock}
+function lunaReactionPose({now,citizenAt,defeatAge,attackTime,groggy,poisonHit}){
+ if(defeatAge!=null)return {kind:'defeat',frame:Math.min(7,Math.floor(defeatAge*6))};
+ if(groggy>0||poisonHit>0)return {kind:'hurt',frame:groggy>0?2+Math.floor(now*6)%4:Math.max(0,Math.min(7,Math.floor((1-poisonHit/.26)*8)))};
+ if(attackTime>0)return {kind:'attack',frame:Math.max(0,Math.min(7,Math.floor((1-attackTime/.42)*8)))};
+ const age=now-citizenAt;
+ if(age>=0&&age<.8)return {kind:'hurt',frame:Math.min(7,Math.floor(age*10))};
+ return {kind:'idle',frame:Math.floor(now*8)%8};
+}
 let selectedHero=0,clearTime=0,clearBurst=0,resumeMode='playing',crowdTimer=3.5,junk=[],cheerTime=0;
 // V161: catches build poison; a full bar temporarily locks all hero movement.
 const POISON_MAX=100,POISON_SPIT=34,POISON_TRASH=20,POISON_DECAY=5.5,POISON_GROGGY_SECONDS=1.85;
@@ -1260,6 +1272,7 @@ function nextBossArtLoading(nextWave){
    sprites.cache?.[form-2]?.loading===true;
 }
 function rack(){
+ if(typeof resetLunaCitizenHurt==='function')resetLunaCitizenHurt();
  if(typeof resetSlowEchoHistory==='function')resetSlowEchoHistory();
  clearWormParade();wormNextAt=clock+4+Math.random()*2.5;
  standRetreat.length=0;standDangerTime=0;resistFlash=0;
@@ -3716,13 +3729,9 @@ function drawHeroStrikePresentation(){
 function player(){
  if(typeof heroStrikeGhostPass==='undefined'||!heroStrikeGhostPass)drawTrashContact("hero");
  if(selectedHero===5){
-  const defeated=mode==='over'&&!!failureScene;
-  const hurt=!defeated&&(groggyTime>0||poisonFlash>0);
-  const attacking=!defeated&&!hurt&&heroAttackTime>0;
-  let frame=Math.floor(clock*8)%8,kind='idle';
-  if(defeated){kind='defeat';frame=Math.min(7,Math.floor(failureScene.t*6))}
-  else if(hurt){kind='hurt';frame=groggyTime>0?2+Math.floor(clock*6)%4:Math.min(7,Math.floor((1-Math.max(0,poisonFlash)/.26)*8))}
-  else if(attacking){kind='attack';frame=heroStrikeFrame(Math.min(7,Math.floor((1-heroAttackTime/HERO_ATTACK_DURATION)*8)),5)}
+  const pose=lunaReactionPose({now:clock,citizenAt:lunaCitizenHurtAt,defeatAge:mode==='over'&&failureScene?failureScene.t:null,attackTime:heroAttackTime,groggy:groggyTime,poisonHit:poisonFlash});
+  let {kind,frame}=pose;
+  if(kind==='attack')frame=heroStrikeFrame(frame,5);
   const sheet=$('luna-'+kind),size=112*.8,bottom=627+VIEW_DELTA;
   g.save();
   if(mode==='clearing'||mode==='paused'&&resumeMode==='clearing')g.translate(0,-Math.abs(Math.sin(clearTime*7))*4);
@@ -5597,7 +5606,7 @@ if(hapticsToggle){
 function circleRect(x,y,r,box){const dx=x-clamp(x,box.x,box.x+box.w),dy=y-clamp(y,box.y,box.y+box.h);return dx*dx+dy*dy<=r*r}
 function upwardBounce(b,center,half,top,r){const speed=clamp(Math.hypot(b.vx,b.vy),350,600),angle=clamp((b.x-center)/half,-1,1)*.95;b.vx=Math.sin(angle)*speed;b.vy=-Math.max(210,Math.cos(angle)*speed);b.y=top-r-1;b.lastHit=null;b.hitLock=0;combo=0;b.trail=[];ballImpact(b,'y',-1,'citizen')}
 function carCollision(b,r,cx=car){const boxes=[{x:cx-52,y:621+VIEW_DELTA,w:104,h:33},{x:cx-57,y:626+VIEW_DELTA,w:13,h:24},{x:cx+44,y:626+VIEW_DELTA,w:13,h:24}];if(!boxes.some(box=>circleRect(b.x,b.y,r,box)))return false;const overhead=overheadReturn(b.vx,b.vy);upwardBounce(b,cx,57,621+VIEW_DELTA,r);swing=.18;heroAttackTime=HERO_ATTACK_DURATION;if(typeof triggerHeroStrike==='function')triggerHeroStrike(b.x);effect(b.x,623+VIEW_DELTA,'#fff49a',38,'NICE SAVE');burst(b.x,625+VIEW_DELTA,'#f8d87d',7);sfx('car');feedback('car',false,overhead);return true}
-function citizenCollision(b,r){if(b.vy<=0)return false;for(const p of citizens){if(!p.alive)continue;const box={x:p.x-10,y:p.y-13,w:20,h:34};if(!circleRect(b.x,b.y,r,box))continue;if(tryCitizenGuard(p)){upwardBounce(b,p.x,16,box.y,r);return true}p.alive=false;p.dying=.8;p.returning=0;p.absent=0;bubbles=bubbles.filter(q=>q.citizen!==p);upwardBounce(b,p.x,16,box.y,r);citizenCue(p,false);effect(p.x,box.y,'#ffb16f',65);burst(p.x,p.y-10,'#ffda86',22);sfx('citizen');feedback('citizen');return true}return false}
+function citizenCollision(b,r){if(b.vy<=0)return false;for(const p of citizens){if(!p.alive)continue;const box={x:p.x-10,y:p.y-13,w:20,h:34};if(!circleRect(b.x,b.y,r,box))continue;if(tryCitizenGuard(p)){upwardBounce(b,p.x,16,box.y,r);return true}p.alive=false;p.dying=.8;p.returning=0;p.absent=0;if(typeof onHeroCitizenDeath==='function')onHeroCitizenDeath();bubbles=bubbles.filter(q=>q.citizen!==p);upwardBounce(b,p.x,16,box.y,r);citizenCue(p,false);effect(p.x,box.y,'#ffb16f',65);burst(p.x,p.y-10,'#ffda86',22);sfx('citizen');feedback('citizen');return true}return false}
 // V124: Short arcade crowd reactions with dynamic speech width.
 // A measured approximation avoids per-frame canvas text measurement.
 let lastCitizenLine='';
@@ -5755,7 +5764,7 @@ function bossTrashProjectilePosition(p){
 function defeatCitizenByTrash(p,kind='trash'){
  if(!p?.alive||mode!=='playing')return false;
  if(tryCitizenGuard(p))return false;
- p.alive=false;p.dying=.8;p.returning=0;p.absent=0;
+ p.alive=false;p.dying=.8;p.returning=0;p.absent=0;if(typeof onHeroCitizenDeath==='function')onHeroCitizenDeath();
  p.shooting=0;p.supportTime=0;
  bubbles=bubbles.filter(b=>b.citizen!==p);
  citizenCue(p,false,kind==='spit'?'으악! 독침이야!':'으악! 쓰레기다!');

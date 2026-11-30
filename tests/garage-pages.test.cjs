@@ -8,6 +8,9 @@ const data={mechanic:false,levels:{grip:0},loads:[{},{},{},{}],xp:[0,4,0],ticket
 let edit;
 const app=vm.createContext({window:{},$:element,selectedHero:0,mode:'menu',HEROES:['에이스','루비','리아','정비사'].map(name=>({name})),cancelAnimationFrame(){}});
 vm.runInContext(fs.readFileSync('dist/garage.js','utf8'),app);
+// The isolated UI fixture must register its own roster, just as game.js does.
+// Production roster additions cannot leak into this four-hero mock.
+app.window.ZZGarage.configureRoster(['ace','ruby','liam','mechanic'].map(id=>({id})));
 app.window.ZZProgression={garage:()=>data,chips:()=>20,garageAction:(action,id,hero)=>{edit={action,id,hero};return true}};
 vm.runInContext(fs.readFileSync('dist/garage-ui.js','utf8'),app);
 element('garage-open').onclick();
