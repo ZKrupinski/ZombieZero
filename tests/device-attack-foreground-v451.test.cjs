@@ -104,11 +104,13 @@ env.damageImage=null;
 const tickSrc=section('function tick(dt)','if(confirmButton)');
 const rotor={kind:'saw'};
 const tickRotor=new Function('walls','tickStructureDebris',tickSrc+';return tick') (new Map([[0,rotor]]),()=>{});
-tickRotor(.1);assert(Math.abs(rotor.sawSpin-.52)<1e-9);
+tickRotor(.1);assert(Math.abs(rotor.sawSpin-.31)<1e-9);
 rotor.run={};const beforeAttack=rotor.sawSpin;tickRotor(.02);
 assert(Math.abs(rotor.sawSpin-(beforeAttack+1.02))<1e-9);
 rotor.run=null;const afterAttack=rotor.sawSpin;tickRotor(.1);
-assert(Math.abs(rotor.sawSpin-(afterAttack+.22))<1e-9);
+assert(Math.abs(rotor.sawSpin-(afterAttack+.01))<1e-9);
+rotor.sawIdleClock=.90;const beforeCatch=rotor.sawSpin;tickRotor(.125);
+assert(Math.abs(rotor.sawSpin-beforeCatch-.1725)<1e-9,'mechanical catch without angle reset');
 console.log('PASS v478: raised saw centre, continuous idle/attack phase, unchanged compact build pose.');
 
 // V479: half of the old airborne travel, without changing the hit fan or spring.
@@ -122,9 +124,9 @@ assert(src.includes('reach=duckTravel(Math.min(.43,progress))+12'));
 console.log('PASS v479: half-height duck leap, original hit fan, compression and rebound.');
 
 // V482: saw top matches the raised duck, attack extension and construction unchanged.
-assert(src.includes("lift:building?0:30"));
-assert(src.includes("lift:30-20*reach"));
-for(const [reach,want] of [[0,30],[.5,20],[1,10]])assert.equal(30-20*reach,want);
+assert(src.includes("lift:building?0:26"));
+assert(src.includes("lift:26-16*reach"));
+for(const [reach,want] of [[0,26],[.5,18],[1,10]])assert.equal(26-16*reach,want);
 assert(src.includes("splitAttacks?'cable':'all'"));
 assert(src.includes("drawIceArms(g,w,'claw')"));
 const iceParts=[];env.part=(g,n)=>iceParts.push(n);
@@ -135,5 +137,5 @@ console.log('PASS v482: separate cryo claws, raised idle blade, unchanged attack
 
 env.damageImage={};duckDraws.length=0;env.part=(g,...args)=>duckDraws.push(args);
 vm.runInContext("paintMachine(g,'lure',0,0,null,'all')",env);
-assert.deepEqual(duckDraws,[[5,2,3,60,60,0],[4,11,34-43*188/192,43,43,0,3]],'new mirrored thumbnail has no visible spring and rests on socket');
+assert.deepEqual(duckDraws,[[5,2,3,60,60,0],[4,11,34-43*188/192,43,43,0,1]],'new mirrored thumbnail has no visible spring and rests on socket');
 env.damageImage=null;

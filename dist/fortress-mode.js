@@ -800,7 +800,7 @@ function paintMachine(g,kind,time,pulse,offset=null,layer='all'){
   if(layer!=='base'){
    if(!combat){
     // Compact thumbnail: duck sits on the mirrored socket; spring is combat-only.
-    if(damageImage)part(g,4,11,34-43*188/192,43,43,0,3);
+    if(damageImage)part(g,4,11,34-43*188/192,43,43,0,1);
     else part(g,4,11,-11,43,43,0,1);
     return;
    }
@@ -904,7 +904,7 @@ function makeDeviceIcons(){
   q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';
   const fit=resolution*displayScale[kind];
   if(!ctx||typeof ctx.getImageData!=='function'){
-   q.save();q.translate((resolution-fit)/2,(resolution-fit)/2);q.scale(fit/64,fit/64);
+   q.save();q.translate((resolution-fit)/2,(resolution-fit)/2+(kind==='bollard'?12:0));q.scale(fit/64,fit/64);
    paintMachine(q,kind,0,kind==='bollard'?1:0);q.restore();continue;
   }
   ctx.clearRect(0,0,artSize,artSize);
@@ -922,7 +922,9 @@ function makeDeviceIcons(){
   }
   if(x1<x0||y1<y0)continue;
   const w=x1-x0+1,h=y1-y0+1,scale=fit/Math.max(w,h);
-  q.drawImage(source,x0,y0,w,h,(resolution-w*scale)/2,(resolution-h*scale)/2,w*scale,h*scale);
+  // Move only the mole thumbnail toward the common ground line, retaining its size.
+  const iconY=(resolution-h*scale)/2+(kind==='bollard'?Math.min(16,Math.max(0,(fit-h*scale)/2)):0);
+  q.drawImage(source,x0,y0,w,h,(resolution-w*scale)/2,iconY,w*scale,h*scale);
  }
  }finally{damageImage=savedImage;damageKind=savedKind;damageMoleHit=savedHit}
 }
@@ -1037,7 +1039,7 @@ function drawDevice(g,w,building=false,glow=null,drawGauge=true,layer='all'){
   offset={...pose,combat:!building,airborne:!!run&&progress>=.18&&progress<.74,
    x:0,y:-travel,spring:run?duckSpringLength(progress):12-pose.bob};
  }
- if(w.kind==='saw')offset={x:0,y:0,lift:building?0:30,spin:building?.3:(w.sawSpin??.3)};
+ if(w.kind==='saw')offset={x:0,y:0,lift:building?0:26,spin:building?.3:(w.sawSpin??.3)};
  if(run&&w.kind==='saw'){
   const step=progress*run.targets.length,index=Math.min(run.targets.length-1,Math.floor(step));
   const z=run.targets[index],reach=Math.sin(Math.PI*(step-index));
@@ -1045,7 +1047,7 @@ function drawDevice(g,w,building=false,glow=null,drawGauge=true,layer='all'){
   const dx=target.x-x,dy=target.y-y;
   const scale=armReach(w,dx,dy)/Math.max(1,Math.hypot(dx,dy))*64/size;
   // Match the raised idle height at rest, preserving the original fully extended attack position.
-  offset={...offset,x:dx*scale*reach,y:(dy*scale+10)*reach,lift:30-20*reach};
+  offset={...offset,x:dx*scale*reach,y:(dy*scale+10)*reach,lift:26-16*reach};
  }
  // Same impact envelope as barricades, applied only to the bitmap.
  const bite=building?0:Math.min(1,Math.max(0,(w.biteShake||0)/.18));
@@ -1528,7 +1530,22 @@ function tick(dt){tickStructureDebris(dt);for(const w of walls.values()){
  w.hit=Math.max(0,(w.hit||0)-dt);w.fxImpact=Math.max(0,(w.fxImpact||0)-dt);
  if(w.kind==='lure'&&!w.run)w.duckIdleTime=((w.duckIdleTime||0)+dt)%120;
  // Keep one continuous rotor phase: no angle snap on attack or return.
- if(w.kind==='saw')w.sawSpin=((w.sawSpin??.3)+dt*(w.run?51:2.2))%(Math.PI*2);
+ if(w.kind==='saw'){
+  let advance=51*dt;
+  if(!w.run){
+   // Slow crawl plus one short mechanical catch every 1.4 seconds.
+   // Integrate the phase, rather than restarting the blade angle each catch.
+   const old=w.sawIdleClock||0,next=old+dt;
+   const travel=t=>{
+    const cycle=Math.floor(t/1.4),local=t-cycle*1.4;
+    const u=Math.max(0,Math.min(1,(local-.90)/.25));
+    return .10*t+.32*(cycle+u*u*(3-2*u));
+   };
+   advance=travel(next)-travel(old);
+   w.sawIdleClock=next%1.4;
+  }
+  w.sawSpin=((w.sawSpin??.3)+advance)%(Math.PI*2);
+ }
  w.biteShake=Math.max(0,(w.biteShake||0)-dt);
  if(w.moleHit>0)w.moleHit=Math.max(0,w.moleHit-dt);
 }}
