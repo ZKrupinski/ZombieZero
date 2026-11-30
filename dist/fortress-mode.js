@@ -44,10 +44,12 @@ const cell=(col,row)=>({col,row,x:X+col*T,y:Y+row*T,id:id(col,row)});
 const smallStructure=w=>!w?.kind||w.kind==='wall'||w.kind==='bollard';
 const span=w=>w?.kind==='bollard'?1.5:smallStructure(w)?1:2;
 const gridSpan=w=>span(w);
+const rowSpan=w=>w?.kind==='bollard'?1:span(w);
 const structureSize=w=>T*span(w);
+const structureHeight=w=>T*rowSpan(w);
 const canDragBuild=()=>selectedBuild==='wall'||selectedBuild==='bollard';
 function footprint(w,visit){
- for(let row=w.row;row<w.row+gridSpan(w);row+=.5)for(let col=w.col;col<w.col+gridSpan(w);col+=.5)visit(id(col,row));
+ for(let row=w.row;row<w.row+rowSpan(w);row+=.5)for(let col=w.col;col<w.col+gridSpan(w);col+=.5)visit(id(col,row));
 }
 function removeStructure(w){
  walls.delete(w.id);
@@ -107,16 +109,16 @@ function refresh(){
   if(el.dataset)el.dataset.affordable=String(stock>=BUILD_TYPES[kind].cost);
  }
  if(helpLabel)helpLabel.textContent=hasPreview?'놓으면 즉시 적용 · 전장 밖으로 놓으면 아이콘 설치 취소'
-  :placementTip?placementTip:stock?(selectedBuild==='bollard'?'1.5×1.5칸 · ':selectedBuild==='wall'?'1칸 · ':'2×2칸 · ')+BUILD_TYPES[selectedBuild].desc+' · 아이콘 직접 드래그 · 기존 구조물 터치: 철거'
+  :placementTip?placementTip:stock?(selectedBuild==='bollard'?'1.5×1칸 · ':selectedBuild==='wall'?'1칸 · ':'2×2칸 · ')+BUILD_TYPES[selectedBuild].desc+' · 아이콘 직접 드래그 · 기존 구조물 터치: 철거'
   :'기존 구조물 철거로 자재 확보 가능';
 }
 function canPlace(t,kind){
- if(t.col<0||t.row<0||t.col+span({kind})>COLS||t.row+span({kind})>ROWS)return false;
+ if(t.col<0||t.row<0||t.col+span({kind})>COLS||t.row+rowSpan({kind})>ROWS)return false;
  let blocked=false;
  footprint({...t,kind},key=>{if(occupied.has(key))blocked=true});
  if(blocked)return false;
  const size=T*span({kind});
- for(const q of pending.values())if(q.action==='build'&&intersects(t.x,t.y,size,size,q))return false;
+ for(const q of pending.values())if(q.action==='build'&&intersects(t.x,t.y,size,structureHeight({kind}),q))return false;
  return true;
 }
 function addCell(t,buildOnly=false){
@@ -126,13 +128,13 @@ function addCell(t,buildOnly=false){
  if(current)t=cell(current.col,current.row);
  else {
   const extent=span({kind:selectedBuild});
-  t=cell(Math.min(t.col,COLS-extent),Math.min(t.row,ROWS-extent));
+  t=cell(Math.min(t.col,COLS-extent),Math.min(t.row,ROWS-rowSpan({kind:selectedBuild})));
   if(selectedBuild==='bollard'){
    const previous=[...pending.values()].filter(q=>q.action==='build'&&q.kind==='bollard');
-   if(previous.some(q=>t.col>=q.col&&t.col<q.col+1.5&&t.row>=q.row&&t.row<q.row+1.5))return;
+   if(previous.some(q=>t.col>=q.col&&t.col<q.col+1.5&&t.row>=q.row&&t.row<q.row+1))return;
    const options=[];
    for(const q of [...previous,...walls.values()])if(q.kind==='bollard'){
-    for(const [dx,dy] of [[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]]){
+    for(const [dx,dy] of [[1.5,0],[-1.5,0],[0,1],[0,-1]]){
      const c=cell(q.col+dx,q.row+dy),d=Math.hypot(c.col-t.col,c.row-t.row);
      if(d<=.5&&canPlace(c,selectedBuild))options.push({c,d});
     }
@@ -330,7 +332,7 @@ function setupEndless(wave,enemies,defenseY=565){
   for(let length=4;length<=6;length++){
    candidate(col,row,length,1,candidates.line);
    candidate(col,row,1,length,candidates.line);
-   candidate(col,row,length*1.5,1.5,candidates.mole);candidate(col,row,1.5,length*1.5,candidates.mole);
+   candidate(col,row,length*1.5,1,candidates.mole);candidate(col,row,1.5,length,candidates.mole);
   }
  }
  let best=[];
@@ -360,7 +362,7 @@ function setupEndless(wave,enemies,defenseY=565){
   const group=[];
   if(smallStructure(p)){
    const step=span(p);
-   for(let dy=0;dy<p.rows;dy+=step)for(let dx=0;dx<p.cols;dx+=step)group.push(cell(p.col+dx,p.row+dy));
+   for(let dy=0;dy<p.rows;dy+=rowSpan(p))for(let dx=0;dx<p.cols;dx+=step)group.push(cell(p.col+dx,p.row+dy));
   }else group.push(cell(p.col,p.row));
   for(const pos of group){
    const w={...pos,kind,hp:type.hp,hit:0,biteShake:0,run:null,pulse:0,raised:false,lift:0};
@@ -389,7 +391,7 @@ function begin(enemies,wave){
  active=true;dragging=false;pointer=null;last=null;touchStroke=null;pending.clear();refresh();
 }
 function intersects(x,y,w,h,other,margin=0){
- return x<other.x+T*span(other)+margin&&x+w>other.x-margin&&y<other.y+T*span(other)+margin&&y+h>other.y-margin;
+ return x<other.x+T*span(other)+margin&&x+w>other.x-margin&&y<other.y+structureHeight(other)+margin&&y+h>other.y-margin;
 }
 function isSolid(w){return w&&(w.kind!=='bollard'||w.raised)}
 function firstWall(x,y,w,h){
@@ -457,7 +459,7 @@ function bounceBall(ball,oldX,oldY,radius){
  for(let row=r0;row<=r1;row+=.5)for(let col=c0;col<=c1;col+=.5){
   const wall=occupied.get(id(col,row));if(!isSolid(wall))continue;
   const nearX=Math.max(wall.x,Math.min(wall.x+T*span(wall),bx));
-  const nearY=Math.max(wall.y,Math.min(wall.y+T*span(wall),by));
+  const nearY=Math.max(wall.y,Math.min(wall.y+structureHeight(wall),by));
   const dx=bx-nearX,dy=by-nearY;
   if(dx*dx+dy*dy>r*r)continue;
   // Sweep the previous and current ball centers against expanded sides.
@@ -472,7 +474,7 @@ function bounceBall(ball,oldX,oldY,radius){
   if(sweepX>0)test('x',-1,0,wall.x-r,oldX,sweepX);
   if(sweepX<0)test('x',1,0,wall.x+T*span(wall)+r,oldX,sweepX);
   if(sweepY>0)test('y',0,-1,wall.y-r,oldY,sweepY);
-  if(sweepY<0)test('y',0,1,wall.y+T*span(wall)+r,oldY,sweepY);
+  if(sweepY<0)test('y',0,1,wall.y+structureHeight(wall)+r,oldY,sweepY);
   candidates.sort((a,b)=>a.t-b.t);
   let face=candidates.find(f=>f.nx*ball.vx+f.ny*ball.vy<0);
   if(!face){
@@ -481,7 +483,7 @@ function bounceBall(ball,oldX,oldY,radius){
     {axis:'x',nx:-1,ny:0,depth:Math.abs(bx-(wall.x-r))},
     {axis:'x',nx:1,ny:0,depth:Math.abs(bx-(wall.x+T*span(wall)+r))},
     {axis:'y',nx:0,ny:-1,depth:Math.abs(by-(wall.y-r))},
-    {axis:'y',nx:0,ny:1,depth:Math.abs(by-(wall.y+T*span(wall)+r))}
+    {axis:'y',nx:0,ny:1,depth:Math.abs(by-(wall.y+structureHeight(wall)+r))}
    ];
    sides.sort((a,b)=>a.depth-b.depth);
    face=sides.find(f=>f.nx*ball.vx+f.ny*ball.vy<0);
@@ -497,14 +499,14 @@ function bounceBall(ball,oldX,oldY,radius){
   ball.x=nx<0?wall.x-r-pad:wall.x+T*span(wall)+r+pad;
   ball.vx=nx<0?-Math.abs(ball.vx):Math.abs(ball.vx);
  }else{
-  ball.y=ny<0?wall.y-r-pad:wall.y+T*span(wall)+r+pad;
+  ball.y=ny<0?wall.y-r-pad:wall.y+structureHeight(wall)+r+pad;
   ball.vy=ny<0?-Math.abs(ball.vy):Math.abs(ball.vy);
  }
  wall.hit=Math.max(wall.hit||0,.075); // cosmetic flash only, no HP mutation
  return {axis,nx,ny,x:axis==='x'?(nx<0?wall.x:wall.x+T*span(wall)):
    Math.max(wall.x,Math.min(wall.x+T*span(wall),bx)),
-  y:axis==='y'?(ny<0?wall.y:wall.y+T*span(wall)):
-   Math.max(wall.y,Math.min(wall.y+T*span(wall),by))};
+  y:axis==='y'?(ny<0?wall.y:wall.y+structureHeight(wall)):
+   Math.max(wall.y,Math.min(wall.y+structureHeight(wall),by))};
 }
 function clearPlacement(z,placed,x,y){
  if(x<FIELD_LEFT||x+z.w>FIELD_RIGHT||y<35||y+z.h>555||firstWall(x,y,z.w,z.h))return false;
@@ -599,7 +601,7 @@ function adjacentStructure(z){
   const w=occupied.get(id(col,row));
   if(!isSolid(w)||(!z.boss&&(!w.kind||w.kind==='wall')))continue;
   const size=T*span(w);
-  const dx=Math.max(0,w.x-z.x-z.w,z.x-w.x-size),dy=Math.max(0,w.y-z.y-z.h,z.y-w.y-size);
+  const dx=Math.max(0,w.x-z.x-z.w,z.x-w.x-size),dy=Math.max(0,w.y-z.y-z.h,z.y-w.y-structureHeight(w));
   const d=Math.hypot(dx,dy);
   if(d<=gap&&d<best){best=d;nearest=w}
  }
@@ -635,7 +637,7 @@ function resolve(z,oldX,oldY,dt,onBreak,now=Infinity){
   z.fortressBite%=bitePeriod;hit.hp-=hit.kind==='ice'&&!hit.run&&!z.boss?damage*.5:damage;hit.hit=.18;hit.biteShake=.18;
   if(hit.kind==='bollard'){hit.moleHit=.28;hit.moleHitSide=z.x+z.w/2<hit.x+structureSize(hit)/2?1:-1}
   if(hit.hp<=0)spawnStructureBreak(hit,hpBefore);
-  if(hit.hp<=0){removeStructure(hit);destroyedThisStage++;z.fortressTarget=null;z.fortressBite=0;if(onBreak)onBreak(hit.x+T*span(hit)/2,hit.y+T*span(hit)/2)}
+  if(hit.hp<=0){removeStructure(hit);destroyedThisStage++;z.fortressTarget=null;z.fortressBite=0;if(onBreak)onBreak(hit.x+T*span(hit)/2,hit.y+structureHeight(hit)/2)}
  }
  return true;
 }
@@ -1057,8 +1059,8 @@ function drawDevice(g,w,building=false,glow=null,drawGauge=true,layer='all'){
  const shakeY=(bite?Math.cos(elapsed*105+w.id*.19)*1.5*bite:0)-(bodyPunch?2.2*bodyPunch:0);
  const time=w.kind==='bollard'?(building?0:w.moleTime||0):run?run.time*3:0;
  const pulse=w.kind==='bollard'?(building?1:w.lift||0):progress;
- g.save();g.translate(w.x+shakeX,w.y+shakeY);g.scale(size/64,size/64);
- // V492: structureSize is already 33px for moles; no second visual multiplier.
+ g.save();g.translate(w.x+shakeX,w.y+shakeY+structureHeight(w)-size);g.scale(size/64,size/64);
+ // V497: retain 33px uniform artwork; align its ground contact to the 22px footprint.
  // A single original-art afterimage follows each rapidly moving head,
  // never the stationary base. No new canvases or per-frame assets.
  if(run&&offset&&layer!=='base'&&(w.kind==='lure'||w.kind==='saw')&&
@@ -1131,7 +1133,7 @@ function spawnStructureBreak(w,hpBefore){
  const noise=n=>{const v=Math.sin(seed*12.9898+n*78.233)*43758.5453;return v-Math.floor(v)};
  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
   const i=row*4+col,dx=(col-1.5)/1.5,dy=(row-1.5)/1.5;
-  pieces.push({sx:col*16,sy:row*16,x:w.x+(col+.5)*size/4,y:w.y+(row+.5)*size/4,
+  pieces.push({sx:col*16,sy:row*16,x:w.x+(col+.5)*size/4,y:w.y+(row+.5)*structureHeight(w)/4,
    // V463: compact local shatter; keep the original launch distribution and spin.
    vx:(dx*(100+noise(i*4)*110)+(noise(i*4+1)-.5)*80)*.09,
    vy:(-80+dy*48+noise(i*4+2)*115)*.28,spin:(noise(i*4+3)-.5)*16,
@@ -1323,7 +1325,7 @@ function tryMoleHop(w,dt,enemies,now,ops){
     gap>=-3&&gap<=20&&Math.abs(z.x+z.w/2-w.x-structureSize(w)/2)<structureSize(w)*.65;
  }).sort((a,b)=>b.y-a.y);
  const z=candidates[0];if(!z||Math.random()>(late?.94:.48))return;
- const end=w.y+structureSize(w)+3+Math.random()*8;
+ const end=w.y+structureHeight(w)+3+Math.random()*8;
  if(end+z.h>549||!ops.canMove(z,z.x,end))return;
  z.moleHop={id:w.id,end,speed:100+Math.random()*75,travel:0,total:end-z.y};
  z.moleHopReady=now+1.5;
@@ -1336,7 +1338,7 @@ function tickBollard(w,dt,enemies,ops,now=0){
   if(w.raised){
    w.raised=false;w.cooldown=randomRest(w);
   }else{
-   const cx=w.x+structureSize(w)/2,cy=w.y+structureSize(w)/2;
+   const cx=w.x+structureSize(w)/2,cy=w.y+structureHeight(w)/2;
    const nearby=enemies.filter(z=>z.hp>0&&(z.arrivalTime||0)>=0&&intersects(z.x,z.y,z.w,z.h,w,ops.molePush?2:structureSize(w)))
     .sort((a,b)=>Number(intersects(b.x,b.y,b.w,b.h,w))-Number(intersects(a.x,a.y,a.w,a.h,w)));
    // Clear the hatch before solidifying. Shove away from its centre, favouring
@@ -1473,7 +1475,7 @@ function drawDepth(g,actors,deaths,footY,paintActor,paintDeath,glow=null){
   depthQueue[count++]=entry;
  }
  // Structure ground footprint is fixed even when the blade, duck or mole moves.
- for(const w of walls.values())add(w,w.y+structureSize(w),0);
+ for(const w of walls.values())add(w,w.y+structureHeight(w),0);
  for(const z of actors)add(z,footY(z),1);
  for(const d of deaths)add(d,footY(d.z),2);
  depthQueue.length=count;depthQueue.sort(depthCompare);
@@ -1509,19 +1511,19 @@ function draw(g,building=false,glow=null,splitAttacks=false){
  for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++)g.fillRect(X+col*T+10,Y+row*T+10,2,2);
  g.globalAlpha=.8;
  for(const p of pending.values()){
-  const size=T*span(p);
+  const size=T*span(p),height=structureHeight(p);
   if(p.action==='remove'){
    // Demolition must be unmistakably red without deleting real walls until
    // Confirm. Keep the underlying cube visible through the overlay.
-   g.globalAlpha=.63;g.fillStyle='#fc334c';g.fillRect(p.x+1,p.y+1,size-2,size-2);
+   g.globalAlpha=.63;g.fillStyle='#fc334c';g.fillRect(p.x+1,p.y+1,size-2,height-2);
    g.globalAlpha=1;g.strokeStyle='#ff3f5c';g.lineWidth=2.4;
-   g.strokeRect(p.x+1,p.y+1,size-2,size-2);
-   g.beginPath();g.moveTo(p.x+5,p.y+5);g.lineTo(p.x+size-5,p.y+size-5);
-   g.moveTo(p.x+size-5,p.y+5);g.lineTo(p.x+5,p.y+size-5);g.stroke();
+   g.strokeRect(p.x+1,p.y+1,size-2,height-2);
+   g.beginPath();g.moveTo(p.x+5,p.y+5);g.lineTo(p.x+size-5,p.y+height-5);
+   g.moveTo(p.x+size-5,p.y+5);g.lineTo(p.x+5,p.y+height-5);g.stroke();
   }else{
    g.globalAlpha=.8;if(p.kind&&p.kind!=='wall')drawDevice(g,p,true);else g.drawImage(tile,0,0,frame,frame,p.x,p.y,size,size);
    g.globalAlpha=1;g.strokeStyle='#ffe78f';
-   g.lineWidth=1.8;g.strokeRect(p.x+1,p.y+1,size-2,size-2);
+   g.lineWidth=1.8;g.strokeRect(p.x+1,p.y+1,size-2,height-2);
   }
  }
  g.restore();
@@ -1552,7 +1554,7 @@ function tick(dt){tickStructureDebris(dt);for(const w of walls.values()){
 if(confirmButton)confirmButton.addEventListener('click',confirm);
 if(cancelButton)cancelButton.addEventListener('click',cancel);
 if(readyButton)readyButton.addEventListener('click',startWithFeedback);
-window.ZZFortress={structureSize,duckKnockPlan,reset,setupEndless,begin,deploy,resolve,selectBuild,tickDevices,getBuildType:()=>selectedBuild,getStructure:(col,row)=>valid(col,row)?occupied.get(id(col,row)):undefined,isOpen,isPathClear,escapeWall,bounceBall,draw,drawDepth,drawAttackForeground,tick,down,iconDown,move,up,finish,cancel,ready,startWithFeedback,
+window.ZZFortress={structureSize,structureHeight,duckKnockPlan,reset,setupEndless,begin,deploy,resolve,selectBuild,tickDevices,getBuildType:()=>selectedBuild,getStructure:(col,row)=>valid(col,row)?occupied.get(id(col,row)):undefined,isOpen,isPathClear,escapeWall,bounceBall,draw,drawDepth,drawAttackForeground,tick,down,iconDown,move,up,finish,cancel,ready,startWithFeedback,
  bind(fn,feedback){onReady=fn;onStartFeedback=feedback},getStock:()=>stock,getWallCount:()=>walls.size,
  getQueueCount:()=>queued.length,getPendingRefund:()=>destroyedThisStage,
  getSupply:()=>({refund:lastRefund,bonus:lastBonus,healed:lastHealed}),

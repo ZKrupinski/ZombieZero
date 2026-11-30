@@ -12,7 +12,7 @@ for(let i=0;i<kinds.length;i++){
  assert(f.selectBuild(kinds[i]));const p=ptr(i*2,4);
  assert(f.down(p,c));f.up(p,c);nodes['fortress-confirm'].click();
  const w=f.getStructure(i*2,4),span=i===0?1:i===1?1.5:2;assert.equal(w.kind,kinds[i]);assert.equal(f.structureSize(w),22*span);
- for(let dy=0;dy<span;dy++)for(let dx=0;dx<span;dx++)assert.equal(f.getStructure(i*2+dx,4+dy),w);
+ for(let dy=0;dy<f.structureHeight(w)/22;dy++)for(let dx=0;dx<span;dx++)assert.equal(f.getStructure(i*2+dx,4+dy),w);
  if(span===1)assert.equal(f.getStructure(i*2+1,4),undefined);
 }
 assert.equal(f.getWallCount(),5);assert.equal(f.getStock(),1);

@@ -3,7 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('nod
 const f=fs.readFileSync('dist/fortress-mode.js','utf8'),game=fs.readFileSync('dist/game.js','utf8');
 const s=f.slice(f.indexOf('const depthQueue='),f.indexOf('function draw(g,building'));
 const log=[],walls=new Map(),g={};
-const box={walls,parts:{},bitmapTiles:()=>({}),tiles:()=>null,BARRICADE_FRAME:56,MINI_TILE:22,structureSize:w=>w.size,
+const box={walls,parts:{},bitmapTiles:()=>({}),tiles:()=>null,BARRICADE_FRAME:56,MINI_TILE:22,structureSize:w=>w.size,structureHeight:w=>w.kind==='bollard'?22:w.size,
  drawWallSprite:(g,w)=>log.push(w.name),drawDevice:(g,w,b,glow,gauge,layer)=>{assert.equal(layer,'all');log.push(w.name)},
  drawIceArms:(g,w,layer)=>log.push(w.name+':'+layer),drawDeviceGauge(){},drawStructureDebris:()=>log.push('debris')};
 vm.createContext(box);vm.runInContext(s,box);

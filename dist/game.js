@@ -3179,11 +3179,12 @@ function applyKnockback(z,impact,n=1){
 // legal landing before the hatch becomes solid and animate the short arc.
 function pushMoleZombie(z,w,dir){
  const tile=fortress?.structureSize?.(w)||44;
- const top=w.y-z.h-3,bottom=w.y+tile+3;
+ const height=fortress?.structureHeight?.(w)||22;
+ const top=w.y-z.h-3,bottom=w.y+height+3;
  const before=knockVisualPosition(z),bx=before.x,by=before.y;
  // Closest point on the displayed victim to the rising hatch. Compute
  // before displacement so the stamp marks the actual initial contact.
- const cx=w.x+tile/2,cy=w.y+tile/2;
+ const cx=w.x+tile/2,cy=w.y+height/2;
  const contact={x:Math.max(bx,Math.min(bx+z.w,cx)),y:Math.max(by,Math.min(by+z.h,cy))};
  for(const sy of [dir,-dir]){
   const edge=sy>0?bottom:top;

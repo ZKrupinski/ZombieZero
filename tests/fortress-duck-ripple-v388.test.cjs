@@ -59,10 +59,10 @@ const mole={kind:'bollard',x:210,y:260},rider=enemy(212,260);foes=[rider];clock+
 ballContactFX=[];rider.fortressContactReady=clock+.14;
 check(pushMoleZombie(rider,mole,1)&&rider.y>282&&rider.knockTime>0,'mole can launch downwards');
 check(ballContactFX.length===1&&ballContactFX[0].sizeMultiplier>=.58,'mole launch always emits one visible comic impact despite prior hit cooldown');
-check(ballContactFX[0].x===226.5&&ballContactFX[0].y===276.5&&rider.hp===20,'downward launch stamp at actual hatch overlap before displacement, no extra damage');
+check(ballContactFX[0].x===226.5&&ballContactFX[0].y===271&&rider.hp===20,'downward launch stamp at actual hatch overlap before displacement, no extra damage');
 const up=enemy(212,260);foes=[up];clock+=1;
 check(pushMoleZombie(up,mole,-1)&&up.y+up.h<260,'mole can launch upwards');
-check(ballContactFX.length===2&&ballContactFX[1].x===226.5&&ballContactFX[1].y===276.5&&up.hp===20,'upward launch marks the same actual contact independent of launch direction');
+check(ballContactFX.length===2&&ballContactFX[1].x===226.5&&ballContactFX[1].y===271&&up.hp===20,'upward launch marks the same actual contact independent of launch direction');
 const danger=enemy(212,DEFENSE_Y-25);foes=[danger];clock+=1;
 pushMoleZombie(danger,{x:210,y:DEFENSE_Y-30},1);
 check(danger.y+danger.h<=DEFENSE_Y-16,'mole cannot cause instant line breach');

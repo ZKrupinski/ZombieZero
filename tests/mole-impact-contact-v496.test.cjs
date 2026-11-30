@@ -6,7 +6,7 @@ const code=section('function pushMoleZombie(','function pushFortressBoss(')+sect
 const pulse=section('pulse:(kind,x,y,count)=>','\n });').replace('pulse:','');
 const run=new Function(`
  let clock=1,enemyAnimationClock=0,foes=[],ballContactFX=[],hitFlashes=[],KNOCK_TWEEN_LIFE=.18,allow=true;
- const fortress={structureSize:()=>33},knockVisualPosition=z=>z,canKnockback=()=>allow;
+ const fortress={structureSize:()=>33,structureHeight:()=>22},knockVisualPosition=z=>z,canKnockback=()=>allow;
  const clearShortStep=()=>{},enemyReaction=()=>{},feedback=()=>{},sfx=()=>{};
  const queueContact=(arr,x,y,...args)=>arr.push({x,y,args});
  ${code}

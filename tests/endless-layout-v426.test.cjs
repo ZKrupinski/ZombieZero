@@ -13,14 +13,14 @@ for(let i=0;i<60;i++)for(const wave of [1,2,3,4,5,6,7,8,9,10,14,15,25,100]){
  for(const kind of types.slice(0,n))assert(a.some(w=>w.kind===kind));
  assert(Array.from({length:11},(_,i)=>i).some(col=>a.every(w=>w.col+f.structureSize(w)/22<=col||w.col>=col+6)),'132px open corridor');
  for(const w of a){
-  const size=f.structureSize(w);assert(w.y>=710/3&&w.y+size<=710*2/3);
+  const size=f.structureSize(w),height=f.structureHeight(w);assert(w.y>=710/3&&w.y+height<=710*2/3);
   assert.equal(size,w.kind==='wall'?22:w.kind==='bollard'?33:44);
-  assert(opening.every(z=>z.x>=w.x+size+12||z.x+z.w<=w.x-12||z.y>=w.y+size+12||z.y+z.h<=w.y-12));
-  assert(a.every(v=>v===w||v.x>=w.x+size||v.x+f.structureSize(v)<=w.x||v.y>=w.y+size||v.y+f.structureSize(v)<=w.y));
-  if(size===22){
-   const same=(c,r)=>f.getStructure(c,r)?.kind===w.kind;
+  assert(opening.every(z=>z.x>=w.x+size+12||z.x+z.w<=w.x-12||z.y>=w.y+height+12||z.y+z.h<=w.y-12));
+  assert(a.every(v=>v===w||v.x>=w.x+size||v.x+f.structureSize(v)<=w.x||v.y>=w.y+height||v.y+f.structureHeight(v)<=w.y));
+  if(size===22||w.kind==='bollard'){
+   const same=(c,r)=>{const v=f.getStructure(c,r);return v?.kind===w.kind&&v.col===c&&v.row===r};
    const run=(dx,dy)=>{let n=1;for(const dir of [-1,1])for(let i=1;same(w.col+dir*i*dx,w.row+dir*i*dy);i++)n++;return n};
-   const h=run(1,0),v=run(0,1);
+   const h=run(size/22,0),v=run(0,height/22);
    assert((h>=4&&h<=6&&v===1)||(v>=4&&v<=6&&h===1),'straight 4–6 cells, never 2x2');
   }
  }
