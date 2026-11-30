@@ -45,7 +45,12 @@ assert(game.includes("if(selectedHero===4){\n  // Fixed round silhouette"),'gem 
 assert(game.includes("if(selectedHero===4){b.spinVelocity=0;b.spinAngle=0;return}"),'no orb rotation');
 assert(game.includes("if(impact?.sparkle)burst("),'prism finisher has a small nonverbal flash');
 assert(!game.includes("'PRISM!'")&&!game.includes("'SCARLET!'"),'no new floating hit text');
-assert(ui.includes('i<3||i===4||(i===3&&progress.garage().mechanic)'),'Scarlett is available immediately, Wrench stays radio-locked');
+const rosterFunction=ui.slice(ui.indexOf('function availableHeroes()'),ui.indexOf('const btn='));
+const roster=vm.createContext({HEROES:Array.from({length:6},()=>({})),progress:{garage:()=>({mechanic:false})}});
+vm.runInContext(rosterFunction,roster);
+assert.deepEqual(Array.from(roster.availableHeroes()),[0,1,2,4,5],'Scarlet and Luna available immediately; Wrench radio-locked');
+roster.progress.garage=()=>({mechanic:true});
+assert.deepEqual(Array.from(roster.availableHeroes()),[0,1,2,3,4,5],'all six owned after Wrench recruitment');
 assert(ui.includes('scarlet-portrait-v277.webp'),'garage uses actual artwork');
 assert(css.includes('.hero-vehicle-portrait.row-4')&&css.includes('scarlet-portrait-v277.webp'),'five-card reel draws Scarlett');
 assert(html.includes('v274-scarlet-diva')&&sw.includes('v274-scarlet-diva'),'new files cannot be hidden by stale cache');
@@ -54,8 +59,8 @@ const context=vm.createContext({window:{}});
 vm.runInContext(garageSrc,context);
 const garage=context.window.ZZGarage;
 const modern=garage.blank();
-assert.equal(modern.loads.length,5,'five per-hero equipment sets');
-assert.equal(modern.xp.length,5,'fifth mastery slot saved');
+assert.equal(modern.loads.length,6,'six per-hero equipment sets');
+assert.equal(modern.xp.length,6,'six mastery slots saved');
 garage.load(4,modern);
 const ball={vx:250,vy:-360,returns:0,first:true};
 for(let i=1;i<=6;i++){
@@ -90,16 +95,19 @@ const app=vm.createContext({window:{ZZGarage:garage},document:{getElementById:()
 vm.runInContext(progSrc,app);
 const progress=app.window.ZZProgression;
 const migrated=progress.garage();
-assert.equal(migrated.loads.length,5,'old saves receive empty fifth loadout');
-assert.equal(migrated.xp.length,5,'old saves receive fifth mastery slot');
+assert.equal(migrated.loads.length,6,'old saves receive empty fifth and sixth loadouts');
+assert.equal(migrated.xp.length,6,'old saves receive two new mastery slots');
 assert.equal(migrated.xp[3],6,'Wrench mastery preserved');
 assert.equal(migrated.tickets,3,'existing radio tickets preserved');
 assert.equal(progress.chips(),99,'old wallet preserved');
 assert.equal(progress.garageAction('equip','heavy',4),true,'Scarlett can equip garage items');
 assert.equal(progress.garage().loads[4][1],'heavy','new hero equipment persists');
 assert(saved&&saved.includes('"heavy"'),'fifth-hero loadout saved');
+assert.equal(progress.garageAction('equip','heavy',5),true,'Luna can equip garage items');
+assert.equal(progress.garage().loads[5][1],'heavy','sixth hero equipment persists');
+assert.equal(progress.garage().loads[4][1],'heavy','Scarlet equipment preserved');
 
-console.log('PASS v274: 4 genuine RGBA WebP assets, five-hero menus and garage, animated still orb, DIVA three-return finisher, legacy save migration');
+console.log('PASS v274: 4 genuine RGBA WebP assets, six-hero menus and garage, animated still orb, DIVA three-return finisher, legacy save migration');
 
 assert(html.includes('v276-exact-master-clean-alpha')&&sw.includes('v276-exact-master-clean-alpha'),'v276 full cache invalidation');
 assert(game.includes('g.save();g.globalAlpha=.6;g.fillStyle=grad||col.main'),'Scarlet uses the same ribbon opacity as Ace');
