@@ -10,7 +10,25 @@ window.ZZGarage = (() => {
  ];
  const prices=[10,25,45,75,120];
  const byId=Object.fromEntries(parts.map(p=>[p.id,p]));
- const blank=()=>({mechanic:false,tickets:0,badges:0,best:{},levels:{},loads:Array.from({length:6},()=>({})),xp:[0,0,0,0,0,0]});
+ // Standalone legacy roster for early save initialization and isolated tests.
+ // game.js registers the complete live roster before the player can interact.
+ let roster=['ace','ruby','liam','mechanic','scarlet','luna'].map(id=>({id}));
+ function configureRoster(heroes){
+  if(!Array.isArray(heroes)||!heroes.length||heroes.some(h=>!h?.id)||new Set(heroes.map(h=>h.id)).size!==heroes.length)throw Error('Invalid hero roster');
+  // Saved loadout and mastery slots are append-only; never reorder old IDs.
+  roster=heroes.slice();
+ }
+ const rosterCount=()=>roster.length;
+ const radioPool=()=>roster.flatMap((h,i)=>h.radioEligible===false||h.id==='scarlet'&&h.radioEligible!==true?[]:[i]);
+ const isOwned=(i,data)=>Number.isInteger(i)&&i>=0&&i<roster.length&&(roster[i].id!=='mechanic'||!!data?.mechanic);
+ function expandRoster(data){
+  if(!Array.isArray(data.loads))data.loads=[];
+  if(!Array.isArray(data.xp))data.xp=[];
+  while(data.loads.length<rosterCount())data.loads.push({});
+  while(data.xp.length<rosterCount())data.xp.push(0);
+  return data;
+ }
+ const blank=()=>expandRoster({mechanic:false,tickets:0,badges:0,best:{},levels:{},loads:[],xp:[]});
  let equipped={},activeData,activeHero;
  const masteryStep=5,masteryCap=10;
  function mastery(xp){return Math.min(masteryCap,Math.floor((xp||0)/masteryStep))}
@@ -77,8 +95,9 @@ window.ZZGarage = (() => {
    if(data.tickets<count)return;
    data.tickets-=count;data.calls=[];
    for(let i=0;i<count;i++){
-    const pool=[0,1,2,3,5];const survivor=data.mechanic?pool[Math.floor(Math.random()*pool.length)]:3;
-    if(data.mechanic){
+    const pool=radioPool(),mechanic=roster.findIndex(h=>h.id==='mechanic');
+    const survivor=data.mechanic||mechanic<0?pool[Math.floor(Math.random()*pool.length)]:mechanic;
+    if(data.mechanic||mechanic<0){
      data.badges++;
      data.xp[survivor]=(data.xp[survivor]||0)+1;
     }else data.mechanic=true;
@@ -206,5 +225,5 @@ window.ZZGarage = (() => {
      '" aria-label="'+label+'">'+label+'</span>';
    }).join('')+'</div></div>';
  }
- return {mastery,masteryDefense,masteryStep,masteryCap,parts,prices,blank,load,value,reward,modify,strike,contact,bonus:id=>equipped[id]||0,combatStats,statBoosts,partBenefits,heroStats,heroGearStats,heroStatMarkup};
+ return {configureRoster,rosterCount,radioPool,isOwned,expandRoster,mastery,masteryDefense,masteryStep,masteryCap,parts,prices,blank,load,value,reward,modify,strike,contact,bonus:id=>equipped[id]||0,combatStats,statBoosts,partBenefits,heroStats,heroGearStats,heroStatMarkup};
 })();

@@ -36,6 +36,8 @@ if(window.ZZGarage)HEROES.push({id:'mechanic',name:'렌치',role:'TRICKSHOT',cla
 // V274: Scarlett joins the owned cast with a luxury car, handbag and prism orb.
 if(window.ZZGarage)HEROES.push({id:'scarlet',name:'스칼렛',role:'DIVA',className:'프리즘 스타',trait:'다이아몬드 피니시',accent:'#ff9be7',color:'#da345c',hair:'#ffd76f',skin:'#ffddc3',speed:780,paddle:54,damage:2,lives:5,duration:1.12,desc:'명품백 · 속도 780 · 공격 2.0 · 체력 5 · 프리즘 강타',stats:'DIVA · 속도 780 · 공격 2.0 · 체력 5 · 3번째 리턴 프리즘 타격'});
 HEROES.push({id:'luna',name:'루나',role:'SPELL MIXER',className:'스킬 중첩 특화',trait:'MAGIC FAILURE',accent:'#c99bff',color:'#a36be5',hair:'#c29ae9',skin:'#ffddc3',speed:550,paddle:58,damage:1.25,lives:3,duration:1.10,desc:'별 마법봉 · 스킬 중첩마다 공격 +8% · 기존 공 스킬 연장',stats:'SPELL MIXER · 스킬 중첩 최대 +32% · 아이템 획득 시 공 스킬 +1초'});
+// Register the live roster once. Append new heroes; stable IDs and slots are save contracts.
+window.ZZGarage?.configureRoster?.(HEROES);
 const LUNA_BALL_SKILLS=['dual','triple','power','fire','slow','pierce'];
 const lunaSkillBonus=()=>selectedHero===5?1+Math.min(4,LUNA_BALL_SKILLS.filter(has).length)*.08:1;
 const gearBonus=id=>window.ZZGarage?.bonus(id)||0;
@@ -2913,7 +2915,7 @@ const HERO_LOOT_PROFILES=[
  {dual:5,triple:5,power:15,fire:2,slow:4,pierce:66,shield:3,support:.5,pity:0},
  {dual:12,triple:12,power:14,fire:17,slow:14,pierce:17,shield:14,support:1,pity:3}
 ];
-function heroLootProfile(index=selectedHero){return HERO_LOOT_PROFILES[index]||HERO_LOOT_PROFILES[0]}
+function heroLootProfile(index=selectedHero){return (typeof HEROES!=='undefined'?HEROES[index]?.loot:null)||HERO_LOOT_PROFILES[index]||HERO_LOOT_PROFILES[0]}
 function weightedLoot(pool,profile,stageKinds=[],recentKinds=[],balanced=false,roll=Math.random()){
  if(!pool.length)return null;
  const weights=pool.map(k=>profile[k]*(balanced?1:
@@ -5231,6 +5233,7 @@ function portrait(h){
  const i=HEROES.indexOf(h);
  // 192px transparent car/hero art, sampled sharply for the narrow selection UI.
  // Public hero names: Ace / Ruby / Ria. The Liam sprite ID remains stable.
+ if(h.art?.portrait)return '<img class="hero-portrait hero-vehicle-portrait" style="object-fit:contain;background:none!important" src="'+h.art.portrait+'" alt="'+h.name+'" draggable="false">';
  if(i===5)return '<img class="hero-portrait hero-vehicle-portrait row-5" style="object-fit:contain;background:none!important" src="assets/ip/luna-portrait.webp" alt="루나 · 초승달 호버카와 별봉" draggable="false">';
  if(i===4)return '<img class="hero-portrait hero-vehicle-portrait hero-vehicle-scarlet row-4" src="assets/ip/scarlet-portrait-v277.webp" alt="'+h.name+' · 스포츠카와 명품백" draggable="false">';
  return '<span class="hero-portrait hero-vehicle-portrait row-'+i+'" role="img" aria-label="'+h.name+' · 차량과 전용 무기"></span>';
@@ -5239,7 +5242,7 @@ function portrait(h){
 function heroMiniStats(h){
  return window.ZZGarage?.heroStatMarkup?.(h,window.ZZProgression?.garage?.(),window.ZZProgression,HEROES.indexOf(h))||'';
 }
-function renderHeroes(){for(let i=0;i<HEROES.length;i++){let h=HEROES[i],el=$('hero-'+i);if(!el)continue;if(i===3)el.hidden=!window.ZZProgression?.garage().mechanic;if(i===4)el.hidden=false;el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>';if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h);el.setAttribute('aria-pressed',String(i===selectedHero));el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;selectedHero=i;renderHeroes();draw()}}$('hero-stats').textContent=hero().stats;if(mode==='menu')$('start').textContent='Game Start!';window.ZZRefreshHeroReel?.()}
+function renderHeroes(){for(let i=0;i<HEROES.length;i++){let h=HEROES[i],el=$('hero-'+i);if(!el){const host=$('heroes')?.querySelector?.('.hero-options');if(!host||!document.createElement)continue;el=document.createElement('button');el.id='hero-'+i;el.type='button';el.className='hero-card';host.insertBefore(el,host.querySelector('.reel-arrow[data-step="1"]'));}el.hidden=h.id==='mechanic'&&!window.ZZProgression?.garage().mechanic;el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>';if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h);el.setAttribute('aria-pressed',String(i===selectedHero));el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;selectedHero=i;renderHeroes();draw()}}$('hero-stats').textContent=hero().stats;if(mode==='menu')$('start').textContent='Game Start!';window.ZZRefreshHeroReel?.()}
 
 // Kill streak is independent of the rally hit counter and uses active play time.
 let killCombo=0,killTimer=0,comboPop=0,comboDisplayTime=0;

@@ -59,8 +59,8 @@ const context=vm.createContext({window:{}});
 vm.runInContext(garageSrc,context);
 const garage=context.window.ZZGarage;
 const modern=garage.blank();
-assert.equal(modern.loads.length,6,'six per-hero equipment sets');
-assert.equal(modern.xp.length,6,'six mastery slots saved');
+assert.equal(modern.loads.length,garage.rosterCount(),'one equipment set per registered hero');
+assert.equal(modern.xp.length,garage.rosterCount(),'one mastery slot per registered hero');
 garage.load(4,modern);
 const ball={vx:250,vy:-360,returns:0,first:true};
 for(let i=1;i<=6;i++){
@@ -95,8 +95,8 @@ const app=vm.createContext({window:{ZZGarage:garage},document:{getElementById:()
 vm.runInContext(progSrc,app);
 const progress=app.window.ZZProgression;
 const migrated=progress.garage();
-assert.equal(migrated.loads.length,6,'old saves receive empty fifth and sixth loadouts');
-assert.equal(migrated.xp.length,6,'old saves receive two new mastery slots');
+assert.equal(migrated.loads.length,garage.rosterCount(),'old saves receive missing loadouts');
+assert.equal(migrated.xp.length,garage.rosterCount(),'old saves receive missing mastery slots');
 assert.equal(migrated.xp[3],6,'Wrench mastery preserved');
 assert.equal(migrated.tickets,3,'existing radio tickets preserved');
 assert.equal(progress.chips(),99,'old wallet preserved');

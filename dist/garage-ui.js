@@ -8,7 +8,7 @@
  // The first three survivors belong to the player from the start.
  // The tow mechanic joins the reel only after the radio actually recruits them.
  function availableHeroes(){
-  return HEROES.map((_,i)=>i).filter(i=>i<3||i>=4||(i===3&&progress.garage().mechanic));
+  return HEROES.map((_,i)=>i).filter(i=>i!==3||progress.garage().mechanic);
  }
  const btn=(action,label,disabled=false)=>'<button type="button" data-action="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
  const artIndex={grip:0,wide:1,cushion:2,heavy:3,steer:4,filter:5,nut:6,ticket:7,radio:8};
@@ -30,7 +30,7 @@
  }
  function reelCard(h,data){
   const rank=system.mastery(data.xp[h]);
-  const portrait=h===3
+  const portrait=HEROES[h].art?.portrait?'<img class="tow-preview" src="'+HEROES[h].art.portrait+'" alt="">':h===3
    ?'<img class="tow-preview" src="assets/ip/wrench-mid-v261.webp?v=263" alt="">'
    :h===5?'<img class="tow-preview" src="assets/ip/luna-portrait.webp" alt="">':h===4?'<img class="tow-preview scarlet-preview" src="assets/ip/scarlet-portrait-v277.webp" alt="">'
    :'<span class="garage-portrait" style="--row:'+h+'"></span>';
@@ -39,13 +39,13 @@
    '<div class="garage-reel-copy"><span class="garage-reel-count">OWNED</span>'+
    '<h3>'+HEROES[h].name+'</h3>'+
    '<span class="garage-class-label" style="--hero-accent:'+(HEROES[h].accent||'#c2e88e')+'">'+(HEROES[h].role||'SURVIVOR')+' · '+(HEROES[h].className||'생존자')+'</span>'+
-   '<p>'+styles[h]+'</p>'+
+   '<p>'+(styles[h]||HEROES[h].desc||'')+'</p>'+
    '<small>숙련 Lv.'+rank+' · 수비 +'+rank+'px</small></div></div>';
  }
  let refreshGarageReel=()=>{};
  let receipt=null,receiving=false,receiveTimer;
  function radioPortrait(hero){
-  return hero===3?'<img class="rx-portrait" src="assets/ip/wrench-mid-v261.webp?v=263" alt="">':
+  return HEROES[hero]?.art?.portrait?'<img class="rx-portrait" src="'+HEROES[hero].art.portrait+'" alt="">':hero===3?'<img class="rx-portrait" src="assets/ip/wrench-mid-v261.webp?v=263" alt="">':
    hero===5?'<img class="rx-portrait" src="assets/ip/luna-portrait.webp" alt="">':hero===4?'<img class="rx-portrait" src="assets/ip/scarlet-portrait-v277.webp" alt="">':
    '<span class="rx-portrait rx-sprite" style="--row:'+hero+'" aria-hidden="true"></span>';
  }
@@ -56,7 +56,7 @@
   const title=receiving?'주파수 동조 중…':receipt?HEROES[hero].name:(data.mechanic?'생존자 통신망':'폐차장 신호 포착');
   const visual=receipt&&!receiving?radioPortrait(hero):icon('radio');
   const caption=receiving?'호출을 보냈습니다.':receipt?(newHero?'구조 성공! 이제 함께 출전할 수 있습니다.':HEROES[hero].role):
-   (data.mechanic?'보유 생존자 6명 · 무전 대상 5명 각 20%':'첫 호출 확정 합류 · 렌치');
+   (data.mechanic?'보유 생존자 '+availableHeroes().length+'명 · 무전 대상 '+(system.radioPool?.().length??availableHeroes().length)+'명':'첫 호출 확정 합류 · 렌치');
   const screen='<section class="rx-screen '+(receiving?'rx-tuning':receipt?(newHero?'rx-reveal rx-new':'rx-reveal'):'')+'">'+
    '<div class="rx-status"><i></i>'+label+'</div><div class="rx-art">'+visual+'</div>'+
    '<h3>'+title+'</h3><p>'+caption+'</p></section>';
@@ -74,7 +74,7 @@
    return wallet+screen+'<div class="rx-summary"><b>응답 '+receipt.calls.length+'건</b>'+
     (receipt.nuts?'<span>'+icon('nut')+'제작 너트 +'+receipt.nuts+'</span>':'')+'</div>'+
     '<ul class="rx-list">'+rows+'</ul>'+
-    (newHero?'<p class="rx-guide">'+styles[hero]+'</p>':'')+
+    (newHero?'<p class="rx-guide">'+(styles[hero]||HEROES[hero].desc||'')+'</p>':'')+
     '<div class="rx-actions">'+btn('signal','무전으로')+(newHero?btn('visit','차고에서 보기'):'')+'</div>';
   }
   return wallet+screen+'<div class="rx-actions">'+btn('radio','1회 호출 <small>무전권 1장</small>',data.tickets<1)+
