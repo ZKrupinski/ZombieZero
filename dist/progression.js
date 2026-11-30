@@ -120,12 +120,12 @@
   // Backward-compatible fifth survivor: keep every existing level, loadout and coin.
   if(!Array.isArray(data.loads))data.loads=[];
   if(!Array.isArray(data.xp))data.xp=[];
-  while(data.loads.length<5)data.loads.push({});
-  while(data.xp.length<5)data.xp.push(0);
+  while(data.loads.length<6)data.loads.push({});
+  while(data.xp.length<6)data.xp.push(0);
   return data;
  }
  function garageAction(action,id,hero){
-  if(!Number.isInteger(hero)||hero<0||hero>4||hero===3&&!garage().mechanic)return false;
+  if(!Number.isInteger(hero)||hero<0||hero>5||hero===3&&!garage().mechanic)return false;
   const draft=JSON.parse(JSON.stringify(garage()));
   const spent=window.ZZGarage.modify(draft,action,id,hero,state.chips);
   if(spent===undefined)return false;

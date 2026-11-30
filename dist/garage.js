@@ -10,7 +10,7 @@ window.ZZGarage = (() => {
  ];
  const prices=[10,25,45,75,120];
  const byId=Object.fromEntries(parts.map(p=>[p.id,p]));
- const blank=()=>({mechanic:false,tickets:0,badges:0,best:{},levels:{},loads:[{},{},{},{},{}],xp:[0,0,0,0,0]});
+ const blank=()=>({mechanic:false,tickets:0,badges:0,best:{},levels:{},loads:Array.from({length:6},()=>({})),xp:[0,0,0,0,0,0]});
  let equipped={},activeData,activeHero;
  const masteryStep=5,masteryCap=10;
  function mastery(xp){return Math.min(masteryCap,Math.floor((xp||0)/masteryStep))}
@@ -77,7 +77,7 @@ window.ZZGarage = (() => {
    if(data.tickets<count)return;
    data.tickets-=count;data.calls=[];
    for(let i=0;i<count;i++){
-    const survivor=data.mechanic?Math.floor(Math.random()*4):3;
+    const pool=[0,1,2,3,5];const survivor=data.mechanic?pool[Math.floor(Math.random()*pool.length)]:3;
     if(data.mechanic){
      data.badges++;
      data.xp[survivor]=(data.xp[survivor]||0)+1;

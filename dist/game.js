@@ -35,6 +35,9 @@ const HEROES=[
 if(window.ZZGarage)HEROES.push({id:'mechanic',name:'렌치',role:'TRICKSHOT',className:'반사각 특화',trait:'BANK SHOT',accent:'#ffdc75',color:'#ffae40',hair:'#273842',skin:'#ddb48c',speed:480,paddle:56,damage:1.15,lives:3,duration:1,desc:'스패너 · 넓은 반사각 · 벽 충전 연쇄 타격',stats:'TRICKSHOT · 특수 반사각 · 벽 반사 후 강화 및 연쇄 타격'});
 // V274: Scarlett joins the owned cast with a luxury car, handbag and prism orb.
 if(window.ZZGarage)HEROES.push({id:'scarlet',name:'스칼렛',role:'DIVA',className:'프리즘 스타',trait:'다이아몬드 피니시',accent:'#ff9be7',color:'#da345c',hair:'#ffd76f',skin:'#ffddc3',speed:780,paddle:54,damage:2,lives:5,duration:1.12,desc:'명품백 · 속도 780 · 공격 2.0 · 체력 5 · 프리즘 강타',stats:'DIVA · 속도 780 · 공격 2.0 · 체력 5 · 3번째 리턴 프리즘 타격'});
+HEROES.push({id:'luna',name:'루나',role:'SPELL MIXER',className:'스킬 중첩 특화',trait:'MAGIC FAILURE',accent:'#c99bff',color:'#a36be5',hair:'#c29ae9',skin:'#ffddc3',speed:550,paddle:58,damage:1.25,lives:3,duration:1.10,desc:'별 마법봉 · 스킬 중첩마다 공격 +8% · 기존 공 스킬 연장',stats:'SPELL MIXER · 스킬 중첩 최대 +32% · 아이템 획득 시 공 스킬 +1초'});
+const LUNA_BALL_SKILLS=['dual','triple','power','fire','slow','pierce'];
+const lunaSkillBonus=()=>selectedHero===5?1+Math.min(4,LUNA_BALL_SKILLS.filter(has).length)*.08:1;
 const gearBonus=id=>window.ZZGarage?.bonus(id)||0;
 const garageCombat=()=>window.ZZGarage?.combatStats?.()||{attack:0,guard:0,resist:0};
 let filterReady=0;
@@ -64,7 +67,7 @@ const HELD_BALL_OFFSETS=[{x:-21,y:-30},{x:-23,y:-31},{x:25,y:-30}];
 // and leave the other three survivors and all live-ball physics untouched.
 const wrenchServeOffsets=[{x:-34,y:-34},{x:-34,y:-36},{x:-34,y:-39},{x:-35,y:-42},
  {x:-35,y:-39},{x:-34,y:-36},{x:-34,y:-35},{x:-35,y:-35}];
-const heldBallOffset=()=>selectedHero===4?{x:-35,y:-27}:selectedHero===3?wrenchServeOffsets[Math.floor(clock*8)%8]:
+const heldBallOffset=()=>selectedHero===5?{x:-35,y:-27}:selectedHero===4?{x:-35,y:-27}:selectedHero===3?wrenchServeOffsets[Math.floor(clock*8)%8]:
  HELD_BALL_OFFSETS[selectedHero]||HELD_BALL_OFFSETS[0];
 // Impact pose is cosmetic only; physics uses the unchanged 8/16px ball radius.
 function ballImpact(b,axis,dir=1,kind='wall'){
@@ -340,7 +343,7 @@ function sampleHeroCarFoot(img,heroIndex){
  return baseline;
 }
 function heroCarShadowFoot(){
- if(selectedHero===4)return 627+VIEW_DELTA;
+ if(selectedHero===4||selectedHero===5)return 627+VIEW_DELTA;
  const approved=window.ZZHeroAnimationsV55;
  const source=approved?.ready&&approved.idle?approved.idle:
    window.ZZHeroCarAttack?.ready?window.ZZHeroCarAttack.image:null;
@@ -473,14 +476,16 @@ const TRAIL_GROUND_HERO_COLORS=[
  [255,227,183], // Ruby: warm baseball ivory
  [255,191,129], // Ria: orange toy ball
  [174,213,221], // Wrench: brushed steel cyan
- [180,212,255]  // Scarlet: ice-blue diamond refraction
+ [180,212,255], // Scarlet: ice-blue diamond refraction
+ [202,137,255] // Luna: amethyst starlight
 ];
 const HERO_GROUND_RAMPS=[
  [TRAIL_GROUND_HERO_COLORS[0]],
  [[255,227,183],[255,215,190],[255,195,173],[255,174,161]],
  [[255,191,129],[255,174,107],[255,154,89],[255,139,74]],
  [[174,213,221],[151,209,223],[125,198,220],[105,185,217]],
- [[180,212,255],[159,198,255],[143,184,255],[128,169,255]]
+ [[180,212,255],[159,198,255],[143,184,255],[128,169,255]],
+ [[218,164,255],[201,125,250],[171,94,232],[239,197,255]]
 ];
 const SCARLET_DIAMOND_GROUND_ACCENT=[245,187,237]; // subtle violet-pink facet
 // Indexed by fire (1), pierce (2), power (4). Stops run from tail to ball.
@@ -2826,6 +2831,7 @@ function syncMulti(fromHero=false){if(!balls.length||balls[0].held)return;const 
  while(balls.length<n){const angles=[-1.1,...balls.map(b=>clamp(Math.atan2(b.vx,Math.abs(b.vy)),-1.1,1.1)),1.1].sort((a,b)=>a-b);let gap=0,a=0;for(let i=1;i<angles.length;i++)if(angles[i]-angles[i-1]>gap){gap=angles[i]-angles[i-1];a=(angles[i]+angles[i-1])/2}const sp=Math.max(350,Math.hypot(src.vx,src.vy));const split=newBall(src.x,src.y,Math.sin(a)*sp,-Math.cos(a)*sp,false);split.cruiseFloor=BASE_BALL_CRUISE_SPEED;balls.push(split)}if(balls.length>n){for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}hud()}
 function activate(k,x=car,y=PY-24){
  active[k]=SKILLS[k].duration*hero().duration*(1+growth(k)*.06);
+ if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06))}
  if(k==='dual'||k==='triple')syncMulti(true);
  if(k==='bazooka'){bazookaTimer=0;lastSupportAt=clock}
  sfx('item');feedback('item');
@@ -2904,7 +2910,8 @@ const HERO_LOOT_PROFILES=[
  {dual:22,triple:30,power:8,fire:6,slow:24,pierce:5,shield:5,support:.75,pity:5},
  {dual:6,triple:5,power:37,fire:38,slow:4,pierce:7,shield:3,support:1.25,pity:2},
  {dual:25,triple:16,power:10,fire:5,slow:14,pierce:8,shield:22,support:1.5,pity:5},
- {dual:5,triple:5,power:15,fire:2,slow:4,pierce:66,shield:3,support:.5,pity:0}
+ {dual:5,triple:5,power:15,fire:2,slow:4,pierce:66,shield:3,support:.5,pity:0},
+ {dual:12,triple:12,power:14,fire:17,slow:14,pierce:17,shield:14,support:1,pity:3}
 ];
 function heroLootProfile(index=selectedHero){return HERO_LOOT_PROFILES[index]||HERO_LOOT_PROFILES[0]}
 function weightedLoot(pool,profile,stageKinds=[],recentKinds=[],balanced=false,roll=Math.random()){
@@ -3396,7 +3403,7 @@ function hit(z,impact=null,piercing=false){
  const echo=impact?.echo?fireTargetsNear(z,110).find(other=>other!==z):null;
  const bankTargets=impact?.ricochet?fireTargetsNear(z,84*(isMiniHorde()?MINI_HORDE_SCALE:1)).slice(0,2):[];
  const moduleAttack=1+garageCombat().attack/100;
- damage(z,hero().damage*moduleAttack*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1),false,impact,critical,piercing);
+ damage(z,hero().damage*moduleAttack*lunaSkillBonus()*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1),false,impact,critical,piercing);
  if(echo&&foes.includes(echo)){spawnContact({vx:0,vy:-1},echo.x+echo.w/2,echo.y+echo.h/2,0,1,'enemy');damage(echo,1.35*moduleAttack,false,{x:0,y:-1})}
  if(impact?.ricochet){
   // Wrench: first enemy hit after a side-wall bounce splashes at most two nearby foes.
@@ -3649,7 +3656,7 @@ let heroStrikeVisual=null,heroStrikeGhostPass=false;
 const HERO_STRIKE_IN=.032,HERO_STRIKE_HOLD=.115,HERO_STRIKE_OUT=.13;
 const HERO_STRIKE_LIFE=HERO_STRIKE_IN+HERO_STRIKE_HOLD+HERO_STRIKE_OUT;
 // Approximate visible body/weapon width, excluding transparent sprite padding.
-const HERO_STRIKE_VISIBLE_HALF=[40,38,38,35,32];
+const HERO_STRIKE_VISIBLE_HALF=[40,38,38,35,32,36];
 function heroStrikePose(age,offset){
  const t=Math.max(0,age);
  const ease=v=>{const u=clamp(v,0,1);return 1-Math.pow(1-u,3)};
@@ -3706,6 +3713,21 @@ function drawHeroStrikePresentation(){
 }
 function player(){
  if(typeof heroStrikeGhostPass==='undefined'||!heroStrikeGhostPass)drawTrashContact("hero");
+ if(selectedHero===5){
+  const defeated=mode==='over'&&!!failureScene;
+  const hurt=!defeated&&(groggyTime>0||poisonFlash>0);
+  const attacking=!defeated&&!hurt&&heroAttackTime>0;
+  let frame=Math.floor(clock*8)%8,kind='idle';
+  if(defeated){kind='defeat';frame=Math.min(7,Math.floor(failureScene.t*6))}
+  else if(hurt){kind='hurt';frame=groggyTime>0?2+Math.floor(clock*6)%4:Math.min(7,Math.floor((1-Math.max(0,poisonFlash)/.26)*8))}
+  else if(attacking){kind='attack';frame=heroStrikeFrame(Math.min(7,Math.floor((1-heroAttackTime/HERO_ATTACK_DURATION)*8)),5)}
+  const sheet=$('luna-'+kind),size=112*.8,bottom=627+VIEW_DELTA;
+  g.save();
+  if(mode==='clearing'||mode==='paused'&&resumeMode==='clearing')g.translate(0,-Math.abs(Math.sin(clearTime*7))*4);
+  if(sheet?.naturalWidth===768&&sheet.naturalHeight===384)drawHeroBitmap(sheet,(frame%4)*192,Math.floor(frame/4)*192,192,192,car-size/2,bottom-size,size,size);
+  else {const portrait=$('luna-portrait');if(portrait?.naturalWidth)drawHeroBitmap(portrait,car-size/2,bottom-size,size,size)}
+  g.restore();return;
+ }
  if(selectedHero===4){
   // Same elevated front/side presentation and wheel baseline as the existing cast.
   const attacking=heroAttackTime>0;
@@ -4350,7 +4372,8 @@ const HERO_BALL_TRAILS=[
  {main:'#f2e9dd',soft:'#c9bdaf',accent:'#c86e6b',head:'#ffb9a8'}, // baseball leather + stitches
  {main:'#f5be76',soft:'#78c2d9',accent:'#e995c2',head:'#ff984c'}, // colorful toy ball
  {main:'#d0dce0',soft:'#6b999f',accent:'#e8f5fd',head:'#88c8df'}, // Wrench steel
- {main:'#c2e7ff',soft:'#a795f2',accent:'#ffbce9',head:'#94baff'}  // Scarlett gemstone
+ {main:'#c2e7ff',soft:'#a795f2',accent:'#ffbce9',head:'#94baff'}, // Scarlett gemstone
+ {main:'#c891ff',soft:'#9560da',accent:'#ffe0a0',head:'#f2d0ff'} // Luna star orb
 ];
 // V67 physical substep history: one shared centerline for ribbon and skill chips.
 const BALL_TRAIL_NORMAL=170,BALL_TRAIL_POWER=190;
@@ -4767,7 +4790,7 @@ function drawPierceTrailLightning(b,r,path){
 }
 // V76: per-ball rotational inertia updated ONCE per game tick, not per frame
 // cell or direction change. Squash/stretch uses its own transform axes.
-const HERO_BALL_SPIN_FACTORS=[1,.82,1.13,1,0]; // diamond is visually stationary
+const HERO_BALL_SPIN_FACTORS=[1,.82,1.13,1,0,.7]; // diamond is visually stationary
 function updateBallSpin(b,dt){
  if(!b||!Number.isFinite(dt)||dt<=0)return;
  if(selectedHero===4){b.spinVelocity=0;b.spinAngle=0;return}
@@ -4864,16 +4887,17 @@ const tintWarmProgress=new WeakMap();
 function warmSelectedBallTint(){
  if(!fxEnabled||typeof document==='undefined'||!document.createElement)return;
  if(mode!=='menu'&&mode!=='building'&&!balls[0]?.held)return;
- const gem=selectedHero===4,steel=selectedHero===3;
- const img=gem?$('scarlet-ball-art'):steel?$('wrench-ball-art'):window.ZZHeroBallsV58?.images?.[selectedHero];
+ const gem=selectedHero===4,steel=selectedHero===3,luna=selectedHero===5;
+ const img=luna?$('luna-ball-art'):gem?$('scarlet-ball-art'):steel?$('wrench-ball-art'):window.ZZHeroBallsV58?.images?.[selectedHero];
  if(!img?.naturalWidth||!img.naturalHeight)return;
  const frames=gem?8:1,index=tintWarmProgress.get(img)||0;
  if(index>=frames*7)return;
- const sw=steel?img.naturalWidth:img.naturalWidth/4,sh=steel?img.naturalHeight:img.naturalHeight/2;
+ const sw=steel||luna?img.naturalWidth:img.naturalWidth/4,sh=steel||luna?img.naturalHeight:img.naturalHeight/2;
  const frame=index%frames,ramp=SKILL_TRAIL_RAMPS[1+Math.floor(index/frames)];
  if(skillTintFrame(img,frame%4*sw,Math.floor(frame/4)*sh,sw,sh,ramp))tintWarmProgress.set(img,index+1);
 }
 function drawHeroBallSprite(b,r,col){
+ if(selectedHero===5){const img=$('luna-ball-art'),pose=ballSpritePose(b,r),size=r*3.1;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#bb75ff';g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill()}g.restore();return;}
  if(selectedHero===4){
   // Fixed round silhouette; only the eight internal refraction/glint frames animate.
   const gem=$('scarlet-ball-art');
@@ -5207,6 +5231,7 @@ function portrait(h){
  const i=HEROES.indexOf(h);
  // 192px transparent car/hero art, sampled sharply for the narrow selection UI.
  // Public hero names: Ace / Ruby / Ria. The Liam sprite ID remains stable.
+ if(i===5)return '<img class="hero-portrait hero-vehicle-portrait row-5" style="object-fit:contain;background:none!important" src="assets/ip/luna-portrait.webp" alt="루나 · 초승달 호버카와 별봉" draggable="false">';
  if(i===4)return '<img class="hero-portrait hero-vehicle-portrait hero-vehicle-scarlet row-4" src="assets/ip/scarlet-portrait-v277.webp" alt="'+h.name+' · 스포츠카와 명품백" draggable="false">';
  return '<span class="hero-portrait hero-vehicle-portrait row-'+i+'" role="img" aria-label="'+h.name+' · 차량과 전용 무기"></span>';
 }
