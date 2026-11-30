@@ -2352,10 +2352,8 @@ function march(dt){
    damage(z,n,false,{x:0,y:-1,push:.25});
   },
   pulse:(kind,x,y,count)=>{if(kind==='ice')sfx('item');else if(kind==='bollard'){
-   // A localized pop at the hatch, not a group-wide explosion.
-   // Successful launches have their own larger contact stamps on each zombie.
-   // Keep the hatch pop small and only when no victim was launched.
-   if(!count)queueContact(ballContactFX,x,y-8,0,-1,'enemy',null,.46);
+   // Empty emergence is only a mechanical animation, never a comic hit.
+   // Successful launches already emit a contact stamp on each struck zombie.
    if(count)sfx('wall');
   }}
  });
@@ -3183,12 +3181,16 @@ function pushMoleZombie(z,w,dir){
  const tile=fortress?.structureSize?.(w)||44;
  const top=w.y-z.h-3,bottom=w.y+tile+3;
  const before=knockVisualPosition(z),bx=before.x,by=before.y;
+ // Closest point on the displayed victim to the rising hatch. Compute
+ // before displacement so the stamp marks the actual initial contact.
+ const cx=w.x+tile/2,cy=w.y+tile/2;
+ const contact={x:Math.max(bx,Math.min(bx+z.w,cx)),y:Math.max(by,Math.min(by+z.h,cy))};
  for(const sy of [dir,-dir]){
   const edge=sy>0?bottom:top;
   for(const extra of [15,8,0]){
    const ny=sy>0?Math.max(z.y+8,edge+extra):Math.min(z.y-8,edge-extra);
    if(!canKnockback(z,z.x,ny))continue;
-   fortressContact(z,'bollard',0,sy);
+   fortressContact(z,'bollard',0,sy,null,contact);
    z.knockFromX=bx;z.knockFromY=by;z.y=ny;
    z.knockChain=false;z.knockDelay=0;z.knockFreeze=.06;
    z.knockDuration=.06+KNOCK_TWEEN_LIFE;z.knockTime=z.knockDuration;
@@ -3204,7 +3206,7 @@ function pushMoleZombie(z,w,dir){
  for(const sx of [-1,1]){
   const nx=sx<0?w.x-z.w-3:w.x+tile+3;
   if(!canKnockback(z,nx,z.y))continue;
-  fortressContact(z,'bollard',sx,0);
+  fortressContact(z,'bollard',sx,0,null,contact);
   z.knockFromX=bx;z.knockFromY=by;z.x=nx;
   z.knockChain=false;z.knockDelay=0;z.knockFreeze=.06;
   z.knockDuration=.06+KNOCK_TWEEN_LIFE;z.knockTime=z.knockDuration;
@@ -3229,6 +3231,7 @@ function pushFortressBoss(z,x,y){
  return false;
 }
 function fortressContact(z,kind,x=0,y=-1,freeze=null){
+ const contact=arguments[5];
  if(!foes.includes(z)||z.hp<=0)return;
  // A successful mole launch is a distinct collision, even just after another hit.
  if(clock<(z.fortressContactReady||0)&&kind!=='bollard')return;
@@ -3244,8 +3247,8 @@ function fortressContact(z,kind,x=0,y=-1,freeze=null){
   const length=Math.hypot(x,y)||1,dx=x/length,dy=y/length;
   // The duck pushes away from itself; the ice claw pulls towards itself.
   const side=kind==='ice'?1:-1;
-  const px=position.x+z.w/2+side*dx*z.w*.38;
-  const py=position.y+z.h/2+side*dy*z.h*.32;
+  const px=kind==='bollard'&&contact?contact.x:position.x+z.w/2+side*dx*z.w*.38;
+  const py=kind==='bollard'&&contact?contact.y:position.y+z.h/2+side*dy*z.h*.32;
   const scale=kind==='bollard'?Math.max(.58,Math.min(.92,Math.max(z.w,z.h)/42)):
    Math.max(.28,Math.min(.72,Math.max(z.w,z.h)/52))*(kind==='ice'?.85:1);
   queueContact(ballContactFX,px,py,side*dx,side*dy,'enemy',null,scale);
