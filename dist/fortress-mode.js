@@ -695,8 +695,8 @@ let parts=null,duckApproved=null;
 // Match the original wall's five health bands. No per-frame pixel processing.
 const damageFrames=Array(5).fill(null),DAMAGE_CELL=128;
 let damageImage=null,damageKind='',damageMoleHit=false,duckChassis491=null;
-// V498: recolor only the fur in the four approved mole poses (rows 12–15).
-// The 5 HP atlases keep their original alpha, eyes, nose, paws, rocks and geometry.
+// V499: pink fur and red nose in the four approved mole poses (rows 12–15).
+// The 5 HP atlases keep their original alpha, eyes, paws, rocks and geometry.
 const moleFurFrames=Array(5).fill(null);
 const moleFurOutline=[
  [[8,80],[14,60],[23,46],[43,33],[54,31],[86,34],[104,56],[104,96],[100,105],[82,115],[54,116],[30,108],[13,97]],
@@ -733,16 +733,26 @@ function moleFurMask(){
 function tintMoleFur(data){
  const mask=moleFurMask(),clamp=v=>Math.max(0,Math.min(1,v));
  for(let i=0;i<mask.length;i++){
-  if(!mask[i])continue;
   const p=i*4,r=data[p],g=data[p+1],b=data[p+2],a=data[p+3];
   const lum=.2126*r+.7152*g+.0722*b;
-  // Preserve dark eyes, red nose and pale hands/bandages. Keep the original
-  // relative shade of each polygon, including cracks and hit expression.
+  // Nose ellipses follow the four original pose cels; color gating preserves
+  // muzzle, mouth, eyes and specular highlights even within those bounds.
+  const row=Math.floor(i/16384),x=i%128,y=Math.floor(i/128)%128;
+  const nx=[15,64,106,64][row],ny=[89,91,87,90][row];
+  const d=((x-nx)/13)**2+((y-ny)/10)**2;
+  const nose=clamp((1.25-d)*4)*clamp((r-g-28)/24)*clamp((25-Math.abs(g-b))/12)*clamp((r-105)/40)*clamp((a-4)/15);
+  if(nose){
+   const red=Math.min(255,45+r*.98),green=g*.38,blue=b*.36;
+   data[p]=r+(red-r)*nose;data[p+1]=g+(green-g)*nose;data[p+2]=b+(blue-b)*nose;
+   continue;
+  }
+  if(!mask[i])continue;
+  // Retain polygon shading and damage detail, not a flat pink overlay.
   const k=mask[i]*clamp((lum-28)/25)*clamp((230-r)/20)*clamp((175-g)/20)*
    clamp((g-b-5)/12)*clamp((r-g-18)/16)*clamp((a-4)/15);
   if(!k)continue;
-  const gray=Math.min(244,65+1.13*lum);
-  data[p]=r+(gray-r)*k;data[p+1]=g+(gray+1-g)*k;data[p+2]=b+(gray+3-b)*k;
+  const pinkR=Math.min(255,112+1.05*lum),pinkG=Math.min(240,35+.92*lum),pinkB=Math.min(250,51+.98*lum);
+  data[p]=r+(pinkR-r)*k;data[p+1]=g+(pinkG-g)*k;data[p+2]=b+(pinkB-b)*k;
  }
  return data;
 }
