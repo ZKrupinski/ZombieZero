@@ -3733,6 +3733,19 @@ function heroStrikeFrame(fallback,impactFrame=4){
  if(age<=release)return impactFrame;
  return Math.min(7,impactFrame+Math.floor((age-release)/.055));
 }
+// Bunny's right-hand follow-through is a quick flick, not a held pose.
+// Preserve the existing impact freeze and the first six authored frames.
+function bunnyStrikeFrame(fallback,elapsed,releaseAge){
+ if(releaseAge==null){
+  const step=HERO_ATTACK_DURATION/8;
+  if(elapsed<6*step)return fallback;
+  return elapsed<6.5*step?6:elapsed<7*step?7:-1;
+ }
+ if(releaseAge<.11)return fallback;
+ if(releaseAge<.1375)return 6;
+ if(releaseAge<.165)return 7;
+ return -1;
+}
 function drawHeroStrikePresentation(){
  const p=heroStrikeVisual,age=p?Math.max(0,clock-p.at):Infinity;
  if(!p||age>=HERO_STRIKE_LIFE||mode!=='playing'){
@@ -3762,7 +3775,14 @@ function player(){
  if(selectedHero===5||selectedHero===6){
   const pose=lunaReactionPose({now:clock,citizenAt:lunaCitizenHurtAt,defeatAge:mode==='over'&&failureScene?failureScene.t:null,attackTime:heroAttackTime,groggy:groggyTime,poisonHit:poisonFlash});
   let {kind,frame}=pose;
-  if(kind==='attack')frame=heroStrikeFrame(frame,selectedHero===6?4:5);
+  if(kind==='attack'){
+   frame=heroStrikeFrame(frame,selectedHero===6?4:5);
+   if(selectedHero===6){
+    const releaseAge=heroStrikeVisual?Math.max(0,clock-heroStrikeVisual.at)-(Math.abs(heroStrikeVisual.offset)>1?HERO_STRIKE_IN:0)-HERO_STRIKE_HOLD:null;
+    frame=bunnyStrikeFrame(frame,HERO_ATTACK_DURATION-heroAttackTime,releaseAge);
+    if(frame<0){kind='idle';frame=Math.floor(clock*8)%8}
+   }
+  }
   const prefix=selectedHero===6?'bunny':'luna',sheet=$(prefix+'-'+kind),size=selectedHero===6?112:112*.8,bottom=627+VIEW_DELTA;
   g.save();
   if(mode==='clearing'||mode==='paused'&&resumeMode==='clearing')g.translate(0,-Math.abs(Math.sin(clearTime*7))*4);

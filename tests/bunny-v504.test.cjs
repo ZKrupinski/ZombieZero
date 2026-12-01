@@ -12,7 +12,9 @@ const fresh={};eq(ctx.bunnyReturnSpeed(fresh,600),624);
 for(let i=0;i<8;i++)ctx.bunnyReturnSpeed(fresh,600);eq(fresh.cruiseFloor,720);
 assert(s.includes("id:'bunny',name:'버니'"));assert(s.includes("if(selectedHero===6&&typeof bunnyReturnSpeed==='function')"));
 for(const kind of ['idle','attack','hurt','defeat','portrait','ball']){
- const name='bunny-'+kind+'-v504.webp',buf=fs.readFileSync('dist/assets/ip/'+name);
+ const id='bunny-'+(kind==='ball'?'ball-art':kind),tag=html.match(new RegExp('<img[^>]+id="'+id+'"[^>]+src="([^"]+)"'));
+ assert(tag,'Missing Bunny image '+id);
+ const name=tag[1].split('/').pop().split('?')[0],buf=fs.readFileSync('dist/assets/ip/'+name);
  assert.equal(buf.toString('ascii',8,12),'WEBP');assert.equal(buf.toString('ascii',12,16),'VP8L');
  const p=buf.readUInt32LE(21),atlas=!['portrait','ball'].includes(kind);
  assert.equal((p&0x3fff)+1,atlas?768:256);assert.equal(((p>>>14)&0x3fff)+1,atlas?384:256);assert((p>>>28)&1);
