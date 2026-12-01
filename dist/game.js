@@ -4965,14 +4965,12 @@ function heldBallLift(b,now,scale=1){
  const phase=(Math.max(0,now)%.68)/.68;
  return (2+12*4*phase*(1-phase))*Math.max(.75,scale);
 }
-function drawServeBallPresentation(b,r,col){
- if(!b.held){drawHeroBallSprite(b,r,col);return}
- const scale=typeof miniBallScale==='function'?miniBallScale():1;
- g.save();
- try{g.translate(0,-heldBallLift(b,clock,scale));drawHeroBallSprite(b,r,col)}
- finally{g.restore()}
+// A render-only shallow view keeps the real held ball position unchanged.
+function heldBallRenderView(b,now,scale=1){
+ return b.held?{...b,y:b.y-heldBallLift(b,now,scale)}:b;
 }
 function drawHeroBallSprite(b,r,col){
+ if(b.held&&typeof heldBallRenderView==='function')b=heldBallRenderView(b,clock,typeof miniBallScale==='function'?miniBallScale():1);
  if(selectedHero===6){const img=$('bunny-ball-art'),pose=ballSpritePose(b,r),size=r*3.1;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#ff70bf';g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill()}g.restore();return;}
  if(selectedHero===5){const img=$('luna-ball-art'),pose=ballSpritePose(b,r),size=r*3.1;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#bb75ff';g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill()}g.restore();return;}
  if(selectedHero===4){
@@ -5231,7 +5229,7 @@ drawKillCombo();drawBarrelBlasts();
   // Capture only the single continuous ribbon, not all fire ornaments.
   if(elementalTrail&&trailPath.length>=2)captureBloom(()=>drawElementalTrailBody(b,r,trailPath,has('fire'),has('pierce'),.46));
   if(elementalTrail)drawSimpleSkillTrailAccent(b,r,trailPath);
-  drawServeBallPresentation(b,r,palette.main);
+  drawHeroBallSprite(b,r,palette.main);
  }
  drawBallVanish();
   if(particles.length)luminous(()=>{
