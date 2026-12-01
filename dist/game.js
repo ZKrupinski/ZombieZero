@@ -38,7 +38,7 @@ if(window.ZZGarage)HEROES.push({id:'scarlet',name:'스칼렛',role:'DIVA',classN
 HEROES.push({id:'luna',name:'루나',role:'SPELL MIXER',className:'스킬 중첩 특화',trait:'MAGIC FAILURE',accent:'#c99bff',color:'#a36be5',hair:'#c29ae9',skin:'#ffddc3',speed:550,paddle:58,damage:1.25,lives:3,duration:1.10,desc:'별 마법봉 · 스킬 중첩마다 공격 +8% · 기존 공 스킬 연장',stats:'SPELL MIXER · 스킬 중첩 최대 +32% · 아이템 획득 시 공 스킬 +1초'});
 if(window.ZZGarage)HEROES.push({id:'bunny',name:'버니',role:'SPEED RACER',className:'연속 리턴 특화',trait:'BOUNCE FEVER',accent:'#ff79c5',color:'#f92d94',hair:'#f8379d',skin:'#ffddc3',speed:690,paddle:50,damage:1.10,lives:3,duration:1,desc:'당근 배트 · 연속 리턴마다 공 속도 +4% · 최대 +20%',stats:'SPEED RACER · 연속 리턴 속도 최대 +20% · 공마다 독립 적용',art:{portrait:'assets/ip/bunny-portrait-v504.webp'},loot:{dual:29,triple:33,power:8,fire:8,slow:7,pierce:10,shield:5,support:1,pity:3}});
 if(window.ZZGarage)HEROES.push({id:'zero',name:'제로',role:'EXECUTIONER',className:'마무리 일격',trait:'EXECUTION',accent:'#ff525c',color:'#30243d',hair:'#d6c8e5',skin:'#ffcfb8',speed:520,paddle:47,damage:1.85,lives:3,duration:1,desc:'흑염 대검 · 체력 25% 이하 적 공격 +50% · 보스 +25%',stats:'EXECUTION · 체력 25% 이하 적 추가 피해 · 파워/관통 특화',art:{portrait:'assets/ip/zero-portrait-v509.webp',atlas:true},loot:{dual:6,triple:6,power:34,fire:8,slow:7,pierce:34,shield:5,support:1,pity:3}});
-if(window.ZZGarage)HEROES.push({id:'riot',name:'라이엇',role:'ROCK STRIKER',className:'광역 넉백 특화',trait:'BASS IMPACT',accent:'#ff9b37',color:'#f57719',hair:'#ef3039',skin:'#ffcfb8',speed:570,paddle:54,damage:1.45,lives:3,duration:1,desc:'V자 기타 · 적 5회 타격마다 베이스 충격파로 주변 좀비 넉백',stats:'BASS IMPACT · 5회 타격마다 주변 좀비 밀어내기',art:{portrait:'assets/ip/riot-portrait-v511.webp',atlas:true},loot:{dual:18,triple:18,power:20,fire:16,slow:12,pierce:10,shield:6,support:1,pity:3}});
+if(window.ZZGarage)HEROES.push({id:'riot',name:'라이엇',role:'ROCK STRIKER',className:'광역 넉백 특화',trait:'BASS IMPACT',accent:'#ff9b37',color:'#f57719',hair:'#ef3039',skin:'#ffcfb8',speed:570,paddle:54,damage:1.45,lives:3,duration:1,desc:'V자 기타 · 적 5회 타격마다 베이스 충격파로 주변 좀비 넉백',stats:'BASS IMPACT · 5회 타격마다 주변 좀비 밀어내기',art:{portrait:'assets/ip/riot-portrait-v512.webp',atlas:true},loot:{dual:18,triple:18,power:20,fire:16,slow:12,pierce:10,shield:6,support:1,pity:3}});
 // Register the live roster once. Append new heroes; stable IDs and slots are save contracts.
 window.ZZGarage?.configureRoster?.(HEROES);
 const LUNA_BALL_SKILLS=['dual','triple','power','fire','slow','pierce'];
@@ -3817,11 +3817,11 @@ function player(){
     if(frame<0){kind='idle';frame=Math.floor(clock*8)%8}
    }
   }
-  const prefix=selectedHero===8?'riot':selectedHero===7?'zero':selectedHero===6?'bunny':'luna',sheet=$(prefix+'-'+kind),size=selectedHero===8?112:selectedHero===7?112:selectedHero===6?112:112*.8,bottom=627+VIEW_DELTA;
+  const prefix=selectedHero===8?'riot':selectedHero===7?'zero':selectedHero===6?'bunny':'luna',sheet=$(prefix+'-'+kind),size=selectedHero===8?100.8:selectedHero===7?112:selectedHero===6?112:112*.8,bottom=627+VIEW_DELTA;
   g.save();
   if(mode==='clearing'||mode==='paused'&&resumeMode==='clearing')g.translate(0,-Math.abs(Math.sin(clearTime*7))*4);
   if(sheet?.naturalWidth===768&&sheet.naturalHeight===384)drawHeroBitmap(sheet,(frame%4)*192,Math.floor(frame/4)*192,192,192,car-size/2,bottom-size,size,size);
-  else {const portrait=$(prefix+'-portrait');if(portrait?.naturalWidth)drawHeroBitmap(portrait,car-size/2,bottom-size,size,size)}
+  else {const portrait=$(prefix+'-portrait');if(portrait?.naturalWidth){const fallbackSize=selectedHero===8?112:size;drawHeroBitmap(portrait,car-fallbackSize/2,bottom-fallbackSize,fallbackSize,fallbackSize)}}
   g.restore();return;
  }
  if(selectedHero===4){
