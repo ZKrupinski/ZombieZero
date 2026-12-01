@@ -39,8 +39,22 @@ HEROES.push({id:'luna',name:'루나',role:'SPELL MIXER',className:'스킬 중첩
 if(window.ZZGarage)HEROES.push({id:'bunny',name:'버니',role:'SPEED RACER',className:'연속 리턴 특화',trait:'BOUNCE FEVER',accent:'#ff79c5',color:'#f92d94',hair:'#f8379d',skin:'#ffddc3',speed:690,paddle:50,damage:1.10,lives:3,duration:1,desc:'당근 배트 · 연속 리턴마다 공 속도 +4% · 최대 +20%',stats:'SPEED RACER · 연속 리턴 속도 최대 +20% · 공마다 독립 적용',art:{portrait:'assets/ip/bunny-portrait-v504.webp'},loot:{dual:29,triple:33,power:8,fire:8,slow:7,pierce:10,shield:5,support:1,pity:3}});
 if(window.ZZGarage)HEROES.push({id:'zero',name:'제로',role:'EXECUTIONER',className:'마무리 일격',trait:'EXECUTION',accent:'#ff525c',color:'#30243d',hair:'#d6c8e5',skin:'#ffcfb8',speed:520,paddle:47,damage:1.85,lives:3,duration:1,desc:'흑염 대검 · 체력 25% 이하 적 공격 +50% · 보스 +25%',stats:'EXECUTION · 체력 25% 이하 적 추가 피해 · 파워/관통 특화',art:{portrait:'assets/ip/zero-portrait-v509.webp',atlas:true},loot:{dual:6,triple:6,power:34,fire:8,slow:7,pierce:34,shield:5,support:1,pity:3}});
 if(window.ZZGarage)HEROES.push({id:'riot',name:'라이엇',role:'ROCK STRIKER',className:'광역 넉백 특화',trait:'BASS IMPACT',accent:'#ff9b37',color:'#f57719',hair:'#ef3039',skin:'#ffcfb8',speed:570,paddle:54,damage:1.45,lives:3,duration:1,desc:'V자 기타 · 적 5회 타격마다 베이스 충격파로 주변 좀비 넉백',stats:'BASS IMPACT · 5회 타격마다 주변 좀비 밀어내기',art:{portrait:'assets/ip/riot-portrait-v512.webp',atlas:true},loot:{dual:18,triple:18,power:20,fire:16,slow:12,pierce:10,shield:6,support:1,pity:3}});
+if(window.ZZGarage)HEROES.push({id:'yuki',name:'유키',role:'SNOW RACER',className:'회피 기동 특화',trait:'NINJA PANIC',accent:'#51dfff',color:'#168be5',hair:'#e5e4f4',skin:'#ffcfb8',speed:740,paddle:48,damage:1.05,lives:3,duration:1.05,desc:'하키 스틱 · 적 투사체 접근 시 0.8초 속도 +35% · 재발동 4초',stats:'NINJA PANIC · 근접 투사체 회피 가속 · 질질볼 특화',art:{portrait:'assets/ip/yuki-portrait-v513.webp',atlas:true},loot:{dual:12,triple:12,power:10,fire:8,slow:39,pierce:10,shield:8,support:1,pity:3}});
 // Register the live roster once. Append new heroes; stable IDs and slots are save contracts.
 window.ZZGarage?.configureRoster?.(HEROES);
+// Yuki: proximity response is time-bounded and never changes collision rules.
+let yukiReadyAt=-Infinity,yukiBoostUntil=-Infinity;
+function yukiPanicStep(now,readyAt,boostUntil,nearby){
+ if(nearby&&now>=readyAt)return {readyAt:now+4,boostUntil:now+.8,multiplier:1.35};
+ return {readyAt,boostUntil,multiplier:now<boostUntil?1.35:1};
+}
+function yukiDriveMultiplier(){
+ if(selectedHero!==9)return 1;
+ const nearby=bossTrashShots.some(shot=>{const p=bossTrashProjectilePosition(shot);return Math.hypot(p.x-car,p.y-PY)<=110;});
+ const state=yukiPanicStep(clock,yukiReadyAt,yukiBoostUntil,nearby);
+ yukiReadyAt=state.readyAt;yukiBoostUntil=state.boostUntil;
+ return state.multiplier;
+}
 const LUNA_BALL_SKILLS=['dual','triple','power','fire','slow','pierce'];
 const lunaSkillBonus=()=>selectedHero===5?1+Math.min(4,LUNA_BALL_SKILLS.filter(has).length)*.08:1;
 // Execution checks the target's health BEFORE the direct ball hit.
@@ -73,7 +87,7 @@ const HERO_ATTACK_DURATION=.42;let heroAttackTime=0;
 // Cosmetic only. Civilian casualties never affect the hero's movement, hitboxes or poison.
 let lunaCitizenHurtAt=-Infinity;
 function resetLunaCitizenHurt(){lunaCitizenHurtAt=-Infinity}
-function onHeroCitizenDeath(){if((selectedHero===5||selectedHero===6||selectedHero===7||selectedHero===8)&&mode==='playing')lunaCitizenHurtAt=clock}
+function onHeroCitizenDeath(){if((selectedHero===5||selectedHero===6||selectedHero===7||selectedHero===8||selectedHero===9)&&mode==='playing')lunaCitizenHurtAt=clock}
 function lunaReactionPose({now,citizenAt,defeatAge,attackTime,groggy,poisonHit}){
  if(defeatAge!=null)return {kind:'defeat',frame:Math.min(7,Math.floor(defeatAge*6))};
  if(groggy>0||poisonHit>0)return {kind:'hurt',frame:groggy>0?2+Math.floor(now*6)%4:Math.max(0,Math.min(7,Math.floor((1-poisonHit/.26)*8)))};
@@ -106,7 +120,7 @@ const HELD_BALL_OFFSETS=[{x:-21,y:-30},{x:-23,y:-31},{x:25,y:-30}];
 // and leave the other three survivors and all live-ball physics untouched.
 const wrenchServeOffsets=[{x:-34,y:-34},{x:-34,y:-36},{x:-34,y:-39},{x:-35,y:-42},
  {x:-35,y:-39},{x:-34,y:-36},{x:-34,y:-35},{x:-35,y:-35}];
-const heldBallOffset=()=>selectedHero===8?{x:-39,y:-34}:selectedHero===7?{x:-39,y:-34}:selectedHero===6?{x:-37,y:-40}:selectedHero===5?{x:-35,y:-27}:selectedHero===4?{x:-35,y:-27}:selectedHero===3?wrenchServeOffsets[Math.floor(clock*8)%8]:
+const heldBallOffset=()=>selectedHero===9?{x:-39,y:-34}:selectedHero===8?{x:-39,y:-34}:selectedHero===7?{x:-39,y:-34}:selectedHero===6?{x:-37,y:-40}:selectedHero===5?{x:-35,y:-27}:selectedHero===4?{x:-35,y:-27}:selectedHero===3?wrenchServeOffsets[Math.floor(clock*8)%8]:
  HELD_BALL_OFFSETS[selectedHero]||HELD_BALL_OFFSETS[0];
 // Impact pose is cosmetic only; physics uses the unchanged 8/16px ball radius.
 function ballImpact(b,axis,dir=1,kind='wall'){
@@ -382,6 +396,7 @@ function sampleHeroCarFoot(img,heroIndex){
  return baseline;
 }
 function heroCarShadowFoot(){
+ if(selectedHero===9)return 627+VIEW_DELTA;
  if(selectedHero===8)return 627+VIEW_DELTA;
  if(selectedHero===7)return 627+VIEW_DELTA;
  if(selectedHero===6)return 627+VIEW_DELTA;
@@ -1308,6 +1323,7 @@ function nextBossArtLoading(nextWave){
 function rack(){
  if(typeof resetLunaCitizenHurt==='function')resetLunaCitizenHurt();
  if(typeof riotHitCount!=='undefined')riotHitCount=0;
+ yukiReadyAt=-Infinity;yukiBoostUntil=-Infinity;
  if(typeof resetSlowEchoHistory==='function')resetSlowEchoHistory();
  clearWormParade();wormNextAt=clock+4+Math.random()*2.5;
  standRetreat.length=0;standDangerTime=0;resistFlash=0;
@@ -3557,7 +3573,7 @@ updatePoisonStatus(dt);
 const previousCar=car;
 if(groggyTime>0){target=car;}
 else{
- const driveSpeed=hero().speed*(1+(garageCombat().speed||0)/100);
+ const driveSpeed=hero().speed*(1+(garageCombat().speed||0)/100)*yukiDriveMultiplier();
  if(keys.ArrowLeft||keys.a)target-=driveSpeed*dt;
  if(keys.ArrowRight||keys.d)target+=driveSpeed*dt;
  target=clamp(target,72,W-72);
@@ -3806,18 +3822,18 @@ function drawHeroStrikePresentation(){
 }
 function player(){
  if(typeof heroStrikeGhostPass==='undefined'||!heroStrikeGhostPass)drawTrashContact("hero");
- if(selectedHero===5||selectedHero===6||selectedHero===7||selectedHero===8){
+ if(selectedHero===5||selectedHero===6||selectedHero===7||selectedHero===8||selectedHero===9){
   const pose=lunaReactionPose({now:clock,citizenAt:lunaCitizenHurtAt,defeatAge:mode==='over'&&failureScene?failureScene.t:null,attackTime:heroAttackTime,groggy:groggyTime,poisonHit:poisonFlash});
   let {kind,frame}=pose;
   if(kind==='attack'){
-   frame=selectedHero===8?Math.min(7,Math.floor((1-heroAttackTime/HERO_ATTACK_DURATION)*8)):heroStrikeFrame(frame,selectedHero===6||selectedHero===7?4:5);
+   frame=(selectedHero===8||selectedHero===9)?Math.min(7,Math.floor((1-heroAttackTime/HERO_ATTACK_DURATION)*8)):heroStrikeFrame(frame,selectedHero===6||selectedHero===7?4:5);
    if(selectedHero===6){
     const releaseAge=heroStrikeVisual?Math.max(0,clock-heroStrikeVisual.at)-(Math.abs(heroStrikeVisual.offset)>1?HERO_STRIKE_IN:0)-HERO_STRIKE_HOLD:null;
     frame=bunnyStrikeFrame(frame,HERO_ATTACK_DURATION-heroAttackTime,releaseAge);
     if(frame<0){kind='idle';frame=Math.floor(clock*8)%8}
    }
   }
-  const prefix=selectedHero===8?'riot':selectedHero===7?'zero':selectedHero===6?'bunny':'luna',sheet=$(prefix+'-'+kind),size=selectedHero===8?100.8:selectedHero===7?112:selectedHero===6?112:112*.8,bottom=627+VIEW_DELTA;
+  const prefix=selectedHero===9?'yuki':selectedHero===8?'riot':selectedHero===7?'zero':selectedHero===6?'bunny':'luna',sheet=$(prefix+'-'+kind),size=selectedHero===9?112:selectedHero===8?100.8:selectedHero===7?112:selectedHero===6?112:112*.8,bottom=627+VIEW_DELTA;
   g.save();
   if(mode==='clearing'||mode==='paused'&&resumeMode==='clearing')g.translate(0,-Math.abs(Math.sin(clearTime*7))*4);
   if(sheet?.naturalWidth===768&&sheet.naturalHeight===384)drawHeroBitmap(sheet,(frame%4)*192,Math.floor(frame/4)*192,192,192,car-size/2,bottom-size,size,size);
@@ -4987,11 +5003,11 @@ function warmSelectedBallTint(){
  if(!fxEnabled||typeof document==='undefined'||!document.createElement)return;
  if(mode!=='menu'&&mode!=='building'&&!balls[0]?.held)return;
  const gem=selectedHero===4,steel=selectedHero===3,luna=selectedHero===5,bunny=selectedHero===6,zero=selectedHero===7,riot=selectedHero===8;
- const img=riot?$('riot-ball-art'):zero?$('zero-ball-art'):bunny?$('bunny-ball-art'):luna?$('luna-ball-art'):gem?$('scarlet-ball-art'):steel?$('wrench-ball-art'):window.ZZHeroBallsV58?.images?.[selectedHero];
+ const img=selectedHero===9?$('yuki-ball-art'):riot?$('riot-ball-art'):zero?$('zero-ball-art'):bunny?$('bunny-ball-art'):luna?$('luna-ball-art'):gem?$('scarlet-ball-art'):steel?$('wrench-ball-art'):window.ZZHeroBallsV58?.images?.[selectedHero];
  if(!img?.naturalWidth||!img.naturalHeight)return;
  const frames=gem?8:1,index=tintWarmProgress.get(img)||0;
  if(index>=frames*7)return;
- const sw=steel||luna||bunny||zero||riot?img.naturalWidth:img.naturalWidth/4,sh=steel||luna||bunny||zero||riot?img.naturalHeight:img.naturalHeight/2;
+ const sw=steel||luna||bunny||zero||riot||selectedHero===9?img.naturalWidth:img.naturalWidth/4,sh=steel||luna||bunny||zero||riot||selectedHero===9?img.naturalHeight:img.naturalHeight/2;
  const frame=index%frames,ramp=SKILL_TRAIL_RAMPS[1+Math.floor(index/frames)];
  if(skillTintFrame(img,frame%4*sw,Math.floor(frame/4)*sh,sw,sh,ramp))tintWarmProgress.set(img,index+1);
 }
@@ -5007,6 +5023,7 @@ function heldBallRenderView(b,now,scale=1){
 }
 function drawHeroBallSprite(b,r,col){
  if(b.held&&typeof heldBallRenderView==='function')b=heldBallRenderView(b,clock,typeof miniBallScale==='function'?miniBallScale():1);
+ if(selectedHero===9){const img=$('yuki-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.18;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#32c9ff';g.beginPath();g.arc(0,0,r*1.18,0,Math.PI*2);g.fill()}g.restore();return;}
  if(selectedHero===8){const img=$('riot-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.12;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#a84bfa';g.beginPath();g.arc(0,0,r*1.12,0,Math.PI*2);g.fill()}g.restore();return;}
  if(selectedHero===7){const img=$('zero-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.22;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#9e2945';g.beginPath();g.arc(0,0,r*1.22,0,Math.PI*2);g.fill()}g.restore();return;}
  if(selectedHero===6){const img=$('bunny-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.18;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#ff70bf';g.beginPath();g.arc(0,0,r*1.18,0,Math.PI*2);g.fill()}g.restore();return;}
