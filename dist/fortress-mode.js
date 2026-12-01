@@ -768,6 +768,59 @@ function makeMoleFurFrame(im){
  }catch{return null}
 }
 
+// V503: soften only the black silhouette ink of the six saw/cryo cels.
+// Keep alpha, pivots, inner seams and damage cracks intact. Cache at load.
+const machineEdgeFrames=new WeakMap();
+function softenMachineInk(data,n=128){
+ const src=new Uint8ClampedArray(data),d=new Uint8Array(n*n);
+ const lum=i=>.2126*src[i*4]+.7152*src[i*4+1]+.0722*src[i*4+2];
+ const clamp=v=>Math.max(0,Math.min(1,v));
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const i=y*n+x;
+  d[i]=src[i*4+3]<40?0:(x===0||y===0||x===n-1||y===n-1?1:127);
+ }
+ for(let y=1;y<n;y++)for(let x=1;x<n;x++){
+  const i=y*n+x;d[i]=Math.min(d[i],d[i-1]+1,d[i-n]+1);
+ }
+ for(let y=n-2;y>=0;y--)for(let x=n-2;x>=0;x--){
+  const i=y*n+x;d[i]=Math.min(d[i],d[i+1]+1,d[i+n]+1);
+ }
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const i=y*n+x,p=i*4,l=lum(i),depth=d[i];
+  if(!depth||depth>6||l>=85||src[p+3]<40)continue;
+  // Sample nearby material on the inside, not another detached component.
+  let rr=0,gg=0,bb=0,total=0;
+  for(let oy=-9;oy<=9;oy++)for(let ox=-9;ox<=9;ox++){
+   const xx=x+ox,yy=y+oy,r2=ox*ox+oy*oy;
+   if(xx<0||yy<0||xx>=n||yy>=n||!r2||r2>81)continue;
+   const j=yy*n+xx,q=j*4;
+   if(d[j]<=depth||src[q+3]<180||lum(j)<85)continue;
+   // A midpoint inside the same cel silhouette prevents cross-gap sampling.
+   const mid=(y+Math.round(oy/2))*n+x+Math.round(ox/2);
+   if(!d[mid])continue;
+   const w=1/(r2*r2);rr+=src[q]*w;gg+=src[q+1]*w;bb+=src[q+2]*w;total+=w;
+  }
+  const rgb=total?[rr/total,gg/total,bb/total]:[Math.max(65,src[p]),Math.max(65,src[p+1]),Math.max(65,src[p+2])];
+  const shade=.76;
+  const strength=clamp((85-l)/42)*clamp((7-depth)/2)*.96;
+  for(let c=0;c<3;c++)data[p+c]=src[p+c]+(Math.max(src[p+c],rgb[c]*shade)-src[p+c])*strength;
+ }
+ return data;
+}
+function makeMachineEdgeFrame(im){
+ try{
+  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=768;
+  const q=canvas.getContext?.('2d',{willReadFrequently:true});
+  if(!q||typeof q.getImageData!=='function'||typeof q.putImageData!=='function')return;
+  q.drawImage(im,0,17*128,128,768,0,0,128,768);
+  for(let row=0;row<6;row++){
+   const cel=q.getImageData(0,row*128,128,128);
+   softenMachineInk(cel.data);q.putImageData(cel,0,row*128);
+  }
+  machineEdgeFrames.set(im,canvas);
+ }catch{/* original bitmap remains the safe fallback */}
+}
+
 function damageLevel(w){
  if(!Number.isFinite(w?.hp))return 0;
  // Tolerate floating-point HP at exact 20% damage boundaries.
@@ -776,7 +829,8 @@ function damageLevel(w){
 }
 function damageReady(){return damageFrames.every(Boolean)}
 function damageCel(g,row,x,y,w,h,sx=0,sy=0,sw=128,sh=128){
- g.drawImage(damageImage,sx,row*DAMAGE_CELL+sy,sw,sh,x,y,w,h);
+ const edge=row>=17&&row<=22?machineEdgeFrames.get(damageImage):null;
+ g.drawImage(edge||damageImage,sx,(edge?row-17:row)*DAMAGE_CELL+sy,sw,sh,x,y,w,h);
 }
 function damagePart(g,index,x,y,w,h,expression,direction){
  if(!damageImage)return false;
@@ -1019,7 +1073,7 @@ if(typeof Image==='function'){
  chassis491.src='assets/ip/v2/barricades/fortress-duck-chassis-v491.png';
  for(let level=0;level<5;level++){
   const im=new Image();im.decoding='async';
-  im.onload=()=>{if(im.naturalWidth===128&&im.naturalHeight===2944){damageFrames[level]=im;moleFurFrames[level]=makeMoleFurFrame(im);if(damageReady()){structureDebrisArt.clear();makeDeviceIcons()}}};
+  im.onload=()=>{if(im.naturalWidth===128&&im.naturalHeight===2944){damageFrames[level]=im;moleFurFrames[level]=makeMoleFurFrame(im);makeMachineEdgeFrame(im);if(damageReady()){structureDebrisArt.clear();makeDeviceIcons()}}};
   im.src='assets/ip/v2/barricades/fortress-v490-d'+level+'.png';
  }
 }

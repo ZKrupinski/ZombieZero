@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const src=fs.readFileSync('dist/fortress-mode.js','utf8');
+const soften=new Function(src.slice(src.indexOf('function softenMachineInk('),src.indexOf('function makeMachineEdgeFrame('))+';return softenMachineInk')();
+const n=32,px=new Uint8ClampedArray(n*n*4),put=(x,y,rgba)=>px.set(rgba,(y*n+x)*4),get=(x,y)=>Array.from(px.slice((y*n+x)*4,(y*n+x)*4+4));
+for(let y=3;y<29;y++)for(let x=3;x<29;x++)put(x,y,x<6||x>25||y<6||y>25?[14,16,19,255]:[170,96,54,255]);
+put(15,15,[10,12,14,255]);put(2,15,[18,20,21,80]);
+const alpha=px.filter((_,i)=>i%4===3);
+soften(px,n);
+assert(get(3,14)[0]>85,'black outer ink adopts adjacent material');
+assert(get(5,14)[0]>85,'thick inner part of outline is softened');
+assert(get(3,14)[0]>get(3,14)[1],'material hue is retained');
+assert.deepEqual(get(15,15),[10,12,14,255],'deep detail unchanged');
+assert.deepEqual(get(15,16),[170,96,54,255],'bright material unchanged');
+assert.deepEqual(px.filter((_,i)=>i%4===3),alpha,'alpha unchanged');
+assert(src.includes('makeMachineEdgeFrame(im);if(damageReady())'));
+assert(src.includes('row>=17&&row<=22?machineEdgeFrames.get(damageImage):null'));
+console.log('PASS V503: six machine cels, preserved alpha/interior, load-time cache.');
