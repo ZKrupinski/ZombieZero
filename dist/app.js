@@ -147,16 +147,15 @@ function updateLabels(){
    if(!img||!img.src||typeof img.addEventListener!=='function'||found.has(img))return;
    found.add(img);images.push(img);
   };
-  for(const img of Array.from(document.images||[]))add(img);
+  for(const img of Array.from(document.images||[]))if(!img.hidden)add(img);
   const hero=window.ZZHeroAnimationsV55;
   add(hero?.idle);add(hero?.attack);
   add(window.ZZHeroCarAttack?.image);
   for(const img of window.ZZHeroBallsV58?.images||[])add(img);
   add(window.ZZCitizenCast?.cheer);add(window.ZZCitizenCast?.attack);
   add(window.ZZGreenWalk?.image);
-  for(const part of Object.values(window.ZZGreenDeath?.remaster||{}))add(part.image);
   add(window.ZZItemIcons?.image);
-  for(const entry of Object.values(window.ZZObjectSprite?.images||{}))add(entry.image);
+  // Later-stage objects, death art and individual hero action sheets do not block title.
   // Other stage backgrounds continue to load in their normal stage pipeline.
   // Only the first frame's background must block hero selection.
   add(window.ZZStageArt?.images?.[0]);
@@ -181,7 +180,7 @@ function updateLabels(){
    const onError=()=>{if(done)return;done=true;cleanup();reject(new Error('이미지 요청 실패'))};
    img.addEventListener('load',onLoad);
    img.addEventListener('error',onError);
-   timer=setTimeout(onError,30000);
+   timer=setTimeout(onError,8000);
   });
   return (async()=>{
    for(let attempt=0;attempt<3;attempt++){
@@ -190,7 +189,9 @@ function updateLabels(){
     }
     try{
      await oneTry();
-     if(typeof img.decode==='function')await img.decode();
+     if(typeof img.decode==='function'){
+      let timer;try{await Promise.race([img.decode(),new Promise(resolve=>{timer=setTimeout(resolve,2000)})]);}catch(error){if(!img.naturalWidth)throw error}finally{if(timer)clearTimeout(timer)}
+     }
      if(img.naturalWidth>0)return;
     }catch(error){
      if(attempt===2)throw new Error('리소스 로딩 실패: '+source.split('/').pop(),{cause:error});
@@ -208,7 +209,7 @@ function updateLabels(){
   };
   progress();
   await Promise.all(assets.map(img=>awaitDecodedImage(img).then(()=>{loaded++;progress()})));
-  if(document.fonts?.ready)await document.fonts.ready;
+  if(document.fonts?.ready){let timer;try{await Promise.race([document.fonts.ready,new Promise(resolve=>{timer=setTimeout(resolve,1200)})]);}catch{}finally{if(timer)clearTimeout(timer)}}
   // Image decode and original sprite onload handlers both complete before
   // the selection cards become visible. Do not expose procedural placeholders.
   const required=[
@@ -219,10 +220,15 @@ function updateLabels(){
    [window.ZZStageArt?.ready?.[0],'첫 스테이지 배경'],
   ];
   for(const [pack,name] of required){
-   if(pack&&((typeof pack==='boolean'&&!pack)||(typeof pack==='object'&&pack.ready===false)))
+   if(pack===false||(pack&&typeof pack==='object'&&pack.ready===false))
     throw new Error(name+' 준비 실패');
   }
  }
+ // Only the selected driver's authored art can block the start of that run.
+ const heroAssetIds=id=>id==='mechanic'?['wrench-idle','wrench-swing','mechanic-art','wrench-ball-art']:id==='scarlet'?['scarlet-idle','scarlet-attack','scarlet-ball-art','scarlet-portrait']:Array.from(document.images||[]).filter(img=>img.hidden&&img.id?.startsWith(id+'-')).map(img=>img.id);
+ const selectedHeroImages=id=>heroAssetIds(id).map(id=>document.getElementById(id)).filter(img=>img?.src);
+ window.ZZHeroArtReady=id=>selectedHeroImages(id).every(img=>img.complete&&img.naturalWidth>0);
+ window.ZZEnsureHeroArt=id=>Promise.all(selectedHeroImages(id).map(awaitDecodedImage));
  if(boot&&bootStart){
   bootStart.addEventListener('click',async()=>{
    if(sceneLoading||boot.hidden)return;
@@ -235,7 +241,7 @@ function updateLabels(){
    if(bootStatus)bootStatus.hidden=false;
    if(bootMeter)bootMeter.hidden=false;
    try{
-    if(window.ZZFreshBoot)await window.ZZFreshBoot;
+    if(window.ZZFreshBoot)try{await window.ZZFreshBoot}catch(error){console.warn('Game freshness check:',error)}
     await preloadInitialScene();
     // Commit the scene swap only when the first play-ready frame is complete.
     boot.hidden=true;
@@ -244,7 +250,7 @@ function updateLabels(){
     root.classList.add('zz-scene-selection','zz-boot-complete');
     updateLabels();fit();
    }catch(err){
-    if(bootStatus)bootStatus.textContent='이미지 로딩에 실패했습니다. 네트워크 확인 후 다시 시도하세요.';
+    if(bootStatus)bootStatus.textContent='리소스 준비 실패 · '+(err?.message||'알 수 없는 오류')+' · 다시 시도하세요.';
     root.classList.remove('zz-scene-loading');
     root.classList.add('zz-scene-title');
     bootStart.disabled=false;

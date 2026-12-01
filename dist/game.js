@@ -2717,6 +2717,20 @@ let menuRunChipsAtStart=0;
 let waitingForStart=false;
 function start(selectedMode='campaign'){
  if(campaignComicSession||waitingForStart)return;
+ const artId=HEROES[selectedHero]?.id;
+ if(window.ZZHeroArtReady&&window.ZZEnsureHeroArt&&!window.ZZHeroArtReady(artId)){
+  waitingForStart=true;unlockAudio();
+  const button=$(selectedMode==='endless'?'endless':selectedMode==='mini'?'mini-horde':selectedMode==='fortress'?'fortress-horde':'start');
+  const original=button?.innerHTML;if(button)button.textContent='캐릭터 준비 중…';
+  window.ZZEnsureHeroArt(artId).then(()=>{
+   waitingForStart=false;if(button)button.innerHTML=original;
+   if(HEROES[selectedHero]?.id===artId)start(selectedMode);
+  }).catch(error=>{
+   waitingForStart=false;if(button)button.innerHTML=original;
+   $('message').textContent='캐릭터 리소스 준비 실패 · '+(error?.message||artId)+' · 다시 시작하세요.';
+   console.warn('Selected hero art:',error);
+  });return;
+ }
  const first=selectedMode==='endless'?51:1;
  preparedStage=null;
  const plan=prepareStageArt(first,selectedMode),bg=stageArtForWave(first);
