@@ -81,3 +81,11 @@
 #radio-dialog #claw-drop:active,#radio-dialog #claw-drop.grab-pressed{transform:scaleY(.88) translateY(2px)!important;filter:brightness(1.32)!important;box-shadow:none!important}
 #radio-dialog #claw-refill{position:absolute;left:30%;bottom:7%;width:40%;pointer-events:auto;z-index:4}
 #radio-dialog #radio-note{position:absolute!important;left:23%;right:23%;bottom:3.4%;height:auto!important;background:#310a30b0!important;color:#fff4b7!important;pointer-events:none;z-index:4;opacity:.85}
+
+/* v546: paid reset, mounted in the lower-left cabinet corner. */
+#radio-dialog #claw-reset{position:absolute;left:6%;bottom:3.5%;width:19%;min-height:34px;padding:4px 2px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;pointer-events:auto;z-index:5;color:#fff4c4;background:linear-gradient(#8b285f,#3a153b);border:1px solid #ffd17d;border-radius:7px;box-shadow:0 3px 0 #240d29;font:900 clamp(8px,1.5dvh,13px)/1.15 'Press Start 2P',monospace;touch-action:manipulation}
+#radio-dialog #claw-reset small{font:900 clamp(8px,1.25dvh,11px)/1 Arial,sans-serif;color:#ffe28c;white-space:nowrap}
+#radio-dialog #claw-reset:disabled{opacity:.60;filter:saturate(.45)}
+#radio-dialog #claw-reset:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+#radio-dialog .crane-kick-foot{position:absolute;left:-5%;bottom:13%;width:48%;height:auto;z-index:8;pointer-events:none;opacity:0;transform-origin:0 65%;will-change:transform;user-select:none}
+#radio-dialog .crane-reset-flash{position:absolute;inset:0;z-index:9;background:#fff;opacity:0;pointer-events:none}
