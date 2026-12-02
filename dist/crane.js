@@ -86,7 +86,7 @@ window.ZZCrane=(()=>{
     const b=bodies.find(b=>b.serial===grip.serial);
     if(b){
      const tx=c.x+grip.dx,ty=c.y+grip.dy,ex=tx-b.x,ey=ty-b.y;
-     const budget=.52/(1+tier(b.id)*.12);
+     const budget=1.5/(1+tier(b.id)*.12);
      b.x+=clamp(ex*.38,-budget,budget);b.y+=clamp(ey*.38,-budget,budget);
      b.a+=clamp((grip.angle-b.a)*.16,-.018,.018);
     }
@@ -131,25 +131,27 @@ window.ZZCrane=(()=>{
   }
   let c={active:true,x:startX,y:56,gap:32},phase='down',phaseT=0,contactY=depth,grip=null,gripFrames=0,missed=0,liftX=startX;
   const advance=p=>{phase=p;phaseT=0};
-  for(let i=0;i<690;i++){
+  for(let i=0;i<1100;i++){
    phaseT+=DT;
    if(phase==='down'){
     c.y=Math.min(depth,c.y+180*DT);
     // A motor stops when a jaw physically encounters a packed body. Lower by
     // a few more pixels to get around a protrusion; depth is user adjustable.
     const blocked=b.bodies.some(v=>points(v).some(p=>jaws(c).some(q=>Math.hypot(p.x-q.x,p.y-q.y)<p.r+q.r-2)));
-    if(c.y>=depth||blocked&&c.y>95){contactY=c.y;advance('close')}
+    if(c.y>=depth||blocked&&c.y>95){contactY=Math.min(depth,c.y+19);advance('seat')}
+   }else if(phase==='seat'){
+    c.y=Math.min(contactY,c.y+65*DT);if(c.y>=contactY)advance('close');
    }else if(phase==='close'){
-    c.gap=mix(32,9,phaseT/.55);
+    c.gap=grip?grip.gap:mix(32,9,phaseT/.55);
     if(phaseT>=.55){advance('lift');liftX=c.x}
    }else if(phase==='lift'){
     c.y=mix(contactY,56,phaseT/1.10);
     if(phaseT>=1.10)advance('carry');
    }else if(phase==='carry'){
     c.x=mix(liftX,43,phaseT/.85);c.y=56;
-    if(phaseT>=.85)advance('release');
+    if(phaseT>=.85){c.releaseGap=c.gap;advance('release')}
    }else if(phase==='release'){
-    c.gap=mix(9,32,phaseT/.28);grip=null;
+    c.gap=mix(c.releaseGap||9,32,phaseT/.28);grip=null;
     if(phaseT>=.28)advance('fall');
    }
    const contacts=step(b.bodies,c,phase==='release'||phase==='fall',0,grip);
@@ -157,7 +159,7 @@ window.ZZCrane=(()=>{
     const eligible=b.bodies.filter(v=>{const t=contacts.get(v.serial);return t?.l&&t?.r&&v.y>c.y-14&&v.y<c.y+63});
     eligible.sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x));
     const v=eligible[0];
-    if(v){gripFrames++;if(gripFrames>=2)grip={serial:v.serial,dx:v.x-c.x,dy:v.y-c.y,angle:v.a};}
+    if(v){gripFrames++;if(gripFrames>=2)grip={serial:v.serial,dx:v.x-c.x,dy:v.y-c.y,angle:v.a,gap:c.gap};}
     else gripFrames=0;
    }
    if(grip){const v=b.bodies.find(v=>v.serial===grip.serial);
@@ -168,9 +170,9 @@ window.ZZCrane=(()=>{
     if(out.length)b.bodies=b.bodies.filter(v=>!out.includes(v));
    }
    push(i,c);
-   if(phase==='fall'&&phaseT>1.0)break;
+   if(phase==='fall'&&phaseT>2.3)break;
   }
-  settle(b.bodies,100);if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0});
+  for(let k=0;k<100;k++){step(b.bodies);push(k,c)}if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0});
   return {board:b,frames,caught};
  }
  function modify(d,action,arg,roster,rng=Math.random){
