@@ -3,22 +3,49 @@ window.ZZCrane=(()=>{
  const W=400,H=480,DT=1/120,FLOOR=414,LEFT=89,RIGHT=391;
  const starters=['ace','ruby','liam'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
  const tier=id=>tiers[id]??2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copy=x=>JSON.parse(JSON.stringify(x));
- // Body-space compound colliders: vehicle corners, head, and the protruding equipment.
- // All lobes share one rigid-body position, mass and angle.
- const profiles={
- ace:[[0,-15,19],[-17,15,17],[17,15,17],[-24,-6,10]],
- ruby:[[0,-17,19],[-18,15,17],[18,15,17],[-24,-8,10]],
- liam:[[0,-15,20],[-17,15,16],[17,15,16],[-25,-7,10]],
- mechanic:[[2,-15,19],[-18,16,18],[18,16,18],[-27,-9,11]],
- scarlet:[[0,-17,21],[-20,15,17],[20,15,17],[-25,-3,12]],
- luna:[[0,-17,20],[-19,15,15],[19,15,15],[-26,-16,10]],
- bunny:[[0,-14,19],[-10,-32,8],[11,-31,8],[-18,16,16],[18,16,16],[-25,-6,9]],
- zero:[[2,-15,20],[-17,16,18],[18,16,18],[-29,-10,9]],
- riot:[[1,-16,20],[-18,16,17],[18,16,17],[-25,-8,13]],
- yuki:[[0,-17,20],[-18,15,16],[18,15,16],[-28,-15,9]],
- peach:[[2,-15,19],[-18,16,18],[18,16,18],[-28,-7,12]]
- };
- const shapes=id=>(profiles[id]||[[0,-16,20],[-18,15,17],[18,15,17],[-25,-7,10]]).map(([x,y,r])=>[x*1.08,y*1.08,r*1.08]);
+ // 1 logical pixel per sample. The exact rendered alpha mask (including holes)
+ // is the source of all contacts; there are no authored circle/box doll shapes.
+ const MASK=96,ART=84,HALF=MASK/2,geometry=new Map();
+ function registerMask(id,alpha){
+  if(!alpha||alpha.length!==MASK*MASK)throw Error('Invalid silhouette '+id);
+  const mask=Uint8Array.from(alpha,v=>v>=100?1:0),N=MASK,inside=new Float32Array(N*N),outside=new Float32Array(N*N);
+  let count=0;for(let i=0;i<mask.length;i++){inside[i]=mask[i]?1e4:0;outside[i]=mask[i]?0:1e4;count+=mask[i]}
+  if(count<20||count>N*N*.9)throw Error('Invalid alpha coverage '+id);
+  function transform(d){
+   for(let y=1;y<N;y++)for(let x=1;x<N-1;x++){const i=y*N+x;d[i]=Math.min(d[i],d[i-1]+1,d[i-N]+1,d[i-N-1]+1.4142,d[i-N+1]+1.4142)}
+   for(let y=N-2;y>=0;y--)for(let x=N-2;x>=1;x--){const i=y*N+x;d[i]=Math.min(d[i],d[i+1]+1,d[i+N]+1,d[i+N-1]+1.4142,d[i+N+1]+1.4142)}
+  }
+  transform(inside);transform(outside);
+  const field=new Float32Array(N*N),contour=[];
+  for(let i=0;i<field.length;i++)field[i]=mask[i]?-(inside[i]-.5):outside[i]-.5;
+  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
+   const i=y*N+x;if(!mask[i])continue;
+   // Keep every exposed boundary cell. Pair solver samples alternate cells.
+   if(!mask[i-1]||!mask[i+1]||!mask[i-N]||!mask[i+N])contour.push([x+.5-HALF,y+.5-HALF]);
+  }
+  if(!contour.length)throw Error('Empty silhouette '+id);
+  const geo={field,contour,mask};geometry.set(id,geo);return geo;
+ }
+ const masksReady=roster=>roster.every(h=>geometry.has(h.id));
+ const shapes=id=>geometry.get(id)?.contour||[];
+ function pose(b){
+  const g=geometry.get(b.id);if(!g)throw Error('Silhouette not loaded: '+b.id);
+  return {b,g,c:Math.cos(b.a),s:Math.sin(b.a),x:b.x,y:b.y};
+ }
+ function world(p,x,y){return [p.x+p.c*x-p.s*y,p.y+p.s*x+p.c*y]}
+ function local(p,x,y){const dx=x-p.x,dy=y-p.y;return [dx*p.c+dy*p.s,-dx*p.s+dy*p.c]}
+ function sdf(g,x,y){
+  x+=HALF-.5;y+=HALF-.5;
+  if(x<1||y<1||x>MASK-2||y>MASK-2)return 12+Math.hypot(Math.max(0,1-x,x-MASK+2),Math.max(0,1-y,y-MASK+2));
+  const ix=x|0,iy=y|0,i=iy*MASK+ix,tx=x-ix,ty=y-iy,f=g.field;
+  return (f[i]*(1-tx)+f[i+1]*tx)*(1-ty)+(f[i+MASK]*(1-tx)+f[i+MASK+1]*tx)*ty;
+ }
+ function distance(b,x,y){const p=pose(b),l=local(p,x,y);return sdf(p.g,l[0],l[1])}
+ function normal(p,lx,ly){
+  const dx=sdf(p.g,lx+1,ly)-sdf(p.g,lx-1,ly),dy=sdf(p.g,lx,ly+1)-sdf(p.g,lx,ly-1),d=Math.hypot(dx,dy)||1;
+  return [(p.c*dx-p.s*dy)/d,(p.s*dx+p.c*dy)/d];
+ }
+ function points(b){const p=pose(b);return p.g.contour.map(([x,y])=>{const [wx,wy]=world(p,x,y);return {x:wx,y:wy,rx:wx-b.x,ry:wy-b.y,r:0}})}
  function migrate(d,roster){
   if(!Array.isArray(d.craneOwned))d.craneOwned=roster.filter((h,i)=>starters.includes(h.id)||(h.id==='mechanic'&&d.mechanic)||Number(d.xp?.[i])>0||Object.keys(d.loads?.[i]||{}).length>0).map(h=>h.id);
   d.craneOwned=[...new Set([...roster.filter(h=>starters.includes(h.id)).map(h=>h.id),...d.craneOwned])];
@@ -27,18 +54,31 @@ window.ZZCrane=(()=>{
  }
  const owned=(d,id)=>starters.includes(id)||!!d?.craneOwned?.includes(id)||(id==='mechanic'&&!!d?.mechanic);
  function body(id,serial,x,y,a=0){return {id,serial,x,y,a,vx:0,vy:0,w:0}}
- function points(b){const c=Math.cos(b.a),s=Math.sin(b.a);return shapes(b.id).map(([x,y,r])=>({x:b.x+c*x-s*y,y:b.y+s*x+c*y,r,rx:c*x-s*y,ry:s*x+c*y}))}
  const inv=b=>1/(1+tier(b.id)*.10),ii=b=>inv(b)/700;
  function shift(b,nx,ny,rx,ry,k){
   const m=inv(b),i=ii(b),cross=rx*ny-ry*nx;b.x+=nx*k*m;b.y+=ny*k*m;b.a+=cross*k*i;
  }
- function collide(a,b,pa,pb,contacts){
-  const dx=pb.x-pa.x,dy=pb.y-pa.y,d2=dx*dx+dy*dy,r=pa.r+pb.r;if(d2>=r*r)return;
-  const d=Math.sqrt(d2)||.0001,nx=d2<1e-8?1:dx/d,ny=d2<1e-8?0:dy/d;
-  const ca=pa.rx*ny-pa.ry*nx,cb=pb.rx*ny-pb.ry*nx;
-  const den=inv(a)+inv(b)+ca*ca*ii(a)+cb*cb*ii(b),j=Math.max(0,r-d-.35)*.68/den;
-  shift(a,-nx,-ny,pa.rx,pa.ry,j);shift(b,nx,ny,pb.rx,pb.ry,j);
-  if(contacts)contacts.push({a,b,nx,ny,pa,pb});
+ function pairContact(a,b){
+  const A=pose(a),B=pose(b);let best=null;
+  // Recover from deeply overlapping spawn poses before contour refinement.
+  const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy);
+  if(dist<12){const nx=dist>.1?dx/dist:(String(a.serial)<String(b.serial)?1:-1),ny=dist>.1?dy/dist:0;const j=(12-dist)*.45;shift(a,-nx,-ny,0,0,j);shift(b,nx,ny,0,0,j);}
+  function scan(src,dst,flip){
+   const list=src.g.contour;
+   for(let i=0;i<list.length;i+=2){
+    const v=list[i],w=world(src,v[0],v[1]),l=local(dst,w[0],w[1]),d=sdf(dst.g,l[0],l[1]);
+    if(d<-.35&&(!best||-d>best.depth)){
+     const n=normal(dst,l[0],l[1]);if(Math.abs(n[0])+Math.abs(n[1])<.1)continue;
+     best={x:w[0],y:w[1],nx:n[0]*flip,ny:n[1]*flip,depth:-d};
+    }
+   }
+  }
+  scan(A,B,-1);scan(B,A,1);
+  if(!best)return;
+  const {x,y,nx,ny,depth}=best,ax=x-a.x,ay=y-a.y,bx=x-b.x,by=y-b.y;
+  const ca=ax*ny-ay*nx,cb=bx*ny-by*nx,den=inv(a)+inv(b)+ca*ca*ii(a)+cb*cb*ii(b);
+  const j=Math.min(8,Math.max(0,depth-.25)*.85/den);
+  shift(a,-nx,-ny,ax,ay,j);shift(b,nx,ny,bx,by,j);
  }
  function fixed(b,p,nx,ny,depth){
   if(depth<=0)return;
@@ -67,13 +107,13 @@ window.ZZCrane=(()=>{
  function support(c,b,margin=2.6){
   const hits={l:[],r:[]};
   if(!c||!b)return hits;
+  const p=pose(b);
   for(const q of jaws({...c,active:true})){
    if(!q.tip)continue;
-   for(const p of points(b)){
-    const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||.0001;
-    if(d>p.r+q.r+margin||q.sign*dx/d>-.12)continue;
-    hits[q.sign<0?'l':'r'].push({x:q.x,y:q.y,under:dy/d<-.27,side:Math.abs(dx/d)>.52,px:p.x,py:p.y});
-   }
+   const l=local(p,q.x,q.y),d=sdf(p.g,l[0],l[1]);if(d>q.r+margin)continue;
+   const [nx,ny]=normal(p,l[0],l[1]),dx=-nx,dy=-ny;
+   if(q.sign*dx>-.12)continue;
+   hits[q.sign<0?'l':'r'].push({x:q.x,y:q.y,under:dy<-.27,side:Math.abs(dx)>.52});
   }return hits;
  }
  function gripKind(c,b,margin=2.6){
@@ -95,32 +135,26 @@ window.ZZCrane=(()=>{
     const a=bodies[i];
     for(let j=i+1;j<bodies.length;j++){
      const b=bodies[j];if(Math.abs(a.x-b.x)>95||Math.abs(a.y-b.y)>100)continue;
-     for(const pa of points(a))for(const pb of points(b))collide(a,b,pa,pb);
+     pairContact(a,b);
     }
-    for(const p of points(a)){
-     // Chute is a real lower-left opening; wall keeps the pile out of it.
-     const allowed=!!c&&a.serial===c.target&&(grip?.serial===a.serial||(chute&&c.released===a.serial));
-     const left=allowed?8:LEFT;
-     fixed(a,p,1,0,left-(p.x-p.r));
-     fixed(a,p,-1,0,p.x+p.r-RIGHT);
-     if(!(chute&&allowed&&a.x<77))fixed(a,p,0,-1,p.y+p.r-FLOOR);
-     fixed(a,p,0,1,25-(p.y-p.r));
-
-    }
-    // Solve only the strongest overlap on each finger per iteration.
-    // Dense samples define the metal contour, not multiple stacked forces.
+    const allowed=!!c&&a.serial===c.target&&(grip?.serial===a.serial||(chute&&c.released===a.serial));
+    const left=allowed?8:LEFT,ps=points(a);
+    // Resolve only extreme silhouette points per wall, avoiding artificial
+    // forces from hundreds of adjacent boundary pixels.
+    let l=ps[0],r=l,t=l,bot=l;
+    for(const p of ps){if(p.x<l.x)l=p;if(p.x>r.x)r=p;if(p.y<t.y)t=p;if(p.y>bot.y)bot=p}
+    fixed(a,l,1,0,left-l.x);fixed(a,r,-1,0,r.x-RIGHT);
+    if(!(chute&&allowed&&a.x<77))fixed(a,bot,0,-1,bot.y-FLOOR);
+    fixed(a,t,0,1,25-t.y);
     if(c?.target===a.serial){
      for(const sign of [-1,1]){
-      let best=null;
-      for(const p of points(a))for(const q of jp){
-       if(q.sign!==sign)continue;
-       const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||.0001,pen=p.r+q.r-d;
-       if(pen>0&&(!best||pen>best.pen))best={p,q,nx:dx/d,ny:dy/d,pen};
+      const p=pose(a);let best=null;
+      for(const q of jp){if(q.sign!==sign)continue;const l=local(p,q.x,q.y),d=sdf(p.g,l[0],l[1]),pen=q.r-d;
+       if(pen>0&&(!best||pen>best.pen)){const [nx,ny]=normal(p,l[0],l[1]);if(Math.abs(nx)+Math.abs(ny)>.1)best={p:{rx:q.x-a.x,ry:q.y-a.y},nx:-nx,ny:-ny,pen}}
       }
-      if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,grip?1.2:.6));}
+      if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,grip?1.2:.6))}
      }
     }
-
    }
    // A limited friction grip arises only after simultaneous opposed jaw contacts.
    // No teleport/weld: correction is capped; an obstructed or unbalanced doll slips.
@@ -128,7 +162,7 @@ window.ZZCrane=(()=>{
     const b=bodies.find(b=>b.serial===grip.serial);
     if(b){
      const tx=c.x+grip.dx,ty=c.y+grip.dy,ex=tx-b.x,ey=ty-b.y;
-     const budget=(grip.kind==='hook'?1.5:1.2)/(1+tier(b.id)*.12);
+     const budget=(grip.kind==='hook'?1.5:1.2)/(1+tier(b.id)*.12)*(b.acting?.55:1);
      b.x+=clamp(ex*.38,-budget,budget);b.y+=clamp(ey*.38,-budget,budget);
      b.a+=clamp((grip.angle-b.a)*.10,-.012,.012);
     }
@@ -145,6 +179,7 @@ window.ZZCrane=(()=>{
  function settle(bodies,n=180){for(let i=0;i<n;i++)step(bodies);return bodies}
  function shuffle(a,rng){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  function makeBoard(roster,rng=Math.random,round=1,old=null){
+  if(!masksReady(roster))throw Error('Silhouettes not ready');
   // Migrate every unclaimed physical prize from old board, rather than refill it.
   let ids=old?.lanes?old.lanes.flat().map(d=>d.id):null;
   if(!ids?.length){ids=roster.map(h=>h.id);const common=ids.filter(id=>tier(id)===0);while(ids.length<20)ids.push(common[Math.floor(rng()*common.length)]||ids[0])}
@@ -152,22 +187,25 @@ window.ZZCrane=(()=>{
   const bodies=[];
   for(const [i,id] of ids.entries()){
    // Drop rare bodies first. Subsequent loose bodies settle on their actual surfaces.
-   bodies.push(body(id,round+'-'+i,130+rng()*218,65,(rng()-.5)*.95));
-   settle(bodies,90);
+   const candidates=Array.from({length:12},()=>130+rng()*218);
+   const clearance=x=>Math.min(200,...bodies.map(v=>Math.hypot(v.x-x,v.y-65)));
+   candidates.sort((a,b)=>clearance(b)-clearance(a));
+   bodies.push(body(id,round+'-'+i,candidates[0],65,(rng()-.5)*.95));
+   settle(bodies,65);
   }
-  settle(bodies,240);
-  return {version:3,round,bodies,kicks:3,attempts:old?.attempts||0,last:null};
+  settle(bodies,180);
+  return {version:4,round,bodies,kicks:3,attempts:old?.attempts||0,last:null};
  }
  const empty=b=>!b||!b.bodies?.length;
- function valid(b,roster){const ids=new Set(roster.map(h=>h.id));return b?.version===3&&Array.isArray(b.bodies)&&b.bodies.length<=100&&b.bodies.every(d=>ids.has(d.id)&&[d.x,d.y,d.a,d.vx,d.vy,d.w].every(Number.isFinite))&&Number.isInteger(b.kicks)}
+ function valid(b,roster){const ids=new Set(roster.map(h=>h.id));return masksReady(roster)&&b?.version===4&&Array.isArray(b.bodies)&&b.bodies.length<=100&&b.bodies.every(d=>ids.has(d.id)&&[d.x,d.y,d.a,d.vx,d.vy,d.w].every(Number.isFinite))&&Number.isInteger(b.kicks)}
  // Aim at the first exposed silhouette along the vertical ray, not a different doll pushed into reach.
  function aimTarget(board,x,depth=400){
   if(!board?.bodies)return null;
   const hits=[];
   for(const b of board.bodies){
    for(const p of points(b)){
-    const dx=Math.abs(x-p.x);if(dx>p.r+3)continue;
-    const y=p.y-Math.sqrt(Math.max(0,p.r*p.r-Math.min(dx,p.r)**2));
+    const dx=Math.abs(x-p.x);if(dx>1.1)continue;
+    const y=p.y;
     if(y<=depth+29)hits.push({serial:b.serial,id:b.id,y,centerY:b.y,x:b.x});
    }
   }
@@ -177,7 +215,16 @@ window.ZZCrane=(()=>{
  const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*ease(t);
  function simulate(board,command,trace=false){
   const b=copy(board),frames=[],caught=[],startX=clamp(Number(command.x)||240,40,365),depth=clamp(Number(command.depth)||385,100,400);
-  const push=(i,c,k=0)=>{if(trace&&i%3===0)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:k})};
+  const push=(i,c,k=0)=>{if(trace&&i%3===0)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c},shake:k})};
+  const seed=(b.attempts||0)*17+(b.round||1)*31+(b.stirs||0)*13;
+  if(command.kind==='wiggle'){
+   const list=b.bodies.slice().sort((a,b)=>a.y-b.y).slice(0,Math.max(1,Math.ceil(b.bodies.length*.4))),v=list[Math.abs(seed)%list.length];
+   b.stirs=(b.stirs||0)+1;
+   for(let i=0;i<150;i++){
+    if(i===0||i===22){const dir=seed%2?1:-1;v.vx+=dir*(i===0?230:-115);v.vy-=i===0?315:180;v.w+=dir*5;}
+    v.acting=i<55;step(b.bodies);push(i,{x:startX,y:56,gap:OPEN_GAP});
+   }delete v.acting;return {board:b,frames,caught};
+  }
   if(command.kind==='kick'){
    const sign=command.dir===-1?-1:1;b.kicks--;
    // Strong cabinet impulse: separate packed contacts vertically as well as sideways.
@@ -191,6 +238,7 @@ window.ZZCrane=(()=>{
   }
   const target=aimTarget(b,startX,depth);
   let c={active:false,x:startX,y:56,gap:OPEN_GAP,target:target?.serial},phase='down',phaseT=0,contactY=target?clamp(target.centerY-35,56,depth):depth,grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
+  let struggleAt=-1,struggleTicks=0,struggled=false;
   const advance=p=>{phase=p;phaseT=0};
   for(let i=0;i<1100;i++){
    phaseT+=DT;
@@ -211,10 +259,19 @@ window.ZZCrane=(()=>{
     c.gap=mix(c.releaseGap||CLOSED_GAP,OPEN_GAP,phaseT/.28);c.released=heldSerial;grip=null;c.active=false;
     if(phaseT>=.28)advance('fall');
    }
+   if(grip&&i>=struggleAt&&struggleAt>=0&&(phase==='lift'||phase==='carry')&&!struggled){
+    const v=b.bodies.find(v=>v.serial===grip.serial);
+    if(v){v.vx+=(seed%2?1:-1)*(155+tier(v.id)*35);v.vy+=155;v.w+=(seed%2?1:-1)*8;struggleTicks=32;struggled=true;}
+   }
+   for(const v of b.bodies)v.acting=!!grip&&v.serial===grip.serial&&struggleTicks>0;
+   if(struggleTicks>0&&grip){const v=b.bodies.find(v=>v.serial===grip.serial);if(v){v.w+=(seed%2?1:-1)*.18;grip.angle+=Math.sin(struggleTicks*.5)*.013;}struggleTicks--;}
    const contacts=phase==='down'?new Map():step(b.bodies,c,phase==='release'||phase==='fall',0,grip);
    if(phase==='close'&&!grip&&!heldSerial){
     const v=b.bodies.find(v=>v.serial===c.target),kind=gripKind(c,v);
-    if(kind){gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:v.x-c.x,dy:v.y-c.y,angle:v.a,gap:c.gap,kind,lost:0};heldSerial=v.serial;gripMode=kind;}}
+    if(kind){gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:v.x-c.x,dy:v.y-c.y,angle:v.a,gap:c.gap,kind,lost:0};heldSerial=v.serial;gripMode=kind;
+      // Occasional deterministic struggle, biased to rare figures. Replays and saves agree.
+      const roll=((seed+String(v.serial).split('').reduce((s,k)=>s+k.charCodeAt(0),0))%19);
+      if(roll<3+tier(v.id)*2)struggleAt=i+28+roll*3;}}
     else gripFrames=0;
    }
    if(grip){
@@ -231,26 +288,28 @@ window.ZZCrane=(()=>{
    if(phase==='fall'&&phaseT>2.3)break;
   }
   for(let k=0;k<100;k++){step(b.bodies);push(k,c)}if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0});
-  return {board:b,frames,caught,gripMode};
+  for(const v of b.bodies)delete v.acting;
+  return {board:b,frames,caught,gripMode,struggled};
  }
  function modify(d,action,arg,roster,rng=Math.random){
   migrate(d,roster);
   if(action==='crane-init'){
    if(valid(d.crane,roster)&&!empty(d.crane))return undefined;
+   if(!masksReady(roster))return undefined;
    const old=d.crane;
-   if(old?.version===2&&old.bodies?.length){d.crane={...old,version:3,kicks:3,last:null,bodies:old.bodies.map(v=>({...v,a:clamp(Math.atan2(Math.sin(v.a),Math.cos(v.a)),-.65,.65),vx:0,vy:0,w:0}))};settle(d.crane.bodies,240);return 0;}
+   if((old?.version===2||old?.version===3)&&old.bodies?.length){d.crane={...old,version:4,kicks:old.version===2?3:old.kicks,last:null,bodies:old.bodies.map(v=>({...v,a:clamp(Math.atan2(Math.sin(v.a),Math.cos(v.a)),-.65,.65),vx:0,vy:0,w:0}))};settle(d.crane.bodies,240);return 0;}
    d.crane=makeBoard(roster,rng,(old?.round||0)+1,old?.version===1?old:null);return 0;
   }
   if(!valid(d.crane,roster)||empty(d.crane))return undefined;
-  const kick=action==='crane-kick';if(!kick&&action!=='crane-grab')return undefined;
-  if(kick?d.crane.kicks<=0:!(d.tickets>0))return undefined;
-  const cmd={...arg,kind:kick?'kick':'grab'};
-  if(!kick&&(!Number.isFinite(cmd.x)||!Number.isFinite(cmd.depth)))return undefined;
+  const wiggle=action==='crane-wiggle',kick=action==='crane-kick';if(!wiggle&&!kick&&action!=='crane-grab')return undefined;
+  if(!wiggle&&(kick?d.crane.kicks<=0:!(d.tickets>0)))return undefined;
+  const cmd={...arg,kind:wiggle?'wiggle':kick?'kick':'grab'};
+  if(!kick&&!wiggle&&(!Number.isFinite(cmd.x)||!Number.isFinite(cmd.depth)))return undefined;
   const r=simulate(d.crane,cmd,false);d.crane=r.board;
-  if(!kick){d.tickets--;d.crane.attempts=(d.crane.attempts||0)+1}
+  if(!kick&&!wiggle){d.tickets--;d.crane.attempts=(d.crane.attempts||0)+1}
   const rewards=[];
   for(const id of r.caught){const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
-  d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null};return 0;
+  d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled};return 0;
  }
- return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP};
+ return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART};
 })();

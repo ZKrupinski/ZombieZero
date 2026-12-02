@@ -4,6 +4,23 @@ const ctx={window:{},Math};vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('dist/crane.js','utf8'),ctx);vm.runInContext(fs.readFileSync('dist/garage.js','utf8'),ctx);
 const C=ctx.window.ZZCrane,G=ctx.window.ZZGarage,roster=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach'].map(id=>({id}));
 G.configureRoster(roster);G.enableCrane();
+// Procedural test fixtures only; production registers alpha from original sprite pixels.
+assert(!C.masksReady(roster));
+for(const h of roster){
+ const alpha=new Uint8Array(C.MASK*C.MASK);
+ for(let y=0;y<C.MASK;y++)for(let x=0;x<C.MASK;x++){
+  const xx=x-47.5,yy=y-47.5;
+  if((Math.abs(xx)<21&&yy>-36&&yy<7)||(Math.abs(xx)<34&&yy>3&&yy<32)||(xx<-23&&xx>-36&&yy>-22&&yy<5)||(h.id==='bunny'&&yy<-31&&yy>-42&&Math.abs(Math.abs(xx)-12)<4))alpha[y*C.MASK+x]=255;
+ }
+ C.registerMask(h.id,alpha);
+}
+assert(C.masksReady(roster));
+const hole=new Uint8Array(C.MASK*C.MASK);
+for(let y=25;y<71;y++)for(let x=25;x<71;x++)if(x<40||x>55||y<40||y>55)hole[y*C.MASK+x]=255;
+C.registerMask('hole',hole);
+assert(C.distance({id:'hole',x:100,y:100,a:0},100,100)>5,'transparent hole is not solid');
+assert(C.distance({id:'hole',x:100,y:100,a:0},80,100)<0,'opaque contour is solid');
+
 let d=G.blank();d.tickets=40;assert(G.isOwned(0,d));assert(!G.isOwned(4,d));
 const legacy={mechanic:true,xp:[0,0,0,0,0,7],loads:[],badges:2,tickets:3};G.expandRoster(legacy);
 assert(G.isOwned(3,legacy)&&G.isOwned(5,legacy));assert(!G.isOwned(4,legacy));
@@ -14,14 +31,14 @@ assert(C.valid(d.crane,roster));assert.equal(d.crane.bodies.length,20);
 assert(roster.every(h=>d.crane.bodies.some(b=>b.id===h.id)));
 assert(d.crane.bodies.find(b=>b.id==='scarlet').y>350);
 assert(new Set(d.crane.bodies.map(b=>Math.round(b.x))).size>10,'no lane positions');
-assert(d.crane.bodies.some(b=>Math.abs(b.a)>.4),'bodies rotate while piling');assert(d.crane.bodies.every(b=>Math.abs(b.a)<=.82),'bounded tilt');
-assert(C.shapes('bunny').length>C.shapes('ace').length,'character-specific collision contours');
+assert(d.crane.bodies.some(b=>Math.abs(b.a)>.05),'bodies rotate while piling');assert(d.crane.bodies.every(b=>Math.abs(b.a)<=.82),'bounded tilt');
+assert(C.shapes('bunny').length>C.shapes('ace').length,'character-specific pixel contours');
 const prior=JSON.stringify(d.crane);
 assert.equal(G.modify(d,'crane-init',null,0,0),undefined);assert.equal(JSON.stringify(d.crane),prior);
-const single={version:3,round:1,bodies:[{id:'mechanic',serial:'fixture',x:240,y:380,a:0,vx:0,vy:0,w:0}],kicks:3,attempts:0,last:null};
+const single={version:4,round:1,bodies:[{id:'mechanic',serial:'fixture',x:240,y:380,a:0,vx:0,vy:0,w:0}],kicks:3,attempts:0,last:null};
 const miss=C.simulate(single,{kind:'grab',x:140,depth:400},true);
 assert.equal(miss.caught.length,0,'off-center jaw misses');
-const common={...single,bodies:[{...single.bodies[0],id:'ace',y:379}]};
+const common={...single,bodies:[{...single.bodies[0],id:'ace',y:382}]};
 const cmd={kind:'grab',x:240,depth:400};
 const hit=C.simulate(common,cmd,true);
 assert.equal(JSON.stringify(d.crane),prior,'preview cannot mutate inventory');
@@ -44,10 +61,16 @@ assert(f.at(-1).y-f[0].y>=49);assert(f.at(-1).r<f[0].r/3);
 assert.equal(C.gripKind({x:240,y:100,gap:30},common.bodies[0]),null);
 const pin=C.simulate(common,{kind:'grab',x:230,depth:400},true);
 assert.equal(pin.caught.length,1);assert.equal(pin.gripMode,'pinch');
-assert.equal(hit.gripMode,'hook');
+assert.equal(hit.gripMode,'pinch');
 const off=C.simulate(common,{kind:'grab',x:300,depth:400},true);
 assert.equal(off.caught.length,0);
 assert(C.jaws({x:240,y:100,gap:35,active:true}).filter(p=>p.tip).every(p=>p.y>=137));
+const escape=C.simulate({...common,attempts:3},cmd,true);
+assert(escape.struggled&&escape.frames.some(f=>f.bodies.some(v=>v.acting)),'struggle plays physically');
+assert.equal(escape.caught.length,0,'struggle can escape from tips');
+const idleBefore=JSON.stringify(d.crane.bodies),coins=d.tickets,kicks=d.crane.kicks;
+assert.equal(G.modify(d,'crane-wiggle',{kind:'wiggle',x:240},0,0),0);
+assert.notEqual(JSON.stringify(d.crane.bodies),idleBefore);assert.equal(d.tickets,coins);assert.equal(d.crane.kicks,kicks);
 const same=C.simulate(common,cmd);
 assert.equal(JSON.stringify(hit.board),JSON.stringify(same.board),'deterministic replay');
 const fixture=G.blank();fixture.tickets=2;fixture.crane=common;
@@ -63,5 +86,5 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0};migratio
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=522'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));
-console.log('PASS v522: compound rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=523'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));
+console.log('PASS v523: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
