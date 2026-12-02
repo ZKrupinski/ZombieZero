@@ -137,7 +137,7 @@
    const rewards=r?.rewards||[];
    const names=rewards.map(v=>(HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.newHero?' NEW':' +1')).join(' · ');
    idleAt=performance.now()+14000+(board()?.stirs||0)%4*2000;settleAt=performance.now()+150;
-   note.textContent=r?.kind==='settle'?'AIM FOR THE TOP DOLL':r?.kind==='wiggle'?'IT MOVED! — 인형이 움직였습니다.':r?.kind==='kick'?'REARRANGED — 다시 조준하세요.':rewards.length?(r.gripMode==='hook'?'HOOK GET — ':'GET — ')+names:r?.struggled?'ESCAPED! — 인형이 버둥거려 빠져나갔습니다.':'MISS — 집게가 미끄러지거나 인형에 걸렸습니다.';
+   note.textContent=r?.kind==='settle'?'AIM FOR THE TOP DOLL':r?.kind==='wiggle'?'IT MOVED! — 인형이 움직였습니다.':r?.kind==='kick'?'REARRANGED — 다시 조준하세요.':rewards.length?(r.gripMode==='hook'?'HOOK GET — ':'GET — ')+names:r?.struggled?'ESCAPED! — 인형이 버둥거려 빠져나갔습니다.':r?.dropped?'SLIPPED! — 떨어진 위치에 다시 쌓였습니다.':'MISS — 집게가 미끄러지거나 인형에 걸렸습니다.';
    if(rewards.length){renderHeroes();window.ZZProgressionSound?.()}hud();
   }
  }
