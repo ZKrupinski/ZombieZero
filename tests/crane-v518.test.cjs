@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const ctx={window:{},Math};vm.createContext(ctx);
+const ctx={window:{},Math,performance:{now:()=>Date.now()}};vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('dist/crane.js','utf8'),ctx);vm.runInContext(fs.readFileSync('dist/garage.js','utf8'),ctx);
 const C=ctx.window.ZZCrane,G=ctx.window.ZZGarage,roster=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach'].map(id=>({id}));
 G.configureRoster(roster);G.enableCrane();
@@ -150,6 +150,20 @@ const snapshot=JSON.stringify(saved.crane.bodies);assert.equal(G.modify(saved,'c
 const same=C.simulate(common,cmd);
 assert.equal(JSON.stringify(hit.board),JSON.stringify(same.board),'deterministic replay');
 assert(C.FREE_PLAY);const zero=G.blank();zero.tickets=0;zero.crane=common;assert.equal(G.modify(zero,'crane-grab',cmd,0,0),0);assert.equal(zero.tickets,0);assert.equal(zero.crane.attempts,1);assert.equal(zero.crane.last.rewards.length,1);
+// Incremental simulation starts with a tiny slice and commits exactly its result.
+const liveCommand={...cmd},session=C.startSimulation(common,liveCommand);
+assert.equal(session.frames.length,0);assert.equal(session.advance(4,1000),false);
+assert(session.frames.length>1&&session.frames.at(-1).claw.y>56,'first slice moves the head immediately');
+while(!session.advance(120,1000)){}
+assert(session.prepare());const incremental=G.blank();incremental.crane=common;incremental.tickets=0;
+assert.equal(G.modify(incremental,'crane-grab',liveCommand,0,0),0);
+assert.equal(JSON.stringify(incremental.crane.bodies),JSON.stringify(hit.board.bodies),'exact simulated board saved without second simulation');
+const idleCommand={kind:'wiggle',x:240},idleSession=C.startSimulation(common,idleCommand);
+idleSession.advance(12,1000);assert(idleSession.prepare(true),'ambient movement can be interrupted');
+const interrupted=G.blank();interrupted.crane=common;assert.equal(G.modify(interrupted,'crane-wiggle',idleCommand,0,0),0);
+assert.equal(interrupted.crane.bodies.length,1);assert.equal(interrupted.crane.bodies[0].serial,'fixture');
+assert.equal(interrupted.crane.last.rewards.length,0);
+const fastFall=[{...common.bodies[0],y:120,vy:0}];for(let i=0;i<60;i++)C.step(fastFall);assert(fastFall[0].y>220,'free fall accelerates promptly');
 const fixture=G.blank();fixture.tickets=2;fixture.crane=common;
 assert.equal(G.modify(fixture,'crane-grab',cmd,0,0),0);
 assert.equal(fixture.tickets,2);assert.equal(fixture.crane.last.rewards.length,1);assert.equal(fixture.badges,1);
@@ -163,5 +177,5 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0,bodies:co
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=533'));assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');
-console.log('PASS v533: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=534'));assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');
+console.log('PASS v534: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
