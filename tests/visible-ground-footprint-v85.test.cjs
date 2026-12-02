@@ -65,8 +65,10 @@ foot=vm.runInContext('heroCarShadowFoot()',ctx);
 assert(drawImageCount===1&&foot===expected,'hero wheel contact is cached');
 coords.length=0;drawn.length=0;
 vm.runInContext('drawCarGroundShadow()',ctx);
-assert(drawn.length===2&&drawn.some(p=>p.points.some(v=>v[1]>foot+5)),
- 'car shadow overlaps actual wheel and projects visibly beyond it');
+const carShadowBottom=Math.max(...drawn.flatMap(p=>p.points.map(v=>v[1])));
+assert(drawn.length===2&&carShadowBottom>foot+2&&carShadowBottom<foot+3,
+ 'car shadow lifted 5px while retaining visible wheel contact and two polygons');
+assert(drawn.every(p=>p.blur===0),'hero shadow remains hard-edged');
 lastRow=51;ctx.selectedHero=1;
 const other=vm.runInContext('heroCarShadowFoot()',ctx);
 assert(other>foot&&drawImageCount===2,'each hero receives independent measured wheel baseline');

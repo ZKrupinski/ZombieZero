@@ -424,7 +424,8 @@ function heroCarShadowFoot(){
 function drawCarGroundShadow(){
  // A compact 2-layer silhouette hugs the rear and front wheel contact zones.
  const foot=heroCarShadowFoot();
- drawHardGroundShadow(car,foot-4.5,84,11.5,true,.33);
+ // v517: lift only the hero contact shadow by 5 logical pixels.
+ drawHardGroundShadow(car,foot-9.5,84,11.5,true,.33);
 }
 // v94: keep the original projection distance for colored ball lights,
 // while removing the dark oval directly beneath each ball.
