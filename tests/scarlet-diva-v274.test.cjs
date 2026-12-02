@@ -46,11 +46,13 @@ assert(game.includes("if(selectedHero===4){b.spinVelocity=0;b.spinAngle=0;return
 assert(game.includes("if(impact?.sparkle)burst("),'prism finisher has a small nonverbal flash');
 assert(!game.includes("'PRISM!'")&&!game.includes("'SCARLET!'"),'no new floating hit text');
 const rosterFunction=ui.slice(ui.indexOf('function availableHeroes()'),ui.indexOf('const btn='));
-const roster=vm.createContext({HEROES:Array.from({length:6},()=>({})),progress:{garage:()=>({mechanic:false})}});
+const roster=vm.createContext({HEROES:Array.from({length:6},()=>({})),system:{craneEnabled:()=>false},progress:{garage:()=>({mechanic:false})}});
 vm.runInContext(rosterFunction,roster);
 assert.deepEqual(Array.from(roster.availableHeroes()),[0,1,2,4,5],'Scarlet and Luna available immediately; Wrench radio-locked');
 roster.progress.garage=()=>({mechanic:true});
-assert.deepEqual(Array.from(roster.availableHeroes()),[0,1,2,3,4,5],'all six owned after Wrench recruitment');
+assert.deepEqual(Array.from(roster.availableHeroes()),[0,1,2,3,4,5],'all six owned after legacy Wrench recruitment');
+roster.system={craneEnabled:()=>true,isOwned:i=>[0,1,2,4].includes(i)};
+assert.deepEqual(Array.from(roster.availableHeroes()),[0,1,2,4],'physical prize collection filters garage roster');
 assert(ui.includes('scarlet-portrait-v277.webp'),'garage uses actual artwork');
 assert(css.includes('.hero-vehicle-portrait.row-4')&&css.includes('scarlet-portrait-v277.webp'),'five-card reel draws Scarlett');
 assert(html.includes('v274-scarlet-diva')&&sw.includes('v274-scarlet-diva'),'new files cannot be hidden by stale cache');

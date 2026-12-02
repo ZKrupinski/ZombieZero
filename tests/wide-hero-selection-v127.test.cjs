@@ -68,7 +68,7 @@ assert(game.includes("el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role
  'original character labels, roles and descriptions still populate the buttons');
 assert(game.includes("$('hero-stats').textContent=hero().stats"),
  'selected hero stats continue to update');
-assert(game.includes("el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;selectedHero=i;renderHeroes();draw()}"),
+assert(game.includes("el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;if(window.ZZGarage?.craneEnabled?.()&&!window.ZZGarage.isOwned(i,window.ZZProgression.garage()))return;selectedHero=i;renderHeroes();draw()}"),
  'three original hero button interactions unchanged');
 assert(app.includes("root.classList.add('zz-scene-selection','zz-boot-complete')"),
  'boot transitions to the same selection screen');

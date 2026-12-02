@@ -17,3 +17,9 @@
 #radio-dialog #claw-refill[hidden]{display:none}
 #main-dock #radio-open::before{background:none!important;background-image:none!important;content:'🕹';font:900 23px/1 Arial,sans-serif;color:#ffde83;display:flex;align-items:center;justify-content:center;text-shadow:0 2px #59390d}
 @media(max-height:600px){#claw-canvas{max-height:46dvh}#radio-dialog .claw-control button{min-height:40px}#radio-dialog .claw-guide{font-size:10px}}
+#radio-dialog .claw-extra{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:5px 0}
+#radio-dialog .claw-extra label{display:flex;align-items:center;gap:8px;font:800 11px Arial,sans-serif;color:#c6e8f7}
+#radio-dialog .claw-extra input{width:100%;min-width:0;accent-color:#68d9ef}
+#radio-dialog #claw-kick{background:#8c493a;color:#fff0cf;font:900 14px Arial,sans-serif;min-height:38px;border-color:#e9a66b}
+#claw-canvas{max-height:52dvh}
+@media(max-height:600px){#claw-canvas{max-height:42dvh}}
