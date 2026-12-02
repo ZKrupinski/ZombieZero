@@ -192,19 +192,21 @@ window.ZZCrane=(()=>{
   c.y=Math.max(priorY,nextY);fitHead(c);
   const left=fingerContact(c,-1,bodies,true),right=fingerContact(c,1,bodies,true);
   const lp=left&&left.id!=='wall'?left.pen:0,rp=right&&right.id!=='wall'?right.pen:0;
-  if(lp||rp)c.pileTouched=true;
+  if(lp||rp){c.pileTouched=true;if(!Number.isFinite(c.firstTouchY))c.firstTouchY=c.y;}
   if(c.pileTouched)step(bodies,{...c,descending:true});
   if(lp||rp){
-   c.tilt=clamp((c.tilt||0)+clamp((lp-rp)*.009,-.045,.045),-.39,.39);fitHead(c);
+   const torque=clamp((lp-rp)*.009,-.045,.045);
+   c.tilt=clamp((c.tilt||0)+torque*(c.pileBrake?.22:1),-.39,.39);fitHead(c);
    const l=fingerContact(c,-1,bodies,true),r=fingerContact(c,1,bodies,true);
    const pen=Math.max(l&&l.id!=='wall'?l.pen:0,r&&r.id!=='wall'?r.pen:0);
    // Resistance can slow payout, but cannot lift the head during descent.
-   c.y=Math.max(priorY,c.y-Math.min(1.65,Math.max(0,pen-.8)*.65));
+   c.y=Math.max(priorY,c.y-Math.min(c.pileBrake?.55:1.65,Math.max(0,pen-.8)*.65));
+   c.contactPressure=pen;
    c.contactSide=lp>rp+.3?-1:rp>lp+.3?1:0;
    c.contactLeft=lp;c.contactRight=rp;
    return true;
   }
-  c.contactSide=0;c.contactLeft=c.contactRight=0;return false;
+  c.contactSide=0;c.contactLeft=c.contactRight=0;c.contactPressure=0;return false;
  }
  // Compare the jaw's actual rotation trajectory to the local silhouette
  // normal. Glancing contact can slide; head-on contact stalls the motor.
@@ -486,34 +488,40 @@ window.ZZCrane=(()=>{
   const currentPose=suspendedPose(headMotion),target=aimTarget(b,currentPose.x,depth);
   let c={active:false,x:currentPose.x,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial,rail,tilt:headMotion.tilt},phase='down',phaseT=0,contactY=target?clamp(target.centerY-42,56,Math.min(depth,FLOOR-46)):Math.min(depth,FLOOR-46),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
   const maxDepth=Math.min(depth,FLOOR-46),preferredY=contactY;
-  let seatAnchorY=56,stalledFor=0,extraDescent=false;
+  let seatAnchorY=56,stalledFor=0,extraDescent=false,pileContactTime=0,pileResistance=0;
+  const densePile=b.bodies.length>=3;
   let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=currentPose.x;
   const advance=p=>{phase=p;phaseT=0};
   if(trace){const p=suspendedPose(headMotion);frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c,...p},shake:0});}
   for(let i=0;i<1900;i++){
    phaseT+=DT;
    if(phase==='down'){
-    const limit=extraDescent?maxDepth:preferredY;
-    paidY=Math.min(limit,paidY+205*DT);
+    const contactLimit=densePile&&Number.isFinite(c.firstTouchY)?Math.min(maxDepth,c.firstTouchY+26):maxDepth;
+    const limit=Math.min(extraDescent?maxDepth:preferredY,contactLimit);
+    c.pileBrake=densePile&&c.pileTouched;
+    paidY=Math.min(limit,paidY+(c.pileBrake?80:205)*DT);
     const oldSwing=headMotion.tilt;pendulum(headMotion,rail,DT);
     const suspended=suspendedPose(headMotion,paidY);c.x=suspended.x;
     // Preserve contact-induced lean separately from inertial rotation.
-    c.tilt=clamp(headMotion.tilt+(c.tilt-oldSwing)*.96,-.65,.65);
+    c.tilt=clamp(headMotion.tilt+(c.tilt-oldSwing)*(c.pileBrake?.90:.96),-.65,.65);
     const openingTime=Math.max(.16,Math.min(.48,(maxDepth-56)/205*.75));
     const spread=mix(CLOSED_GAP,DESCEND_GAP,Math.min(1,phaseT/openingTime));
     for(const sign of [-1,1]){const key=sideKey(sign);let candidate=spread;c[key]=candidate;while(candidate>CLOSED_GAP&&finger(c,sign).some(p=>p.x-p.r<12||p.x+p.r>RIGHT)){candidate=Math.max(CLOSED_GAP,candidate-.5);c[key]=candidate;}}
     c.gap=(c.leftGap+c.rightGap)/2;
-    const touched=seatHead(c,b.bodies,Math.min(suspended.y,c.y+205*DT));
+    const touched=seatHead(c,b.bodies,Math.min(suspended.y,c.y+(c.pileBrake?80:205)*DT));
     c.slack=Math.max(0,paidY-c.y);
     // Payout alone is not arrival. Continue descent while finding a physical seat.
     if(c.y>seatAnchorY+1.5){seatAnchorY=c.y;stalledFor=0;}else stalledFor+=DT;
     const opened=phaseT>=openingTime;
-    if(opened&&paidY>=preferredY){
+    if(c.pileBrake){pileContactTime+=DT;pileResistance=clamp(pileResistance+(touched&&(c.contactLeft>0&&c.contactRight>0||c.contactPressure>1.2)?DT:-DT*.5),0,.3);}
+    const pileStop=opened&&c.pileBrake&&(c.y>=contactLimit-1.25||pileResistance>=.17||pileContactTime>=.42);
+    if(pileStop){contactY=c.y;seatTilt=c.tilt;seatX=c.x;c.slack=0;c.seatReason='supported';advance('close');c.active=true;}
+    else if(opened&&paidY>=preferredY){
      const onSeat=c.y>=preferredY-1.25;
      const targetBody=b.bodies.find(v=>v.serial===c.target);
      const reachable=targetBody&&Math.abs(targetBody.x-c.x)<29&&targetBody.y-c.y>=12&&targetBody.y-c.y<=53;
      if(!onSeat||(!reachable&&targetBody))extraDescent=true;
-     if(extraDescent&&c.contactSide&&stalledFor>.10&&paidY-c.y>1.5){
+     if(!c.pileBrake&&extraDescent&&c.contactSide&&stalledFor>.10&&paidY-c.y>1.5){
       headMotion.x=clamp(headMotion.x-c.contactSide*.34,Math.max(40,rail-16),Math.min(MAX_X,rail+16));
       headMotion.v*=.8;c.x=suspendedPose(headMotion,paidY).x;fitHead(c);
      }

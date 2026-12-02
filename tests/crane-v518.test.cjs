@@ -89,6 +89,11 @@ assert(edgeDown.length>10&&edgeDown.some(f=>f.claw.y>200),'right edge descends')
 assert(edgeDown.every((f,i)=>!i||f.claw.y>=edgeDown[i-1].claw.y-1e-6),'never retract on descent at right wall');
 const pile=blocked.frames.slice(0,blocked.frames.findIndex(f=>f.claw.active));
 assert(pile.some(f=>f.bodies.some(v=>v.serial==='neighbor'&&(Math.abs(v.x-165)>2||Math.abs(v.a)>.05))),'descending jaw physically moves neighboring dolls');
+const crowded={...common,bodies:[...common.bodies,{...common.bodies[0],id:'ruby',serial:'left',x:192,y:470},{...common.bodies[0],id:'liam',serial:'right',x:288,y:470},{...common.bodies[0],id:'ace',serial:'top',x:240,y:410}]};
+const crowdedRun=C.simulate(crowded,{...cmd,x:250},true);
+const crowdedClose=crowdedRun.frames.find(f=>f.claw.active);
+assert(crowdedClose&&Number.isFinite(crowdedClose.claw.firstTouchY),'pile contact leads to closing');
+assert(crowdedClose.claw.y-crowdedClose.claw.firstTouchY<=28,'no drilling into pile after contact');
 const firstClose=blocked.frames.findIndex(f=>f.claw.active);
 assert(firstClose>0&&blocked.frames.slice(0,firstClose).every(f=>!f.claw.active),'closing only after descent');
 // Hard, head-on obstacles stop a motor; a grazing surface does not latch it.
@@ -213,4 +218,4 @@ assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
 assert(game.includes('enableCrane?.()'));const craneUIVersion=html.match(/\bcrane-ui\.js\?v=(\d+)\b/);assert(craneUIVersion&&Number(craneUIVersion[1])>=538,'crane UI must use a versioned script at least v538');assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
-console.log('PASS v543: rigid physical descent, cached parallel crane loading, rigid doll proportions, success-only repeat flinch, alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+console.log('PASS v544: bounded pile descent, rigid physical descent, cached parallel crane loading, rigid doll proportions, success-only repeat flinch, alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
