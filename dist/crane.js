@@ -455,11 +455,11 @@ window.ZZCrane=(()=>{
    const claw={x:startX,y:56,rail:startX,gap:CLOSED_GAP};
    for(let i=0;i<24;i++){push(i,claw);yield;}
    b.round=(b.round||0)+1;b.bodies=[];b.last=null;
-   // Visible new dolls enter from mid-glass, one after another, at actual physical poses.
+   // Reset stock enters from the right half of the glass, away from the left prize chute. A gentle leftward velocity spreads the falling pile.
    for(let i=0;i<ids.length;i++){
-    const id=ids[i],x=LEFT+48+rng()*(RIGHT-LEFT-96),y=238+rng()*54;
+    const id=ids[i],x=300+rng()*(RIGHT-48-300),y=238+rng()*54;
     const d=body(id,b.round+'-reset-'+i,x,y,(rng()-.5)*1.2);
-    d.vy=125+rng()*95;d.vx=(rng()-.5)*70;b.bodies.push(d);
+    d.vy=125+rng()*95;d.vx=-35-rng()*75;b.bodies.push(d);
     for(let j=0;j<9;j++){step(b.bodies);push(j,claw);yield;}
    }
    yield* settleSteps(b.bodies,120,i=>push(i,claw));
