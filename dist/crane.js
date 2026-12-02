@@ -130,7 +130,7 @@ window.ZZCrane=(()=>{
     // Target shaft can seat gently; its distal contact provides the stop.
     // A neighboring doll, however, blocks the whole finger.
     if(!all&&v.serial===c.target&&!q.tip)continue;
-    if(pen>.05&&(!best||pen>best.pen))best={id:v.serial,pen,tip:q.tip,x:q.x,y:q.y};
+    if(pen>.05&&(!best||pen>best.pen)){const [nx,ny]=normal(p,l[0],l[1]);best={id:v.serial,pen,tip:q.tip,x:q.x,y:q.y,nx,ny};}
    }
   }
   return best;
@@ -162,20 +162,43 @@ window.ZZCrane=(()=>{
   }
   c.contactSide=0;return false;
  }
+ // Compare the jaw's actual rotation trajectory to the local silhouette
+ // normal. Glancing contact can slide; head-on contact stalls the motor.
+ function contactSlope(c,sign,hit){
+  if(!hit||hit.id==='wall'||!Number.isFinite(hit.nx))return {slide:false,normal:1,tangent:0};
+  const ct=Math.cos(c.tilt||0),st=Math.sin(c.tilt||0),rx=hit.x-c.x,ry=hit.y-c.y;
+  const u=rx*ct+ry*st,v=-rx*st+ry*ct;
+  const du=-sign*v,dv=sign*u-10;
+  const dx=du*ct-dv*st,dy=du*st+dv*ct,len=Math.hypot(dx,dy)||1;
+  const vn=-(dx*hit.nx+dy*hit.ny)/len,vt=Math.abs(dx*hit.ny-dy*hit.nx)/len;
+  return {slide:vn<.63&&vt>.48,normal:vn,tangent:vt};
+ }
  function closeFinger(c,sign,bodies,delta){
-  const key=sideKey(sign),lock=blockKey(sign);
-  if(c[lock])return;
+  const key=sideKey(sign),lock=blockKey(sign),slip=sign<0?'leftSliding':'rightSliding',count=sign<0?'leftSlipTravel':'rightSlipTravel';
+  c[slip]=false;
   const old=c[key],next=Math.max(CLOSED_GAP,old-delta);
-  const hit=fingerContact(c,sign,bodies);
-  if(hit){c[lock]=hit.id;return;}
-  c[key]=next;
-  const contact=fingerContact(c,sign,bodies);
-  if(contact){
-   // Binary search to contact, retaining visible contact without deep overlap.
-   let lo=next,hi=old;
-   for(let i=0;i<6;i++){c[key]=(lo+hi)/2;if(fingerContact(c,sign,bodies))lo=c[key];else hi=c[key]}
-   c[key]=lo;c[lock]=contact.id;
+  if(next>=old)return;
+  const hit=fingerContact(c,sign,bodies),angle=contactSlope(c,sign,hit);
+  if(hit&&!angle.slide){c[lock]=hit.id;return;}
+  // Re-evaluate the obstruction each tick: if it rotates or moves away the
+  // corresponding motor can resume. Never permanently latch on first touch.
+  if(!hit&&c[lock]){
+   c[key]=Math.max(CLOSED_GAP,old-1.1);
+   const probe=fingerContact(c,sign,bodies);c[key]=old;
+   if(probe&&!contactSlope(c,sign,probe).slide)return;
   }
+  c[lock]=null;
+  c[key]=next;
+  const contact=fingerContact(c,sign,bodies),slope=contactSlope(c,sign,contact);
+  if(!contact){if(hit&&angle.slide)c[slip]=true;return;}
+  // Shallow approach can travel along the surface within a small compliance
+  // budget. The collision solver moves the contacted doll, not its sprite.
+  if(slope.slide&&contact.pen<=Math.max(1.35,(hit?.pen||0)+.12)&&contact.pen<3.2){
+   c[slip]=true;c[count]=(c[count]||0)+old-next;return;
+  }
+  let lo=next,hi=old;
+  for(let i=0;i<6;i++){c[key]=(lo+hi)/2;if(fingerContact(c,sign,bodies))lo=c[key];else hi=c[key]}
+  c[key]=lo;c[lock]=contact.id;
  }
  function support(c,b,margin=2.6){
   const hits={l:[],r:[]};
@@ -232,13 +255,13 @@ window.ZZCrane=(()=>{
      if(!(chute&&allowed&&a.x<77))fixed(a,bot,0,-1,bot.y-FLOOR);
     }
     fixed(a,t,0,1,25-t.y);
-    if(c?.target===a.serial&&!dropped){
+    if(c&&!dropped&&(c.target===a.serial||c.closing&&(c.leftSliding||c.rightSliding))){
      for(const sign of [-1,1]){
       const p=pose(a);let best=null;
-      for(const q of jp){if(q.sign!==sign)continue;const l=local(p,q.x,q.y),d=sdf(p.g,l[0],l[1]),pen=q.r-d;
+      for(const q of jp){if(q.sign!==sign||(a.serial!==c.target&&!(sign<0?c.leftSliding:c.rightSliding)))continue;const l=local(p,q.x,q.y),d=sdf(p.g,l[0],l[1]),pen=q.r-d;
        if(pen>0&&(!best||pen>best.pen)){const [nx,ny]=normal(p,l[0],l[1]);if(Math.abs(nx)+Math.abs(ny)>.1)best={p:{rx:q.x-a.x,ry:q.y-a.y},nx:-nx,ny:-ny,pen}}
       }
-      if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,grip?1.2:.6))}
+      if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,grip?1.2:c.closing?.85:.6))}
      }
     }
    }
@@ -378,9 +401,10 @@ window.ZZCrane=(()=>{
     // the contact pose stabilize, including asymmetric tilted landings.
     if(paidY>=contactY){seatTime+=DT;if(seatTime>=.20){contactY=c.y;seatTilt=c.tilt;seatX=c.x;advance('close');c.active=true;}}
    }else if(phase==='close'){
+    c.closing=true;
     if(!grip)for(const sign of [-1,1])closeFinger(c,sign,b.bodies,(DESCEND_GAP-CLOSED_GAP)*DT/.95);
     c.gap=(c.leftGap+c.rightGap)/2;
-    if(phaseT>=1.05){seatX=c.x;seatTilt=c.tilt;advance('lift');liftX=rail}
+    if(phaseT>=1.05){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;advance('lift');liftX=rail}
    }else if(phase==='lift'){
     c.y=mix(contactY,56,phaseT/1.10);c.slack*=.94;c.tilt=mix(seatTilt,0,phaseT/1.10);c.x=mix(seatX,rail,phaseT/1.10);
     if(phaseT>=1.10){headMotion={x:c.x,v:0,tilt:0};advance('carry')}
@@ -449,5 +473,5 @@ window.ZZCrane=(()=>{
   for(const id of r.caught){const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
- return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead};
+ return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope};
 })();

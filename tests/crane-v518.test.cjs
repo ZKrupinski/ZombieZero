@@ -84,10 +84,22 @@ assert.equal(blocked.caught.length,0,'obstruction cannot count as grip');
 assert(blocked.frames.some(f=>!f.claw.active&&Math.abs(f.claw.tilt||0)>.04),'contact tilts the suspended head before closing');
 const firstClose=blocked.frames.findIndex(f=>f.claw.active);
 assert(firstClose>0&&blocked.frames.slice(0,firstClose).every(f=>!f.claw.active),'closing only after descent');
-const left={x:240,y:340,active:true,target:'fixture',leftGap:42,rightGap:42};
-C.closeFinger(left,-1,obstructed.bodies,.5);assert.equal(left.leftBlocked,'neighbor');
-const before=left.leftGap;C.closeFinger(left,-1,obstructed.bodies,.5);assert.equal(left.leftGap,before);
-C.closeFinger(left,1,obstructed.bodies,.5);assert(left.rightGap<42,'other finger continues closing');
+// Hard, head-on obstacles stop a motor; a grazing surface does not latch it.
+const probe={x:240,y:340,active:true,target:'fixture',leftGap:42,rightGap:42};
+const hard=C.contactSlope(probe,-1,{id:'wall'});
+assert(!hard.slide);
+const leftSlip=C.simulate(common,{...cmd,x:245},true);
+const rightSlip=C.simulate(common,{...cmd,x:252},true);
+assert(leftSlip.frames.some(f=>f.claw.leftSliding&&!f.claw.rightSliding),'left independently slides');
+assert(rightSlip.frames.some(f=>f.claw.rightSliding&&!f.claw.leftSliding),'right independently slides');
+assert(Math.max(...leftSlip.frames.map(f=>f.claw.leftSlipTravel||0))>1);
+assert(Math.max(...rightSlip.frames.map(f=>f.claw.rightSlipTravel||0))>1);
+assert(leftSlip.frames.some(f=>f.claw.leftBlocked||f.claw.rightBlocked),'steep contacts still stop');
+const wall={x:360,y:340,leftGap:42,rightGap:42,active:true};
+C.closeFinger(wall,1,[],.5);assert.equal(wall.rightBlocked,'wall');
+const held=wall.rightGap;C.closeFinger(wall,1,[],.5);assert.equal(wall.rightGap,held);
+C.closeFinger(wall,-1,[],.5);assert(wall.leftGap<42,'opposite motor remains independent');
+wall.x=240;C.closeFinger(wall,1,[],.5);assert(wall.rightGap<held,'released obstruction allows motor to resume');
 const pend={x:200,v:0,tilt:0};let peak=0,overshot=false;
 for(let i=0;i<240;i++){C.pendulum(pend,260,1/120);peak=Math.max(peak,Math.abs(pend.tilt));if(pend.x>261)overshot=true;}
 assert(overshot&&peak>.1&&Math.abs(pend.x-260)<1,'inertial overshoot and damping');
@@ -137,5 +149,5 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0};migratio
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=528'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');
-console.log('PASS v528: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=529'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');
+console.log('PASS v529: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
