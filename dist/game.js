@@ -1542,7 +1542,7 @@ function tryStartBreakouts(){
      z.shortStepElapsed=0;
      z.shortStepDuration=.38+shortStepNoise(z,6)*.28;
    }
-   const d=Math.min(dt*enemySlowRate(),
+   const d=Math.min(dt*enemySlowRate()*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1),
      z.shortStepDuration-z.shortStepElapsed);
    if(d<=0){clearShortStep(z,.3);return}
    const t=(z.shortStepElapsed+d)/z.shortStepDuration;
@@ -2485,7 +2485,7 @@ function march(dt){
     delete z.breakoutTime;delete z.breakoutDuration;z.moveDir=0;
     z.breakoutCooldownUntil=clock+1.7;
    }
-  }else shortDiagonalStep(z,dt*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1));
+  }else shortDiagonalStep(z,dt);
   let next=z.y+enemySpeed(z)*dt+extraY;
   for(const front of done){
    if(Number.isInteger(z.row)&&z.row===front.row)continue;
