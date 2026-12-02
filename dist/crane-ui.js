@@ -130,9 +130,32 @@
   }
   g.save();g.translate(cx,cy);g.rotate(angle);rect(-15,-17,30,20,5,'#506678');rect(-11,-15,22,6,2,'#d5e5ec');g.restore();
  }
+ // Interpolate physical poses, never tween a captured doll back to its origin.
+ function sampleFrame(frames,index){
+  if(!frames.length)return null;
+  const i=Math.min(frames.length-1,Math.max(0,Math.floor(index))),a=frames[i],b=frames[Math.min(i+1,frames.length-1)],t=Math.max(0,Math.min(1,index-i));
+  if(a===b)return a;
+  const lerp=(x,y)=>x+(y-x)*t;
+  const claw={...a.claw};
+  for(const k of ['x','y','tilt','rail','gap','leftGap','rightGap','slack'])if(Number.isFinite(a.claw[k])&&Number.isFinite(b.claw[k]))claw[k]=lerp(a.claw[k],b.claw[k]);
+  // Smooth only tiny contact chatter (not normal descent, swing or release).
+  if(!a.claw.active&&!b.claw.active&&(a.claw.contactLeft||a.claw.contactRight)&&(b.claw.contactLeft||b.claw.contactRight)){
+   const p=frames[Math.max(0,i-1)].claw,n=frames[Math.min(frames.length-1,i+2)].claw;
+   if(!p.active&&!n.active){
+    for(const [k,limit] of [['x',1.2],['y',1.5],['tilt',.035]]){
+     if(![p[k],a.claw[k],b.claw[k],n[k]].every(Number.isFinite))continue;
+     const smooth=lerp((p[k]+2*a.claw[k]+b.claw[k])*.25,(a.claw[k]+2*b.claw[k]+n[k])*.25);
+     claw[k]+=Math.max(-limit,Math.min(limit,smooth-claw[k]));
+    }
+   }
+  }
+  const map=new Map(b.bodies.map(d=>[d.serial,d]));
+  const bodies=a.bodies.map(d=>{const e=map.get(d.serial);return e?{...d,x:lerp(d.x,e.x),y:lerp(d.y,e.y),a:lerp(d.a,e.a)}:d});
+  return {claw,bodies,shake:lerp(a.shake||0,b.shake||0)};
+ }
  function draw(){
   g.clearRect(0,0,C.W,C.H);
-  const frames=anim?.session.frames||[],frame=frames[Math.min(frames.length-1,Math.floor((anim?.t||0)*40))];
+  const frames=anim?.session.frames||[],frame=sampleFrame(frames,(anim?.t||0)*40);
   const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{...C.suspendedPose(swing),rail:x,gap:C.CLOSED_GAP};
   g.save();g.translate(frame?.shake||0,0);
   const W=C.W,H=C.H,F=C.FLOOR,R=C.RIGHT;

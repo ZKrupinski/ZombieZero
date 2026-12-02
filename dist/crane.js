@@ -306,6 +306,8 @@ window.ZZCrane=(()=>{
    const b=bodies[i],p=prev[i];
    b.a=clamp(b.a,-.82,.82);
    b.vx=clamp((b.x-p[0])/DT*.93,-520,520);const freeY=Math.abs(b.y-p[1]-b.vy*DT)<.01&&!grip; b.vy=clamp((b.y-p[1])/DT*(freeY?.992:.965),-950,950);b.w=clamp((b.a-p[2])/DT*.89,-11,11);
+   // Suppress solver-generated rebound after both jaws acquire the doll, not while sliding.
+   if(grip?.serial===b.serial&&c?.closing&&!b.acting){b.vx*=.65;b.vy*=.65;b.w*=.55;}
    if(Math.abs(b.vx)<.08)b.vx=0;if(Math.abs(b.w)<.005)b.w=0;
   }
   return touch;
