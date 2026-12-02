@@ -23,3 +23,13 @@
 #radio-dialog #claw-kick{background:#8c493a;color:#fff0cf;font:900 14px Arial,sans-serif;min-height:38px;border-color:#e9a66b}
 #claw-canvas{max-height:52dvh}
 @media(max-height:600px){#claw-canvas{max-height:42dvh}}
+
+/* v521: larger playing field, single-line controls, compact machine panel. */
+#radio-dialog .claw-cabinet{width:fit-content;max-width:100%;margin:0 auto;border:3px solid #557f9a;background:#132a3a;box-shadow:0 4px 0 #09141e,inset 0 0 8px #0008}
+#radio-dialog #claw-canvas{width:auto;max-height:59dvh;max-width:100%;height:auto}
+#radio-dialog .claw-extra label{white-space:nowrap;min-width:0;gap:10px}
+#radio-dialog .claw-extra label span{flex:0 0 auto;white-space:nowrap}
+#radio-dialog .claw-extra input{flex:1;width:0;min-width:0}
+#radio-dialog #claw-kick{white-space:nowrap;min-width:92px}
+#radio-dialog .claw-guide{margin:3px 0;font-size:11px}
+@media(max-height:650px){#radio-dialog #claw-canvas{max-height:48dvh}#radio-dialog .claw-control{margin:6px 0}}
