@@ -86,9 +86,12 @@ window.ZZCrane=(()=>{
   shift(b,nx,ny,p.rx,p.ry,j);
  }
  // Shared tapered, articulated geometry for rendering and physical contact.
- const OPEN_GAP=45,CLOSED_GAP=16;
+ const OPEN_GAP=45,DESCEND_GAP=60,CLOSED_GAP=16;
+ const sideKey=sign=>sign<0?'leftGap':'rightGap';
+ const blockKey=sign=>sign<0?'leftBlocked':'rightBlocked';
  function finger(c,sign){
-  return [[sign*13,0,6],[sign*c.gap,17,6],[sign*(c.gap-2),34,4.5],[sign*Math.max(3,c.gap-15),49,1.5]].map(([x,y,r])=>({x:c.x+x,y:c.y+y,r}));
+  const gap=c[sideKey(sign)]??c.gap??OPEN_GAP;
+  return [[sign*13,0,6],[sign*gap,17,6],[sign*(gap-2),34,4.5],[sign*Math.max(3,gap-15),49,1.5]].map(([x,y,r])=>({x:c.x+x,y:c.y+y,r}));
  }
  function jaws(c){
   if(!c||!c.active)return [];
@@ -104,6 +107,43 @@ window.ZZCrane=(()=>{
   }
   return out;
  }
+ // Each motor stops at its own first physical obstruction. Other dolls
+ // can obstruct a finger but cannot be substituted as the selected prize.
+ function fingerContact(c,sign,bodies){
+  const samples=jaws({...c,active:true}).filter(q=>q.sign===sign);
+  let best=null;
+  for(const q of samples){
+   const pen=Math.max(12-(q.x-q.r),q.x+q.r-RIGHT,q.y+q.r-FLOOR,0);
+   if(pen>0&&(!best||pen>best.pen))best={id:'wall',pen,tip:q.tip};
+  }
+  for(const v of bodies){
+   if(Math.abs(v.x-c.x)>115||Math.abs(v.y-c.y-25)>100)continue;
+   const p=pose(v);
+   for(const q of samples){
+    const l=local(p,q.x,q.y),pen=q.r-sdf(p.g,l[0],l[1]);
+    // Target shaft can seat gently; its distal contact provides the stop.
+    // A neighboring doll, however, blocks the whole finger.
+    if(v.serial===c.target&&!q.tip)continue;
+    if(pen>.05&&(!best||pen>best.pen))best={id:v.serial,pen,tip:q.tip};
+   }
+  }
+  return best;
+ }
+ function closeFinger(c,sign,bodies,delta){
+  const key=sideKey(sign),lock=blockKey(sign);
+  if(c[lock])return;
+  const old=c[key],next=Math.max(CLOSED_GAP,old-delta);
+  const hit=fingerContact(c,sign,bodies);
+  if(hit){c[lock]=hit.id;return;}
+  c[key]=next;
+  const contact=fingerContact(c,sign,bodies);
+  if(contact){
+   // Binary search to contact, retaining visible contact without deep overlap.
+   let lo=next,hi=old;
+   for(let i=0;i<6;i++){c[key]=(lo+hi)/2;if(fingerContact(c,sign,bodies))lo=c[key];else hi=c[key]}
+   c[key]=lo;c[lock]=contact.id;
+  }
+ }
  function support(c,b,margin=2.6){
   const hits={l:[],r:[]};
   if(!c||!b)return hits;
@@ -118,6 +158,7 @@ window.ZZCrane=(()=>{
  }
  function gripKind(c,b,margin=2.6){
   if(!b||Math.abs(b.x-c.x)>28)return null;
+  if((c.leftBlocked&&c.leftBlocked!==b.serial)||(c.rightBlocked&&c.rightBlocked!==b.serial))return null;
   const h=support(c,b,margin);
   if(!h.l.length||!h.r.length)return null;
   for(const l of h.l)for(const r of h.r){
@@ -237,26 +278,30 @@ window.ZZCrane=(()=>{
    return {board:b,frames,caught};
   }
   const target=aimTarget(b,startX,depth);
-  let c={active:false,x:startX,y:56,gap:OPEN_GAP,target:target?.serial},phase='down',phaseT=0,contactY=target?clamp(target.centerY-35,56,depth):depth,grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
+  let c={active:false,x:startX,y:56,gap:OPEN_GAP,leftGap:OPEN_GAP,rightGap:OPEN_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial},phase='down',phaseT=0,contactY=target?clamp(target.centerY-35,56,Math.min(depth,FLOOR-51)):Math.min(depth,FLOOR-51),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
   let struggleAt=-1,struggleTicks=0,struggled=false;
   const advance=p=>{phase=p;phaseT=0};
   for(let i=0;i<1100;i++){
    phaseT+=DT;
    if(phase==='down'){
     c.y=Math.min(contactY,c.y+205*DT);
+    const spread=mix(OPEN_GAP,DESCEND_GAP,Math.min(1,phaseT/.18));
+    for(const sign of [-1,1]){const key=sideKey(sign);const wall=sign<0?c.x-19:RIGHT-c.x-7;c[key]=Math.min(spread,Math.max(CLOSED_GAP,wall));}
+    c.gap=(c.leftGap+c.rightGap)/2;
     // The open claw never touches or pushes the pile during the descent.
     if(c.y>=contactY){advance('close');c.active=true}
    }else if(phase==='close'){
-    c.gap=grip?grip.gap:mix(OPEN_GAP,CLOSED_GAP,phaseT/.85);
-    if(phaseT>=.85){advance('lift');liftX=c.x}
+    if(!grip)for(const sign of [-1,1])closeFinger(c,sign,b.bodies,(DESCEND_GAP-CLOSED_GAP)*DT/.95);
+    c.gap=(c.leftGap+c.rightGap)/2;
+    if(phaseT>=1.05){advance('lift');liftX=c.x}
    }else if(phase==='lift'){
     c.y=mix(contactY,56,phaseT/1.10);
     if(phaseT>=1.10)advance('carry');
    }else if(phase==='carry'){
     c.x=mix(liftX,43,phaseT/.85);c.y=56;
-    if(phaseT>=.85){c.releaseGap=c.gap;advance('release')}
+    if(phaseT>=.85){c.releaseGap=c.gap;c.releaseLeft=c.leftGap;c.releaseRight=c.rightGap;advance('release')}
    }else if(phase==='release'){
-    c.gap=mix(c.releaseGap||CLOSED_GAP,OPEN_GAP,phaseT/.28);c.released=heldSerial;grip=null;c.active=false;
+    c.leftGap=mix(c.releaseLeft??CLOSED_GAP,OPEN_GAP,phaseT/.28);c.rightGap=mix(c.releaseRight??CLOSED_GAP,OPEN_GAP,phaseT/.28);c.gap=(c.leftGap+c.rightGap)/2;c.released=heldSerial;grip=null;c.active=false;
     if(phaseT>=.28)advance('fall');
    }
    if(grip&&i>=struggleAt&&struggleAt>=0&&(phase==='lift'||phase==='carry')&&!struggled){
@@ -311,5 +356,5 @@ window.ZZCrane=(()=>{
   for(const id of r.caught){const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled};return 0;
  }
- return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART};
+ return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger};
 })();
