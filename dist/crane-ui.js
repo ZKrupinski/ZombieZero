@@ -109,7 +109,7 @@
  function draw(){
   g.clearRect(0,0,400,480);
   const frame=anim?.frames[Math.min(anim.frames.length-1,Math.floor(anim.t*40))];
-  const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{x:aim,y:56,gap:C.OPEN_GAP};
+  const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{x:aim,y:56,gap:C.CLOSED_GAP};
   g.save();g.translate(frame?.shake||0,0);
   const bg=g.createLinearGradient(0,0,0,480);bg.addColorStop(0,'#122b42');bg.addColorStop(.7,'#356477');bg.addColorStop(1,'#0c1828');g.fillStyle=bg;g.fillRect(0,0,400,480);
   poly([[9,35],[26,53],[26,414],[9,436]],'#14283d');poly([[391,35],[375,53],[375,414],[391,436]],'#14283d');

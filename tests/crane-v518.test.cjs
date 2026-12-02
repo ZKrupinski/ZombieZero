@@ -72,6 +72,12 @@ const idleBefore=JSON.stringify(d.crane.bodies),coins=d.tickets,kicks=d.crane.ki
 assert.equal(G.modify(d,'crane-wiggle',{kind:'wiggle',x:240},0,0),0);
 assert.notEqual(JSON.stringify(d.crane.bodies),idleBefore);assert.equal(d.tickets,coins);assert.equal(d.crane.kicks,kicks);
 assert.equal(C.DESCEND_GAP,60);
+const descent=hit.frames.filter(f=>!f.claw.active&&f.claw.x===240&&f.claw.y<347);
+assert(descent[0].claw.leftGap< C.CLOSED_GAP+1,'starts nearly fully closed');
+assert(descent.some(f=>f.claw.leftGap>20&&f.claw.leftGap<50),'progressive opening during descent');
+assert(descent.every((f,i)=>i===0||f.claw.leftGap>=descent[i-1].claw.leftGap),'no premature closing');
+assert.equal(hit.frames.at(-1).claw.leftGap,C.CLOSED_GAP);
+assert.equal(hit.frames.at(-1).claw.rightGap,C.CLOSED_GAP);
 assert(hit.frames.some(f=>!f.claw.active&&f.claw.y>100&&f.claw.leftGap===60&&f.claw.rightGap===60),'claw opens wider during descent');
 const obstructed={...common,bodies:[...common.bodies,{id:'ruby',serial:'neighbor',x:165,y:355,a:0,vx:0,vy:0,w:0}]};
 const blocked=C.simulate(obstructed,cmd,true);
@@ -101,5 +107,5 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0};migratio
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=524'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));
-console.log('PASS v524: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=525'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));assert(ui.includes('y:56,gap:C.CLOSED_GAP'),'standby closed');
+console.log('PASS v525: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');

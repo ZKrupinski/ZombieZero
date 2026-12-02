@@ -263,7 +263,7 @@ window.ZZCrane=(()=>{
    b.stirs=(b.stirs||0)+1;
    for(let i=0;i<150;i++){
     if(i===0||i===22){const dir=seed%2?1:-1;v.vx+=dir*(i===0?230:-115);v.vy-=i===0?315:180;v.w+=dir*5;}
-    v.acting=i<55;step(b.bodies);push(i,{x:startX,y:56,gap:OPEN_GAP});
+    v.acting=i<55;step(b.bodies);push(i,{x:startX,y:56,gap:CLOSED_GAP});
    }delete v.acting;return {board:b,frames,caught};
   }
   if(command.kind==='kick'){
@@ -273,19 +273,21 @@ window.ZZCrane=(()=>{
    for(let i=0;i<300;i++){
     const a=i<18?sign*3500*Math.sin(i/18*Math.PI):i<42?-sign*1900*Math.sin((i-18)/24*Math.PI):0;
     if(i===36)for(const v of b.bodies){v.vy-=440*(.35+.65*(v.y/414));v.vx-=sign*160;}
-    step(b.bodies,null,false,a);push(i,{x:startX,y:57,gap:OPEN_GAP},i<48?Math.sin(i*.75)*(1-i/48)*14:0);
+    step(b.bodies,null,false,a);push(i,{x:startX,y:57,gap:CLOSED_GAP},i<48?Math.sin(i*.75)*(1-i/48)*14:0);
    }
    return {board:b,frames,caught};
   }
   const target=aimTarget(b,startX,depth);
-  let c={active:false,x:startX,y:56,gap:OPEN_GAP,leftGap:OPEN_GAP,rightGap:OPEN_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial},phase='down',phaseT=0,contactY=target?clamp(target.centerY-35,56,Math.min(depth,FLOOR-51)):Math.min(depth,FLOOR-51),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
+  let c={active:false,x:startX,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial},phase='down',phaseT=0,contactY=target?clamp(target.centerY-35,56,Math.min(depth,FLOOR-51)):Math.min(depth,FLOOR-51),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
   let struggleAt=-1,struggleTicks=0,struggled=false;
   const advance=p=>{phase=p;phaseT=0};
   for(let i=0;i<1100;i++){
    phaseT+=DT;
    if(phase==='down'){
     c.y=Math.min(contactY,c.y+205*DT);
-    const spread=mix(OPEN_GAP,DESCEND_GAP,Math.min(1,phaseT/.18));
+    // Open progressively over the first portion of actual descent, even for shallow targets.
+    const openingTime=Math.max(DT,Math.min(.48,(contactY-56)/205*.75));
+    const spread=mix(CLOSED_GAP,DESCEND_GAP,Math.min(1,phaseT/openingTime));
     for(const sign of [-1,1]){const key=sideKey(sign);const wall=sign<0?c.x-19:RIGHT-c.x-7;c[key]=Math.min(spread,Math.max(CLOSED_GAP,wall));}
     c.gap=(c.leftGap+c.rightGap)/2;
     // The open claw never touches or pushes the pile during the descent.
@@ -303,6 +305,9 @@ window.ZZCrane=(()=>{
    }else if(phase==='release'){
     c.leftGap=mix(c.releaseLeft??CLOSED_GAP,OPEN_GAP,phaseT/.28);c.rightGap=mix(c.releaseRight??CLOSED_GAP,OPEN_GAP,phaseT/.28);c.gap=(c.leftGap+c.rightGap)/2;c.released=heldSerial;grip=null;c.active=false;
     if(phaseT>=.28)advance('fall');
+   }else if(phase==='fall'){
+    // Let the prize clear the tips, then return to the closed standby pose.
+    c.leftGap=c.rightGap=c.gap=mix(OPEN_GAP,CLOSED_GAP,Math.max(0,phaseT-.40)/.40);
    }
    if(grip&&i>=struggleAt&&struggleAt>=0&&(phase==='lift'||phase==='carry')&&!struggled){
     const v=b.bodies.find(v=>v.serial===grip.serial);
