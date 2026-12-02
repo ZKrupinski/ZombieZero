@@ -158,9 +158,10 @@ window.ZZCrane=(()=>{
    // Both sides resist downward travel. One side can rotate out of the way.
    c.y-=Math.min(5,Math.max(0,Math.max(l,r)-1.1)*.8);
    c.contactSide=lp>rp+.3?-1:rp>lp+.3?1:0;
+   c.contactLeft=lp;c.contactRight=rp;
    return true;
   }
-  c.contactSide=0;return false;
+  c.contactSide=0;c.contactLeft=c.contactRight=0;return false;
  }
  // Compare the jaw's actual rotation trajectory to the local silhouette
  // normal. Glancing contact can slide; head-on contact stalls the motor.
@@ -383,23 +384,41 @@ window.ZZCrane=(()=>{
   const rail=clamp(Number.isFinite(command.rail)?command.rail:startX,40,365),initialV=clamp(Number(command.swingV)||0,-320,320);
   const target=aimTarget(b,startX,depth);
   let c={active:false,x:startX,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial,rail,tilt:clamp(Number(command.tilt)||0,-.38,.38)},phase='down',phaseT=0,contactY=target?clamp(target.centerY-42,56,Math.min(depth,FLOOR-46)):Math.min(depth,FLOOR-46),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
+  const maxDepth=Math.min(depth,FLOOR-46),preferredY=contactY;
+  let seatAnchorY=56,stalledFor=0,extraDescent=false;
   let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=startX,headMotion={x:startX,v:initialV,tilt:c.tilt};
   const advance=p=>{phase=p;phaseT=0};
-  for(let i=0;i<1100;i++){
+  for(let i=0;i<1600;i++){
    phaseT+=DT;
    if(phase==='down'){
-    paidY=Math.min(contactY,paidY+205*DT);
+    const limit=extraDescent?maxDepth:preferredY;
+    paidY=Math.min(limit,paidY+205*DT);
     pendulum(headMotion,rail,DT);c.x=headMotion.x;
     c.tilt=(c.tilt||0)*.96+headMotion.tilt*.04;
-    const openingTime=Math.max(DT,Math.min(.48,(contactY-56)/205*.75));
+    const openingTime=Math.max(.16,Math.min(.48,(maxDepth-56)/205*.75));
     const spread=mix(CLOSED_GAP,DESCEND_GAP,Math.min(1,phaseT/openingTime));
     for(const sign of [-1,1]){const key=sideKey(sign);let candidate=spread;c[key]=candidate;while(candidate>CLOSED_GAP&&finger(c,sign).some(p=>p.x-p.r<12||p.x+p.r>RIGHT)){candidate=Math.max(CLOSED_GAP,candidate-.5);c[key]=candidate;}}
     c.gap=(c.leftGap+c.rightGap)/2;
     const touched=seatHead(c,b.bodies,Math.min(paidY,c.y+205*DT));
     c.slack=Math.max(0,paidY-c.y);
-    // Finish paying out the cable before closing. Brief seating pause lets
-    // the contact pose stabilize, including asymmetric tilted landings.
-    if(paidY>=contactY){seatTime+=DT;if(seatTime>=.20){contactY=c.y;seatTilt=c.tilt;seatX=c.x;advance('close');c.active=true;}}
+    // Payout alone is not arrival. Continue descent while finding a physical seat.
+    if(c.y>seatAnchorY+1.5){seatAnchorY=c.y;stalledFor=0;}else stalledFor+=DT;
+    const opened=phaseT>=openingTime;
+    if(opened&&paidY>=preferredY){
+     const onSeat=c.y>=preferredY-1.25;
+     const targetBody=b.bodies.find(v=>v.serial===c.target);
+     const reachable=targetBody&&Math.abs(targetBody.x-c.x)<29&&targetBody.y-c.y>=12&&targetBody.y-c.y<=53;
+     if(!onSeat||(!reachable&&targetBody))extraDescent=true;
+     if(extraDescent&&c.contactSide&&stalledFor>.10&&paidY-c.y>1.5){
+      headMotion.x=clamp(headMotion.x-c.contactSide*.34,Math.max(40,rail-16),Math.min(365,rail+16));
+      headMotion.v*=.8;c.x=headMotion.x;
+     }
+     const bottom=c.y>=maxDepth-1.25;
+     const supported=!!touched&&(c.contactLeft>0&&c.contactRight>0||Math.abs(c.tilt)>.25||paidY>=maxDepth-.1);
+     const hardStop=extraDescent&&supported&&stalledFor>.65&&paidY>=maxDepth-.1;
+     if((!extraDescent&&onSeat&&(!targetBody||reachable))||bottom||hardStop)seatTime+=DT;else seatTime=0;
+     if(seatTime>=.20){contactY=c.y;seatTilt=c.tilt;seatX=c.x;c.seatReason=hardStop?'supported':bottom?'depth':'target';advance('close');c.active=true;}
+    }
    }else if(phase==='close'){
     c.closing=true;
     if(!grip)for(const sign of [-1,1])closeFinger(c,sign,b.bodies,(DESCEND_GAP-CLOSED_GAP)*DT/.95);
