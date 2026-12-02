@@ -99,7 +99,7 @@
   const session=C.startSimulation(board(),command);
   anim={t:0,session,command,action,result:null};move=0;drag=false;note.textContent=command.kind==='settle'?'SETTLING...':command.kind==='wiggle'?'ALIVE!':command.kind==='kick'?'SHAKE!':'GRABBING...';hud();
  }
- function drop(){if(!ready()||C.empty(board())||!interruptIdle())return;const p=C.suspendedPose(swing);execute('crane-grab',{kind:'grab',x:p.x,rail:x,pivotX:swing.x,swingV:swing.v,swingW:swing.w,tilt:swing.tilt,depth:Number(depthInput.value)})}
+ function drop(){if(!ready()||C.empty(board())||!interruptIdle())return;const p=C.suspendedPose(swing);execute('crane-grab',{kind:'grab',preShuffle:true,x:p.x,rail:x,pivotX:swing.x,swingV:swing.v,swingW:swing.w,tilt:swing.tilt,depth:Number(depthInput.value)})}
  function rect(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill()}
  function poly(points,color){g.fillStyle=color;g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fill()}
  function spriteBounds(id,img,atlas,row){

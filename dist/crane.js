@@ -450,11 +450,35 @@ window.ZZCrane=(()=>{
    yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}));return {board:b,frames,caught};
   }
   const rail=clamp(Number.isFinite(command.rail)?command.rail:startX,40,MAX_X),initialV=clamp(Number(command.swingV)||0,-320,320),initialTilt=clamp(Number(command.tilt)||0,-.58,.58),initialW=clamp(Number(command.swingW)||0,-6,6),initialPivot=Number.isFinite(command.pivotX)?clamp(command.pivotX,40,MAX_X):startX+ROPE_PIVOT*Math.sin(initialTilt);
-  const target=aimTarget(b,startX,depth);
-  let c={active:false,x:startX,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial,rail,tilt:initialTilt},phase='down',phaseT=0,contactY=target?clamp(target.centerY-42,56,Math.min(depth,FLOOR-46)):Math.min(depth,FLOOR-46),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
+  // Each player-initiated grab starts with a single synchronized toy shuffle.
+  // No kick, camera shake, extra coin or independent transaction.
+  let headMotion={x:initialPivot,v:initialV,tilt:initialTilt,w:initialW};
+  if(command.preShuffle&&b.bodies.length){
+   const standby=()=>({...suspendedPose(headMotion),rail,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,active:false,preShuffle:true});
+   push(0,standby());
+   for(const [j,v] of b.bodies.entries()){
+    const n=Math.sin((seed+1)*12.9898+(j+1)*78.233)*43758.5453,r=n-Math.floor(n),dir=r<.5?-1:1;
+    const clearance=Math.max(0,v.y-PILE_TOP-48);
+    v.vx+=dir*(45+r*55);v.vy-=Math.min(155+r*75,Math.sqrt(2*1080*clearance));v.w+=dir*(1.3+r*1.6);v.acting=true;
+   }
+   let quiet=0;
+   for(let i=1;i<=150;i++){
+    pendulum(headMotion,rail,DT);
+    step(b.bodies);
+    if(i===30)for(const v of b.bodies)delete v.acting;
+    push(i,standby());yield;
+    if(i>=60&&i%15===0){
+     const air=unsupported(b.bodies),moving=b.bodies.some(v=>Math.abs(v.vy)>22||Math.abs(v.vx)>18);
+     if(!air.length&&!moving){if(++quiet>=2)break;}else quiet=0;
+    }
+   }
+   for(const v of b.bodies)delete v.acting;
+  }
+  const currentPose=suspendedPose(headMotion),target=aimTarget(b,currentPose.x,depth);
+  let c={active:false,x:currentPose.x,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial,rail,tilt:headMotion.tilt},phase='down',phaseT=0,contactY=target?clamp(target.centerY-42,56,Math.min(depth,FLOOR-46)):Math.min(depth,FLOOR-46),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
   const maxDepth=Math.min(depth,FLOOR-46),preferredY=contactY;
   let seatAnchorY=56,stalledFor=0,extraDescent=false;
-  let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=startX,headMotion={x:initialPivot,v:initialV,tilt:initialTilt,w:initialW};
+  let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=currentPose.x;
   const advance=p=>{phase=p;phaseT=0};
   if(trace){const p=suspendedPose(headMotion);frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c,...p},shake:0});}
   for(let i=0;i<1900;i++){

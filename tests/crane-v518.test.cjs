@@ -148,6 +148,18 @@ assert.equal(G.modify(saved,'crane-grab',slipCommand,0,0),0);
 assert.equal(saved.tickets,2);assert.equal(saved.crane.last.rewards.length,0);assert(saved.crane.last.dropped);
 assert.equal(JSON.stringify(saved.crane.bodies),JSON.stringify(slip.board.bodies),'save exactly the final landed poses');
 const snapshot=JSON.stringify(saved.crane.bodies);assert.equal(G.modify(saved,'crane-init',null,0,0),undefined);assert.equal(JSON.stringify(saved.crane.bodies),snapshot);
+const shuffleCommand={...cmd,preShuffle:true};
+const rearranged=C.simulate(two,shuffleCommand,true),pre=rearranged.frames.filter(f=>f.claw.preShuffle);
+assert(pre.length>=20&&pre.length<=51,'one bounded shuffle before descent');
+assert(pre.every(f=>!f.claw.active&&Math.abs(f.claw.y-56)<3),'claw stays above moving pile');
+assert(pre.some(f=>f.bodies.every(v=>v.acting)),'all dolls move together');
+assert(pre.at(-1).bodies.some((v,i)=>Math.hypot(v.x-pre[0].bodies[i].x,v.y-pre[0].bodies[i].y)>1),'pile changes physical positions');
+const afterShuffle=rearranged.frames.find(f=>!f.claw.preShuffle);
+assert(afterShuffle&&afterShuffle.claw.target===C.aimTarget({bodies:pre.at(-1).bodies},afterShuffle.claw.x,520)?.serial,'aim recomputed after shuffle');
+assert(rearranged.board.kicks===two.kicks,'shuffle never spends kick');
+assert.equal(JSON.stringify(rearranged.board),JSON.stringify(C.simulate(two,shuffleCommand).board),'shuffle replay deterministic');
+assert(uiPlaceholderCheck());
+function uiPlaceholderCheck(){return fs.readFileSync('dist/crane-ui.js','utf8').includes("kind:'grab',preShuffle:true")}
 const same=C.simulate(common,cmd);
 assert.equal(JSON.stringify(hit.board),JSON.stringify(same.board),'deterministic replay');
 assert(C.FREE_PLAY);const zero=G.blank();zero.tickets=0;zero.crane=common;assert.equal(G.modify(zero,'crane-grab',cmd,0,0),0);assert.equal(zero.tickets,0);assert.equal(zero.crane.attempts,1);assert.equal(zero.crane.last.rewards.length,1);
@@ -179,5 +191,5 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0,bodies:co
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=537'));assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
-console.log('PASS v537: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=538'));assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
+console.log('PASS v538: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
