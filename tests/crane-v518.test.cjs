@@ -37,6 +37,17 @@ const twoResult=C.simulate(two,cmd,true);
 assert(twoResult.caught.every(id=>id==='ace')&&twoResult.board.bodies.some(b=>b.serial==='other'),'never award a displaced non-target');
 const kicked=C.simulate(d.crane,{kind:'kick',x:240,dir:1});
 assert(kicked.board.bodies.some((b,i)=>Math.hypot(b.x-d.crane.bodies[i].x,b.y-d.crane.bodies[i].y)>10),'meaningful kick displacement');
+// Distal contact geometry is shared with the UI. Long tapered fingers
+// must never capture a body that touches only the hub or an empty space.
+const f=C.finger({x:240,y:100,gap:C.OPEN_GAP},1);
+assert(f.at(-1).y-f[0].y>=49);assert(f.at(-1).r<f[0].r/3);
+assert.equal(C.gripKind({x:240,y:100,gap:30},common.bodies[0]),null);
+const pin=C.simulate(common,{kind:'grab',x:230,depth:400},true);
+assert.equal(pin.caught.length,1);assert.equal(pin.gripMode,'pinch');
+assert.equal(hit.gripMode,'hook');
+const off=C.simulate(common,{kind:'grab',x:300,depth:400},true);
+assert.equal(off.caught.length,0);
+assert(C.jaws({x:240,y:100,gap:35,active:true}).filter(p=>p.tip).every(p=>p.y>=137));
 const same=C.simulate(common,cmd);
 assert.equal(JSON.stringify(hit.board),JSON.stringify(same.board),'deterministic replay');
 const fixture=G.blank();fixture.tickets=2;fixture.crane=common;
@@ -52,5 +63,5 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0};migratio
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=521'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));
-console.log('PASS v521: compound rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=522'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));
+console.log('PASS v522: compound rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');

@@ -45,13 +45,47 @@ window.ZZCrane=(()=>{
   const c=p.rx*ny-p.ry*nx,j=Math.max(0,depth-.2)*.85/(inv(b)+c*c*ii(b));
   shift(b,nx,ny,p.rx,p.ry,j);
  }
+ // Shared tapered, articulated geometry for rendering and physical contact.
+ const OPEN_GAP=45,CLOSED_GAP=16;
+ function finger(c,sign){
+  return [[sign*13,0,6],[sign*c.gap,17,6],[sign*(c.gap-2),34,4.5],[sign*Math.max(3,c.gap-15),49,1.5]].map(([x,y,r])=>({x:c.x+x,y:c.y+y,r}));
+ }
  function jaws(c){
   if(!c||!c.active)return [];
   const out=[];
   for(const sign of [-1,1]){
-   // three steel segments per side, inward-turned tips under irregular contours
-   for(const [dx,dy,r] of [[c.gap*.65,-5,7],[c.gap,10,7],[Math.max(4,c.gap-9),26,7]])out.push({x:c.x+sign*dx,y:c.y+dy,r,sign});
-  }return out;
+   const f=finger(c,sign);
+   for(let j=0;j<3;j++){
+    const a=f[j],b=f[j+1],n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/3);
+    for(let i=0;i<=n;i++){const t=i/n;
+     out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,r:a.r+(b.r-a.r)*t,sign,tip:j===2&&t>=.25});
+    }
+   }
+  }
+  return out;
+ }
+ function support(c,b,margin=2.6){
+  const hits={l:[],r:[]};
+  if(!c||!b)return hits;
+  for(const q of jaws({...c,active:true})){
+   if(!q.tip)continue;
+   for(const p of points(b)){
+    const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||.0001;
+    if(d>p.r+q.r+margin||q.sign*dx/d>-.12)continue;
+    hits[q.sign<0?'l':'r'].push({x:q.x,y:q.y,under:dy/d<-.27,side:Math.abs(dx/d)>.52,px:p.x,py:p.y});
+   }
+  }return hits;
+ }
+ function gripKind(c,b,margin=2.6){
+  if(!b||Math.abs(b.x-c.x)>28)return null;
+  const h=support(c,b,margin);
+  if(!h.l.length||!h.r.length)return null;
+  for(const l of h.l)for(const r of h.r){
+   const span=l.x<=b.x+3&&r.x>=b.x-3&&r.x-l.x>=12;
+   if(span&&((l.under&&r.side)||(r.under&&l.side)))return 'hook';
+   if(span&&l.side&&r.side&&Math.abs(l.y-r.y)<15)return 'pinch';
+  }
+  return null;
  }
  function step(bodies,c=null,chute=false,shake=0,grip=null){
   const prev=bodies.map(b=>[b.x,b.y,b.a]),touch=new Map(),jp=jaws(c);
@@ -71,14 +105,22 @@ window.ZZCrane=(()=>{
      fixed(a,p,-1,0,p.x+p.r-RIGHT);
      if(!(chute&&allowed&&a.x<77))fixed(a,p,0,-1,p.y+p.r-FLOOR);
      fixed(a,p,0,1,25-(p.y-p.r));
-     for(const q of (c?.target===a.serial?jp:[])){
-      const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||.0001,pen=p.r+q.r-d;
-      if(pen>0){const nx=dx/d,ny=dy/d;fixed(a,p,nx,ny,pen);
-       // Actual two-sided metal contact. Count only inward-facing contact.
-       if(q.sign*nx<-.20){const v=touch.get(a.serial)||{l:0,r:0};if(q.sign<0)v.l++;else v.r++;touch.set(a.serial,v)}
+
+    }
+    // Solve only the strongest overlap on each finger per iteration.
+    // Dense samples define the metal contour, not multiple stacked forces.
+    if(c?.target===a.serial){
+     for(const sign of [-1,1]){
+      let best=null;
+      for(const p of points(a))for(const q of jp){
+       if(q.sign!==sign)continue;
+       const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||.0001,pen=p.r+q.r-d;
+       if(pen>0&&(!best||pen>best.pen))best={p,q,nx:dx/d,ny:dy/d,pen};
       }
+      if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,grip?1.2:.6));}
      }
     }
+
    }
    // A limited friction grip arises only after simultaneous opposed jaw contacts.
    // No teleport/weld: correction is capped; an obstructed or unbalanced doll slips.
@@ -86,9 +128,9 @@ window.ZZCrane=(()=>{
     const b=bodies.find(b=>b.serial===grip.serial);
     if(b){
      const tx=c.x+grip.dx,ty=c.y+grip.dy,ex=tx-b.x,ey=ty-b.y;
-     const budget=1.5/(1+tier(b.id)*.12);
+     const budget=(grip.kind==='hook'?1.5:1.2)/(1+tier(b.id)*.12);
      b.x+=clamp(ex*.38,-budget,budget);b.y+=clamp(ey*.38,-budget,budget);
-     b.a+=clamp((grip.angle-b.a)*.16,-.018,.018);
+     b.a+=clamp((grip.angle-b.a)*.10,-.012,.012);
     }
    }
   }
@@ -143,12 +185,12 @@ window.ZZCrane=(()=>{
    for(let i=0;i<300;i++){
     const a=i<18?sign*3500*Math.sin(i/18*Math.PI):i<42?-sign*1900*Math.sin((i-18)/24*Math.PI):0;
     if(i===36)for(const v of b.bodies){v.vy-=440*(.35+.65*(v.y/414));v.vx-=sign*160;}
-    step(b.bodies,null,false,a);push(i,{x:startX,y:57,gap:36},i<48?Math.sin(i*.75)*(1-i/48)*14:0);
+    step(b.bodies,null,false,a);push(i,{x:startX,y:57,gap:OPEN_GAP},i<48?Math.sin(i*.75)*(1-i/48)*14:0);
    }
    return {board:b,frames,caught};
   }
   const target=aimTarget(b,startX,depth);
-  let c={active:false,x:startX,y:56,gap:36,target:target?.serial},phase='down',phaseT=0,contactY=target?clamp(target.centerY-29,56,depth):depth,grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null;
+  let c={active:false,x:startX,y:56,gap:OPEN_GAP,target:target?.serial},phase='down',phaseT=0,contactY=target?clamp(target.centerY-35,56,depth):depth,grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
   const advance=p=>{phase=p;phaseT=0};
   for(let i=0;i<1100;i++){
    phaseT+=DT;
@@ -157,8 +199,8 @@ window.ZZCrane=(()=>{
     // The open claw never touches or pushes the pile during the descent.
     if(c.y>=contactY){advance('close');c.active=true}
    }else if(phase==='close'){
-    c.gap=grip?grip.gap:mix(36,9,phaseT/.65);
-    if(phaseT>=.65){advance('lift');liftX=c.x}
+    c.gap=grip?grip.gap:mix(OPEN_GAP,CLOSED_GAP,phaseT/.85);
+    if(phaseT>=.85){advance('lift');liftX=c.x}
    }else if(phase==='lift'){
     c.y=mix(contactY,56,phaseT/1.10);
     if(phaseT>=1.10)advance('carry');
@@ -166,19 +208,20 @@ window.ZZCrane=(()=>{
     c.x=mix(liftX,43,phaseT/.85);c.y=56;
     if(phaseT>=.85){c.releaseGap=c.gap;advance('release')}
    }else if(phase==='release'){
-    c.gap=mix(c.releaseGap||9,36,phaseT/.28);c.released=heldSerial;grip=null;c.active=false;
+    c.gap=mix(c.releaseGap||CLOSED_GAP,OPEN_GAP,phaseT/.28);c.released=heldSerial;grip=null;c.active=false;
     if(phaseT>=.28)advance('fall');
    }
    const contacts=phase==='down'?new Map():step(b.bodies,c,phase==='release'||phase==='fall',0,grip);
    if(phase==='close'&&!grip&&!heldSerial){
-    const eligible=b.bodies.filter(v=>{const t=contacts.get(v.serial);return v.serial===c.target&&t?.l&&t?.r&&v.y>c.y-14&&v.y<c.y+63});
-    eligible.sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x));
-    const v=eligible[0];
-    if(v){gripFrames++;if(gripFrames>=2){grip={serial:v.serial,dx:v.x-c.x,dy:v.y-c.y,angle:v.a,gap:c.gap};heldSerial=v.serial;}}
+    const v=b.bodies.find(v=>v.serial===c.target),kind=gripKind(c,v);
+    if(kind){gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:v.x-c.x,dy:v.y-c.y,angle:v.a,gap:c.gap,kind,lost:0};heldSerial=v.serial;gripMode=kind;}}
     else gripFrames=0;
    }
-   if(grip){const v=b.bodies.find(v=>v.serial===grip.serial);
-    if(!v||Math.hypot(c.x+grip.dx-v.x,c.y+grip.dy-v.y)>25||Math.abs(v.a-grip.angle)>1.15){grip=null;heldSerial=null;missed++}
+   if(grip){
+    const v=b.bodies.find(v=>v.serial===grip.serial);
+    const kind=gripKind(c,v,4);
+    grip.lost=kind?Math.max(0,grip.lost-2):grip.lost+1;
+    if(!v||grip.lost>12||Math.hypot(c.x+grip.dx-v.x,c.y+grip.dy-v.y)>16||Math.abs(v.x-c.x)>30||Math.abs(v.a-grip.angle)>.65){grip=null;heldSerial=null;gripMode=null;missed++}
    }
    if(phase==='fall'||phase==='release'){
     const out=b.bodies.filter(v=>v.serial===heldSerial&&v.x<77&&v.y>449);for(const v of out)caught.push(v.id);
@@ -188,7 +231,7 @@ window.ZZCrane=(()=>{
    if(phase==='fall'&&phaseT>2.3)break;
   }
   for(let k=0;k<100;k++){step(b.bodies);push(k,c)}if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0});
-  return {board:b,frames,caught};
+  return {board:b,frames,caught,gripMode};
  }
  function modify(d,action,arg,roster,rng=Math.random){
   migrate(d,roster);
@@ -207,7 +250,7 @@ window.ZZCrane=(()=>{
   if(!kick){d.tickets--;d.crane.attempts=(d.crane.attempts||0)+1}
   const rewards=[];
   for(const id of r.caught){const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
-  d.crane.last={kind:cmd.kind,rewards};return 0;
+  d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null};return 0;
  }
- return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget};
+ return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP};
 })();

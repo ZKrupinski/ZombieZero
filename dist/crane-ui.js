@@ -73,22 +73,25 @@
   g.restore();
  }
  function claw(c){
-  const {x:cx,y:cy,gap}=c;
-  g.strokeStyle='#abc9d4';g.lineWidth=3;g.beginPath();g.moveTo(cx,29);g.lineTo(cx,cy-16);g.stroke();
-  rect(cx-15,cy-20,30,22,5,'#879caf');rect(cx-11,cy-18,22,6,3,'#d8eff5');
-  g.lineWidth=13;g.strokeStyle='#8193a6';g.lineJoin='round';g.lineCap='round';
-  for(const dir of [-1,1]){
-   g.beginPath();g.moveTo(cx+dir*gap*.65,cy-5);g.lineTo(cx+dir*gap,cy+10);g.lineTo(cx+dir*Math.max(4,gap-9),cy+26);g.stroke();
-  }
-  g.lineWidth=5;g.strokeStyle='#d6e8f0';
-  for(const dir of [-1,1]){
-   g.beginPath();g.moveTo(cx+dir*gap*.65,cy-7);g.lineTo(cx+dir*gap,cy+8);g.lineTo(cx+dir*Math.max(4,gap-9),cy+24);g.stroke();
+  const {x:cx,y:cy}=c;
+  g.strokeStyle='#a8c0cc';g.lineWidth=3;g.beginPath();g.moveTo(cx,29);g.lineTo(cx,cy-16);g.stroke();
+  rect(cx-18,cy-22,36,24,5,'#506678');rect(cx-14,cy-20,28,8,3,'#d5e5ec');
+  // Exact physics geometry, rendered as tapered steel segments with pointed ends.
+  for(const sign of [-1,1]){
+   const f=C.finger(c,sign);
+   for(let i=0;i<f.length-1;i++){
+    const a=f[i],b=f[i+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+    poly([[a.x+nx*a.r,a.y+ny*a.r],[b.x+nx*b.r,b.y+ny*b.r],[b.x-nx*b.r,b.y-ny*b.r],[a.x-nx*a.r,a.y-ny*a.r]],i===2?'#b6cbd6':'#7893a6');
+    poly([[a.x+nx*a.r*.8,a.y+ny*a.r*.8],[b.x+nx*b.r*.8,b.y+ny*b.r*.8],[b.x,b.y],[a.x,a.y]],'#e7f1f5');
+   }
+   for(const p of f.slice(0,3)){g.fillStyle='#9bb0be';g.beginPath();g.arc(p.x,p.y,p.r*.87,0,Math.PI*2);g.fill();g.fillStyle='#40576a';g.beginPath();g.arc(p.x,p.y,p.r*.32,0,Math.PI*2);g.fill()}
+   const p=f[3];g.fillStyle='#f1f9fc';g.beginPath();g.arc(p.x,p.y,p.r,0,Math.PI*2);g.fill();
   }
  }
  function draw(){
   g.clearRect(0,0,400,480);
   const frame=anim?.frames[Math.min(anim.frames.length-1,Math.floor(anim.t*40))];
-  const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{x:aim,y:56,gap:36};
+  const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{x:aim,y:56,gap:C.OPEN_GAP};
   g.save();g.translate(frame?.shake||0,0);
   const bg=g.createLinearGradient(0,0,0,480);bg.addColorStop(0,'#122b42');bg.addColorStop(.7,'#356477');bg.addColorStop(1,'#0c1828');g.fillStyle=bg;g.fillRect(0,0,400,480);
   poly([[9,35],[26,53],[26,414],[9,436]],'#14283d');poly([[391,35],[375,53],[375,414],[391,436]],'#14283d');
@@ -97,7 +100,7 @@
   rect(9,332,78,121,4,'#080f19');rect(82,332,7,82,2,'#a6becb');rect(89,414,302,13,3,'#647e91');
   g.fillStyle='#a7c6db';g.font='bold 10px Arial';g.textAlign='center';g.fillText('PRIZE',46,444);
   const target=!anim?C.aimTarget(board(),c.x,Number(depthInput.value)):null;
-  if(!anim){g.save();g.setLineDash([3,7]);g.strokeStyle=target?'#ffe48eaa':'#c4f1ff65';g.beginPath();g.moveTo(c.x,87);g.lineTo(c.x,target?target.y:Number(depthInput.value)+25);g.stroke();g.restore();}
+  if(!anim){g.save();g.setLineDash([3,7]);g.strokeStyle=target?'#ffe48eaa':'#c4f1ff65';g.beginPath();g.moveTo(c.x,c.y+52);g.lineTo(c.x,target?target.y:Number(depthInput.value)+25);g.stroke();g.restore();}
   // Physical world poses: no row, lane or target-snap rendering.
   for(const d of [...bodies].sort((a,b)=>b.y-a.y))doll(d,d,false);
   if(target){g.save();g.strokeStyle='#ffe48e';g.lineWidth=2;g.beginPath();g.arc(c.x,target.y,6,0,Math.PI*2);g.stroke();g.restore();}
@@ -108,7 +111,7 @@
    const r=anim.result;anim=null;
    const rewards=r?.rewards||[];
    const names=rewards.map(v=>(HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.newHero?' NEW':' +1')).join(' · ');
-   note.textContent=r?.kind==='kick'?'REARRANGED — 다시 조준하세요.':rewards.length?'GET — '+names:'MISS — 집게가 미끄러지거나 인형에 걸렸습니다.';
+   note.textContent=r?.kind==='kick'?'REARRANGED — 다시 조준하세요.':rewards.length?(r.gripMode==='hook'?'HOOK GET — ':'GET — ')+names:'MISS — 집게가 미끄러지거나 인형에 걸렸습니다.';
    if(rewards.length){renderHeroes();window.ZZProgressionSound?.()}hud();
   }
  }
