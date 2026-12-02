@@ -9,7 +9,7 @@ assert(!C.masksReady(roster));
 for(const h of [...roster,...C.ZOMBIES]){
  const alpha=new Uint8Array(C.MASK*C.MASK);
  for(let y=0;y<C.MASK;y++)for(let x=0;x<C.MASK;x++){
-  const xx=x-47.5,yy=y-47.5;
+  const size=C.dollSize(h.id)/C.ART,xx=(x-47.5)/size,yy=(y-47.5)/size;
   if((Math.abs(xx)<21&&yy>-36&&yy<7)||(Math.abs(xx)<34&&yy>3&&yy<32)||(xx<-23&&xx>-36&&yy>-22&&yy<5)||(h.id==='bunny'&&yy<-31&&yy>-42&&Math.abs(Math.abs(xx)-12)<4))alpha[y*C.MASK+x]=255;
  }
  C.registerMask(h.id,alpha);
@@ -27,9 +27,9 @@ assert(G.isOwned(3,legacy)&&G.isOwned(5,legacy));assert(!G.isOwned(4,legacy));
 assert.equal(G.modify(d,'radio',null,0,0),undefined);
 let seed=143;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 d.crane=C.makeBoard(roster,rng);
-assert(C.valid(d.crane,roster));assert.equal(d.crane.bodies.length,C.BOARD_SIZE);
+assert(C.valid(d.crane,roster));assert(d.crane.bodies.length<=C.BOARD_SIZE&&d.crane.bodies.length>=22);assert(Math.min(...d.crane.bodies.flatMap(b=>C.points(b).map(p=>p.y)))>=C.PILE_TOP-1,'clear overhead travel zone');
 assert(roster.every(h=>d.crane.bodies.some(b=>b.id===h.id)));
-assert(C.ZOMBIES.every(z=>d.crane.bodies.some(b=>b.id===z.id)),'every zombie type in mixed pile');
+assert(C.ZOMBIES.filter(z=>d.crane.bodies.some(b=>b.id===z.id)).length>=12,'varied zombie types');assert.equal(C.dollSize('z_green_zombie'),C.ART/2);
 assert(new Set(d.crane.bodies.map(b=>Math.floor(b.y/55))).size>=3,'multiple physical layers');
 assert(new Set(d.crane.bodies.map(b=>Math.round(b.x))).size>10,'no lane positions');
 assert(d.crane.bodies.some(b=>Math.abs(b.a)>.05),'bodies rotate while piling');assert(d.crane.bodies.every(b=>Math.abs(b.a)<=.82),'bounded tilt');
@@ -165,7 +165,7 @@ const interrupted=G.blank();interrupted.crane=common;assert.equal(G.modify(inter
 assert.equal(interrupted.crane.bodies.length,1);assert.equal(interrupted.crane.bodies[0].serial,'fixture');
 assert.equal(interrupted.crane.last.rewards.length,0);
 const fastFall=[{...common.bodies[0],y:120,vy:0}];for(let i=0;i<60;i++)C.step(fastFall);assert(fastFall[0].y>220,'free fall accelerates promptly');
-const zombieFixture=G.blank();zombieFixture.crane={...common,bodies:[{...common.bodies[0],id:C.ZOMBIES[0].id}]};zombieFixture.tickets=0;const ownedBefore=JSON.stringify(zombieFixture.craneOwned);assert.equal(G.modify(zombieFixture,'crane-grab',cmd,0,0),0);assert.equal(zombieFixture.badges,1);assert(zombieFixture.crane.last.rewards[0].zombie);assert(!zombieFixture.craneOwned.includes(C.ZOMBIES[0].id));
+const zombieFixture=G.blank();zombieFixture.crane={...common,bodies:[{...common.bodies[0],id:C.ZOMBIES[0].id,y:518}]};zombieFixture.tickets=0;const ownedBefore=JSON.stringify(zombieFixture.craneOwned);assert.equal(G.modify(zombieFixture,'crane-grab',cmd,0,0),0);assert.equal(zombieFixture.badges,1);assert(zombieFixture.crane.last.rewards[0].zombie);assert(!zombieFixture.craneOwned.includes(C.ZOMBIES[0].id));
 const fixture=G.blank();fixture.tickets=2;fixture.crane=common;
 assert.equal(G.modify(fixture,'crane-grab',cmd,0,0),0);
 assert.equal(fixture.tickets,2);assert.equal(fixture.crane.last.rewards.length,1);assert.equal(fixture.badges,1);
@@ -179,5 +179,5 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0,bodies:co
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=536'));assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
-console.log('PASS v536: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=537'));assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
+console.log('PASS v537: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');

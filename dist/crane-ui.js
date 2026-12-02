@@ -44,7 +44,7 @@
     const tile=document.createElement('canvas');tile.width=w;tile.height=h;
     tile.getContext('2d').drawImage(img,0,0,w,h,0,0,w,h);
     const bounds=spriteBounds(z.id,tile,false,0),c=document.createElement('canvas');c.width=c.height=C.MASK;
-    const q=c.getContext('2d',{willReadFrequently:true}),scale=C.ART/Math.max(bounds.w,bounds.h),dw=bounds.w*scale,dh=bounds.h*scale;
+    const q=c.getContext('2d',{willReadFrequently:true}),scale=C.dollSize(z.id)/Math.max(bounds.w,bounds.h),dw=bounds.w*scale,dh=bounds.h*scale;
     q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';
     q.drawImage(tile,bounds.x,bounds.y,bounds.w,bounds.h,(C.MASK-dw)/2,(C.MASK-dh)/2,dw,dh);
     const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
@@ -60,15 +60,15 @@
   body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><div class="arcade-bolt"></div><strong>ZOMBIE <em>BALLS</em></strong><span class="marquee-star">★</span></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Move claw" tabindex="0"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><button id="claw-left" aria-label="Move left"><i class="arrow-left"></i></button><button id="claw-drop" aria-label="Grab"><i class="grab-icon"></i><span>GRAB</span></button><button id="claw-right" aria-label="Move right"><i class="arrow-right"></i></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button></div></div>';
 
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');
-  x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;drag=false;idleAt=performance.now()+14000;settleAt=performance.now()+100;
+  x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;drag=false;idleAt=performance.now()+2400;settleAt=performance.now()+100;
   note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
-  function point(e){idleAt=performance.now()+14000;const r=canvas.getBoundingClientRect();const rw=Math.min(r.width,r.height*C.W/C.H),left=r.left+(r.width-rw)/2;x=clamp((e.clientX-left)*C.W/rw)}
+  function point(e){idleAt=performance.now()+2800;const r=canvas.getBoundingClientRect();const rw=Math.min(r.width,r.height*C.W/C.H),left=r.left+(r.width-rw)/2;x=clamp((e.clientX-left)*C.W/rw)}
   canvas.addEventListener('pointerdown',e=>{if(!interruptIdle())return;drag=true;canvas.setPointerCapture?.(e.pointerId);point(e);e.preventDefault()});
   canvas.addEventListener('pointermove',e=>{if(drag&&!anim)point(e)});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{drag=false});
   for(const [id,dir] of [['claw-left',-1],['claw-right',1]]){
-   const b=$(id);b.addEventListener('pointerdown',e=>{if(!interruptIdle())return;idleAt=performance.now()+14000;move=dir;x=clamp(x+dir*8);b.setPointerCapture?.(e.pointerId)});
+   const b=$(id);b.addEventListener('pointerdown',e=>{if(!interruptIdle())return;idleAt=performance.now()+2800;move=dir;x=clamp(x+dir*8);b.setPointerCapture?.(e.pointerId)});
    for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>{move=0});
    b.onclick=e=>{if(e.detail===0&&!anim)x=clamp(x+dir*12)};
   }
@@ -116,7 +116,11 @@
   boundsCache.set(id,result);return result;
  }
  function doll(d,p,top=false){
-  const {img,atlas,row}=art(d.id),s=C.ART;g.save();g.translate(p.x,p.y);const breath=!anim?(Math.sin(lastTime*.003+Number(String(d.serial).split('').reduce((n,c)=>n+c.charCodeAt(0),0))*.73)*.012):0;g.rotate((d.a||0)+breath);
+  const {img,atlas,row}=art(d.id),s=C.dollSize(d.id);g.save();g.translate(p.x,p.y);g.rotate(d.a||0);
+  // Continuous, independently phased toy movement. Anchor squash to feet.
+  const seed=Array.from(String(d.serial)).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,17);
+  const phase=seed%997*.071,t=lastTime*.001,active=anim?.command.kind==='grab';
+  if(!active&&!d.acting){const beat=Math.sin(t*(2.3+(seed%7)*.17)+phase),gate=.5+.5*Math.sin(t*.83+phase*1.7),amount=(.018+.022*gate)*beat;g.translate(0,s*.38);g.rotate(Math.sin(t*2.1+phase)*.035*gate);g.scale(1-amount*.5,1+amount);g.translate(0,-s*.38);}
   if((img.complete&&img.naturalWidth)||zombieArt.has(d.id)){
    const b=spriteBounds(d.id,img,atlas,row),scale=s/Math.max(b.w,b.h),dw=b.w*scale,dh=b.h*scale;
    // Keep original painted silhouette; normalized visible bounds remove unequal transparent padding.
@@ -202,12 +206,12 @@
    const completed=anim,ok=saveAnimation(completed),r=completed.result;if(r?.kind==='grab'){x=aim=43;swing={x:43,v:0,tilt:0,w:0};}anim=null;
    const rewards=r?.rewards||[];
    const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +1 NUT':v.newHero?' NEW':' +1')).join(' · ');
-   idleAt=performance.now()+8000+(board()?.stirs||0)%4*1300;settleAt=performance.now()+150;
+   idleAt=performance.now()+2200+(board()?.stirs||0)%4*500;settleAt=performance.now()+150;
    note.textContent=r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
    if(!ok)note.textContent='SAVE ERROR';if(rewards.length){renderHeroes();window.ZZProgressionSound?.()}hud();
   }
  }
- function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;a.t+=Math.min(.10,dt*1.12);const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(18,7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(move||drag||Math.abs(swing.v)>8||Math.abs(swing.w)>.15)idleAt=now+14000;if(!move&&!drag&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(C.unsupported(board().bodies).length)execute('crane-settle',{kind:'settle',x:aim})}if(!anim&&!move&&!drag&&now>=idleAt&&ready()&&!C.empty(board())){idleAt=now+12000;execute('crane-wiggle',{kind:'wiggle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
+ function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;a.t+=Math.min(.10,dt*1.12);const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(18,7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(move||drag||Math.abs(swing.v)>8||Math.abs(swing.w)>.15)idleAt=now+2800;if(!move&&!drag&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(C.unsupported(board().bodies).length)execute('crane-settle',{kind:'settle',x:aim})}if(!anim&&!move&&!drag&&now>=idleAt&&ready()&&!C.empty(board())){idleAt=now+3500;execute('crane-wiggle',{kind:'wiggle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
  open.onclick=show;$('radio-close').onclick=()=>{if(anim?.command.kind!=='grab')dialog.close();};
  dialog.addEventListener('cancel',e=>{if(anim?.command.kind==='grab')e.preventDefault();});
  dialog.addEventListener('close',()=>{cancelAnimationFrame(raf);if(anim&&anim.command.kind!=='grab')interruptIdle();anim=null;move=0;drag=false;g=null;renderHeroes()});

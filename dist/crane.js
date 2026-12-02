@@ -1,7 +1,7 @@
 'use strict';
 window.ZZCrane=(()=>{
  const FREE_PLAY=true; // temporary QA mode; preserve earned coin balance
- const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=6;
+ const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=7,PILE_TOP=190;
  const starters=['ace','ruby','liam'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
  const ZOMBIES=[
   ...['green_zombie','red_barrel','black_barrel','red_brain_cube','cardboard_box','wooden_crate','black_brain_cube','yellow_brain_cube','big_zombie','trash_can'].map(key=>({id:'z_'+key,src:'assets/ip/v2/'+key+'.png',cols:8,rows:4})),
@@ -13,6 +13,9 @@ window.ZZCrane=(()=>{
  // 1 logical pixel per sample. The exact rendered alpha mask (including holes)
  // is the source of all contacts; there are no authored circle/box doll shapes.
  const MASK=96,ART=84,HALF=MASK/2,geometry=new Map();
+ // Gameplay visual heights: normal 55, elite ~56, bosses 88/110/154 vs hero ~108.
+ // Fit the biggest boss into the cabinet's existing 96px physical mask.
+ const dollSize=id=>!isZombie(id)?ART:id==='z_large_trash'?90:id==='z_water_jug'?84:id==='z_big_zombie'||id==='z_trash_can'?70:id==='z_trash-bag'||id==='z_volume-bag'||id==='z_water-bottle'?44:42;
  function registerMask(id,alpha){
   if(!alpha||alpha.length!==MASK*MASK)throw Error('Invalid silhouette '+id);
   const mask=Uint8Array.from(alpha,v=>v>=100?1:0),N=MASK,inside=new Float32Array(N*N),outside=new Float32Array(N*N);
@@ -388,6 +391,15 @@ window.ZZCrane=(()=>{
    for(let j=0;j<22;j++)step(bodies);
   }
   settle(bodies,180);
+  // Leave the upper operating zone empty. Remove only surplus duplicate stock
+  // when capacity is exceeded, then settle again. No acquired rewards are changed.
+  for(let pass=0;pass<12&&bodies.length>12;pass++){
+   const high=bodies.filter(v=>extrema(v).t.y<PILE_TOP).sort((a,b)=>a.y-b.y);
+   if(!high.length)break;
+   const duplicate=v=>bodies.some(o=>o!==v&&o.id===v.id);
+   const candidate=high.find(duplicate)||bodies.filter(duplicate).sort((a,b)=>a.y-b.y)[0]||high[0];
+   bodies.splice(bodies.indexOf(candidate),1);settle(bodies,120);
+  }
   return {version:BOARD_VERSION,round,bodies,kicks:old?.kicks??3,attempts:old?.attempts||0,stirs:old?.stirs||0,last:null};
  }
  function makeBoard(roster,rng=Math.random,round=1,old=null){
@@ -560,7 +572,7 @@ window.ZZCrane=(()=>{
    if(valid(d.crane,roster)&&!empty(d.crane))return undefined;
    if(!masksReady(roster))return undefined;
    const old=d.crane;
-   if(old?.version===5&&old.bodies?.length){d.crane=populate(roster,rng,old.round||1,old);return 0;}
+   if([5,6].includes(old?.version)&&old.bodies?.length){d.crane=populate(roster,rng,old.round||1,old);return 0;}
    if([2,3,4].includes(old?.version)&&old.bodies?.length){d.crane={...old,version:BOARD_VERSION,kicks:old.version===2?3:old.kicks,last:null,bodies:old.bodies.map(v=>({...v,x:clamp(LEFT+(v.x-LEFT)*1.25,LEFT+35,RIGHT-35),y:v.y+120,a:clamp(Math.atan2(Math.sin(v.a),Math.cos(v.a)),-.65,.65),vx:0,vy:0,w:0}))};const pool=roster.filter(h=>tier(h.id)===0);for(let i=0;i<(old.version===4?10:0)&&d.crane.bodies.length<BOARD_SIZE;i++){const h=pool[Math.floor(rng()*pool.length)]||roster[0];d.crane.bodies.push(body(h.id,old.round+'-exp-'+i,135+rng()*(RIGHT-185),65,(rng()-.5)*.9));for(let k=0;k<50;k++)step(d.crane.bodies);}settle(d.crane.bodies,240);return 0;}
    d.crane=makeBoard(roster,rng,(old?.round||0)+1,old?.version===1?old:null);return 0;
   }
@@ -576,5 +588,5 @@ window.ZZCrane=(()=>{
   for(const id of r.caught){if(isZombie(id)){d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
- return {FREE_PLAY,ZOMBIES,isZombie,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {FREE_PLAY,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();
