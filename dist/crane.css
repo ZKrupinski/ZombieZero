@@ -55,3 +55,23 @@
 /* v534: immediate physical button feedback, even while simulation runs */
 #radio-dialog #claw-drop.grab-pressed{transform:translateY(4px) scale(.96);filter:brightness(1.4) saturate(1.2);box-shadow:inset 0 3px 8px #6e1429,0 0 14px #ff6b6b}
 #radio-dialog #claw-drop.grab-pressed:disabled{filter:brightness(1.4) saturate(1.2)}
+
+/* v539: full-screen bitmap cabinet, live physics and independent controls */
+#radio-dialog .arcade-shell{position:relative!important;display:block!important;padding:0!important;border:0!important;gap:0!important;overflow:hidden!important;background:#290c36 url('assets/ui/crane-v539/cabinet.png') center/100% 100% no-repeat!important;box-shadow:none!important}
+#radio-dialog .arcade-marquee{position:absolute!important;left:24%!important;top:2.5%!important;width:52%!important;height:11.6%!important;padding:0!important;display:grid!important;place-items:center;border:0!important;border-radius:7%!important;background:#480c42!important;box-shadow:0 0 12px #ff219b66!important;z-index:2;overflow:hidden}
+#radio-dialog .crane-official-logo{width:98%;height:96%;object-fit:contain;image-rendering:auto}
+#radio-dialog .claw-cabinet{position:absolute!important;left:8.7%!important;top:18.3%!important;width:82.6%!important;height:46.4%!important;display:block!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;overflow:hidden!important}
+#radio-dialog #claw-canvas{width:100%!important;height:100%!important;object-fit:fill!important;aspect-ratio:auto!important}
+#radio-dialog .arcade-deck{position:absolute!important;inset:0!important;display:block!important;pointer-events:none;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+#radio-dialog .arcade-meter,#radio-dialog .arcade-slot{display:none!important}
+#radio-dialog .claw-control{position:absolute!important;inset:0!important;display:block!important;padding:0!important;pointer-events:none}
+#radio-dialog #claw-joystick{position:absolute;left:19%;top:66.2%;width:26%;height:12.1%;pointer-events:auto;touch-action:none;cursor:grab;z-index:3}
+#radio-dialog #claw-joystick:active{cursor:grabbing}
+#radio-dialog #claw-joystick img{position:absolute;pointer-events:none;user-select:none;object-fit:contain}
+#radio-dialog .joy-base{width:100%;height:auto;bottom:0;left:0}
+#radio-dialog .joy-lever{width:65%;height:auto;left:17.5%;bottom:20%;transform-origin:50% 94%;transition:transform 55ms ease-out}
+#radio-dialog #claw-drop{position:absolute!important;left:56%!important;top:69.2%!important;width:28%!important;height:9.3%!important;min-height:0!important;max-height:none!important;padding:0!important;display:block!important;pointer-events:auto;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;z-index:3;touch-action:none}
+#radio-dialog #claw-drop img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+#radio-dialog #claw-drop:active,#radio-dialog #claw-drop.grab-pressed{transform:scaleY(.88) translateY(2px)!important;filter:brightness(1.32)!important;box-shadow:none!important}
+#radio-dialog #claw-refill{position:absolute;left:30%;bottom:7%;width:40%;pointer-events:auto;z-index:4}
+#radio-dialog #radio-note{position:absolute!important;left:23%;right:23%;bottom:3.4%;height:auto!important;background:#310a30b0!important;color:#fff4b7!important;pointer-events:none;z-index:4;opacity:.85}

@@ -5,6 +5,12 @@
  const dialog=$('radio-dialog'),body=$('radio-body'),note=$('radio-note'),open=$('radio-open');
  const colors=['#8ad6a2','#6ec5ff','#e9a8ff','#ffcf60'],labels=['COMMON','RARE','EPIC','LEGEND'];
  const cache=new Map(),boundsCache=new Map(),zombieArt=new Map();
+ const artRoot='assets/ui/crane-v539/';
+ const machine={};
+ for(const name of ['cabinet','wire','claw_hub','claw_left','claw_right','joystick_base','joystick_lever','button']){
+  const img=new Image();img.src=artRoot+name+'.png';machine[name]=img;
+ }
+ const loaded=img=>img&&img.complete&&img.naturalWidth>0;
  function art(id){
   if(zombieArt.has(id))return {img:zombieArt.get(id),atlas:false,row:0};
   const row=HEROES.findIndex(h=>h.id===id),h=HEROES[row],src=h?.art?.portrait||({mechanic:'assets/ip/wrench-mid-v261.webp?v=263',scarlet:'assets/ip/scarlet-portrait-v277.webp',luna:'assets/ip/luna-portrait.webp'})[id]||'assets/ip/hero-idle-v55.png';
@@ -57,21 +63,29 @@
   finally{loading=false;open.disabled=false;}
   if(!['menu','over'].includes(mode))return;
   init();
-  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><div class="arcade-bolt"></div><strong>ZOMBIE <em>BALLS</em></strong><span class="marquee-star">★</span></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Move claw" tabindex="0"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><button id="claw-left" aria-label="Move left"><i class="arrow-left"></i></button><button id="claw-drop" aria-label="Grab"><i class="grab-icon"></i><span>GRAB</span></button><button id="claw-right" aria-label="Move right"><i class="arrow-right"></i></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button></div></div>';
+  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Move claw" tabindex="0"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v539/joystick_base.png" alt=""><img class="joy-lever" src="assets/ui/crane-v539/joystick_lever.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img src="assets/ui/crane-v539/button.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button></div></div>';
 
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');
   x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;drag=false;idleAt=performance.now()+2400;settleAt=performance.now()+100;
   note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
-  function point(e){idleAt=performance.now()+2800;const r=canvas.getBoundingClientRect();const rw=Math.min(r.width,r.height*C.W/C.H),left=r.left+(r.width-rw)/2;x=clamp((e.clientX-left)*C.W/rw)}
+  function point(e){idleAt=performance.now()+2800;const r=canvas.getBoundingClientRect();const rw=r.width,left=r.left;x=clamp((e.clientX-left)*C.W/rw)}
   canvas.addEventListener('pointerdown',e=>{if(!interruptIdle())return;drag=true;canvas.setPointerCapture?.(e.pointerId);point(e);e.preventDefault()});
   canvas.addEventListener('pointermove',e=>{if(drag&&!anim)point(e)});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{drag=false});
-  for(const [id,dir] of [['claw-left',-1],['claw-right',1]]){
-   const b=$(id);b.addEventListener('pointerdown',e=>{if(!interruptIdle())return;idleAt=performance.now()+2800;move=dir;x=clamp(x+dir*8);b.setPointerCapture?.(e.pointerId)});
-   for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>{move=0});
-   b.onclick=e=>{if(e.detail===0&&!anim)x=clamp(x+dir*12)};
+  const joy=$('claw-joystick'),lever=joy.querySelector('.joy-lever');
+  const joyRelease=()=>{move=0;joy.setAttribute('aria-valuenow','0');lever.style.transform='rotate(0deg)'};
+  function joyPoint(e){
+   if(anim?.command.kind==='grab')return;
+   const r=joy.getBoundingClientRect(),v=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.35)));
+   move=Math.abs(v)<.12?0:v;idleAt=performance.now()+2800;
+   joy.setAttribute('aria-valuenow',String(Math.round(move)));lever.style.transform='rotate('+move*23+'deg)';
   }
+  joy.addEventListener('pointerdown',e=>{if(!interruptIdle())return;e.preventDefault();joy.setPointerCapture?.(e.pointerId);joyPoint(e);});
+  joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture?.(e.pointerId))joyPoint(e)});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(event,joyRelease);
+  joy.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)&&!anim){move=e.code==='ArrowLeft'?-1:1;lever.style.transform='rotate('+move*23+'deg)'}});
+  joy.addEventListener('keyup',joyRelease);
   dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;note.textContent=init()?'NEW PILE':'SAVE ERROR';hud()};
   dialog.showModal();dialog.scrollTop=0;hud();canvas.focus();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
  }
@@ -133,7 +147,21 @@
  function claw(c){
   const {x:cx,y:cy}=c;
   const rail=c.rail??cx,angle=c.tilt||0,slack=c.slack||0;
-  const end=C.attachment(c),ex=end.x,ey=end.y,dx=ex-rail,bend=Math.max(-9,Math.min(9,dx*.20))+Math.sign(angle||dx)*Math.min(15,slack*.65);
+  const end=C.attachment(c),ex=end.x,ey=end.y;
+  if(['wire','claw_hub','claw_left','claw_right'].every(k=>loaded(machine[k]))){
+   const vx=ex-rail,vy=ey-29,len=Math.hypot(vx,vy);
+   if(len>0){g.save();g.translate(rail,29);g.rotate(Math.atan2(-vx,vy));g.drawImage(machine.wire,-4,0,8,len);g.restore()}
+   for(const sign of [-1,1]){
+    const f=C.finger(c,sign),p=f[0],q=f.at(-1),img=machine[sign<0?'claw_left':'claw_right'];
+    const sx=sign<0?img.naturalWidth-18:18,sy=20,tx=sign<0?img.naturalWidth-61:61,ty=155;
+    const k=Math.hypot(q.x-p.x,q.y-p.y)/Math.hypot(tx-sx,ty-sy);
+    g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(q.y-p.y,q.x-p.x)-Math.atan2(ty-sy,tx-sx));
+    g.scale(k,k);g.drawImage(img,-sx,-sy);g.restore();
+   }
+   g.save();g.translate(cx,cy);g.rotate(angle);g.drawImage(machine.claw_hub,-14,-23,28,30);g.restore();
+   return;
+  }
+  const dx=ex-rail,bend=Math.max(-9,Math.min(9,dx*.20))+Math.sign(angle||dx)*Math.min(15,slack*.65);
   g.strokeStyle='#a8c0cc';g.lineWidth=2.5;g.beginPath();g.moveTo(rail,29);
   g.bezierCurveTo(rail-bend*.35,29+(ey-29)*.32,ex+bend,29+(ey-29)*.75,ex,ey);g.stroke();
   rect(rail-9,25,18,8,3,'#668396');
@@ -181,6 +209,14 @@
   const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{...C.suspendedPose(swing),rail:x,gap:C.CLOSED_GAP};
   g.save();g.translate(frame?.shake||0,0);
   const W=C.W,H=C.H,F=C.FLOOR,R=C.RIGHT;
+  if(loaded(machine.cabinet)){
+   // Clean upper glass bitmap forms the playable chamber, without baking any prize into the physical pile.
+   const im=machine.cabinet,iw=im.naturalWidth,ih=im.naturalHeight;
+   g.drawImage(im,iw*.088,ih*.183,iw*.824,ih*.245,0,0,W,H);
+   // Bitmap metal floor and recessed prize opening, matched to the engine's LEFT boundary.
+   g.drawImage(im,iw*.393,ih*.631,iw*.51,ih*.022,C.LEFT,F,W-C.LEFT,H-F);
+   g.drawImage(im,iw*.079,ih*.577,iw*.286,ih*.072,0,F-12,C.LEFT,H-F+12);
+  }else{
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#173f65');bg.addColorStop(.46,'#316d8d');bg.addColorStop(1,'#11273f');g.fillStyle=bg;g.fillRect(0,0,W,H);
   // Illuminated rear wall, brushed cabinet rails, glass and collection chute.
   for(let j=50;j<F;j+=64){g.strokeStyle='#a9eaff12';g.lineWidth=1;g.beginPath();g.moveTo(18,j);g.lineTo(W-18,j);g.stroke()}
@@ -193,6 +229,7 @@
   rect(13,F+23,69,31,5,'#08121f');g.strokeStyle='#90dbef';g.lineWidth=2;g.strokeRect(15,F+25,65,27);
   g.fillStyle='#d1efff';g.font='900 10px Arial';g.textAlign='center';g.fillText('PRIZE',47,F+43);
   rect(102,F+25,W-118,4,2,'#44e8e6');
+  }
   const target=!anim?C.aimTarget(board(),c.x,Number(depthInput.value)):null;
   if(!anim){g.save();g.setLineDash([3,7]);g.strokeStyle=target?'#ffe48eaa':'#c4f1ff65';g.beginPath();g.moveTo(c.x,c.y+44);g.lineTo(c.x,target?target.y:Number(depthInput.value)+25);g.stroke();g.restore();}
   // Physical world poses: no row, lane or target-snap rendering.
@@ -200,7 +237,17 @@
   for(const d of bodies.filter(v=>v.acting)){g.save();g.strokeStyle='#ffe08a';g.lineWidth=2;for(const sign of [-1,1]){g.beginPath();g.moveTo(d.x+sign*43,d.y-13);g.lineTo(d.x+sign*49,d.y-19);g.moveTo(d.x+sign*44,d.y+1);g.lineTo(d.x+sign*51,d.y-3);g.stroke()}g.restore()}
   if(target){g.save();g.strokeStyle='#ffe48e';g.lineWidth=2;g.beginPath();g.arc(c.x,target.y,6,0,Math.PI*2);g.stroke();g.restore();}
   claw(c);
+  if(loaded(machine.cabinet)){
+   // Foreground acrylic retains the correct physical left partition and stays in front of prizes.
+   const im=machine.cabinet,iw=im.naturalWidth,ih=im.naturalHeight;
+   g.save();g.globalAlpha=.88;
+   g.drawImage(im,iw*.373,ih*.551,iw*.019,ih*.094,C.LEFT-5,F-82,8,82);
+   g.globalAlpha=.25;g.drawImage(im,iw*.083,ih*.52,iw*.195,ih*.055,7,F-82,C.LEFT-13,72);
+   g.restore();
+   g.drawImage(im,iw*.081,ih*.643,iw*.827,ih*.017,0,F+7,W,15);
+  }else{
   poly([[15,37],[26,37],[132,C.FLOOR-3],[111,C.FLOOR-3]],'#b8ebff0c');poly([[C.W-60,40],[C.W-47,40],[C.W-142,C.FLOOR-5],[C.W-164,C.FLOOR-5]],'#ffffff08');g.strokeStyle='#a0bfcd';g.lineWidth=2;g.strokeRect(5,5,C.W-10,C.H-10);
+  }
   g.restore();
   if(anim&&anim.session.done&&anim.t*40>=anim.session.frames.length-1){
    const completed=anim,ok=saveAnimation(completed),r=completed.result;if(r?.kind==='grab'){x=aim=43;swing={x:43,v:0,tilt:0,w:0};}anim=null;
@@ -215,7 +262,7 @@
  open.onclick=show;$('radio-close').onclick=()=>{if(anim?.command.kind!=='grab')dialog.close();};
  dialog.addEventListener('cancel',e=>{if(anim?.command.kind==='grab')e.preventDefault();});
  dialog.addEventListener('close',()=>{cancelAnimationFrame(raf);if(anim&&anim.command.kind!=='grab')interruptIdle();anim=null;move=0;drag=false;g=null;renderHeroes()});
- dialog.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!anim)move=e.code==='ArrowLeft'?-1:1}if(e.code==='Space'&&e.target===canvas){e.preventDefault();e.stopPropagation();drop()}});
+ dialog.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!anim)move=e.code==='ArrowLeft'?-1:1}if(e.code==='Space'&&(e.target===canvas||e.target===$('claw-joystick'))){e.preventDefault();e.stopPropagation();drop()}});
  dialog.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){move=0;e.stopPropagation()}});
  window.addEventListener('blur',()=>{move=0;drag=false});
 })();
