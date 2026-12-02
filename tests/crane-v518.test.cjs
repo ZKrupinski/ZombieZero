@@ -165,6 +165,8 @@ assert(!currentCraneUI.includes("execute('crane-wiggle'"),'no periodic ambient s
 assert(currentCraneUI.includes('nudgeAt=performance.now();settleAt=performance.now()+100;'),'one opening flinch');
 assert(currentCraneUI.includes("if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();"),'only successful saved prize triggers next flinch');
 assert(!currentCraneUI.includes('bodies.filter(v=>v.acting)'),'no visual acting accent lines');
+assert(currentCraneUI.includes('if(preparation)return preparation')&&currentCraneUI.includes('if(C.masksReady(roster()))return Promise.resolve()'),'reuse pending and completed silhouette preparation');
+assert(currentCraneUI.includes('Math.min(3,tasks.length)')&&currentCraneUI.includes('requestIdleCallback'),'bounded parallel preload');
 const dollRenderer=currentCraneUI.slice(currentCraneUI.indexOf(' function doll('),currentCraneUI.indexOf(' function claw('));
 assert(!/\bg\.(scale|transform|setTransform)\s*\(/.test(dollRenderer),'dolls only rotate and translate, never squash');
 assert(dollRenderer.includes('dw=b.w*scale,dh=b.h*scale'),'one shared sprite scale preserves aspect ratio');
@@ -201,4 +203,4 @@ assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
 assert(game.includes('enableCrane?.()'));const craneUIVersion=html.match(/\bcrane-ui\.js\?v=(\d+)\b/);assert(craneUIVersion&&Number(craneUIVersion[1])>=538,'crane UI must use a versioned script at least v538');assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
-console.log('PASS v541: rigid doll proportions, success-only repeat flinch, alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+console.log('PASS v542: cached parallel crane loading, rigid doll proportions, success-only repeat flinch, alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');

@@ -25,11 +25,15 @@
   const d=data();tickets.textContent=C.FREE_PLAY?'∞':String(d.tickets||0).padStart(2,'0');collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
   const empty=!ready()||C.empty(board());dropBtn.disabled=!!(anim&&anim.command.kind==='grab')||empty||(!C.FREE_PLAY&&!(d.tickets>0));refillBtn.hidden=!empty||!!anim;refillBtn.disabled=!!anim;depthInput.disabled=!!anim;
  }
- async function show(){
-  if(!['menu','over'].includes(mode)||loading||dialog.open)return;
-  loading=true;open.disabled=true;
-  try{
-   await Promise.all(HEROES.map(async hero=>{
+ // Reuse decoded tiles and physical masks for the entire game session.
+ let preparation=null;
+ const roster=()=>[...HEROES,...C.ZOMBIES];
+ function prepareArt(){
+  if(C.masksReady(roster()))return Promise.resolve();
+  if(preparation)return preparation;
+  preparation=(async()=>{
+   const tasks=[
+    ...HEROES.filter(hero=>!C.masksReady([hero])).map(hero=>async()=>{
     const {img,atlas,row}=art(hero.id);
     if(!img.complete||!img.naturalWidth)await img.decode();
     if(!img.naturalWidth)throw Error('Character art unavailable: '+hero.id);
@@ -40,10 +44,8 @@
     const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
     for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];
     C.registerMask(hero.id,alpha);
-   }));
-   // Extract only one approved front-facing frame per zombie, not whole atlases.
-   for(const z of C.ZOMBIES){
-    if(zombieArt.has(z.id))continue;
+    }),
+    ...C.ZOMBIES.filter(z=>!zombieArt.has(z.id)||!C.masksReady([z])).map(z=>async()=>{
     const img=new Image();img.src=z.src;await img.decode();
     const w=img.naturalWidth/z.cols,h=img.naturalHeight/z.rows;
     if(!Number.isInteger(w)||!Number.isInteger(h))throw Error('Invalid zombie atlas '+z.id);
@@ -57,9 +59,33 @@
     for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];
     C.registerMask(z.id,alpha);
     zombieArt.set(z.id,tile);
-   }
-   if(!C.masksReady([...HEROES,...C.ZOMBIES]))throw Error('Silhouette preparation incomplete');
-  }catch(e){console.error(e);note.textContent='인형 실루엣 로딩 실패. 다시 열어주세요.';if(!dialog.open)dialog.showModal();$('radio-close').onclick=()=>dialog.close();return;}
+    })
+   ];
+   // Bounded parallel decode: avoid serial network requests and memory spikes.
+   let next=0;
+   const workers=Array.from({length:Math.min(3,tasks.length)},async()=>{
+    while(next<tasks.length){
+     const task=tasks[next++];await task();
+     // Yield between atlas scans so menu input and rendering can continue.
+     await new Promise(resolve=>setTimeout(resolve,0));
+    }
+   });
+   const outcomes=await Promise.allSettled(workers);
+   const failure=outcomes.find(r=>r.status==='rejected');
+   if(failure)throw failure.reason;
+   if(!C.masksReady(roster()))throw Error('Silhouette preparation incomplete');
+  })().finally(()=>{preparation=null});
+  return preparation;
+ }
+ function warmCrane(){
+  if(dialog.open||loading||!['menu','over'].includes(mode))return;
+  prepareArt().catch(e=>console.warn('Crane prewarm:',e));
+ }
+ async function show(){
+  if(!['menu','over'].includes(mode)||loading||dialog.open)return;
+  loading=true;open.disabled=true;
+  try{await prepareArt();}
+  catch(e){console.error(e);note.textContent='인형 실루엣 로딩 실패. 다시 열어주세요.';if(!dialog.open)dialog.showModal();$('radio-close').onclick=()=>dialog.close();return;}
   finally{loading=false;open.disabled=false;}
   if(!['menu','over'].includes(mode))return;
   init();
@@ -262,6 +288,10 @@
   }
  }
  function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;a.t+=Math.min(.10,dt*1.12);const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(18,7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&!drag&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(C.unsupported(board().bodies).length)execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
+ // Prewarm after the menu first becomes interactive; defer if gameplay has begun.
+ const scheduleWarm=()=>{if('requestIdleCallback' in window)window.requestIdleCallback(warmCrane,{timeout:1800});else setTimeout(warmCrane,400)};
+ if(document.readyState==='complete')scheduleWarm();else window.addEventListener('load',scheduleWarm,{once:true});
+ open.addEventListener('pointerenter',warmCrane,{passive:true});
  open.onclick=show;$('radio-close').onclick=()=>{if(anim?.command.kind!=='grab')dialog.close();};
  dialog.addEventListener('cancel',e=>{if(anim?.command.kind==='grab')e.preventDefault();});
  dialog.addEventListener('close',()=>{cancelAnimationFrame(raf);if(anim&&anim.command.kind!=='grab')interruptIdle();anim=null;move=0;drag=false;g=null;renderHeroes()});
