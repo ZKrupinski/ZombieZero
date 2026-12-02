@@ -133,11 +133,11 @@
  function doll(d,p,top=false){
   const {img,atlas,row}=art(d.id),s=C.dollSize(d.id);g.save();g.translate(p.x,p.y);g.rotate(d.a||0);
   // One short, synchronized visual flinch on opening and after a confirmed prize.
-  // Render-only: physics, aim, saved board and camera remain unchanged.
+  // Rigid render-only movement: never squash or stretch the original sprite.
   const u=(lastTime-nudgeAt)/320;
   if(!anim&&u>=0&&u<1){const seed=Array.from(String(d.serial)).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,17),dir=seed%2?1:-1;
    const pulse=Math.sin(Math.PI*u)*(1-u),rock=Math.sin(2*Math.PI*u)*(1-u);
-   g.translate(dir*s*.035*rock,-s*.045*pulse);g.translate(0,s*.38);g.rotate(dir*.07*rock);g.scale(1+.035*pulse,1-.055*pulse);g.translate(0,-s*.38);
+   g.translate(dir*s*.035*rock,-s*.045*pulse);g.translate(0,s*.38);g.rotate(dir*.07*rock);g.translate(0,-s*.38);
   }
   if((img.complete&&img.naturalWidth)||zombieArt.has(d.id)){
    const b=spriteBounds(d.id,img,atlas,row),scale=s/Math.max(b.w,b.h),dw=b.w*scale,dh=b.h*scale;
