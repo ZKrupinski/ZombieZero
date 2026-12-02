@@ -8,6 +8,7 @@
  // The first three survivors belong to the player from the start.
  // The tow mechanic joins the reel only after the radio actually recruits them.
  function availableHeroes(){
+  if(system.craneEnabled?.())return HEROES.map((_,i)=>i).filter(i=>system.isOwned(i,progress.garage()));
   return HEROES.map((_,i)=>i).filter(i=>i!==3||progress.garage().mechanic);
  }
  const btn=(action,label,disabled=false)=>'<button type="button" data-action="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
@@ -431,7 +432,7 @@
  window.ZZRefreshHeroReel=menuReel.refresh;
  const garageReel=bindReel($('garage-body'),'.garage-driver',()=>garageHero,i=>{garageHero=i;note.textContent='';render()},()=>$('garage-dialog').open);
  refreshGarageReel=garageReel.refresh;
- for(const [prefix,page] of [['garage','parts'],['radio','signal']]){
+ for(const [prefix,page] of (system.craneEnabled?.()?[['garage','parts']]:[['garage','parts'],['radio','signal']])){
   const dialog=$(prefix+'-dialog'),content=$(prefix+'-body');
   $(prefix+'-open').onclick=()=>{
    if(!['menu','over'].includes(mode))return;

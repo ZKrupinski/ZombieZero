@@ -13,6 +13,9 @@ window.ZZGarage = (() => {
  // Standalone legacy roster for early save initialization and isolated tests.
  // game.js registers the complete live roster before the player can interact.
  let roster=['ace','ruby','liam','mechanic','scarlet','luna'].map(id=>({id}));
+ let craneMode=false;
+ const enableCrane=()=>{craneMode=!!window.ZZCrane};
+ const craneEnabled=()=>craneMode;
  function configureRoster(heroes){
   if(!Array.isArray(heroes)||!heroes.length||heroes.some(h=>!h?.id)||new Set(heroes.map(h=>h.id)).size!==heroes.length)throw Error('Invalid hero roster');
   // Saved loadout and mastery slots are append-only; never reorder old IDs.
@@ -20,12 +23,13 @@ window.ZZGarage = (() => {
  }
  const rosterCount=()=>roster.length;
  const radioPool=()=>roster.flatMap((h,i)=>h.radioEligible===false||h.id==='scarlet'&&h.radioEligible!==true?[]:[i]);
- const isOwned=(i,data)=>Number.isInteger(i)&&i>=0&&i<roster.length&&(roster[i].id!=='mechanic'||!!data?.mechanic);
+ const isOwned=(i,data)=>Number.isInteger(i)&&i>=0&&i<roster.length&&(craneMode?window.ZZCrane.owned(data,roster[i].id):(roster[i].id!=='mechanic'||!!data?.mechanic));
  function expandRoster(data){
   if(!Array.isArray(data.loads))data.loads=[];
   if(!Array.isArray(data.xp))data.xp=[];
   while(data.loads.length<rosterCount())data.loads.push({});
   while(data.xp.length<rosterCount())data.xp.push(0);
+  if(craneMode)window.ZZCrane.migrate(data,roster);
   return data;
  }
  const blank=()=>expandRoster({mechanic:false,tickets:0,badges:0,best:{},levels:{},loads:[],xp:[]});
@@ -89,6 +93,7 @@ window.ZZGarage = (() => {
   if(stage===1 && !('cushion' in data.levels))data.levels.cushion=0;
  }
  function modify(data,action,id,hero,chips){
+  if(craneMode){if(action==='crane-init'||action==='crane-grab')return window.ZZCrane.modify(data,action,id,roster);if(action==='radio'||action==='batch')return undefined;}
   const p=byId[id];
   if(action==='batch' || action==='radio'){
    const count=action==='batch'?10:1;
@@ -225,5 +230,5 @@ window.ZZGarage = (() => {
      '" aria-label="'+label+'">'+label+'</span>';
    }).join('')+'</div></div>';
  }
- return {configureRoster,rosterCount,radioPool,isOwned,expandRoster,mastery,masteryDefense,masteryStep,masteryCap,parts,prices,blank,load,value,reward,modify,strike,contact,bonus:id=>equipped[id]||0,combatStats,statBoosts,partBenefits,heroStats,heroGearStats,heroStatMarkup};
+ return {configureRoster,enableCrane,craneEnabled,rosterCount,radioPool,isOwned,expandRoster,mastery,masteryDefense,masteryStep,masteryCap,parts,prices,blank,load,value,reward,modify,strike,contact,bonus:id=>equipped[id]||0,combatStats,statBoosts,partBenefits,heroStats,heroGearStats,heroStatMarkup};
 })();

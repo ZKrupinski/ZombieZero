@@ -43,6 +43,7 @@ if(window.ZZGarage)HEROES.push({id:'yuki',name:'유키',role:'SNOW RACER',classN
 if(window.ZZGarage)HEROES.push({id:'peach',name:'피치',role:'BURGER CHEF',className:'감속·화염 특화',trait:'ALL YOU CAN EAT',accent:'#ffcc49',color:'#ffad35',hair:'#f59492',skin:'#ffdbc3',speed:460,paddle:66,damage:1.30,lives:4,duration:1.10,desc:'프라이팬 · 타격한 적 2초간 감속 30% · 화염 전염 반경 +20%',stats:'ALL YOU CAN EAT · 적 감속 · 화염 전염 범위 증가',art:{portrait:'assets/ip/peach-portrait-v516.webp',atlas:true},loot:{dual:10,triple:10,power:9,fire:35,slow:23,pierce:6,shield:7,support:1,pity:3}});
 // Register the live roster once. Append new heroes; stable IDs and slots are save contracts.
 window.ZZGarage?.configureRoster?.(HEROES);
+window.ZZGarage?.enableCrane?.();
 // Yuki: proximity response is time-bounded and never changes collision rules.
 let yukiReadyAt=-Infinity,yukiBoostUntil=-Infinity;
 function yukiPanicStep(now,readyAt,boostUntil,nearby){
@@ -2781,6 +2782,7 @@ let menuRunChipsAtStart=0;
 let waitingForStart=false;
 function start(selectedMode='campaign'){
  if(campaignComicSession||waitingForStart)return;
+ if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression&&!window.ZZGarage.isOwned(selectedHero,window.ZZProgression.garage())){selectedHero=0;renderHeroes();}
  const artId=HEROES[selectedHero]?.id;
  if(window.ZZHeroArtReady&&window.ZZEnsureHeroArt&&!window.ZZHeroArtReady(artId)){
   waitingForStart=true;unlockAudio();
@@ -5391,7 +5393,7 @@ function portrait(h){
 function heroMiniStats(h){
  return window.ZZGarage?.heroStatMarkup?.(h,window.ZZProgression?.garage?.(),window.ZZProgression,HEROES.indexOf(h))||'';
 }
-function renderHeroes(){for(let i=0;i<HEROES.length;i++){let h=HEROES[i],el=$('hero-'+i);if(!el){const host=$('heroes')?.querySelector?.('.hero-options');if(!host||!document.createElement)continue;el=document.createElement('button');el.id='hero-'+i;el.type='button';el.className='hero-card';host.insertBefore(el,host.querySelector('.reel-arrow[data-step="1"]'));}el.hidden=h.id==='mechanic'&&!window.ZZProgression?.garage().mechanic;el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>';if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h);el.setAttribute('aria-pressed',String(i===selectedHero));el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;selectedHero=i;renderHeroes();draw()}}$('hero-stats').textContent=hero().stats;if(mode==='menu')$('start').textContent='Game Start!';window.ZZRefreshHeroReel?.()}
+function renderHeroes(){if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression&&!window.ZZGarage.isOwned(selectedHero,window.ZZProgression.garage()))selectedHero=0;for(let i=0;i<HEROES.length;i++){let h=HEROES[i],el=$('hero-'+i);if(!el){const host=$('heroes')?.querySelector?.('.hero-options');if(!host||!document.createElement)continue;el=document.createElement('button');el.id='hero-'+i;el.type='button';el.className='hero-card';host.insertBefore(el,host.querySelector('.reel-arrow[data-step="1"]'));}el.hidden=h.id==='mechanic'&&!window.ZZProgression?.garage().mechanic;if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression)el.hidden=!window.ZZGarage.isOwned(i,window.ZZProgression.garage());el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>';if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h);el.setAttribute('aria-pressed',String(i===selectedHero));el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression&&!window.ZZGarage.isOwned(i,window.ZZProgression.garage()))return;selectedHero=i;renderHeroes();draw()}}$('hero-stats').textContent=hero().stats;if(mode==='menu')$('start').textContent='Game Start!';window.ZZRefreshHeroReel?.()}
 
 // Kill streak is independent of the rally hit counter and uses active play time.
 let killCombo=0,killTimer=0,comboPop=0,comboDisplayTime=0;
