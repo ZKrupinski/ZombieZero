@@ -180,17 +180,26 @@ window.ZZCrane=(()=>{
   return {x:s.x-ROPE_PIVOT*Math.sin(tilt),y:y+ROPE_PIVOT*(Math.cos(tilt)-1),tilt,pivotX:s.x,pivotY:y-ROPE_PIVOT};
  }
  function attachment(c){const t=c.tilt||0;return {x:c.x+ROPE_PIVOT*Math.sin(t),y:c.y-ROPE_PIVOT*Math.cos(t)};}
+ // Keep the rigid head inside the chamber without shortening the cable.
+ function fitHead(c){
+  const q=jaws({...c,active:true}),left=Math.min(...q.map(p=>p.x-p.r)),right=Math.max(...q.map(p=>p.x+p.r));
+  if(left<12)c.x+=12-left;
+  if(right>RIGHT)c.x-=right-RIGHT;
+ }
  function seatHead(c,bodies,nextY){
-  // Gravity feeds the cable downward; first contact lifts one side of
-  // the freely suspended rigid head. Do not compress the dolls on descent.
-  c.y=nextY;
+  // A descending claw is a moving rigid collider, not a static obstruction probe.
+  const priorY=c.y;
+  c.y=Math.max(priorY,nextY);fitHead(c);
   const left=fingerContact(c,-1,bodies,true),right=fingerContact(c,1,bodies,true);
-  const lp=left?.pen||0,rp=right?.pen||0;
+  const lp=left&&left.id!=='wall'?left.pen:0,rp=right&&right.id!=='wall'?right.pen:0;
+  if(lp||rp)c.pileTouched=true;
+  if(c.pileTouched)step(bodies,{...c,descending:true});
   if(lp||rp){
-   c.tilt=clamp((c.tilt||0)+clamp((lp-rp)*.009,-.045,.045),-.39,.39);
-   const l=fingerContact(c,-1,bodies,true)?.pen||0,r=fingerContact(c,1,bodies,true)?.pen||0;
-   // Both sides resist downward travel. One side can rotate out of the way.
-   c.y-=Math.min(5,Math.max(0,Math.max(l,r)-1.1)*.8);
+   c.tilt=clamp((c.tilt||0)+clamp((lp-rp)*.009,-.045,.045),-.39,.39);fitHead(c);
+   const l=fingerContact(c,-1,bodies,true),r=fingerContact(c,1,bodies,true);
+   const pen=Math.max(l&&l.id!=='wall'?l.pen:0,r&&r.id!=='wall'?r.pen:0);
+   // Resistance can slow payout, but cannot lift the head during descent.
+   c.y=Math.max(priorY,c.y-Math.min(1.65,Math.max(0,pen-.8)*.65));
    c.contactSide=lp>rp+.3?-1:rp>lp+.3?1:0;
    c.contactLeft=lp;c.contactRight=rp;
    return true;
@@ -260,7 +269,7 @@ window.ZZCrane=(()=>{
   return null;
  }
  function step(bodies,c=null,chute=false,shake=0,grip=null){
-  const prev=bodies.map(b=>[b.x,b.y,b.a]),touch=new Map(),jp=jaws(c);
+  const prev=bodies.map(b=>[b.x,b.y,b.a]),touch=new Map(),jp=jaws(c?.descending?{...c,active:true}:c);
   for(const b of bodies){b.vx=(b.vx+shake*DT)*.993;b.vy=(b.vy+1080*DT)*.999;b.w=(b.w-clamp(b.a,-1,1)*7*DT)*.94;b.x+=b.vx*DT;b.y+=b.vy*DT;b.a+=b.w*DT}
   for(let iter=0;iter<5;iter++){
    for(let i=0;i<bodies.length;i++){
@@ -289,13 +298,13 @@ window.ZZCrane=(()=>{
      if(!(chute&&allowed&&a.x<77))fixed(a,bot,0,-1,bot.y-FLOOR);
     }
     fixed(a,t,0,1,25-t.y);
-    if(c&&!dropped&&(c.target===a.serial||c.closing&&(c.leftSliding||c.rightSliding))){
+    if(c&&!dropped&&(c.descending||c.target===a.serial||c.closing&&(c.leftSliding||c.rightSliding))&&Math.abs(a.x-c.x)<115&&Math.abs(a.y-c.y-25)<100){
      for(const sign of [-1,1]){
       const p=pose(a);let best=null;
-      for(const q of jp){if(q.sign!==sign||(a.serial!==c.target&&!(sign<0?c.leftSliding:c.rightSliding)))continue;const l=local(p,q.x,q.y),d=sdf(p.g,l[0],l[1]),pen=q.r-d;
+      for(const q of jp){if(q.sign!==sign||(!c.descending&&a.serial!==c.target&&!(sign<0?c.leftSliding:c.rightSliding)))continue;const l=local(p,q.x,q.y),d=sdf(p.g,l[0],l[1]),pen=q.r-d;
        if(pen>0&&(!best||pen>best.pen)){const [nx,ny]=normal(p,l[0],l[1]);if(Math.abs(nx)+Math.abs(ny)>.1)best={p:{rx:q.x-a.x,ry:q.y-a.y},nx:-nx,ny:-ny,pen}}
       }
-      if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,grip?1.2:c.closing?.85:.6))}
+      if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,c.descending?1.7:grip?1.2:c.closing?.85:.6))}
      }
     }
    }
@@ -506,7 +515,7 @@ window.ZZCrane=(()=>{
      if(!onSeat||(!reachable&&targetBody))extraDescent=true;
      if(extraDescent&&c.contactSide&&stalledFor>.10&&paidY-c.y>1.5){
       headMotion.x=clamp(headMotion.x-c.contactSide*.34,Math.max(40,rail-16),Math.min(MAX_X,rail+16));
-      headMotion.v*=.8;c.x=suspendedPose(headMotion,paidY).x;
+      headMotion.v*=.8;c.x=suspendedPose(headMotion,paidY).x;fitHead(c);
      }
      const bottom=c.y>=maxDepth-1.25;
      const supported=!!touched&&(c.contactLeft>0&&c.contactRight>0||Math.abs(c.tilt)>.25||paidY>=maxDepth-.1);
@@ -539,7 +548,7 @@ window.ZZCrane=(()=>{
    }
    for(const v of b.bodies)v.acting=!!grip&&v.serial===grip.serial&&struggleTicks>0;
    if(struggleTicks>0&&grip){const v=b.bodies.find(v=>v.serial===grip.serial);if(v){v.w+=(seed%2?1:-1)*.18;grip.angle+=Math.sin(struggleTicks*.5)*.013;}struggleTicks--;}
-   const contacts=phase==='down'?new Map():step(b.bodies,c,phase==='release'||phase==='fall',0,grip);
+   if(phase!=='down')step(b.bodies,c,phase==='release'||phase==='fall',0,grip);
    if(phase==='close'&&!grip&&!heldSerial&&!c.dropped){
     const v=b.bodies.find(v=>v.serial===c.target),kind=gripKind(c,v);
     if(kind){gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:(v.x-c.x)*Math.cos(c.tilt)+(v.y-c.y)*Math.sin(c.tilt),dy:-(v.x-c.x)*Math.sin(c.tilt)+(v.y-c.y)*Math.cos(c.tilt),angle:v.a-c.tilt,gap:c.gap,kind,lost:0};heldSerial=v.serial;gripMode=kind;

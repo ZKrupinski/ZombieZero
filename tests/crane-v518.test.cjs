@@ -48,7 +48,7 @@ assert(hit.frames.length>80&&hit.frames.some(f=>f.claw.y>100));
 assert.equal(hit.board.bodies.length,0);
 const selected=C.aimTarget(common,240,520);assert.equal(selected.serial,'fixture');
 const descending=hit.frames.filter(f=>!f.claw.active&&f.claw.y<350&&f.claw.x===240).slice(0,30);
-assert(descending.length>5);for(const f of descending)assert.equal(JSON.stringify(f.bodies),JSON.stringify(descending[0].bodies),'descent must not disturb dolls');
+assert(descending.length>5);for(const f of descending)assert.equal(JSON.stringify(f.bodies),JSON.stringify(descending[0].bodies),'no movement before actual contact');
 const two={...common,bodies:[{...common.bodies[0],id:'ace',serial:'wanted'},{id:'ruby',serial:'other',x:312,y:499,a:0,vx:0,vy:0,w:0}]};
 const aimed=C.aimTarget(two,240,520);assert.equal(aimed.serial,'wanted');
 const twoResult=C.simulate(two,cmd,true);
@@ -82,26 +82,36 @@ assert(hit.frames.some(f=>!f.claw.active&&f.claw.y>100&&f.claw.leftGap===42&&f.c
 const obstructed={...common,bodies:[...common.bodies,{id:'ruby',serial:'neighbor',x:165,y:475,a:0,vx:0,vy:0,w:0}]};
 const blocked=C.simulate(obstructed,cmd,true);
 assert(blocked.caught.every(id=>id==='ace')&&blocked.board.bodies.some(v=>v.serial==='neighbor'),'obstacle cannot be awarded even when head finds a path');
-assert(blocked.frames.some(f=>!f.claw.active&&Math.abs(f.claw.tilt||0)>.04),'contact tilts the suspended head before closing');
+assert(blocked.frames.some(f=>!f.claw.active&&f.claw.pileTouched),'physical contact before closing');
+const edge=C.simulate(common,{...cmd,x:C.MAX_X,rail:C.MAX_X,pivotX:C.MAX_X,tilt:-.35},true);
+const edgeDown=edge.frames.slice(0,edge.frames.findIndex(f=>f.claw.active));
+assert(edgeDown.length>10&&edgeDown.some(f=>f.claw.y>200),'right edge descends');
+assert(edgeDown.every((f,i)=>!i||f.claw.y>=edgeDown[i-1].claw.y-1e-6),'never retract on descent at right wall');
+const pile=blocked.frames.slice(0,blocked.frames.findIndex(f=>f.claw.active));
+assert(pile.some(f=>f.bodies.some(v=>v.serial==='neighbor'&&(Math.abs(v.x-165)>2||Math.abs(v.a)>.05))),'descending jaw physically moves neighboring dolls');
 const firstClose=blocked.frames.findIndex(f=>f.claw.active);
 assert(firstClose>0&&blocked.frames.slice(0,firstClose).every(f=>!f.claw.active),'closing only after descent');
 // Hard, head-on obstacles stop a motor; a grazing surface does not latch it.
 const probe={x:240,y:460,active:true,target:'fixture',leftGap:42,rightGap:42};
 const hard=C.contactSlope(probe,-1,{id:'wall'});
 assert(!hard.slide);
-const leftSlip=C.simulate(common,{...cmd,x:245},true);
-const rightSlip=C.simulate(common,{...cmd,x:252},true);
-assert(leftSlip.frames.some(f=>f.claw.leftSliding&&!f.claw.rightSliding),'left independently slides');
-assert(rightSlip.frames.some(f=>f.claw.rightSliding&&!f.claw.leftSliding),'right independently slides');
-assert(Math.max(...leftSlip.frames.map(f=>f.claw.leftSlipTravel||0))>1);
-assert(Math.max(...rightSlip.frames.map(f=>f.claw.rightSlipTravel||0))>1);
-assert(leftSlip.frames.some(f=>f.claw.leftBlocked||f.claw.rightBlocked),'steep contacts still stop');
+// Unit-test motor sliding on fixed contact poses, independently of the now-mobile descent.
+function motorProbe(x,y){
+ const c={x,y,tilt:0,active:true,target:'fixture',leftGap:42,rightGap:42,closing:true};
+ let left=false,right=false;
+ for(let i=0;i<120;i++){C.closeFinger(c,-1,common.bodies,.23);C.closeFinger(c,1,common.bodies,.23);left||=c.leftSliding&&!c.rightSliding;right||=c.rightSliding&&!c.leftSliding;}
+ return {c,left,right};
+}
+const leftSlip=motorProbe(234,440),rightSlip=motorProbe(224,450);
+assert(leftSlip.left&&leftSlip.c.leftSlipTravel>1,'left independently slides');
+assert(rightSlip.right&&rightSlip.c.rightSlipTravel>1,'right independently slides');
+assert(leftSlip.c.leftBlocked||leftSlip.c.rightBlocked,'steep contacts still stop');
 const wall={x:460,y:460,leftGap:42,rightGap:42,active:true};
 C.closeFinger(wall,1,[],.5);assert.equal(wall.rightBlocked,'wall');
 const held=wall.rightGap;C.closeFinger(wall,1,[],.5);assert.equal(wall.rightGap,held);
 C.closeFinger(wall,-1,[],.5);assert(wall.leftGap<42,'opposite motor remains independent');
 wall.x=240;C.closeFinger(wall,1,[],.5);assert(wall.rightGap<held,'released obstruction allows motor to resume');
-const extended=C.simulate(common,{...cmd,x:250},true);
+const extended=C.simulate(common,{...cmd,x:252},true);
 const seat=extended.frames.find(f=>f.claw.active);
 assert(seat&&seat.claw.y>460,'continues beyond nominal target depth when seating');
 assert(seat.claw.seatReason==='supported'||seat.claw.seatReason==='depth');
@@ -117,7 +127,7 @@ const swinging=C.simulate(common,{...cmd,x:pose.x,rail:245,pivotX:240,swingV:50,
 assert(Math.abs(swinging.frames[0].claw.tilt-.36)<1e-8,'drop begins at the current swing angle');
 assert(swinging.frames[1].claw.y>swinging.frames[0].claw.y&&swinging.frames[1].claw.tilt>.36,'descends without waiting for angular motion to stop');
 assert(swinging.frames.some(f=>f.claw.active),'swinging descent still reaches closing phase');
-const angled=C.simulate(common,{...cmd,x:225},true);
+const angled=C.simulate(common,{...cmd,x:218},true);
 assert(angled.frames.some(f=>!f.claw.active&&f.claw.contactSide===1&&f.claw.tilt<-.03),'right contact raises right side');
 assert(hit.frames.some(f=>Math.abs((f.claw.rail??f.claw.x)-f.claw.x)>3),'rail and head diverge during transport');
 const asymmetric={x:240,y:100,leftGap:42,rightGap:25};
@@ -132,8 +142,8 @@ assert.equal(C.unsupported(landed.board.bodies).length,0);assert(landed.board.bo
 assert(landed.frames.some(f=>f.bodies[0].y>200&&f.bodies[0].y<350),'fall is animated');
 const free=G.blank();free.crane=airborne;free.tickets=0;assert.equal(G.modify(free,'crane-settle',{x:240},0,0),0);assert.equal(free.tickets,0);assert.equal(C.unsupported(free.crane.bodies).length,0);
 // A failed airborne capture remains at its physical landing pose.
-const slipBoard={...common,attempts:3,bodies:[{...common.bodies[0],id:'scarlet',a:.8,y:489}]};
-const slipCommand={kind:'grab',x:225,depth:520};
+const slipBoard={...common,attempts:3,bodies:[{...common.bodies[0],id:'scarlet',a:-.65,y:489}]};
+const slipCommand={kind:'grab',x:247,depth:520};
 const slip=C.simulate(slipBoard,slipCommand,true);
 assert(slip.dropEvent&&slip.dropEvent.y<460&&['lift','carry'].includes(slip.dropEvent.phase),'actually lifted before losing grip');
 assert.equal(slip.caught.length,0);
@@ -203,4 +213,4 @@ assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
 assert(game.includes('enableCrane?.()'));const craneUIVersion=html.match(/\bcrane-ui\.js\?v=(\d+)\b/);assert(craneUIVersion&&Number(craneUIVersion[1])>=538,'crane UI must use a versioned script at least v538');assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
-console.log('PASS v542: cached parallel crane loading, rigid doll proportions, success-only repeat flinch, alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+console.log('PASS v543: rigid physical descent, cached parallel crane loading, rigid doll proportions, success-only repeat flinch, alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
