@@ -7,7 +7,7 @@
  const cache=new Map(),boundsCache=new Map(),zombieArt=new Map();
  const artRoot='assets/ui/crane-v539/';
  const machine={};
- for(const name of ['cabinet','wire','claw_hub','claw_left','claw_right','joystick_base','joystick_lever','button']){
+ for(const name of ['cabinet','wire','claw_hub','claw_left','claw_right']){
   const img=new Image();img.src=artRoot+name+'.png';machine[name]=img;
  }
  const loaded=img=>img&&img.complete&&img.naturalWidth>0;
@@ -23,7 +23,7 @@
  function init(){return ready()&&!C.empty(board())||P.garageAction('crane-init',null,0)}
  function hud(){
   const d=data();tickets.textContent=C.FREE_PLAY?'∞':String(d.tickets||0).padStart(2,'0');collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
-  const empty=!ready()||C.empty(board());dropBtn.disabled=!!(anim&&['grab','reset'].includes(anim.command.kind))||empty||(!C.FREE_PLAY&&!(d.tickets>0));refillBtn.hidden=!empty||!!anim;refillBtn.disabled=!!anim;depthInput.disabled=!!anim;resetBtn.disabled=!!(anim&&anim.command.kind!=='settle')||!ready()||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);
+  const empty=!ready()||C.empty(board());dropBtn.disabled=!!(anim&&['grab','reset'].includes(anim.command.kind))||empty||(!C.FREE_PLAY&&!(d.tickets>0));refillBtn.hidden=!empty||!!anim;refillBtn.disabled=!!anim;depthInput.disabled=!!anim;resetBtn.disabled=!!(anim&&anim.command.kind!=='settle')||!ready()||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);dropBtn.classList.toggle('grab-lit',anim?.command.kind==='grab');
  }
  // Reuse decoded tiles and physical masks for the entire game session.
  let preparation=null;
@@ -89,11 +89,11 @@
   finally{loading=false;open.disabled=false;}
   if(!['menu','over'].includes(mode))return;
   init();
-  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Move claw" tabindex="0"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v539/joystick_base.png" alt=""><img class="joy-lever" src="assets/ui/crane-v539/joystick_lever.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img src="assets/ui/crane-v539/button.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v546/kick-foot.png" alt=""><div class="crane-reset-flash"></div></div>';
+  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Move claw" tabindex="0"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v549/joy_socket.png" alt=""><img class="joy-lever" src="assets/ui/crane-v549/joy_shaft.png" alt=""><img class="joy-front" src="assets/ui/crane-v549/joy_front.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img class="grab-socket" src="assets/ui/crane-v549/button_socket.png" alt=""><img class="grab-cap" src="assets/ui/crane-v549/button_cap.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v546/kick-foot.png" alt=""><div class="crane-reset-flash"></div><canvas class="crane-prize-pop" width="192" height="192" aria-hidden="true"></canvas></div>';
 
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');resetBtn=$('claw-reset');nutCount=$('claw-nuts');resetBtn.onclick=resetPile;
   x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;drag=false;nudgeAt=performance.now();settleAt=performance.now()+100;
-  note.textContent=ready()?'READY':'SAVE ERROR';
+  note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
   function point(e){const r=canvas.getBoundingClientRect();const rw=r.width,left=r.left;x=clamp((e.clientX-left)*C.W/rw)}
   canvas.addEventListener('pointerdown',e=>{if(!interruptIdle())return;drag=true;canvas.setPointerCapture?.(e.pointerId);point(e);e.preventDefault()});
@@ -131,7 +131,7 @@
   if(action!=='crane-settle'&&action!=='crane-wiggle'&&(action==='crane-kick'?board().kicks<=0:!C.FREE_PLAY&&!(data().tickets>0)))return;
   if(action==='crane-grab'){
    nudgeAt=-Infinity;
-   dropBtn.classList.add('grab-pressed');setTimeout(()=>dropBtn?.classList.remove('grab-pressed'),160);
+   dropBtn.classList.add('grab-pressed');setTimeout(()=>dropBtn?.classList.remove('grab-pressed'),190);
    try{navigator.vibrate?.(18)}catch{}
    try{window.ZZProgressionSound?.()}catch{}
    const slot=body.querySelector('.arcade-slot');slot.classList.remove('coin-drop');void slot.offsetWidth;slot.classList.add('coin-drop');clearTimeout(coinTimer);coinTimer=setTimeout(()=>slot.classList.remove('coin-drop'),650);
@@ -232,13 +232,21 @@
   }
   const map=new Map(b.bodies.map(d=>[d.serial,d]));
   const bodies=a.bodies.map(d=>{const e=map.get(d.serial);return e?{...d,x:lerp(d.x,e.x),y:lerp(d.y,e.y),a:lerp(d.a,e.a)}:d});
-  return {claw,bodies,shake:lerp(a.shake||0,b.shake||0)};
+  return {claw,bodies,prizes:a.prizes||[],shake:lerp(a.shake||0,b.shake||0)};
+ }
+ function showPrize(id){
+  const pop=body.querySelector('.crane-prize-pop');if(!pop)return;
+  const {img,atlas,row}=art(id);if(!((img.complete&&img.naturalWidth)||zombieArt.has(id)))return;
+  const b=spriteBounds(id,img,atlas,row),q=pop.getContext('2d'),s=150/Math.max(b.w,b.h),dw=b.w*s,dh=b.h*s;
+  q.clearRect(0,0,192,192);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(img,b.x,b.y,b.w,b.h,(192-dw)/2,(192-dh)/2,dw,dh);
+  pop.classList.remove('prize-visible');void pop.offsetWidth;pop.classList.add('prize-visible');
  }
  function resetFX(){const shell=body.querySelector('.arcade-shell'),foot=body.querySelector('.crane-kick-foot'),flash=body.querySelector('.crane-reset-flash');if(!shell||!foot||!flash)return;if(anim?.command.kind!=='reset'){shell.style.transform='';foot.style.opacity='0';flash.style.opacity='0';return;}const t=anim.t,hit=t-.20,travel=t<.20?Math.min(1,t/.20):Math.max(0,1-hit/.18),p=1-Math.pow(1-travel,3);foot.style.opacity=t<.38?'1':'0';foot.style.transform='translateX('+(-105+105*p)+'%) rotate('+(-12+12*p)+'deg)';const amp=hit>=0&&hit<.32?17*Math.pow(1-hit/.32,2):0;shell.style.transform='translate('+Math.sin(hit*100)*amp+'px,'+Math.cos(hit*83)*amp*.65+'px)';flash.style.opacity=hit>=0&&hit<.14?String(.85*(1-hit/.14)):'0';if(hit>=0&&!anim.impact){anim.impact=true;try{navigator.vibrate?.(95)}catch{}try{window.ZZProgressionSound?.()}catch{}}}
  function draw(){
   resetFX();
   g.clearRect(0,0,C.W,C.H);
   const frames=anim?.session.frames||[],frame=sampleFrame(frames,(anim?.t||0)*40);
+  if(anim?.command.kind==='grab'&&frame?.prizes?.length>(anim.shownPrizes||0)){for(const id of frame.prizes.slice(anim.shownPrizes||0))showPrize(id);anim.shownPrizes=frame.prizes.length;}
   const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{...C.suspendedPose(swing),rail:x,gap:C.CLOSED_GAP};
   g.save();g.translate(frame?.shake||0,0);
   const W=C.W,H=C.H,F=C.FLOOR,R=C.RIGHT;
@@ -287,7 +295,7 @@
    const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +'+(v.nuts||1)+' NUT':v.newHero?' NEW':' +1')).join(' · ');
    settleAt=performance.now()+350;
    note.textContent=r?.kind==='reset'?'READY':r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
-   if(!ok)note.textContent='SAVE ERROR';if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();renderHeroes();window.ZZProgressionSound?.()}hud();
+   if(!ok)note.textContent='SAVE ERROR';if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();if(!completed.shownPrizes)showPrize(rewards[0].id);renderHeroes();window.ZZProgressionSound?.()}hud();
   }
  }
  function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;a.t+=Math.min(.10,dt*1.12);const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(18,7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&!drag&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(C.unsupported(board().bodies).length)execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}

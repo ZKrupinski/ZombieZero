@@ -441,7 +441,7 @@ window.ZZCrane=(()=>{
  function* simulateSteps(board,command,trace=false,onState=null){
   const b=copy(board),frames=[],caught=[],startX=clamp(Number(command.x)||240,40,MAX_X),depth=clamp(Number(command.depth)||MAX_DEPTH,100,MAX_DEPTH);
   if(onState)onState(b,frames);
-  const push=(i,c,k=0)=>{if(trace&&i%3===0)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c},shake:k})};
+  const push=(i,c,k=0)=>{if(trace&&i%3===0)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c},shake:k,prizes:caught.slice()})};
   if(command.kind==='settle'){yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}));return {board:b,frames,caught};}
   const seed=(b.attempts||0)*17+(b.round||1)*31+(b.stirs||0)*13;
   if(command.kind==='reset'){
@@ -606,7 +606,7 @@ window.ZZCrane=(()=>{
   }
   // Continue free fall through the actual divider before the regular pile settling pass.
   if(c.dropped&&b.bodies.some(v=>v.serial===c.dropped&&v.x<LEFT)){for(let k=0;k<240;k++){step(b.bodies,c,true,0,null);const out=b.bodies.find(v=>v.serial===c.dropped&&v.x<77&&v.y>FLOOR+35);if(out){caught.push(out.id);b.bodies.splice(b.bodies.indexOf(out),1);break}push(k,c);yield;}}
-  yield* settleSteps(b.bodies,120,k=>push(k,c));if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0});
+  yield* settleSteps(b.bodies,120,k=>push(k,c));if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0,prizes:caught.slice()});
   for(const v of b.bodies)delete v.acting;
   return {board:b,frames,caught,gripMode,struggled,dropEvent};
  }
