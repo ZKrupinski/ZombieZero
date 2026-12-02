@@ -4,8 +4,9 @@
  if(!C||!G?.craneEnabled?.()||!P)return;
  const dialog=$('radio-dialog'),body=$('radio-body'),note=$('radio-note'),open=$('radio-open');
  const colors=['#8ad6a2','#6ec5ff','#e9a8ff','#ffcf60'],labels=['COMMON','RARE','EPIC','LEGEND'];
- const cache=new Map(),boundsCache=new Map();
+ const cache=new Map(),boundsCache=new Map(),zombieArt=new Map();
  function art(id){
+  if(zombieArt.has(id))return {img:zombieArt.get(id),atlas:false,row:0};
   const row=HEROES.findIndex(h=>h.id===id),h=HEROES[row],src=h?.art?.portrait||({mechanic:'assets/ip/wrench-mid-v261.webp?v=263',scarlet:'assets/ip/scarlet-portrait-v277.webp',luna:'assets/ip/luna-portrait.webp'})[id]||'assets/ip/hero-idle-v55.png';
   if(!cache.has(src)){const img=new Image();img.src=src;cache.set(src,img)}
   return {img:cache.get(src),atlas:src==='assets/ip/hero-idle-v55.png',row};
@@ -34,7 +35,24 @@
     for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];
     C.registerMask(hero.id,alpha);
    }));
-   if(!C.masksReady(HEROES))throw Error('Silhouette preparation incomplete');
+   // Extract only one approved front-facing frame per zombie, not whole atlases.
+   for(const z of C.ZOMBIES){
+    if(zombieArt.has(z.id))continue;
+    const img=new Image();img.src=z.src;await img.decode();
+    const w=img.naturalWidth/z.cols,h=img.naturalHeight/z.rows;
+    if(!Number.isInteger(w)||!Number.isInteger(h))throw Error('Invalid zombie atlas '+z.id);
+    const tile=document.createElement('canvas');tile.width=w;tile.height=h;
+    tile.getContext('2d').drawImage(img,0,0,w,h,0,0,w,h);
+    const bounds=spriteBounds(z.id,tile,false,0),c=document.createElement('canvas');c.width=c.height=C.MASK;
+    const q=c.getContext('2d',{willReadFrequently:true}),scale=C.ART/Math.max(bounds.w,bounds.h),dw=bounds.w*scale,dh=bounds.h*scale;
+    q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';
+    q.drawImage(tile,bounds.x,bounds.y,bounds.w,bounds.h,(C.MASK-dw)/2,(C.MASK-dh)/2,dw,dh);
+    const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
+    for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];
+    C.registerMask(z.id,alpha);
+    zombieArt.set(z.id,tile);
+   }
+   if(!C.masksReady([...HEROES,...C.ZOMBIES]))throw Error('Silhouette preparation incomplete');
   }catch(e){console.error(e);note.textContent='인형 실루엣 로딩 실패. 다시 열어주세요.';if(!dialog.open)dialog.showModal();$('radio-close').onclick=()=>dialog.close();return;}
   finally{loading=false;open.disabled=false;}
   if(!['menu','over'].includes(mode))return;
@@ -86,7 +104,7 @@
  function poly(points,color){g.fillStyle=color;g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fill()}
  function spriteBounds(id,img,atlas,row){
   if(boundsCache.has(id))return boundsCache.get(id);
-  const sx=0,sy=atlas?row*192:0,sw=atlas?192:img.naturalWidth,sh=atlas?192:img.naturalHeight;
+  const sx=0,sy=atlas?row*192:0,sw=atlas?192:(img.naturalWidth||img.width),sh=atlas?192:(img.naturalHeight||img.height);
   let result={x:sx,y:sy,w:sw,h:sh};
   try{
    const c=document.createElement('canvas');c.width=sw;c.height=sh;
@@ -99,7 +117,7 @@
  }
  function doll(d,p,top=false){
   const {img,atlas,row}=art(d.id),s=C.ART;g.save();g.translate(p.x,p.y);const breath=!anim?(Math.sin(lastTime*.003+Number(String(d.serial).split('').reduce((n,c)=>n+c.charCodeAt(0),0))*.73)*.012):0;g.rotate((d.a||0)+breath);
-  if(img.complete&&img.naturalWidth){
+  if((img.complete&&img.naturalWidth)||zombieArt.has(d.id)){
    const b=spriteBounds(d.id,img,atlas,row),scale=s/Math.max(b.w,b.h),dw=b.w*scale,dh=b.h*scale;
    // Keep original painted silhouette; normalized visible bounds remove unequal transparent padding.
    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
@@ -183,7 +201,7 @@
   if(anim&&anim.session.done&&anim.t*40>=anim.session.frames.length-1){
    const completed=anim,ok=saveAnimation(completed),r=completed.result;if(r?.kind==='grab'){x=aim=43;swing={x:43,v:0,tilt:0,w:0};}anim=null;
    const rewards=r?.rewards||[];
-   const names=rewards.map(v=>(HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.newHero?' NEW':' +1')).join(' · ');
+   const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +1 NUT':v.newHero?' NEW':' +1')).join(' · ');
    idleAt=performance.now()+8000+(board()?.stirs||0)%4*1300;settleAt=performance.now()+150;
    note.textContent=r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
    if(!ok)note.textContent='SAVE ERROR';if(rewards.length){renderHeroes();window.ZZProgressionSound?.()}hud();

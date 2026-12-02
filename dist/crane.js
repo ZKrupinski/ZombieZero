@@ -1,9 +1,15 @@
 'use strict';
 window.ZZCrane=(()=>{
  const FREE_PLAY=true; // temporary QA mode; preserve earned coin balance
- const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=30,BOARD_VERSION=5;
+ const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=6;
  const starters=['ace','ruby','liam'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
- const tier=id=>tiers[id]??2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copy=x=>JSON.parse(JSON.stringify(x));
+ const ZOMBIES=[
+  ...['green_zombie','red_barrel','black_barrel','red_brain_cube','cardboard_box','wooden_crate','black_brain_cube','yellow_brain_cube','big_zombie','trash_can'].map(key=>({id:'z_'+key,src:'assets/ip/v2/'+key+'.png',cols:8,rows:4})),
+  ...['trash-bag','volume-bag','water-bottle'].map(key=>({id:'z_'+key,src:'assets/ip/v2/elites/'+key+'-v145.png',cols:8,rows:7})),
+  ...['water_jug','large_trash'].map(key=>({id:'z_'+key,src:'assets/ip/v2/bosses/'+key+'-v146.png',cols:8,rows:5}))
+ ];
+ const isZombie=id=>ZOMBIES.some(z=>z.id===id),availableZombies=()=>ZOMBIES.filter(z=>geometry.has(z.id));
+ const tier=id=>tiers[id]??(isZombie(id)?0:2),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copy=x=>JSON.parse(JSON.stringify(x));
  // 1 logical pixel per sample. The exact rendered alpha mask (including holes)
  // is the source of all contacts; there are no authored circle/box doll shapes.
  const MASK=96,ART=84,HALF=MASK/2,geometry=new Map();
@@ -349,26 +355,48 @@ window.ZZCrane=(()=>{
  }
  function settle(bodies,n=180,emit=null){const it=settleSteps(bodies,n,emit);while(!it.next().done){}return bodies;}
  function shuffle(a,rng){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
- function makeBoard(roster,rng=Math.random,round=1,old=null){
-  if(!masksReady(roster))throw Error('Silhouettes not ready');
-  // Migrate every unclaimed physical prize from old board, rather than refill it.
-  let ids=old?.lanes?old.lanes.flat().map(d=>d.id):null;
-  if(!ids?.length){ids=roster.map(h=>h.id);const common=ids.filter(id=>tier(id)===0);while(ids.length<BOARD_SIZE)ids.push(common[Math.floor(rng()*common.length)]||ids[0])}
-  ids=shuffle(ids,rng).sort((a,b)=>tier(b)-tier(a));
+ function populate(roster,rng,round,old=null){
+  const zombies=availableZombies(),heroes=roster.map(h=>h.id),common=heroes.filter(id=>tier(id)===0),pool=common.length?common:heroes;
+  let ids=old?old.bodies.map(v=>v.id):heroes.slice();
+  if(!old){ids.push(...zombies.map(z=>z.id));}
+  else{
+   // Reserve slots for each zombie type; replace surplus duplicate dolls only.
+   const distinct=[...new Set(ids)],extra=ids.slice();for(const id of distinct)extra.splice(extra.indexOf(id),1);
+   ids=[...distinct,...shuffle(extra,rng).slice(0,Math.max(0,BOARD_SIZE-zombies.length-distinct.length))];
+   for(const z of zombies)if(!ids.includes(z.id))ids.push(z.id);
+  }
+  while(ids.length<BOARD_SIZE){
+   const zCount=ids.filter(isZombie).length;
+   const choices=zombies.length&&zCount<Math.floor(BOARD_SIZE*.48)?zombies.map(z=>z.id):pool;
+   ids.push(choices[Math.floor(rng()*choices.length)]||heroes[0]);
+  }
+  const used=new Set(),oldById=new Map();
+  if(old)for(const v of old.bodies){const q=oldById.get(v.id)||[];q.push(v.serial);oldById.set(v.id,q);}
   const bodies=[];
+  ids=shuffle(ids,rng);
+  // Drop into a changing pile rather than choose evenly spaced empty lanes.
+  // Each incoming figure starts just above the highest local surface.
   for(const [i,id] of ids.entries()){
-   // Drop rare bodies first. Subsequent loose bodies settle on their actual surfaces.
-   const candidates=Array.from({length:12},()=>130+rng()*(RIGHT-173));
-   const clearance=x=>Math.min(200,...bodies.map(v=>Math.hypot(v.x-x,v.y-65)));
-   candidates.sort((a,b)=>clearance(b)-clearance(a));
-   bodies.push(body(id,round+'-'+i,candidates[0],65,(rng()-.5)*.95));
-   for(let j=0;j<65;j++)step(bodies);
+   let x=LEFT+43+rng()*(RIGHT-LEFT-86);
+   const heightAt=x=>Math.min(FLOOR,...bodies.filter(v=>Math.abs(v.x-x)<65).map(v=>v.y));
+   let top=heightAt(x);if(top<150){for(let k=0;k<5;k++){const candidate=LEFT+43+rng()*(RIGHT-LEFT-86),height=heightAt(candidate);if(height>top){x=candidate;top=height;}}}
+   const y=Math.max(70,top-95-rng()*35);
+   let serial=oldById.get(id)?.shift()||round+'-mix-'+i;
+   while(used.has(serial))serial+='x';used.add(serial);
+   const d=body(id,serial,x,y,(rng()-.5)*1.6);
+   d.vy=160+rng()*90;d.vx=(rng()-.5)*45;bodies.push(d);
+   for(let j=0;j<22;j++)step(bodies);
   }
   settle(bodies,180);
-  return {version:BOARD_VERSION,round,bodies,kicks:3,attempts:old?.attempts||0,last:null};
+  return {version:BOARD_VERSION,round,bodies,kicks:old?.kicks??3,attempts:old?.attempts||0,stirs:old?.stirs||0,last:null};
+ }
+ function makeBoard(roster,rng=Math.random,round=1,old=null){
+  if(!masksReady(roster))throw Error('Silhouettes not ready');
+  if(old?.lanes){const bodies=old.lanes.flat().map((d,i)=>body(d.id,round+'-'+i,LEFT+65+rng()*(RIGHT-LEFT-130),65,(rng()-.5)*.95));settle(bodies,180);return {version:BOARD_VERSION,round,bodies,kicks:3,attempts:old.attempts||0,last:null};}
+  return populate(roster,rng,round);
  }
  const empty=b=>!b||!b.bodies?.length;
- function valid(b,roster){const ids=new Set(roster.map(h=>h.id));return masksReady(roster)&&b?.version===BOARD_VERSION&&Array.isArray(b.bodies)&&b.bodies.length<=100&&b.bodies.every(d=>ids.has(d.id)&&[d.x,d.y,d.a,d.vx,d.vy,d.w].every(Number.isFinite))&&Number.isInteger(b.kicks)}
+ function valid(b,roster){const ids=new Set([...roster.map(h=>h.id),...availableZombies().map(z=>z.id)]);return masksReady(roster)&&b?.version===BOARD_VERSION&&Array.isArray(b.bodies)&&b.bodies.length<=100&&b.bodies.every(d=>ids.has(d.id)&&[d.x,d.y,d.a,d.vx,d.vy,d.w].every(Number.isFinite))&&Number.isInteger(b.kicks)}
  // Aim at the first exposed silhouette along the vertical ray, not a different doll pushed into reach.
  function aimTarget(board,x,depth=MAX_DEPTH){
   if(!board?.bodies)return null;
@@ -532,6 +560,7 @@ window.ZZCrane=(()=>{
    if(valid(d.crane,roster)&&!empty(d.crane))return undefined;
    if(!masksReady(roster))return undefined;
    const old=d.crane;
+   if(old?.version===5&&old.bodies?.length){d.crane=populate(roster,rng,old.round||1,old);return 0;}
    if([2,3,4].includes(old?.version)&&old.bodies?.length){d.crane={...old,version:BOARD_VERSION,kicks:old.version===2?3:old.kicks,last:null,bodies:old.bodies.map(v=>({...v,x:clamp(LEFT+(v.x-LEFT)*1.25,LEFT+35,RIGHT-35),y:v.y+120,a:clamp(Math.atan2(Math.sin(v.a),Math.cos(v.a)),-.65,.65),vx:0,vy:0,w:0}))};const pool=roster.filter(h=>tier(h.id)===0);for(let i=0;i<(old.version===4?10:0)&&d.crane.bodies.length<BOARD_SIZE;i++){const h=pool[Math.floor(rng()*pool.length)]||roster[0];d.crane.bodies.push(body(h.id,old.round+'-exp-'+i,135+rng()*(RIGHT-185),65,(rng()-.5)*.9));for(let k=0;k<50;k++)step(d.crane.bodies);}settle(d.crane.bodies,240);return 0;}
    d.crane=makeBoard(roster,rng,(old?.round||0)+1,old?.version===1?old:null);return 0;
   }
@@ -544,8 +573,8 @@ window.ZZCrane=(()=>{
   const r=p&&p.initial===JSON.stringify(d.crane)?p.result:simulate(d.crane,cmd,false);d.crane=r.board;
   if(!settleOnly&&!kick&&!wiggle){if(!FREE_PLAY)d.tickets--;d.crane.attempts=(d.crane.attempts||0)+1}
   const rewards=[];
-  for(const id of r.caught){const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
+  for(const id of r.caught){if(isZombie(id)){d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
- return {FREE_PLAY,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {FREE_PLAY,ZOMBIES,isZombie,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();
