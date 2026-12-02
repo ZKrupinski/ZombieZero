@@ -1,35 +1,39 @@
-/* v518: original character bitmap claw machine */
-#radio-dialog{width:min(96vw,470px);background:#152338;border-color:#65c3d1;padding:10px 12px;overflow:auto}
-#radio-dialog header{border-color:#376581}
-#radio-dialog #radio-heading{font:900 17px/1.3 Arial,sans-serif;letter-spacing:2px;color:#ffe37b}
-#radio-dialog #radio-close{min-width:40px;font-size:22px}
-#radio-dialog .claw-wallet{display:flex;justify-content:space-between;gap:5px;color:#8ebdd8;font:800 11px/1.5 Arial,sans-serif;letter-spacing:1px;margin:7px 0}
-#radio-dialog .claw-wallet b{font-size:17px;color:#ffdc74;padding-left:4px}
-#radio-dialog .claw-cabinet{display:flex;justify-content:center;background:#0b1727;border:2px solid #496c88;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 15px #0009}
-#claw-canvas{display:block;width:auto;height:auto;max-width:100%;max-height:56dvh;aspect-ratio:5/6;touch-action:none;object-fit:contain;outline:none}
-#radio-dialog .claw-control{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;margin:9px 0}
-#radio-dialog .claw-control button{min-height:49px;touch-action:none;font:900 20px Arial,sans-serif;background:#294c65;border:1px solid #739fc2;box-shadow:0 3px #0a1629}
-#radio-dialog #claw-drop{background:linear-gradient(#ffdc6b,#e3952e);color:#242238;border-color:#fff09d;letter-spacing:2px}
-#radio-dialog .claw-control button:active{transform:translateY(2px);box-shadow:none}
-#radio-dialog .claw-guide{font:600 11px/1.45 Arial,sans-serif;color:#aec5d7;text-align:center;margin:4px 0}
-#radio-dialog #radio-note{text-align:center;color:#ffe47b;font:800 13px/1.4 Arial,sans-serif;min-height:18px;margin-top:6px}
-#radio-dialog #claw-refill{display:block;width:100%;background:#38656f;font-weight:900}
+/* v532: full-height illustrated arcade cabinet */
+#radio-dialog[open]#radio-dialog{box-sizing:border-box!important;width:min(98vw,650px,calc((100dvh - 142px)*.83333 + 32px))!important;max-width:98vw!important;max-height:98dvh!important;padding:5px!important;overflow:auto!important;background:#10192e;border:2px solid #385a78;border-radius:15px;box-shadow:0 12px 36px #0009}
+#radio-dialog[open]#radio-dialog>header{min-height:26px!important;margin:0!important;padding:0 4px 3px!important;border:0!important}
+#radio-dialog #radio-heading{font:900 12px/1 Arial,sans-serif!important;letter-spacing:2px;color:#a9d7ed}
+#radio-dialog #radio-close{min-width:28px!important;min-height:26px!important;height:26px!important;padding:0!important;font:900 20px/1 Arial!important;background:#26374e;border:1px solid #6b91a8;border-radius:6px}
+#radio-dialog .arcade-shell{background:linear-gradient(110deg,#137fb2 0%,#184e8a 42%,#173a72 70%,#1198bd 100%);border:2px solid #79e9ed;border-radius:12px;box-shadow:inset 0 0 0 3px #18253b,0 3px 0 #050c1c;overflow:hidden;padding:5px}
+#radio-dialog .arcade-marquee{height:34px;display:flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(#182640,#12203d);border:2px solid #67e8e6;border-radius:7px 7px 3px 3px;box-shadow:inset 0 0 9px #54e8ff44;color:#fff3be;overflow:hidden}
+#radio-dialog .arcade-marquee strong{font:1000 clamp(15px,4vw,24px)/1 Arial,sans-serif;letter-spacing:1px;font-style:italic;text-shadow:0 2px #672e3e,2px 3px #102238}
+#radio-dialog .arcade-marquee em{color:#ffca57}
+#radio-dialog .marquee-star{color:#ffe583;font-size:17px;margin-left:8px}
+#radio-dialog .arcade-bolt{position:absolute;left:8px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff,#88eaff 30%,#1d759d 74%);box-shadow:0 0 8px #48dfff}
+#radio-dialog .claw-cabinet{width:100%;border:3px solid #27496a;border-radius:5px;box-sizing:border-box;background:#132a3a;overflow:hidden;box-shadow:inset 0 0 12px #0008}
+#radio-dialog #claw-canvas{display:block;width:100%;height:auto;max-width:100%;max-height:none;aspect-ratio:5/6;touch-action:none;outline:none}
+#radio-dialog .arcade-deck{position:relative;display:grid;grid-template-columns:1fr .56fr 1fr;align-items:center;gap:4px;padding:5px 7px 7px;background:linear-gradient(175deg,#38778f 0%,#294d72 36%,#192e51 100%);border:2px solid #68bdd1;border-radius:5px 5px 11px 11px;box-shadow:inset 0 2px #9edee8,inset 0 -4px #13243d}
+#radio-dialog .arcade-meter{display:flex;flex-direction:column;text-align:center;align-items:center;background:#101729;border:2px solid #7295a9;border-radius:6px;padding:2px 4px;box-shadow:inset 0 2px 4px #0009}
+#radio-dialog .arcade-meter span{font:900 8px/1 Arial,sans-serif;letter-spacing:1.2px;color:#a4bbca}
+#radio-dialog .arcade-meter b{font:900 22px/1.05 'Courier New',monospace;letter-spacing:2px;color:#ff633b;text-shadow:0 0 7px #f43b27aa}
+#radio-dialog .arcade-meter:last-of-type b{color:#5df5bb;text-shadow:0 0 7px #4affaa88}
+#radio-dialog .arcade-slot{height:31px;width:100%;position:relative;display:grid;place-items:center;border-radius:6px;border:1px solid #b2c6ce;background:linear-gradient(135deg,#526b82,#a5bdc9 35%,#32475d 37%,#66879b 85%);box-shadow:0 2px 0 #101e34}
+#radio-dialog .arcade-slot i{display:block;width:28px;height:6px;border-radius:3px;background:#070e17;border:1px solid #d3e2e8;box-shadow:inset 0 1px 2px #000}
+#radio-dialog .arcade-coin{opacity:0;position:absolute;top:-28px;left:calc(50% - 10px);width:20px;height:20px;border-radius:50%;font:900 13px/17px Arial;text-align:center;color:#98620b;background:radial-gradient(circle at 33% 24%,#fff2a1,#ffca39 55%,#b97e10);border:2px solid #ffe08e;box-shadow:0 0 8px #ffe36e}
+#radio-dialog .coin-drop .arcade-coin{animation:arcade-coin-in .55s ease-in forwards}
+@keyframes arcade-coin-in{0%{opacity:1;transform:translateY(-16px) rotateY(0)}60%{opacity:1;transform:translateY(27px) rotateY(360deg)}100%{opacity:0;transform:translateY(32px) scaleY(.1)}}
+#radio-dialog .claw-control{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.35fr 1fr .76fr;align-items:center;gap:9px;margin:0;padding:2px 1px}
+#radio-dialog .claw-control button{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:45px;height:45px;padding:0!important;border-radius:50%;border:2px solid #142740;color:white;background:radial-gradient(ellipse at 42% 23%,#a8edff,#2695c6 45%,#12659a 75%,#103e70);box-shadow:inset 0 2px #d0f5ff80,0 4px 0 #10233d,0 5px 0 #76abc2;touch-action:none}
+#radio-dialog .claw-control button:active{transform:translateY(3px);box-shadow:inset 0 2px 5px #0008,0 1px 0 #10233d}
+#radio-dialog .claw-control button:disabled{filter:saturate(.45) brightness(.75);opacity:1}
+#radio-dialog .arrow-left,#radio-dialog .arrow-right{display:block;width:25px;height:22px;background:#e6faff;clip-path:polygon(0 50%,50% 0,50% 27%,100% 27%,100% 73%,50% 73%,50% 100%);filter:drop-shadow(0 1px 1px #123a60)}
+#radio-dialog .arrow-right{transform:rotate(180deg)}
+#radio-dialog #claw-drop{background:radial-gradient(ellipse at 40% 18%,#ffb39b,#f64f51 45%,#c71934 77%,#78182c);border-color:#6f203b;box-shadow:inset 0 2px #ffd0bd88,0 4px 0 #6e1429,0 5px 0 #d67b8e;flex-direction:column;gap:0;font:900 10px/1 Arial;letter-spacing:.7px}
+#radio-dialog .grab-icon{display:block;width:26px;height:21px;background:#fff3d7;clip-path:polygon(42% 0,58% 0,58% 25%,82% 38%,100% 65%,90% 100%,76% 95%,84% 70%,68% 50%,32% 50%,16% 70%,24% 95%,10% 100%,0 65%,18% 38%,42% 25%)}
+#radio-dialog #claw-kick{background:radial-gradient(ellipse at 40% 18%,#ffe8a9,#eba835 48%,#b26a17 80%);border-color:#6a411d;box-shadow:inset 0 2px #fff4d0aa,0 4px 0 #674218,0 5px 0 #d7aa61;gap:2px}
+#radio-dialog .kick-icon{display:block;width:21px;height:21px;background:#fff6d0;clip-path:polygon(26% 0,68% 0,65% 45%,100% 65%,94% 90%,10% 90%,0 75%,23% 55%)}
+#radio-dialog #claw-kick b{font:900 14px/1 Arial;color:#fff6d0;text-shadow:0 1px #653716}
+#radio-dialog #claw-refill{grid-column:1/-1;background:#22715e;border:1px solid #75e6b1;color:#effff3;font:900 12px Arial;padding:4px}
 #radio-dialog #claw-refill[hidden]{display:none}
+#radio-dialog #radio-note{font:900 10px/1.15 'Courier New',monospace!important;letter-spacing:1px;color:#84efcb;text-align:center;min-height:0;margin:4px 0 1px;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main-dock #radio-open::before{background:none!important;background-image:none!important;content:'🕹';font:900 23px/1 Arial,sans-serif;color:#ffde83;display:flex;align-items:center;justify-content:center;text-shadow:0 2px #59390d}
-@media(max-height:600px){#claw-canvas{max-height:46dvh}#radio-dialog .claw-control button{min-height:40px}#radio-dialog .claw-guide{font-size:10px}}
-#radio-dialog .claw-extra{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:5px 0}
-#radio-dialog .claw-extra label{display:flex;align-items:center;gap:8px;font:800 11px Arial,sans-serif;color:#c6e8f7}
-#radio-dialog .claw-extra input{width:100%;min-width:0;accent-color:#68d9ef}
-#radio-dialog #claw-kick{background:#8c493a;color:#fff0cf;font:900 14px Arial,sans-serif;min-height:38px;border-color:#e9a66b}
-#claw-canvas{max-height:52dvh}
-@media(max-height:600px){#claw-canvas{max-height:42dvh}}
-
-/* v521: larger playing field, single-line controls, compact machine panel. */
-#radio-dialog .claw-cabinet{width:fit-content;max-width:100%;margin:0 auto;border:3px solid #557f9a;background:#132a3a;box-shadow:0 4px 0 #09141e,inset 0 0 8px #0008}
-#radio-dialog #claw-canvas{width:auto;max-height:59dvh;max-width:100%;height:auto}
-#radio-dialog .claw-extra label{white-space:nowrap;min-width:0;gap:10px}
-#radio-dialog .claw-extra label span{flex:0 0 auto;white-space:nowrap}
-#radio-dialog .claw-extra input{flex:1;width:0;min-width:0}
-#radio-dialog #claw-kick{white-space:nowrap;min-width:92px}
-#radio-dialog .claw-guide{margin:3px 0;font-size:11px}
-@media(max-height:650px){#radio-dialog #claw-canvas{max-height:48dvh}#radio-dialog .claw-control{margin:6px 0}}
+@media(max-height:620px){#radio-dialog[open]#radio-dialog{width:min(98vw,650px,calc((100dvh - 122px)*.83333 + 22px))!important}.arcade-marquee{height:26px!important}#radio-dialog .claw-control button{height:37px;min-height:37px}#radio-dialog .arcade-meter b{font-size:18px}#radio-dialog .arcade-deck{padding:3px 5px 5px}}
