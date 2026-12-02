@@ -1,5 +1,6 @@
 'use strict';
 window.ZZCrane=(()=>{
+ const FREE_PLAY=true; // temporary QA mode; preserve earned coin balance
  const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=30,BOARD_VERSION=5;
  const starters=['ace','ruby','liam'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
  const tier=id=>tiers[id]??2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copy=x=>JSON.parse(JSON.stringify(x));
@@ -500,14 +501,14 @@ window.ZZCrane=(()=>{
   }
   if(!valid(d.crane,roster)||empty(d.crane))return undefined;
   const settleOnly=action==='crane-settle',wiggle=action==='crane-wiggle',kick=action==='crane-kick';if(!settleOnly&&!wiggle&&!kick&&action!=='crane-grab')return undefined;
-  if(!settleOnly&&!wiggle&&(kick?d.crane.kicks<=0:!(d.tickets>0)))return undefined;
+  if(!settleOnly&&!wiggle&&(kick?d.crane.kicks<=0:!FREE_PLAY&&!(d.tickets>0)))return undefined;
   const cmd={...arg,kind:settleOnly?'settle':wiggle?'wiggle':kick?'kick':'grab'};
   if(!settleOnly&&!kick&&!wiggle&&(!Number.isFinite(cmd.x)||!Number.isFinite(cmd.depth)))return undefined;
   const r=simulate(d.crane,cmd,false);d.crane=r.board;
-  if(!settleOnly&&!kick&&!wiggle){d.tickets--;d.crane.attempts=(d.crane.attempts||0)+1}
+  if(!settleOnly&&!kick&&!wiggle){if(!FREE_PLAY)d.tickets--;d.crane.attempts=(d.crane.attempts||0)+1}
   const rewards=[];
   for(const id of r.caught){const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
- return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {FREE_PLAY,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();

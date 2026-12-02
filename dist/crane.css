@@ -29,11 +29,25 @@
 #radio-dialog .arrow-right{transform:rotate(180deg)}
 #radio-dialog #claw-drop{background:radial-gradient(ellipse at 40% 18%,#ffb39b,#f64f51 45%,#c71934 77%,#78182c);border-color:#6f203b;box-shadow:inset 0 2px #ffd0bd88,0 4px 0 #6e1429,0 5px 0 #d67b8e;flex-direction:column;gap:0;font:900 10px/1 Arial;letter-spacing:.7px}
 #radio-dialog .grab-icon{display:block;width:26px;height:21px;background:#fff3d7;clip-path:polygon(42% 0,58% 0,58% 25%,82% 38%,100% 65%,90% 100%,76% 95%,84% 70%,68% 50%,32% 50%,16% 70%,24% 95%,10% 100%,0 65%,18% 38%,42% 25%)}
-#radio-dialog #claw-kick{background:radial-gradient(ellipse at 40% 18%,#ffe8a9,#eba835 48%,#b26a17 80%);border-color:#6a411d;box-shadow:inset 0 2px #fff4d0aa,0 4px 0 #674218,0 5px 0 #d7aa61;gap:2px}
-#radio-dialog .kick-icon{display:block;width:21px;height:21px;background:#fff6d0;clip-path:polygon(26% 0,68% 0,65% 45%,100% 65%,94% 90%,10% 90%,0 75%,23% 55%)}
-#radio-dialog #claw-kick b{font:900 14px/1 Arial;color:#fff6d0;text-shadow:0 1px #653716}
 #radio-dialog #claw-refill{grid-column:1/-1;background:#22715e;border:1px solid #75e6b1;color:#effff3;font:900 12px Arial;padding:4px}
 #radio-dialog #claw-refill[hidden]{display:none}
 #radio-dialog #radio-note{font:900 10px/1.15 'Courier New',monospace!important;letter-spacing:1px;color:#84efcb;text-align:center;min-height:0;margin:4px 0 1px;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main-dock #radio-open::before{background:none!important;background-image:none!important;content:'🕹';font:900 23px/1 Arial,sans-serif;color:#ffde83;display:flex;align-items:center;justify-content:center;text-shadow:0 2px #59390d}
 @media(max-height:620px){#radio-dialog[open]#radio-dialog{width:min(98vw,650px,calc((100dvh - 122px)*.83333 + 22px))!important}.arcade-marquee{height:26px!important}#radio-dialog .claw-control button{height:37px;min-height:37px}#radio-dialog .arcade-meter b{font-size:18px}#radio-dialog .arcade-deck{padding:3px 5px 5px}}
+
+/* v533: fixed portrait game frame, no fourth control, full-height glass */
+#radio-dialog[open]#radio-dialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(100vw,56.25dvh)!important;height:min(100dvh,177.77778vw)!important;max-width:none!important;max-height:none!important;aspect-ratio:9/16!important;box-sizing:border-box!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;background:#10192e!important}
+#radio-dialog[open]#radio-dialog>header{position:absolute!important;top:5px!important;right:5px!important;left:auto!important;z-index:5!important;padding:0!important;margin:0!important;border:0!important;min-height:0!important;background:none!important}
+#radio-dialog #radio-heading{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden!important;white-space:nowrap!important}
+#radio-dialog #radio-close{width:30px!important;height:30px!important;min-height:30px!important;background:#142d46ee!important;border:1px solid #75a6bd!important}
+#radio-dialog #radio-body{display:flex!important;flex:1 1 0!important;min-height:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+#radio-dialog .arcade-shell{box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;gap:3px;padding:4px;border-radius:0;min-height:0}
+#radio-dialog .arcade-marquee{flex:0 0 clamp(28px,5.5dvh,48px);height:auto!important;padding-right:30px;box-sizing:border-box}
+#radio-dialog .claw-cabinet{display:flex;flex:1 1 0;min-height:0;width:100%;align-items:center;justify-content:center;margin:0}
+#radio-dialog #claw-canvas{width:100%!important;height:100%!important;min-height:0;max-width:100%;max-height:100%!important;object-fit:contain;aspect-ratio:auto}
+#radio-dialog .arcade-deck{flex:0 0 auto;gap:6px;padding:7px 9px 10px}
+#radio-dialog .claw-control{grid-template-columns:1fr 1.5fr 1fr;gap:13px;padding:3px 4px}
+#radio-dialog .claw-control button{height:clamp(44px,8dvh,66px);min-height:44px;border-radius:40%}
+#radio-dialog #radio-note{flex:0 0 17px;height:17px;box-sizing:border-box;margin:0!important;padding:2px 5px!important;background:#13243d}
+#radio-dialog .arcade-meter b{font-size:clamp(20px,4dvh,30px)}
+@media(max-height:480px){#radio-dialog .arcade-deck{padding:3px 5px 5px;gap:3px}#radio-dialog .claw-control button{height:34px;min-height:34px}#radio-dialog .arcade-meter b{font-size:16px}#radio-dialog .arcade-meter span{font-size:7px}#radio-dialog .arcade-slot{height:22px}}

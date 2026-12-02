@@ -10,13 +10,13 @@
   if(!cache.has(src)){const img=new Image();img.src=src;cache.set(src,img)}
   return {img:cache.get(src),atlas:src==='assets/ip/hero-idle-v55.png',row};
  }
- let coinTimer=0;let canvas,g,dropBtn,refillBtn,kickBtn,depthInput,tickets,collection,raf=0,lastTime=0,x=240,aim=240,move=0,drag=false,anim=null,loading=false,idleAt=0,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
+ let coinTimer=0;let canvas,g,dropBtn,refillBtn,depthInput,tickets,collection,raf=0,lastTime=0,x=240,aim=240,move=0,drag=false,anim=null,loading=false,idleAt=0,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
  const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
  function init(){return ready()&&!C.empty(board())||P.garageAction('crane-init',null,0)}
  function hud(){
-  const d=data();tickets.textContent=String(d.tickets||0).padStart(2,'0');collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
-  const empty=!ready()||C.empty(board());dropBtn.disabled=!!anim||empty||!(d.tickets>0);refillBtn.hidden=!empty||!!anim;refillBtn.disabled=!!anim;kickBtn.disabled=!!anim||empty||!(board()?.kicks>0);$('claw-kicks').textContent=String(board()?.kicks??0);depthInput.disabled=!!anim;
+  const d=data();tickets.textContent=C.FREE_PLAY?'∞':String(d.tickets||0).padStart(2,'0');collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
+  const empty=!ready()||C.empty(board());dropBtn.disabled=!!anim||empty||(!C.FREE_PLAY&&!(d.tickets>0));refillBtn.hidden=!empty||!!anim;refillBtn.disabled=!!anim;depthInput.disabled=!!anim;
  }
  async function show(){
   if(!['menu','over'].includes(mode)||loading||dialog.open)return;
@@ -39,13 +39,13 @@
   finally{loading=false;open.disabled=false;}
   if(!['menu','over'].includes(mode))return;
   init();
-  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><div class="arcade-bolt"></div><strong>ZOMBIE <em>BALLS</em></strong><span class="marquee-star">★</span></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Move claw" tabindex="0"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>CREDITS</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><button id="claw-left" aria-label="Move left"><i class="arrow-left"></i></button><button id="claw-drop" aria-label="Grab"><i class="grab-icon"></i><span>GRAB</span></button><button id="claw-right" aria-label="Move right"><i class="arrow-right"></i></button><button id="claw-kick" aria-label="Kick cabinet"><i class="kick-icon"></i><b id="claw-kicks">3</b></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button></div></div>';
+  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><div class="arcade-bolt"></div><strong>ZOMBIE <em>BALLS</em></strong><span class="marquee-star">★</span></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Move claw" tabindex="0"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><button id="claw-left" aria-label="Move left"><i class="arrow-left"></i></button><button id="claw-drop" aria-label="Grab"><i class="grab-icon"></i><span>GRAB</span></button><button id="claw-right" aria-label="Move right"><i class="arrow-right"></i></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button></div></div>';
 
-  canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');kickBtn=$('claw-kick');depthInput=$('claw-depth');
+  canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');
   x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;drag=false;idleAt=performance.now()+14000;settleAt=performance.now()+100;
   note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
-  function point(e){idleAt=performance.now()+14000;const r=canvas.getBoundingClientRect();x=clamp((e.clientX-r.left)*C.W/r.width)}
+  function point(e){idleAt=performance.now()+14000;const r=canvas.getBoundingClientRect();const rw=Math.min(r.width,r.height*C.W/C.H),left=r.left+(r.width-rw)/2;x=clamp((e.clientX-left)*C.W/rw)}
   canvas.addEventListener('pointerdown',e=>{if(anim)return;drag=true;canvas.setPointerCapture?.(e.pointerId);point(e);e.preventDefault()});
   canvas.addEventListener('pointermove',e=>{if(drag&&!anim)point(e)});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{drag=false});
@@ -54,12 +54,12 @@
    for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>{move=0});
    b.onclick=e=>{if(e.detail===0&&!anim)x=clamp(x+dir*12)};
   }
-  dropBtn.onclick=drop;kickBtn.onclick=()=>execute('crane-kick',{kind:'kick',x:aim,dir:(board()?.kicks??0)%2?-1:1});refillBtn.onclick=()=>{if(anim)return;note.textContent=init()?'NEW PILE':'SAVE ERROR';hud()};
+  dropBtn.onclick=drop;refillBtn.onclick=()=>{if(anim)return;note.textContent=init()?'NEW PILE':'SAVE ERROR';hud()};
   dialog.showModal();dialog.scrollTop=0;hud();canvas.focus();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
  }
  function execute(action,command){
   if(anim||!ready()||C.empty(board()))return;
-  if(action!=='crane-settle'&&action!=='crane-wiggle'&&(action==='crane-kick'?board().kicks<=0:!(data().tickets>0)))return;
+  if(action!=='crane-settle'&&action!=='crane-wiggle'&&(action==='crane-kick'?board().kicks<=0:!C.FREE_PLAY&&!(data().tickets>0)))return;
   const trace=C.simulate(board(),command,true);
   if(!P.garageAction(action,command,0)){note.textContent='SAVE ERROR';return}
   if(action==='crane-grab'){const slot=body.querySelector('.arcade-slot');slot.classList.remove('coin-drop');void slot.offsetWidth;slot.classList.add('coin-drop');clearTimeout(coinTimer);coinTimer=setTimeout(()=>slot.classList.remove('coin-drop'),650);}
