@@ -137,15 +137,29 @@ window.ZZCrane=(()=>{
  }
  // Rail and head are distinct. Damped spring response gives lag, overshoot
  // and a decaying oscillation, rather than a periodic scripted idle sway.
+ // The rope attachment translates; the rigid head has independent angular
+ // inertia about its upper attachment. The lower tips sweep a larger arc.
+ const ROPE_PIVOT=17;
  function pendulum(s,rail,dt){
   const t=clamp(dt,0,.05),steps=Math.max(1,Math.ceil(t/DT)),h=t/steps;
+  s.w=Number(s.w)||0;s.tilt=Number(s.tilt)||0;
   for(let i=0;i<steps;i++){
-   s.v=clamp((s.v+(rail-s.x)*105*h)*Math.exp(-5.2*h),-320,320);
+   const oldV=s.v;
+   s.v=clamp((s.v+(rail-s.x)*165*h)*Math.exp(-8.5*h),-320,320);
    s.x+=s.v*h;
    if(s.x<40||s.x>365){s.x=clamp(s.x,40,365);s.v*=.2;}
-  }
-  s.tilt=clamp((rail-s.x)*-.014+s.v*.00065,-.38,.38);return s;
+   // Rightward acceleration causes the heavy bottom to lag left.
+   const accel=h>0?(s.v-oldV)/h:0;
+   s.w=clamp((s.w+(accel*.021-48*s.tilt)*h)*Math.exp(-4.7*h),-6,6);
+   s.tilt=clamp(s.tilt+s.w*h,-.58,.58);
+   if(Math.abs(s.tilt)>=.58&&s.w*s.tilt>0)s.w*=.25;
+  }return s;
  }
+ function suspendedPose(s,y=56){
+  const tilt=s.tilt||0;
+  return {x:s.x-ROPE_PIVOT*Math.sin(tilt),y:y+ROPE_PIVOT*(Math.cos(tilt)-1),tilt,pivotX:s.x,pivotY:y-ROPE_PIVOT};
+ }
+ function attachment(c){const t=c.tilt||0;return {x:c.x+ROPE_PIVOT*Math.sin(t),y:c.y-ROPE_PIVOT*Math.cos(t)};}
  function seatHead(c,bodies,nextY){
   // Gravity feeds the cable downward; first contact lifts one side of
   // the freely suspended rigid head. Do not compress the dolls on descent.
@@ -381,25 +395,28 @@ window.ZZCrane=(()=>{
    }
    settle(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}));return {board:b,frames,caught};
   }
-  const rail=clamp(Number.isFinite(command.rail)?command.rail:startX,40,365),initialV=clamp(Number(command.swingV)||0,-320,320);
+  const rail=clamp(Number.isFinite(command.rail)?command.rail:startX,40,365),initialV=clamp(Number(command.swingV)||0,-320,320),initialTilt=clamp(Number(command.tilt)||0,-.58,.58),initialW=clamp(Number(command.swingW)||0,-6,6),initialPivot=Number.isFinite(command.pivotX)?clamp(command.pivotX,40,365):startX+ROPE_PIVOT*Math.sin(initialTilt);
   const target=aimTarget(b,startX,depth);
-  let c={active:false,x:startX,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial,rail,tilt:clamp(Number(command.tilt)||0,-.38,.38)},phase='down',phaseT=0,contactY=target?clamp(target.centerY-42,56,Math.min(depth,FLOOR-46)):Math.min(depth,FLOOR-46),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
+  let c={active:false,x:startX,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial,rail,tilt:initialTilt},phase='down',phaseT=0,contactY=target?clamp(target.centerY-42,56,Math.min(depth,FLOOR-46)):Math.min(depth,FLOOR-46),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
   const maxDepth=Math.min(depth,FLOOR-46),preferredY=contactY;
   let seatAnchorY=56,stalledFor=0,extraDescent=false;
-  let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=startX,headMotion={x:startX,v:initialV,tilt:c.tilt};
+  let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=startX,headMotion={x:initialPivot,v:initialV,tilt:initialTilt,w:initialW};
   const advance=p=>{phase=p;phaseT=0};
+  if(trace){const p=suspendedPose(headMotion);frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c,...p},shake:0});}
   for(let i=0;i<1600;i++){
    phaseT+=DT;
    if(phase==='down'){
     const limit=extraDescent?maxDepth:preferredY;
     paidY=Math.min(limit,paidY+205*DT);
-    pendulum(headMotion,rail,DT);c.x=headMotion.x;
-    c.tilt=(c.tilt||0)*.96+headMotion.tilt*.04;
+    const oldSwing=headMotion.tilt;pendulum(headMotion,rail,DT);
+    const suspended=suspendedPose(headMotion,paidY);c.x=suspended.x;
+    // Preserve contact-induced lean separately from inertial rotation.
+    c.tilt=clamp(headMotion.tilt+(c.tilt-oldSwing)*.96,-.65,.65);
     const openingTime=Math.max(.16,Math.min(.48,(maxDepth-56)/205*.75));
     const spread=mix(CLOSED_GAP,DESCEND_GAP,Math.min(1,phaseT/openingTime));
     for(const sign of [-1,1]){const key=sideKey(sign);let candidate=spread;c[key]=candidate;while(candidate>CLOSED_GAP&&finger(c,sign).some(p=>p.x-p.r<12||p.x+p.r>RIGHT)){candidate=Math.max(CLOSED_GAP,candidate-.5);c[key]=candidate;}}
     c.gap=(c.leftGap+c.rightGap)/2;
-    const touched=seatHead(c,b.bodies,Math.min(paidY,c.y+205*DT));
+    const touched=seatHead(c,b.bodies,Math.min(suspended.y,c.y+205*DT));
     c.slack=Math.max(0,paidY-c.y);
     // Payout alone is not arrival. Continue descent while finding a physical seat.
     if(c.y>seatAnchorY+1.5){seatAnchorY=c.y;stalledFor=0;}else stalledFor+=DT;
@@ -411,7 +428,7 @@ window.ZZCrane=(()=>{
      if(!onSeat||(!reachable&&targetBody))extraDescent=true;
      if(extraDescent&&c.contactSide&&stalledFor>.10&&paidY-c.y>1.5){
       headMotion.x=clamp(headMotion.x-c.contactSide*.34,Math.max(40,rail-16),Math.min(365,rail+16));
-      headMotion.v*=.8;c.x=headMotion.x;
+      headMotion.v*=.8;c.x=suspendedPose(headMotion,paidY).x;
      }
      const bottom=c.y>=maxDepth-1.25;
      const supported=!!touched&&(c.contactLeft>0&&c.contactRight>0||Math.abs(c.tilt)>.25||paidY>=maxDepth-.1);
@@ -426,10 +443,10 @@ window.ZZCrane=(()=>{
     if(phaseT>=1.05){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;advance('lift');liftX=rail}
    }else if(phase==='lift'){
     c.y=mix(contactY,56,phaseT/1.10);c.slack*=.94;c.tilt=mix(seatTilt,0,phaseT/1.10);c.x=mix(seatX,rail,phaseT/1.10);
-    if(phaseT>=1.10){headMotion={x:c.x,v:0,tilt:0};advance('carry')}
+    if(phaseT>=1.10){headMotion={x:c.x,v:0,tilt:0,w:0};advance('carry')}
    }else if(phase==='carry'){
     c.rail=mix(liftX,43,phaseT/1.20);c.y=56;
-    pendulum(headMotion,c.rail,DT);c.x=headMotion.x;c.tilt=headMotion.tilt*.65;
+    pendulum(headMotion,c.rail,DT);const loadedPose=suspendedPose({...headMotion,tilt:headMotion.tilt*.25},56);c.x=loadedPose.x;c.y=loadedPose.y;c.tilt=loadedPose.tilt;
     if(phaseT>=1.95){c.releaseGap=c.gap;c.releaseLeft=c.leftGap;c.releaseRight=c.rightGap;advance('release')}
    }else if(phase==='release'){
     c.leftGap=mix(c.releaseLeft??CLOSED_GAP,OPEN_GAP,phaseT/.28);c.rightGap=mix(c.releaseRight??CLOSED_GAP,OPEN_GAP,phaseT/.28);c.gap=(c.leftGap+c.rightGap)/2;c.released=heldSerial;grip=null;c.active=false;
@@ -492,5 +509,5 @@ window.ZZCrane=(()=>{
   for(const id of r.caught){const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
- return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope};
+ return {W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT};
 })();

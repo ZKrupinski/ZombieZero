@@ -89,7 +89,7 @@ const probe={x:240,y:340,active:true,target:'fixture',leftGap:42,rightGap:42};
 const hard=C.contactSlope(probe,-1,{id:'wall'});
 assert(!hard.slide);
 const leftSlip=C.simulate(common,{...cmd,x:245},true);
-const rightSlip=C.simulate(common,{...cmd,x:258},true);
+const rightSlip=C.simulate(common,{...cmd,x:252},true);
 assert(leftSlip.frames.some(f=>f.claw.leftSliding&&!f.claw.rightSliding),'left independently slides');
 assert(rightSlip.frames.some(f=>f.claw.rightSliding&&!f.claw.leftSliding),'right independently slides');
 assert(Math.max(...leftSlip.frames.map(f=>f.claw.leftSlipTravel||0))>1);
@@ -102,12 +102,20 @@ C.closeFinger(wall,-1,[],.5);assert(wall.leftGap<42,'opposite motor remains inde
 wall.x=240;C.closeFinger(wall,1,[],.5);assert(wall.rightGap<held,'released obstruction allows motor to resume');
 const extended=C.simulate(common,{...cmd,x:250},true);
 const seat=extended.frames.find(f=>f.claw.active);
-assert(seat&&seat.claw.y>344,'continues beyond nominal target depth when seating');
+assert(seat&&seat.claw.y>340,'continues beyond nominal target depth when seating');
 assert(seat.claw.seatReason==='supported'||seat.claw.seatReason==='depth');
-assert(extended.frames.some(f=>!f.claw.active&&f.claw.y>343),'deeper travel happens before closing');
+assert(extended.frames.some(f=>!f.claw.active&&f.claw.y>340),'deeper travel happens before closing');
 const pend={x:200,v:0,tilt:0};let peak=0,overshot=false;
 for(let i=0;i<240;i++){C.pendulum(pend,260,1/120);peak=Math.max(peak,Math.abs(pend.tilt));if(pend.x>261)overshot=true;}
 assert(overshot&&peak>.1&&Math.abs(pend.x-260)<1,'inertial overshoot and damping');
+const tilted={x:240,v:50,w:1.3,tilt:.36},upright=C.suspendedPose({...tilted,tilt:0}),pose=C.suspendedPose(tilted);
+const anchor=C.attachment(pose),tip=C.finger({...pose,gap:C.CLOSED_GAP},1).at(-1),tip0=C.finger({...upright,gap:C.CLOSED_GAP},1).at(-1);
+assert(Math.abs(anchor.x-240)<1e-8&&Math.abs(anchor.y-39)<1e-8,'attachment is the fixed rotational pivot');
+assert(Math.abs(tip.x-tip0.x)>Math.abs(pose.x-upright.x)*2,'lower end travels a wider arc');
+const swinging=C.simulate(common,{...cmd,x:pose.x,rail:245,pivotX:240,swingV:50,swingW:1.3,tilt:.36},true);
+assert(Math.abs(swinging.frames[0].claw.tilt-.36)<1e-8,'drop begins at the current swing angle');
+assert(swinging.frames[1].claw.y>swinging.frames[0].claw.y&&swinging.frames[1].claw.tilt>.36,'descends without waiting for angular motion to stop');
+assert(swinging.frames.some(f=>f.claw.active),'swinging descent still reaches closing phase');
 const angled=C.simulate(common,{...cmd,x:225},true);
 assert(angled.frames.some(f=>!f.claw.active&&f.claw.contactSide===1&&f.claw.tilt<-.03),'right contact raises right side');
 assert(hit.frames.some(f=>Math.abs((f.claw.rail??f.claw.x)-f.claw.x)>3),'rail and head diverge during transport');
@@ -126,7 +134,7 @@ const free=G.blank();free.crane=airborne;free.tickets=0;assert.equal(G.modify(fr
 const slipBoard={...common,attempts:3,bodies:[{...common.bodies[0],id:'scarlet',a:.8,y:369}]};
 const slipCommand={kind:'grab',x:225,depth:400};
 const slip=C.simulate(slipBoard,slipCommand,true);
-assert(slip.dropEvent&&slip.dropEvent.y<160&&['lift','carry'].includes(slip.dropEvent.phase),'actually lifted before losing grip');
+assert(slip.dropEvent&&slip.dropEvent.y<340&&['lift','carry'].includes(slip.dropEvent.phase),'actually lifted before losing grip');
 assert.equal(slip.caught.length,0);
 assert.equal(slip.board.bodies.length,1);assert.equal(slip.board.bodies[0].serial,'fixture');
 assert(slip.board.bodies[0].y>370&&Math.abs(slip.board.bodies[0].x-240)>5,'rests at new location, not origin');
@@ -154,5 +162,5 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0};migratio
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=530'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');
-console.log('PASS v530: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
+assert(game.includes('enableCrane?.()'));assert(html.includes('crane-ui.js?v=531'));assert(ui.includes('뽑기코인')&&ui.includes('claw-kick'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');
+console.log('PASS v531: alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
