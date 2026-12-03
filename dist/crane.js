@@ -304,9 +304,10 @@ window.ZZCrane=(()=>{
       }
       if(best){
         const {p,nx,ny,pen}=best,base=c.descending?1.7:grip?1.2:c.closing?.85:.6;
-        const response=c.descending?descentResponse(a.id):1;
-        fixed(a,p,nx,ny,Math.min(pen,base*(c.descending?1.26*response:1)));
-        if(c.descending&&pen>.2&&c.descentTravel>.04){
+        const pushStock=c.descending&&(a.serial!==c.target||bodies.length>=3);
+        const response=pushStock?descentResponse(a.id):1;
+        fixed(a,p,nx,ny,Math.min(pen,base*(pushStock?1.26*response:1)));
+        if(pushStock&&pen>.2&&c.descentTravel>.04){
          const old=touch.get(a.serial);
          if(!old||pen>old.pen)touch.set(a.serial,{p,nx,ny,pen,response});
         }
