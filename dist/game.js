@@ -6489,6 +6489,39 @@ window.addEventListener('keydown',e=>{if($('garage-dialog')?.open||$('radio-dial
 
 // Confirm successful permanent upgrades with the existing approved pickup sound.
 window.ZZProgressionSound=()=>{unlockAudio();sfx('item');feedback('item')};
+let craneMotor=null;const craneAudioLast={};
+function stopCraneMotor(){if(!craneMotor)return;const m=craneMotor;craneMotor=null;try{const t=m.ctx.currentTime;m.gain.gain.setTargetAtTime(.0001,t,.025);m.osc.stop(t+.13);m.harm.stop(t+.13);}catch{}}
+window.ZZCraneMotor=({motion=0,load=0,phase='idle',stalled=false}={})=>{
+ if(!sound||!audioRunning()||motion<.035){stopCraneMotor();return;}
+ if(craneMotor&&craneMotor.ctx!==audio)stopCraneMotor();
+ try{
+  const t=audio.currentTime;
+  if(!craneMotor){const osc=audio.createOscillator(),harm=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter(),harmGain=audio.createGain();
+   osc.type='triangle';harm.type='sawtooth';harmGain.gain.value=.22;filter.type='lowpass';filter.frequency.value=780;gain.gain.value=.0001;
+   osc.connect(filter);harm.connect(harmGain);harmGain.connect(filter);filter.connect(gain);gain.connect(master);osc.start();harm.start();
+   osc.onended=()=>{try{osc.disconnect();harm.disconnect();harmGain.disconnect();filter.disconnect();gain.disconnect()}catch{}};
+   craneMotor={ctx:audio,osc,harm,gain,filter};
+  }
+  const m=craneMotor,f=(phase==='close'?190:phase==='emptyReturn'?215:phase==='lift'?133:phase==='down'?115:156)+Math.min(1,motion)*72-load*17-(stalled?44:0);
+  m.osc.frequency.setTargetAtTime(Math.max(55,f),t,.035);m.harm.frequency.setTargetAtTime(Math.max(110,f*2.04),t,.035);
+  m.filter.frequency.setTargetAtTime(stalled?460:850,t,.04);m.gain.gain.setTargetAtTime(.018+Math.min(1,motion)*.036+(stalled?.012:0),t,.045);
+ }catch{stopCraneMotor();}
+};
+window.ZZCraneAudioEvent=(key,strength=1)=>{
+ try{
+  if(key==='button'||key==='joystick')unlockAudio();
+  if(!audioRunning()||!sound)return;
+  const t=audio.currentTime,wait=key==='land'?.16:key==='stall'?.23:.09;if(t-(craneAudioLast[key]??-10)<wait)return;craneAudioLast[key]=t;
+  const v=Math.max(.2,Math.min(1.25,strength));
+  if(key==='button'){tone(690,.045,'triangle',.06,0,false,260);noise(.035,.025);}
+  else if(key==='joystick'){tone(420,.032,'triangle',.025,0,false,155);}
+  else if(key==='contact'||key==='land'){tone(115,.075,'sine',.06*v,0,false,51);noise(.07,.028*v);}
+  else if(key==='stall'){tone(180,.085,'triangle',.035,0,false,105);noise(.045,.015);}
+  else if(key==='tension'||key==='brake'||key==='release'){tone(key==='tension'?1250:780,.045,'triangle',.045,0,false,320);noise(.035,.025);}
+  else if(key==='slip'){noise(.095,.035);tone(260,.08,'triangle',.025,0,false,100);}
+  else if(key==='prize'){tone(155,.09,'triangle',.075,0,false,65);noise(.085,.045);for(const [i,f] of [523,659,784,1047].entries())tone(f,.12,'triangle',.045,.10+i*.075);}
+ }catch{}
+};
 $('bgm').onclick=()=>{musicEnabled=!musicEnabled;unlockAudio();$('bgm').textContent=musicEnabled?'BGM ON':'BGM OFF';$('bgm').setAttribute('aria-pressed',String(musicEnabled));nextBeat=0};
 $('fx').onclick=()=>{fxEnabled=!fxEnabled;$('fx').textContent=fxEnabled?'FX FULL':'FX LIGHT';$('fx').setAttribute('aria-pressed',String(fxEnabled));if(!fxEnabled){fx=[]}};
 $('share').onclick=async()=>{const url=new URL('./',location.href).href;try{if(navigator.share){await navigator.share({title:'ZOMBIE ZERO',text:'테니스공으로 좀비를 물리쳐 보세요!',url});return}await navigator.clipboard.writeText(url);$('share').textContent='링크 복사 완료!'}catch(e){if(e.name==='AbortError')return;$('share-url').hidden=false;$('share-url').value=url;$('share-url').select()}};

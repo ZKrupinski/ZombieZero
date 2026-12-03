@@ -77,7 +77,16 @@ window.ZZCrane=(()=>{
  }
  const owned=(d,id)=>starters.includes(id)||!!d?.craneOwned?.includes(id)||(id==='mechanic'&&!!d?.mechanic);
  function body(id,serial,x,y,a=0){return {id,serial,x,y,a,vx:0,vy:0,w:0}}
- const inv=b=>1/(1+tier(b.id)*.10),ii=b=>inv(b)/700;
+ const materials=new Map();
+ function material(id){
+  if(materials.has(id))return materials.get(id);
+  const size=dollSize(id)/ART,z=isZombie(id),bag=/trash-bag|volume-bag|large_trash/.test(id),bottle=/water-bottle|water_jug/.test(id),box=/box|crate|cube/.test(id);
+  const m={mass:z?clamp(.72+size*.42+((id==='z_big_zombie'||id==='z_water_jug')?.18:0),.85,1.36):1+tier(id)*.10,
+   friction:bag?1.14:bottle?.80:box?1.08:1,inertia:z?clamp(.78+size*.26,.88,1.12):1,
+   balance:z&&/green_zombie|brain_cube/.test(id)?-.09:0};
+  materials.set(id,m);return m;
+ }
+ const inv=b=>1/material(b.id).mass,ii=b=>inv(b)/(700*material(b.id).inertia);
  function shift(b,nx,ny,rx,ry,k){
   const m=inv(b),i=ii(b),cross=rx*ny-ry*nx;b.x+=nx*k*m;b.y+=ny*k*m;b.a+=cross*k*i;
  }
@@ -321,9 +330,10 @@ window.ZZCrane=(()=>{
     const b=bodies.find(b=>b.serial===grip.serial);
     if(b){
      const ct=Math.cos(c.tilt||0),st=Math.sin(c.tilt||0),tx=c.x+grip.dx*ct-grip.dy*st,ty=c.y+grip.dx*st+grip.dy*ct,ex=tx-b.x,ey=ty-b.y;
-     const budget=(grip.kind==='hook'?1.5:1.2)/(1+tier(b.id)*.12)*(b.acting?Math.max(.25,.55-tier(b.id)*.08):1);
+     const mat=material(b.id),load=isZombie(b.id)?clamp(mat.friction/mat.mass,.65,1.25):1;
+     const budget=(grip.kind==='hook'?1.5:1.2)/(1+tier(b.id)*.12)*load*(b.acting?Math.max(.25,.55-tier(b.id)*.08):1);
      b.x+=clamp(ex*.38,-budget,budget);b.y+=clamp(ey*.38,-budget,budget);
-     b.a+=clamp((grip.angle+(c.tilt||0)-b.a)*.10,-.012,.012);
+     b.a+=clamp((grip.angle+(c.tilt||0)-b.a+material(b.id).balance)*.10,-.012,.012);
     }
    }
   }
@@ -538,14 +548,14 @@ window.ZZCrane=(()=>{
   const maxDepth=Math.min(depth,FLOOR-46),preferredY=contactY;
   let seatAnchorY=56,stalledFor=0,extraDescent=false,pileContactTime=0,pileResistance=0;
   const densePile=b.bodies.length>=3;
-  let emptyReturn=null;
+  let emptyReturn=null,liftSlack=0,liftTime=1.10,takeup=0;
   let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=currentPose.x;
   const advance=p=>{phase=p;phaseT=0};
   const collect=v=>{caught.push(v.id);if(grip?.serial===v.serial)grip=null;if(heldSerial===v.serial)heldSerial=null;};
   if(trace){const p=suspendedPose(headMotion);frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c,...p},shake:0});}
   for(let i=0;i<1900;i++){
    if(!grip&&(phase==='lift'||phase==='carry')){
-    emptyReturn={x:c.x,y:c.y,rail:clamp(c.rail,40,MAX_X),tilt:c.tilt,left:c.leftGap,right:c.rightGap};
+    emptyReturn={x:c.x,y:c.y,rail:clamp(c.rail,40,MAX_X),tilt:c.tilt,left:c.leftGap,right:c.rightGap,slack:c.slack||0};
     c.active=false;c.rail=clamp(c.rail,40,MAX_X);advance('emptyReturn');
    }
    phaseT+=DT;
@@ -554,7 +564,7 @@ window.ZZCrane=(()=>{
     // Failed grabs return directly to the same upper-left home as successful grabs.
     const travel=clamp((t-.15)/.85,0,1);
     c.y=mix(emptyReturn.y,56,t);c.rail=mix(emptyReturn.rail,43,travel);c.x=mix(emptyReturn.x,43,travel);c.tilt=mix(emptyReturn.tilt,0,t);
-    c.slack=0;c.leftGap=mix(emptyReturn.left,CLOSED_GAP,t);c.rightGap=mix(emptyReturn.right,CLOSED_GAP,t);
+    c.slack=emptyReturn.slack*(1-ease(t*4));c.leftGap=mix(emptyReturn.left,CLOSED_GAP,t);c.rightGap=mix(emptyReturn.right,CLOSED_GAP,t);
     c.gap=(c.leftGap+c.rightGap)/2;
    }else if(phase==='down'){
     const contactLimit=densePile&&Number.isFinite(c.firstTouchY)?Math.min(maxDepth,c.firstTouchY+26):maxDepth;
@@ -576,7 +586,7 @@ window.ZZCrane=(()=>{
     const opened=phaseT>=openingTime;
     if(c.pileBrake){pileContactTime+=DT;pileResistance=clamp(pileResistance+(touched&&(c.contactLeft>0&&c.contactRight>0||c.contactPressure>1.2)?DT:-DT*.5),0,.3);}
     const pileStop=opened&&c.pileBrake&&(c.y>=contactLimit-1.25||pileResistance>=.17||pileContactTime>=.42);
-    if(pileStop){contactY=c.y;seatTilt=c.tilt;seatX=c.x;c.slack=0;c.seatReason='supported';advance('close');c.active=true;}
+    if(pileStop){contactY=c.y;seatTilt=c.tilt;seatX=c.x;c.slack=clamp(paidY-c.y,0,28);c.seatReason='supported';advance('close');c.active=true;}
     else if(opened&&paidY>=preferredY){
      const onSeat=c.y>=preferredY-1.25;
      const targetBody=b.bodies.find(v=>v.serial===c.target);
@@ -595,11 +605,15 @@ window.ZZCrane=(()=>{
    }else if(phase==='close'){
     c.closing=true;
     if(!grip)for(const sign of [-1,1])closeFinger(c,sign,b.bodies,(DESCEND_GAP-CLOSED_GAP)*DT/.95);
+    if(!grip&&!!c.leftBlocked!==!!c.rightBlocked){
+     const bias=c.leftBlocked?-.045:.045;
+     c.tilt=clamp(c.tilt+(bias-(c.tilt-seatTilt))*DT*3,seatTilt-.055,seatTilt+.055);fitHead(c);
+    }
     c.gap=(c.leftGap+c.rightGap)/2;
-    if(phaseT>=1.05){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;advance('lift');liftX=rail}
+    if(phaseT>=1.05){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;liftSlack=clamp(c.slack||0,0,28);takeup=liftSlack?Math.min(.16,liftSlack/180):0;const v=b.bodies.find(v=>v.serial===grip?.serial);liftTime=1.10*(v&&isZombie(v.id)?clamp(.86+material(v.id).mass*.14,.95,1.08):1);advance('lift');liftX=rail}
    }else if(phase==='lift'){
-    c.y=mix(contactY,56,phaseT/1.10);c.slack*=.94;c.tilt=mix(seatTilt,0,phaseT/1.10);c.x=mix(seatX,rail,phaseT/1.10);
-    if(phaseT>=1.10){headMotion={x:c.x,v:0,tilt:0,w:0};advance('carry')}
+    const t=clamp((phaseT-takeup)/liftTime,0,1);c.slack=takeup?liftSlack*(1-ease(phaseT/takeup)):0;c.y=mix(contactY,56,t);c.tilt=mix(seatTilt,0,t);c.x=mix(seatX,rail,t);
+    if(phaseT>=liftTime+takeup){headMotion={x:c.x,v:0,tilt:0,w:0};advance('carry')}
    }else if(phase==='carry'){
     c.rail=mix(liftX,43,phaseT/1.20);c.y=56;
     pendulum(headMotion,c.rail,DT);const loadedPose=suspendedPose({...headMotion,tilt:headMotion.tilt*.25},56);c.x=loadedPose.x;c.y=loadedPose.y;c.tilt=loadedPose.tilt;
@@ -632,7 +646,7 @@ window.ZZCrane=(()=>{
     grip.lost=kind?Math.max(0,grip.lost-2):grip.lost+1;
     if(!v||grip.lost>12||Math.hypot(c.x+grip.dx*Math.cos(c.tilt)-grip.dy*Math.sin(c.tilt)-v.x,c.y+grip.dx*Math.sin(c.tilt)+grip.dy*Math.cos(c.tilt)-v.y)>16||Math.abs(v.x-c.x)>42||Math.abs(v.a-grip.angle-c.tilt)>.65){if(v){c.dropped=v.serial;dropEvent={id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,vx:v.vx,vy:v.vy,phase};}grip=null;heldSerial=null;gripMode=null;missed++}
    }
-   push(i,c);yield;
+   c.phase=phase;c.heldId=grip?b.bodies.find(v=>v.serial===grip.serial)?.id:null;push(i,c);yield;
    if(phase==='emptyReturn'&&phaseT>=.45)break;
    if(phase==='fall'&&phaseT>.85&&!b.bodies.some(v=>v.serial===heldSerial||v.serial===c.dropped))break;
    if(phase==='fall'&&phaseT>2.7)break;
@@ -701,5 +715,5 @@ window.ZZCrane=(()=>{
   for(const id of r.caught){if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
- return {FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();
