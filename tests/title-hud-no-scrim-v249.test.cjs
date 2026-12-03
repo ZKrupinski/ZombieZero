@@ -7,8 +7,13 @@ const before=css.indexOf('.portrait-play .machine>.hud,.landscape-game .machine>
 assert(before>=0,'shared gameplay HUD renderer exists');
 const hud=css.slice(before,before+900);
 assert(hud.includes('background:linear-gradient(180deg,#06121bdc'),'gameplay HUD retains its existing shading');
-const fix=css.slice(css.lastIndexOf('/* v249 —'));
-assert(fix.startsWith('/* v249 — remove the PLAY HUD'),'v249 title fix is last');
+// Check the v249 rule block only, not later unrelated CSS (e.g. hidden stage-side canvases).
+const start=css.lastIndexOf('/* v249 —');
+assert(start>=0,'v249 title fix exists');
+const tail=css.slice(start);
+const nextRuleSection=tail.indexOf('/*',2);
+const fix=nextRuleSection<0?tail:tail.slice(0,nextRuleSection);
+assert(fix.startsWith('/* v249 — remove the PLAY HUD'),'v249 title fix exists');
 assert(fix.includes('.machine:has(#overlay[data-screen="selection"]:not([hidden])) > .hud{'),
  'matches only title selection and its visible overlay');
 assert(fix.includes('background:none!important')&&fix.includes('background-image:none!important'),
