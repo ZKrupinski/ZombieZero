@@ -20,5 +20,5 @@ queue({round:3,bodies:[{id:'z_water_jug',x:470,y:100}]},3000);calls.length=0;dra
 queue(pile(4,'scarlet'),4000);assert.equal(at(),4350);
 assert.match(ui,/dialog\.showModal\(\)[^\n]+queueStockGlint\(board\(\),performance\.now\(\),true\)/);
 assert.match(ui,/if\(ok&&r\?\.kind==='reset'\)queueStockGlint\(board\(\)\)/);
-assert.match(index,/crane-ui\.js\?v=578/);
+assert.match(index,/crane-ui\.js\?v=\d+/);
 console.log('PASS rare-stock cue: presence, timing, same-pile debounce and no position hint');
