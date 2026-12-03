@@ -3056,3 +3056,20 @@ html.landscape-game #overlay[data-screen="pause"]>#pause-main-menu{
  outline-offset:2px!important;
 }
 
+
+/* v587: shared mobile/desktop native-gesture policy, including runtime artwork. */
+html,body,body *{
+ -webkit-touch-callout:none!important;
+ -webkit-user-select:none!important;user-select:none!important;
+ -webkit-tap-highlight-color:transparent!important;
+}
+body img,body svg image{
+ -webkit-user-drag:none!important;
+}
+body img:not([tabindex]):not([onclick]):not([role="button"]):not([role="link"]),
+body svg image{
+ pointer-events:none!important;
+}
+body input:not([type=hidden]),body textarea,body select,body [contenteditable]:not([contenteditable=false]),body [contenteditable]:not([contenteditable=false]) *{
+ -webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;
+}

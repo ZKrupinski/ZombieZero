@@ -1,13 +1,5 @@
 'use strict';
 (()=>{
- // Cancel native long-press menus, image drag and selection on game surfaces.
- // Do not cancel touchstart/pointerup globally: buttons and joystick retain input.
- function suppressNativeGameGesture(e){
-  const target=e.target;
-  if(!target?.closest?.('main,dialog')||target.closest('input:not([type=hidden]),textarea,[contenteditable=true]'))return;
-  e.preventDefault();
- }
- for(const event of ['contextmenu','dragstart','selectstart'])document.addEventListener(event,suppressNativeGameGesture,{capture:true,passive:false});
  const C=window.ZZCrane,G=window.ZZGarage,P=window.ZZProgression;
  if(!C||!G?.craneEnabled?.()||!P)return;
  const dialog=$('radio-dialog'),body=$('radio-body'),note=$('radio-note'),open=$('radio-open');
