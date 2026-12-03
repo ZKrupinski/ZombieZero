@@ -9,6 +9,7 @@ const audio={currentTime:1,sampleRate:100,createGain:node,createBiquadFilter:nod
 const ctx={audio,master:node(),sound:true,musicEnabled:true,audioRunning:()=>true,hz:n=>440*Math.pow(2,(n-69)/12),window:{addEventListener(){}},document:{hidden:false,addEventListener(){}},setTimeout:()=>0,Math};
 vm.createContext(ctx);vm.runInContext(game.slice(start,end)+';this.state=()=>craneScore;this.tracks=CRANE_TRACKS;',ctx);
 const play=ctx.window.ZZCraneMusic;
+assert.equal(ctx.tracks.down.bpm,152);assert.equal(ctx.tracks.down.type,'square');assert(ctx.tracks.down.chords.length===4);
 assert.equal(ctx.tracks.aim.notes.length,32);assert(ctx.tracks.aim.chords.length===8);assert(ctx.tracks.win.once);assert(ctx.tracks.win.notes.length*60/ctx.tracks.win.bpm/2<3.70,'entire prize phrase fits hold');
 play({phase:'aim'});assert.equal(ctx.state().phase,'aim');assert(ctx.state().bed);
 audio.currentTime=1.2;play({phase:'down'});assert.equal(ctx.state().phase,'down');

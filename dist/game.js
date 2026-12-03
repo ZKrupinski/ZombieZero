@@ -6525,7 +6525,7 @@ window.ZZCraneAudioEvent=(key,strength=1)=>{
 // Original cabinet music, separate from combat BGM. All voices share master mute.
 const CRANE_TRACKS={
  aim:{bpm:144,notes:[79,0,76,79,84,0,79,76,77,0,74,77,81,0,77,74,76,76,79,0,84,81,79,0,74,77,79,83,84,0,79,0],bass:[48,55,53,48,45,52,55,48],chords:[[60,64,67],[60,64,67],[65,69,72],[65,69,72],[60,64,69],[60,64,69],[62,67,71],[60,64,67]],type:'triangle'},
- down:{bpm:108,notes:[69,72,76,0,67,71,74,0,65,69,72,0,67,71,74,76],bass:[45,43,41,43],type:'triangle'},
+ down:{bpm:152,notes:[88,84,88,91,86,83,86,89,84,81,84,88,83,79,86,91],bass:[48,55,53,55],chords:[[60,64,67],[59,62,67],[60,65,69],[59,62,67]],type:'square'},
  carry:{bpm:148,notes:[72,0,76,79,74,0,77,81,76,79,84,79,77,81,83,0],bass:[48,50,52,55],type:'square'},
  reset:{bpm:138,notes:[60,67,72,0,62,69,74,0,64,71,76,0,67,72,79,0],bass:[48,50,52,55],type:'triangle'},
  miss:{bpm:112,notes:[76,74,72,67,0,0,0,0],bass:[48,43],type:'triangle',once:true},
@@ -6548,10 +6548,10 @@ function craneNoiseBed(s){
   low=low*.985+n*.015;mid=mid*.88+n*.12;
   const bustle=.76+.12*Math.sin(t*Math.PI*2*.5)+.09*Math.sin(t*Math.PI*2*1.5);
   const murmur=(Math.sin(t*Math.PI*2*173)*.40+Math.sin(t*Math.PI*2*287)*.22)*(.5+.5*Math.sin(t*Math.PI*2*3))*.045;
-  data[i]=(low*1.6+mid*.30+n*.07)*bustle+murmur;
+  data[i]=(low*1.6+mid*.30+n*.025)*bustle+murmur*.65;
  }
  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),v=ctx.createGain();src.buffer=buffer;src.loop=true;
- filter.type='bandpass';filter.frequency.value=820;filter.Q.value=.34;v.gain.value=.42;src.connect(filter);filter.connect(v);v.connect(s.ambient);src.start();
+ filter.type='bandpass';filter.frequency.value=820;filter.Q.value=.34;v.gain.value=.22;src.connect(filter);filter.connect(v);v.connect(s.ambient);src.start();
  s.bed=src;s.bedNodes=[src,filter,v];
 }
 function stopCraneScore(){
@@ -6583,7 +6583,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
  try{
   const s=startCraneScore(),t=audio.currentTime;
   s.requested=phase;
-  s.ambient.gain.setTargetAtTime(s.phase==='win'?.85:1.15,t,.12);
+  s.ambient.gain.setTargetAtTime(s.phase==='win'?.85:s.phase==='down'?.92:1.15,t,.12);
   if(event==='begin'){s.holdUntil=0;setCraneTrack(s,phase);}
   if(event==='win'||event==='miss'){
    s.holdUntil=t+(event==='win'?3.70:1.10);setCraneTrack(s,event);
@@ -6591,6 +6591,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   // A confirmed prize fanfare survives the final fall and result save.
   const desired=musicEnabled?(t<s.holdUntil?s.phase:phase):'idle';
   setCraneTrack(s,desired);
+  s.filter.frequency.setTargetAtTime(s.phase==='down'?4200:2800,t,.06);
   if(s.ambientNext<t-.3)s.ambientNext=t;
   let guard=0;
   while(s.ambientNext<t+.10&&guard++<2){
@@ -6639,6 +6640,17 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
      for(const m of [60,67,72,76,79,84])craneVoice(s,s.theme,m,a,.72,.041,'triangle');
      for(let k=0;k<5;k++)craneVoice(s,s.theme,[84,88,91,96,100][k],a+k*.047,.25,.035,'sine');
     }
+   }else if(s.phase==='down'){
+    // A bright, immediately recognizable cabinet cue: short two-tone bleeps,
+    // bell-like octave accents and a bouncing major-key bass.
+    const bass=track.bass[Math.floor(i/4)%track.bass.length];
+    craneVoice(s,s.theme,n,a,step*.57,.076,'square');
+    craneVoice(s,s.theme,n-12,a,step*.84,.070,'triangle');
+    craneVoice(s,s.theme,n+7,a+.055,.065,.035,'sine');
+    if(i%4===0)craneVoice(s,s.theme,bass,a,step*1.5,.060,'triangle');
+    if(i%4===2)craneVoice(s,s.theme,bass+7,a,step*.8,.042,'triangle');
+    if(i%4===1||i%4===3)for(const m of track.chords[Math.floor(i/4)%track.chords.length])craneVoice(s,s.theme,m,a,step*.50,.018,'triangle');
+    if(i%2===0)craneVoice(s,s.theme,96,a,.035,.015,'square');
    }else{
     craneVoice(s,s.theme,n,a,step*.76,.047,track.type);
     if(i%2===0){const b=track.bass[Math.floor(i/4)%track.bass.length];craneVoice(s,s.theme,b,a,step*1.5,.050,'triangle');}
