@@ -108,3 +108,9 @@
 #radio-dialog .crane-prize-pop{position:absolute;left:34%;top:80%;width:32%;height:auto;z-index:6;opacity:0;pointer-events:none;transform-origin:50% 60%;filter:drop-shadow(0 4px 5px #220b30a0)}
 #radio-dialog .crane-prize-pop.prize-visible{animation:crane-prize-arrival .30s cubic-bezier(.18,.78,.24,1) both;filter:drop-shadow(0 2px 3px #fff4b9) drop-shadow(0 0 8px #ffdb52) drop-shadow(0 0 13px #ffc54cb0) drop-shadow(0 3px 4px #220b3080)}
 @keyframes crane-prize-arrival{0%{opacity:1;transform:translateY(16%) scale(.60)}72%{opacity:1;transform:translateY(-2%) scale(1.20)}100%{opacity:1;transform:translateY(-2%) scale(1.14)}}
+
+/* v556: approved standalone bitmap dock icons; same button geometry and chip count. */
+#overlay #main-dock #garage-open::before,#overlay #main-dock #upgrade-open::before,#overlay #main-dock #radio-open::before{content:""!important;display:block!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;}
+#overlay #main-dock #garage-open::before{background-image:url('assets/ui/dock-v556/garage.webp')!important}
+#overlay #main-dock #upgrade-open::before{background-image:url('assets/ui/dock-v556/upgrade.webp')!important}
+#overlay #main-dock #radio-open::before{background-image:url('assets/ui/dock-v556/claw.webp')!important}
