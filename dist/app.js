@@ -51,6 +51,38 @@ if(typeof MutationObserver!=='undefined'&&optionsActions.querySelector){
  observer.observe(optionsActions,{childList:true,subtree:true});
  decorate();
 }
+// v566: desktop starts in a dedicated, native-size game window.
+const desktopBrowser=()=>!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||''))&&
+ (!navigator.maxTouchPoints||window.matchMedia('(pointer: fine)').matches);
+const desktopPopup=desktopBrowser()&&/(?:^|[?&])zzGameWindow=1(?:&|$)/.test(window.location?.search||'');
+let desktopFixed=desktopPopup,desktopGameWindow=null,lastSizeRequest='',resizeTimer=null;
+function openDesktopGame(){
+ if(!desktopBrowser()||desktopPopup||desktopFixed||standalone()||typeof window.open!=='function'||!window.location?.href)return false;
+ try{
+  if(desktopGameWindow&&!desktopGameWindow.closed){desktopGameWindow.focus();return true;}
+  const url=new URL(window.location.href);url.searchParams.set('zzGameWindow','1');url.hash='';
+  const left=Math.max(0,Math.round(((window.screen?.availWidth||450)-450)/2+(window.screen?.availLeft||0)));
+  const top=Math.max(0,Math.round(((window.screen?.availHeight||710)-710)/2+(window.screen?.availTop||0)));
+  const popup=window.open(url.href,'ZZGameWindow','popup=yes,width=450,height=710,left='+left+',top='+top+',resizable=no,scrollbars=no,menubar=no,toolbar=no,location=no,status=no');
+  if(popup){desktopGameWindow=popup;popup.focus();return true;}
+ }catch(error){console.warn('Desktop game window:',error)}
+ // Browser blocked the popup: stay playable in the current tab at native size.
+ desktopFixed=true;fit();return false;
+}
+function restoreDesktopWindow(){
+ if(!desktopPopup||document.fullscreenElement||typeof window.resizeTo!=='function')return;
+ const w=window.innerWidth,h=window.innerHeight;
+ if(Math.abs(w-450)<=1&&Math.abs(h-710)<=1){lastSizeRequest='';return;}
+ const key=w+'x'+h;if(key===lastSizeRequest)return;lastSizeRequest=key;
+ // resizeTo accepts the outer dimensions; compensate for OS/browser chrome.
+ if(Number.isFinite(window.outerWidth)&&Number.isFinite(window.outerHeight)){
+  try{window.resizeTo(450+Math.max(0,window.outerWidth-w),710+Math.max(0,window.outerHeight-h));}catch{}
+ }
+}
+function scheduleDesktopRestore(){
+ if(!desktopPopup||document.fullscreenElement)return;
+ clearTimeout(resizeTimer);resizeTimer=setTimeout(restoreDesktopWindow,140);
+}
 function fit(){
  const width=Math.max(1,window.visualViewport?.width||window.innerWidth);
  const height=Math.max(1,window.visualViewport?.height||window.innerHeight);
@@ -63,7 +95,7 @@ function fit(){
  // Fullscreen belongs to the application shell, not the gameplay world.
  // Contain the original 450:710 board at ONE uniform scale, with symmetric
  // decorative letterboxing instead of stretching the physical arena.
- const scale=Math.min(width/450,height/710);
+ const scale=desktopFixed&&!document.fullscreenElement?Math.min(1,width/450,height/710):Math.min(width/450,height/710);
  const boardWidth=450*scale,boardHeight=710*scale;
  root.classList.toggle('zz-compact-hud',boardWidth<=330);
  root.style.setProperty('--app-height',height+'px');
@@ -232,8 +264,9 @@ function updateLabels(){
  if(boot&&bootStart){
   bootStart.addEventListener('click',async()=>{
    if(sceneLoading||boot.hidden)return;
+   if(openDesktopGame())return; // synchronous user gesture, before any await
    sceneLoading=true;
-   enterMobileFullscreen(); // One automatic attempt, before the first await.
+   if(!desktopFixed)enterMobileFullscreen(); // One automatic attempt, before the first await.
    root.classList.remove('zz-scene-title');
    root.classList.add('zz-scene-loading');
    bootStart.disabled=true;
@@ -258,6 +291,10 @@ function updateLabels(){
     console.warn('ZOMBIE ZERO scene preload:',err);
    }finally{sceneLoading=false}
   });
+  if(desktopPopup){
+   const begin=()=>{restoreDesktopWindow();bootStart.click();};
+   if(document.readyState==='complete')setTimeout(begin,0);else window.addEventListener('load',begin,{once:true});
+  }
   window.addEventListener('keydown',e=>{
    if(!boot.hidden&&(e.code==='Space'||e.key==='Enter')){
     e.preventDefault();e.stopImmediatePropagation?.();
@@ -323,7 +360,7 @@ if(selectionLogo&&typeof ResizeObserver!=='undefined'){
  const cards=button('heroes');
  if(cards)placementSizer.observe(cards);
 }
-window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{fit();updateLabels()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
+window.addEventListener('resize',fit);window.addEventListener('resize',scheduleDesktopRestore);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastSizeRequest='';fit();updateLabels();scheduleDesktopRestore()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
 if('serviceWorker' in navigator){if(!window.ZZFreshBoot)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 fit();updateLabels();requestAnimationFrame(fit);
 })();
