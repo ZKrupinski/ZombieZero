@@ -6524,12 +6524,12 @@ window.ZZCraneAudioEvent=(key,strength=1)=>{
 };
 // Original cabinet music, separate from combat BGM. All voices share master mute.
 const CRANE_TRACKS={
- aim:{bpm:126,notes:[72,76,79,76,74,77,81,77,72,76,79,84,81,79,76,74],bass:[48,48,53,55],type:'square'},
+ aim:{bpm:144,notes:[79,0,76,79,84,0,79,76,77,0,74,77,81,0,77,74,76,76,79,0,84,81,79,0,74,77,79,83,84,0,79,0],bass:[48,55,53,48,45,52,55,48],chords:[[60,64,67],[60,64,67],[65,69,72],[65,69,72],[60,64,69],[60,64,69],[62,67,71],[60,64,67]],type:'triangle'},
  down:{bpm:108,notes:[69,72,76,0,67,71,74,0,65,69,72,0,67,71,74,76],bass:[45,43,41,43],type:'triangle'},
  carry:{bpm:148,notes:[72,0,76,79,74,0,77,81,76,79,84,79,77,81,83,0],bass:[48,50,52,55],type:'square'},
  reset:{bpm:138,notes:[60,67,72,0,62,69,74,0,64,71,76,0,67,72,79,0],bass:[48,50,52,55],type:'triangle'},
  miss:{bpm:112,notes:[76,74,72,67,0,0,0,0],bass:[48,43],type:'triangle',once:true},
- win:{bpm:152,notes:[72,76,79,84,81,84,88,0,79,83,86,91,88,84,91,0,84,88,91,96,0,0,0,0],bass:[48,53,55,55,48,48],type:'square',once:true}
+ win:{bpm:156,notes:[79,79,84,88,91,0,88,91,93,91,89,86,91,88,84,0,0,0],bass:[48,48,53,55,48],chords:[[60,64,67],[60,64,67],[65,69,72],[55,59,62],[60,64,67]],type:'triangle',once:true}
 };
 let craneScore=null;
 function craneVoice(s,bus,midi,at,len,vol,type='triangle'){
@@ -6586,7 +6586,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   s.ambient.gain.setTargetAtTime(s.phase==='win'?.85:1.15,t,.12);
   if(event==='begin'){s.holdUntil=0;setCraneTrack(s,phase);}
   if(event==='win'||event==='miss'){
-   s.holdUntil=t+(event==='win'?2.65:1.10);setCraneTrack(s,event);
+   s.holdUntil=t+(event==='win'?3.70:1.10);setCraneTrack(s,event);
   }
   // A confirmed prize fanfare survives the final fall and result save.
   const desired=musicEnabled?(t<s.holdUntil?s.phase:phase):'idle';
@@ -6623,10 +6623,28 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   while(s.next<t+.09&&guard++<3){
    const i=s.index++,n=track.notes[i%track.notes.length],a=s.next;
    if(track.once&&i>=track.notes.length){s.next=t+.12;break;}
-   craneVoice(s,s.theme,n,a,step*.76,.047,track.type);
-   if(i%2===0){const b=track.bass[Math.floor(i/4)%track.bass.length];craneVoice(s,s.theme,b,a,step*1.5,.050,'triangle');}
-   if(i%4===0){craneVoice(s,s.theme,n?n-12:0,a,step*.50,.018,'triangle');craneVoice(s,s.theme,36,a,.07,.035,'sine');}
-   if(i%4===2)craneVoice(s,s.theme,84,a,.035,.009,'square');
+   if(s.phase==='aim'||s.phase==='win'){
+    const win=s.phase==='win',chord=track.chords[Math.floor(i/4)%track.chords.length],bass=track.bass[Math.floor(i/4)%track.bass.length];
+    // Toy-organ lead, bell accents, syncopated chord stabs and an oom-pah bass.
+    // The win phrase finishes with a real sustained major chord before the loop ends.
+    if(n){craneVoice(s,s.theme,n,a,step*(win?.94:.62),win?.092:.075,'triangle');
+     craneVoice(s,s.theme,n,a,step*.38,win?.028:.022,'square');
+     craneVoice(s,s.theme,n+12,a,.065,win?.030:.018,'sine');}
+    if(i%4===0)craneVoice(s,s.theme,bass,a,step*1.20,.067,'triangle');
+    if(i%4===2)craneVoice(s,s.theme,bass+7,a,step*.75,.045,'triangle');
+    if((i%4===1||i%4===3)&&(!win||i<15))for(const m of chord)craneVoice(s,s.theme,m,a,step*.65,.021,'triangle');
+    if(i%2===0)craneVoice(s,s.theme,36,a,.065,.032,'sine');
+    if(i%4===3)craneVoice(s,s.theme,96,a,.033,.014,'square');
+    if(win&&i===14){
+     for(const m of [60,67,72,76,79,84])craneVoice(s,s.theme,m,a,.72,.041,'triangle');
+     for(let k=0;k<5;k++)craneVoice(s,s.theme,[84,88,91,96,100][k],a+k*.047,.25,.035,'sine');
+    }
+   }else{
+    craneVoice(s,s.theme,n,a,step*.76,.047,track.type);
+    if(i%2===0){const b=track.bass[Math.floor(i/4)%track.bass.length];craneVoice(s,s.theme,b,a,step*1.5,.050,'triangle');}
+    if(i%4===0){craneVoice(s,s.theme,n?n-12:0,a,step*.50,.018,'triangle');craneVoice(s,s.theme,36,a,.07,.035,'sine');}
+    if(i%4===2)craneVoice(s,s.theme,84,a,.035,.009,'square');
+   }
    s.next+=step;
   }
  }catch{stopCraneScore();}

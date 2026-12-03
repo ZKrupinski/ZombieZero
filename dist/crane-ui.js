@@ -304,7 +304,7 @@
   clearTimeout(prizeTimer);prizeTimer=0;prizeQueue.length=0;
   body.querySelector('.crane-prize-pop')?.classList.remove('prize-visible');
  }
- function showPrize(id){prizeGlowAt=performance.now();window.ZZCraneAudioEvent?.('prize');if(prizeGlowAt>=craneMusicResultUntil){craneMusicResultUntil=prizeGlowAt+2650;window.ZZCraneMusic?.({phase:'idle',event:'win'});}prizeQueue.push(id);if(!prizeTimer)nextPrize();}
+ function showPrize(id){prizeGlowAt=performance.now();window.ZZCraneAudioEvent?.('prize');if(prizeGlowAt>=craneMusicResultUntil){craneMusicResultUntil=prizeGlowAt+3700;window.ZZCraneMusic?.({phase:'idle',event:'win'});}prizeQueue.push(id);if(!prizeTimer)nextPrize();}
  function nextPrize(){
   const pop=body.querySelector('.crane-prize-pop');
   if(!pop||!dialog.open){clearPrizes();return;}
