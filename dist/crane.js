@@ -499,6 +499,8 @@ window.ZZCrane=(()=>{
    const count=22+Math.floor(rng()*7);
    const ids=stockIds(heroes,zombies,count,rng);
    const claw={x:startX,y:56,rail:startX,gap:CLOSED_GAP};
+   // Only newly dropped stock can win; the old pile is discarded without rewards.
+   const collectReset=v=>caught.push(v.id);
    for(let i=0;i<24;i++){push(i,claw);yield;}
    b.round=(b.round||0)+1;b.bodies=[];b.last=null;
    // Reset stock enters from the right half of the glass, away from the left prize chute. A gentle leftward velocity spreads the falling pile.
@@ -506,10 +508,10 @@ window.ZZCrane=(()=>{
     const id=ids[i],x=300+rng()*(RIGHT-48-300),y=238+rng()*54;
     const d=body(id,b.round+'-reset-'+i,x,y,(rng()-.5)*1.2);
     d.vy=125+rng()*95;d.vx=-35-rng()*75;b.bodies.push(d);
-    for(let j=0;j<9;j++){step(b.bodies);push(j,claw);yield;}
+    for(let j=0;j<9;j++){step(b.bodies,null,false,0,null,collectReset);push(j,claw);yield;}
    }
-   yield* settleSteps(b.bodies,120,i=>push(i,claw));
-   if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...claw},shake:0});
+   yield* settleSteps(b.bodies,120,i=>push(i,claw),collectReset);
+   if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...claw},shake:0,prizes:caught.slice()});
    return {board:b,frames,caught};
   }
   if(command.kind==='wiggle'){
@@ -707,6 +709,11 @@ window.ZZCrane=(()=>{
   }
   return {advance,prepare,get frames(){return frames},get done(){return done}};
  }
+ function awardCaught(d,caught,roster){
+  const rewards=[];
+  for(const id of caught){if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
+  return rewards;
+ }
  function modify(d,action,arg,roster,rng=Math.random){
   migrate(d,roster);
   if(action==='crane-init'){
@@ -723,7 +730,7 @@ window.ZZCrane=(()=>{
    const p=arg&&typeof arg==='object'?prepared.get(arg):null;if(p)prepared.delete(arg);
    const sameRoster=Array.isArray(arg?.roster)&&JSON.stringify(arg.roster)===JSON.stringify(cmd.roster);
    const result=p&&sameRoster&&p.initial===JSON.stringify(d.crane)?p.result:simulate(d.crane,cmd,false);
-   d.crane=result.board;d.craneNuts-=RESET_COST;d.crane.last={kind:'reset',rewards:[]};return 0;
+   d.crane=result.board;d.craneNuts-=RESET_COST;const rewards=awardCaught(d,result.caught,roster);d.crane.last={kind:'reset',rewards};return 0;
   }
   if(!valid(d.crane,roster)||empty(d.crane))return undefined;
   const settleOnly=action==='crane-settle',wiggle=action==='crane-wiggle',kick=action==='crane-kick';if(!settleOnly&&!wiggle&&!kick&&action!=='crane-grab')return undefined;
@@ -733,8 +740,7 @@ window.ZZCrane=(()=>{
   const p=arg&&typeof arg==='object'?prepared.get(arg):null;if(p)prepared.delete(arg);
   const r=p&&p.initial===JSON.stringify(d.crane)?p.result:simulate(d.crane,cmd,false);d.crane=r.board;
   if(!settleOnly&&!kick&&!wiggle){if(!FREE_PLAY)d.tickets--;d.crane.attempts=(d.crane.attempts||0)+1}
-  const rewards=[];
-  for(const id of r.caught){if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
+  const rewards=awardCaught(d,r.caught,roster);
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
  return {stockIds,stockTier,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};

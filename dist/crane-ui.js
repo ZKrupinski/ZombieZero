@@ -369,7 +369,7 @@
   resetFX();
   g.clearRect(0,0,C.W,C.H);
   const frames=anim?.session.frames||[],frame=sampleFrame(frames,(anim?.t||0)*40);
-  if(anim?.command.kind==='grab'&&frame?.prizes?.length>(anim.shownPrizes||0)){for(const id of frame.prizes.slice(anim.shownPrizes||0))showPrize(id);anim.shownPrizes=frame.prizes.length;}
+  if(anim&&['grab','reset'].includes(anim.command.kind)&&frame?.prizes?.length>(anim.shownPrizes||0)){for(const id of frame.prizes.slice(anim.shownPrizes||0))showPrize(id);anim.shownPrizes=frame.prizes.length;}
   const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{...C.suspendedPose(swing),rail:x,gap:C.CLOSED_GAP};
   g.save();g.translate(frame?.shake||0,0);
   const W=C.W,H=C.H,F=C.FLOOR,R=C.RIGHT;
@@ -417,8 +417,8 @@
    const rewards=r?.rewards||[];
    const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +'+(v.nuts||1)+' NUT':v.newHero?' NEW':' +1')).join(' · ');
    settleAt=performance.now()+350;
-   note.textContent=r?.kind==='reset'?'READY':r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
-   if(!ok)note.textContent='SAVE ERROR';if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();if(!completed.shownPrizes)showPrize(rewards[0].id);renderHeroes()}hud();
+   note.textContent=r?.kind==='reset'?(rewards.length?'LUCKY GET '+names:'READY'):r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
+   if(!ok)note.textContent='SAVE ERROR';if(ok&&['grab','reset'].includes(r?.kind)&&rewards.length){if(r.kind==='grab')nudgeAt=performance.now();for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}hud();
   }
  }
  function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(C.unsupported(board().bodies).length)execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
