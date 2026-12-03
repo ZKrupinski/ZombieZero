@@ -1,0 +1,36 @@
+/* v567: approved high-resolution raster start plate, original 3:1 ratio. */
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]{
+ grid-template-rows:minmax(0,25fr) minmax(0,27.5fr) minmax(0,14.5fr) minmax(0,3.5fr) minmax(0,16fr) minmax(0,13.5fr)!important;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start{
+ width:min(96%,calc(300px * var(--ui-scale,1)))!important;height:100%!important;
+ border:0!important;border-radius:0!important;padding:0!important;
+ background:transparent url('assets/ui/start-v567/idle.png') center/contain no-repeat!important;
+ box-shadow:none!important;filter:none!important;transform:none!important;
+ font-size:0!important;color:transparent!important;text-shadow:none!important;overflow:visible!important;
+ isolation:isolate;transition:none!important;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start::before,
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start::after{
+ content:""!important;display:block!important;position:absolute!important;inset:0!important;
+ width:100%!important;height:100%!important;pointer-events:none!important;
+ transform:none!important;box-shadow:none!important;
+ background:transparent center/contain no-repeat!important;opacity:0;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start::after{
+ background-image:url('assets/ui/start-v567/lit.png')!important;
+ animation:zz-start-neon-idle 1.65s linear infinite;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start::before{
+ background-image:url('assets/ui/start-v567/pressed.png')!important;z-index:2;
+}
+@keyframes zz-start-neon-idle{0%,34%,51%,100%{opacity:0}36%,49%,58%,83%{opacity:1}54%,88%{opacity:.12}}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start:is(:active,.zz-start-activated){
+ filter:brightness(1.13) drop-shadow(0 0 calc(5px * var(--ui-scale,1)) #00ebff9e)!important;
+ transform:translateY(calc(2px * var(--ui-scale,1))) scale(.985)!important;
+ box-shadow:none!important;
+ background-image:none!important;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start:is(:active,.zz-start-activated)::before{opacity:1}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start:is(:active,.zz-start-activated)::after{animation:none;opacity:0}
+@media(prefers-reduced-motion:reduce){html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start::after{animation:none;opacity:.5}}
