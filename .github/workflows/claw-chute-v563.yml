@@ -45,12 +45,12 @@ jobs:
             const collect=v=>{caught.push(v.id);if(grip?.serial===v.serial)grip=null;if(heldSerial===v.serial)heldSerial=null;};''')
           change(p,'Math.min(suspended.y,c.y+(c.pileBrake?80:205)*DT));','Math.min(suspended.y,c.y+(c.pileBrake?80:205)*DT),collect);')
           change(p,"step(b.bodies,c,phase==='release'||phase==='fall',0,grip);","step(b.bodies,c,phase==='release'||phase==='fall',0,grip,collect);")
-          a="    if(phase==='fall'||phase==='release'||c.dropped){"
+          a="if(phase==='fall'||phase==='release'||c.dropped){"
           s=p.read_text()
-          i=s.index(a);j=s.index('    push(i,c);yield;',i)
+          i=s.rfind('\n',0,s.index(a))+1;j=s.rfind('\n',0,s.index('push(i,c);yield;',i))+1
           p.write_text(s[:i]+s[j:])
           s=p.read_text()
-          i=s.index('   // Continue free fall through the actual divider');j=s.index('if(trace)frames.push',i)
+          i=s.rfind('\n',0,s.index('// Continue free fall through the actual divider'))+1;j=s.index('if(trace)frames.push',i)
           p.write_text(s[:i]+"   // Collect any displaced doll that reaches the chute during final settling as well.\n   yield* settleSteps(b.bodies,120,k=>push(k,c),collect);"+s[j:])
           p=Path('dist/index.html')
           for a in ['crane.css?v=562','crane.js?v=562','crane-ui.js?v=562']:
