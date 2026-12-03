@@ -366,7 +366,7 @@ if(selectionLogo&&typeof ResizeObserver!=='undefined'){
  const cards=button('heroes');
  if(cards)placementSizer.observe(cards);
 }
-window.addEventListener('resize',fit);window.addEventListener('resize',scheduleDesktopRestore);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastSizeRequest='';fit();updateLabels();scheduleDesktopRestore()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
+window.addEventListener('resize',()=>{fit();scheduleDesktopRestore()});window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastSizeRequest='';fit();updateLabels();scheduleDesktopRestore()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
 if('serviceWorker' in navigator){if(!window.ZZFreshBoot)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 fit();updateLabels();requestAnimationFrame(fit);
 })();

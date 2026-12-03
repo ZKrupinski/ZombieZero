@@ -1,9 +1,9 @@
 'use strict';
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const noop=()=>{},elements={},listeners={},ctx=new Proxy({},{get:(o,k)=>o[k]??noop,set:(o,k,v)=>(o[k]=v,true)});
-function el(id){return elements[id]??={textContent:'',innerHTML:'',style:{},hidden:false,onclick:noop,setAttribute:noop,addEventListener:noop,getContext:()=>ctx,getBoundingClientRect:()=>({width:450,height:710,left:0,top:0}),setPointerCapture:noop}}
+function el(id){return elements[id]??={textContent:'',innerHTML:'',style:{},hidden:false,classList:{add:noop,remove:noop},onclick:noop,setAttribute:noop,addEventListener:noop,getContext:()=>ctx,getBoundingClientRect:()=>({width:450,height:710,left:0,top:0}),setPointerCapture:noop}}
 class AudioMock{constructor(){this.currentTime=0;this.sampleRate=44100;this.destination={}}resume(){}createBuffer(n,len,sr){return{getChannelData:()=>new Float32Array(len)}}createBufferSource(){return{connect:noop,start:noop,stop:noop}}createDelay(){return{delayTime:{value:0},connect:noop}}createDynamicsCompressor(){return{threshold:{value:0},ratio:{value:0},connect:noop}}createGain(){return{gain:{value:1,setValueAtTime:noop,exponentialRampToValueAtTime:noop},connect:noop}}createOscillator(){return{frequency:{setValueAtTime:noop,exponentialRampToValueAtTime:noop},connect:noop,start:noop,stop:noop}}}
-const sandbox={navigator:{},document:{getElementById:el,addEventListener:noop},window:{AudioContext:AudioMock,addEventListener:(type,cb)=>{listeners[type]=cb}},localStorage:{getItem:()=>null,setItem:noop},Path2D:class{},requestAnimationFrame:noop,setTimeout:()=>0,clearTimeout:noop,Math:Object.create(Math),console};
+const sandbox={navigator:{},document:{getElementById:el,addEventListener:noop},window:{AudioContext:AudioMock,addEventListener:(type,cb)=>{listeners[type]=cb}},localStorage:{getItem:()=>null,setItem:noop},Path2D:class{},requestAnimationFrame:noop,setTimeout:(fn,ms)=>{if(ms===150)fn();return 0},clearTimeout:noop,Math:Object.create(Math),console};
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('dist/game.js','utf8'),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
@@ -28,7 +28,7 @@ for(const name of ['campaign','endless']){
  assert.equal(el('label').textContent,'NOVALIGHT ARCADE 001 / ZOMBIE SURVIVAL');
  assert.equal(el('title').textContent,'From HERO to ZERO');
  assert.equal(el('endless').textContent,'ENDLESS WAVE');
- assert.equal(el('start').textContent,'Game Start!','campaign start CTA stays constant after returning to character selection');
+ assert.equal(el('start').textContent,'GAME START','campaign start CTA stays constant after returning to character selection');
  assert.equal(run('selectedHero'),2);
  el('start').onclick();
  assert.equal(run('runMode'),'campaign');

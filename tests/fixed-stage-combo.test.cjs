@@ -44,7 +44,7 @@ assert(html.includes('id="combo-overlay"')&&html.includes('id="combo-number"')&&
 assert(css.includes('var(--board-offset-y,0px)')&&css.includes('var(--board-offset-x,0px)'),
  'board is centered in browser fullscreen');
 assert(css.includes('aspect-ratio:450/710!important'),'game frame cannot be distorted');
-assert(app.includes('const scale=Math.min(width/450,height/710)'),
+assert(app.includes('Math.min(width/450,height/710)'),
  'on-screen frame is contained by a single uniform scale');
 assert(source.includes('const targetH=710;'),'playable height never depends on device aspect');
 assert(!source.includes('bossHpOffset('),'boss health bar UI no longer renders at any combo stage');

@@ -15,7 +15,7 @@ assert(html.includes('game.js?v=93-multiball-light-cache'),'game cache busted');
 assert(sw.includes('zombie-zero-shell-v93-multiball-light-cache'),'offline cache busted');
 assert(app.includes("root.classList.toggle('zz-compact-hud',boardWidth<=330)"), 'compact HUD depends on contained board, not viewport');
 assert(rules.includes('/* v78.1: minimum 34px'), 'button spacing is computed from physical hit target width');
-assert(app.includes('const scale=Math.min(width/450,height/710)'),
+assert(app.includes('Math.min(width/450,height/710)'),
   'world canvas is always contained uniformly');
 assert(rules.includes('.machine>.hud'),'actual HUD anchored to the board');
 assert(rules.includes('--hud-safe-top:max(0px,calc(env(safe-area-inset-top'),

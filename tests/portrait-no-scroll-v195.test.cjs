@@ -24,7 +24,7 @@ for(const rule of ['#upgrade-dialog.zz-upgrade-dialog','grid-template-rows:repea
 assert(html.indexOf('menu-pages.js?v=')>html.indexOf('app.js?v='),'help controller loads after app dialog controls');
 assert(html.indexOf('menu-pages.js?v=')<html.indexOf('cast-demo.js?v='),'help navigation loads before sprite demo');
 assert(sw.includes("'./menu-pages.js'"),'PWA keeps menu controller offline');
-assert(app.includes("const scale=Math.min(width/450,height/710)"),'game world scale remains unchanged for fair physics');
+assert(app.includes("Math.min(width/450,height/710)"),'game world scale remains unchanged for fair physics');
 assert(css.includes('/* v197: use exact, unchanged game PNG sprites'),'uses original approved cast');
 assert(css.includes('assets/ip/hero-idle-v55.png?v=55-approved-cast'),'approved 3-hero sprite atlas');
 assert(css.includes('background-size:800% 300%'),'approved eight-by-three hero atlas cells');

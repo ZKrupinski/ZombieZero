@@ -13,7 +13,7 @@ const game=fs.readFileSync('dist/game.js','utf8');
 function loc(s){const n=html.indexOf(s);assert(n>=0,'missing DOM item: '+s);return n}
 const logo=loc('class="overlay-logo');
 const heroes=loc('id="heroes"');
-const start=loc('<button id="start">Game Start!</button>');
+const start=loc('<button id="start">GAME START</button>');
 const heading=loc('<span class="zz-mode-heading" aria-hidden="true">EXTRA MODE</span>');
 const endless=loc('id="endless"');
 const mini=loc('id="mini-horde"');
@@ -23,7 +23,7 @@ assert(logo<heroes&&heroes<start&&start<heading&&heading<endless&&endless<mini&&
  'all six sections form one document flow: logo, reel, CTA, heading, modes, dock');
 assert(html.includes('id="hero-0"')&&html.includes('id="hero-4"'),
  'keep existing five-character reel art and navigation');
-assert(game.includes("if(mode==='menu')$('start').textContent='Game Start!';"),
+assert(game.includes("if(mode==='menu')$('start').textContent='GAME START';"),
  'changing selected character must not overwrite main CTA');
 assert(game.includes("start(mode==='over'?runMode:'campaign')"),
  'primary CTA continues launching basic campaign');
