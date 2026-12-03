@@ -2,7 +2,7 @@
 window.ZZCrane=(()=>{
  const RESET_COST=5;
  const FREE_PLAY=true; // temporary QA mode; preserve earned coin balance
- const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=7,PILE_TOP=190;
+ const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=7,PILE_TOP=190,DIVIDER_TOP=FLOOR-82,CHUTE_RIGHT=LEFT-4;
  const starters=['ace','ruby','liam'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
  const ZOMBIES=[
   ...['green_zombie','red_barrel','black_barrel','red_brain_cube','cardboard_box','wooden_crate','black_brain_cube','yellow_brain_cube','big_zombie','trash_can'].map(key=>({id:'z_'+key,src:'assets/ip/v2/'+key+'.png',cols:8,rows:4})),
@@ -283,24 +283,14 @@ window.ZZCrane=(()=>{
      const b=bodies[j];if(Math.abs(a.x-b.x)>95||Math.abs(a.y-b.y)>100)continue;
      pairContact(a,b);
     }
-    const allowed=!!c&&a.serial===c.target&&(grip?.serial===a.serial||(chute&&c.released===a.serial));
     const dropped=c?.dropped===a.serial;
-    // Resolve only extreme silhouette points per wall, avoiding artificial
-    // forces from hundreds of adjacent boundary pixels.
     const {l,r,t,bot}=extrema(a);
-    // A released doll retains its world pose and momentum. The separator
-    // starts at y=332, not at the ceiling; never push a falling doll back
-    // into the bed just because the grip was lost above the chute.
-    if(dropped){
-     fixed(a,l,1,0,8-l.x);fixed(a,r,-1,0,r.x-RIGHT);
-     if(bot.y>=FLOOR-82){
-      if(a.x<LEFT){fixed(a,r,-1,0,r.x-82);}
-      else{fixed(a,l,1,0,LEFT-l.x);fixed(a,bot,0,-1,bot.y-FLOOR);}
-     }
-    }else{
-     const left=allowed?8:LEFT;
-     fixed(a,l,1,0,left-l.x);fixed(a,r,-1,0,r.x-RIGHT);
-     if(!(chute&&allowed&&a.x<77))fixed(a,bot,0,-1,bot.y-FLOOR);
+    // One physical low divider for every doll. Above its lip the whole
+    // cabinet is open; no invisible vertical boundary through the pile.
+    fixed(a,l,1,0,8-l.x);fixed(a,r,-1,0,r.x-RIGHT);
+    if(bot.y>=DIVIDER_TOP){
+     if(a.x<LEFT){fixed(a,r,-1,0,r.x-CHUTE_RIGHT);}
+     else{fixed(a,l,1,0,LEFT-l.x);fixed(a,bot,0,-1,bot.y-FLOOR);}
     }
     fixed(a,t,0,1,25-t.y);
     if(c&&!dropped&&(c.descending||c.target===a.serial||c.closing&&(c.leftSliding||c.rightSliding))&&Math.abs(a.x-c.x)<115&&Math.abs(a.y-c.y-25)<100){
@@ -332,6 +322,10 @@ window.ZZCrane=(()=>{
    // Suppress solver-generated rebound after both jaws acquire the doll, not while sliding.
    if(grip?.serial===b.serial&&c?.closing&&!b.acting){b.vx*=.65;b.vy*=.65;b.w*=.55;}
    if(Math.abs(b.vx)<.08)b.vx=0;if(Math.abs(b.w)<.005)b.w=0;
+   // Uncaught stock that slips into the open chute is returned by the right-side feeder.
+   // Only an actual captured/released doll is allowed to leave for a reward.
+   const prize=grip?.serial===b.serial||c?.dropped===b.serial||(chute&&c?.released===b.serial);
+   if(!prize&&b.x<LEFT&&b.y>FLOOR+50){b.x=RIGHT-55;b.y=225;b.a=0;b.vx=-45;b.vy=145;b.w=0;}
   }
   return touch;
  }
@@ -344,7 +338,7 @@ window.ZZCrane=(()=>{
    const b=bodies[i],p=poses[i],contour=p.g.contour;
    for(let k=0;k<contour.length;k++){
     const [x,y]=world(p,...contour[k]);
-    if(y>=FLOOR-2.5){grounded.add(i);continue}
+    if(x>=LEFT&&y>=FLOOR-2.5){grounded.add(i);continue}
     if(y<b.y-10)continue;
     for(let j=0;j<bodies.length;j++){
      if(i===j||bodies[j].y<b.y-5||Math.abs(x-bodies[j].x)>55||Math.abs(y-bodies[j].y)>55)continue;
@@ -662,5 +656,5 @@ window.ZZCrane=(()=>{
   for(const id of r.caught){if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
- return {FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();

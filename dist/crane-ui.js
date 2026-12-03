@@ -228,7 +228,7 @@
    }
   }
   const map=new Map(b.bodies.map(d=>[d.serial,d]));
-  const bodies=a.bodies.map(d=>{const e=map.get(d.serial);return e?{...d,x:lerp(d.x,e.x),y:lerp(d.y,e.y),a:lerp(d.a,e.a)}:d});
+  const bodies=a.bodies.map(d=>{const e=map.get(d.serial);return e&&Math.abs(e.y-d.y)<200?{...d,x:lerp(d.x,e.x),y:lerp(d.y,e.y),a:lerp(d.a,e.a)}:d});
   return {claw,bodies,prizes:a.prizes||[],shake:lerp(a.shake||0,b.shake||0)};
  }
  function showPrize(id){
@@ -277,7 +277,7 @@
   for(let j=50;j<W-20;j+=64){g.strokeStyle='#a9eaff0a';g.beginPath();g.moveTo(j,32);g.lineTo(j,F);g.stroke()}
   poly([[7,34],[23,51],[23,F],[7,F+19]],'#0e2844');poly([[W-7,34],[W-23,51],[W-23,F],[W-7,F+19]],'#0e2844');
   rect(10,12,W-20,19,6,'#244b66');rect(20,17,W-40,5,2,'#a2f8ff');
-  rect(9,F-82,78,121,6,'#071323');rect(82,F-82,7,82,2,'#a6becb');
+  rect(9,F,78,H-F,6,'#071323');rect(C.CHUTE_RIGHT,C.DIVIDER_TOP,C.LEFT-C.CHUTE_RIGHT,F-C.DIVIDER_TOP,2,'#a6becb');
   rect(89,F,R-89,14,3,'#698da6');rect(89,F+2,R-89,3,1,'#e2f8ff');
   rect(7,F+17,W-14,H-F-24,6,'#142d46');
   rect(13,F+23,69,31,5,'#08121f');g.strokeStyle='#90dbef';g.lineWidth=2;g.strokeRect(15,F+25,65,27);
@@ -291,11 +291,10 @@
   if(target){g.save();g.strokeStyle='#ffe48e';g.lineWidth=2;g.beginPath();g.arc(c.x,target.y,6,0,Math.PI*2);g.stroke();g.restore();}
   claw(c);
   if(loaded(machine.cabinet)){
-   // Foreground acrylic retains the correct physical left partition and stays in front of prizes.
+   // Only the low acrylic edge is drawn. The air above and the prize opening remain clear.
    const im=machine.cabinet,iw=im.naturalWidth,ih=im.naturalHeight;
-   g.save();g.globalAlpha=.88;
-   g.drawImage(im,iw*.373,ih*.551,iw*.019,ih*.094,C.LEFT-5,F-82,8,82);
-   g.globalAlpha=.25;g.drawImage(im,iw*.083,ih*.52,iw*.195,ih*.055,7,F-82,C.LEFT-13,72);
+   g.save();g.globalAlpha=.65;
+   g.drawImage(im,iw*.373,ih*.551,iw*.019,ih*.094,C.CHUTE_RIGHT,C.DIVIDER_TOP,C.LEFT-C.CHUTE_RIGHT,F-C.DIVIDER_TOP);
    g.restore();
    g.drawImage(im,iw*.081,ih*.643,iw*.827,ih*.017,0,F+7,W,15);
   }else{

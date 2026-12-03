@@ -226,3 +226,13 @@ console.log('PASS v549: layered arcade controls and prize arrival, right-side re
 assert(/#claw-reset\{position:absolute;left:auto;right:6%;bottom:3\.5%/.test(cabinetCSS),'reset anchored lower right');
 assert(/crane-v551\/kick-foot\.png/.test(currentCraneUI)&&fs.existsSync('dist/assets/ui/crane-v551/kick-foot.png'),'new bitmap kick resource');
 assert(!currentCraneUI.includes('canvas.addEventListener('),'playfield does not handle pointer drag');
+
+// The left airspace above the visible low partition must not push stock sideways.
+const openLeft=[{...common.bodies[0],x:43,y:145,a:0,vx:0,vy:0,w:0}];
+for(let i=0;i<12;i++)C.step(openLeft);
+assert(Math.abs(openLeft[0].x-43)<1,'no invisible wall above chute');
+assert.equal(C.DIVIDER_TOP,C.FLOOR-82);
+const returned=[{...common.bodies[0],x:43,y:C.FLOOR+45,a:0,vx:0,vy:400,w:0}];
+for(let i=0;i<8;i++)C.step(returned);
+assert(returned[0].x>300&&returned[0].y<C.FLOOR,'unclaimed stock recirculates from the right');
+assert.equal(returned[0].serial,common.bodies[0].serial);
