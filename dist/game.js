@@ -6549,7 +6549,7 @@ function craneNoiseBed(s){
 function stopCraneScore(){
  const s=craneScore;craneScore=null;if(!s)return;
  try{const t=s.ctx.currentTime;s.root.gain.cancelScheduledValues(t);s.root.gain.setTargetAtTime(.0001,t,.025);s.bed?.stop(t+.16);
- s.bed.onended=()=>{for(const n of [...s.bedNodes,s.ambient,s.theme,s.root])try{n.disconnect()}catch{}};
+ s.bed.onended=()=>{for(const n of [...s.bedNodes,s.ambient,s.theme,s.filter,s.root])try{n.disconnect()}catch{}};
  }catch{try{s.root.disconnect()}catch{}}
 }
 function startCraneScore(){
@@ -6576,6 +6576,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   const s=startCraneScore(),t=audio.currentTime;
   s.requested=phase;
   s.ambient.gain.setTargetAtTime(.65,t,.08);
+  if(event==='begin'){s.holdUntil=0;setCraneTrack(s,phase);}
   if(event==='win'||event==='miss'){
    s.holdUntil=t+(event==='win'?2.65:1.10);setCraneTrack(s,event);
   }
@@ -6605,6 +6606,9 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   }
  }catch{stopCraneScore();}
 };
+window.ZZCraneMusicUnlock=()=>unlockAudio();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCraneScore();stopCraneMotor();}});
+window.addEventListener('pagehide',()=>{stopCraneScore();stopCraneMotor();});
 $('bgm').onclick=()=>{musicEnabled=!musicEnabled;unlockAudio();$('bgm').textContent=musicEnabled?'BGM ON':'BGM OFF';$('bgm').setAttribute('aria-pressed',String(musicEnabled));nextBeat=0};
 $('fx').onclick=()=>{fxEnabled=!fxEnabled;$('fx').textContent=fxEnabled?'FX FULL':'FX LIGHT';$('fx').setAttribute('aria-pressed',String(fxEnabled));if(!fxEnabled){fx=[]}};
 $('share').onclick=async()=>{const url=new URL('./',location.href).href;try{if(navigator.share){await navigator.share({title:'ZOMBIE ZERO',text:'테니스공으로 좀비를 물리쳐 보세요!',url});return}await navigator.clipboard.writeText(url);$('share').textContent='링크 복사 완료!'}catch(e){if(e.name==='AbortError')return;$('share-url').hidden=false;$('share-url').value=url;$('share-url').select()}};

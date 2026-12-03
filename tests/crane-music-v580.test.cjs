@@ -6,7 +6,7 @@ assert(start>=0&&end>start);
 const nodes=[],param=()=>({value:0,setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},cancelScheduledValues(){}});
 const node=()=>{const n={gain:param(),frequency:param(),Q:param(),connect(){},disconnect(){},start(){},stop(){},onended:null};nodes.push(n);return n;};
 const audio={currentTime:1,sampleRate:100,createGain:node,createBiquadFilter:node,createOscillator:node,createBufferSource:node,createBuffer:()=>({getChannelData:()=>new Float32Array(300)})};
-const ctx={audio,master:node(),sound:true,musicEnabled:true,audioRunning:()=>true,hz:n=>440*Math.pow(2,(n-69)/12),window:{},document:{hidden:false},setTimeout:()=>0,Math};
+const ctx={audio,master:node(),sound:true,musicEnabled:true,audioRunning:()=>true,hz:n=>440*Math.pow(2,(n-69)/12),window:{addEventListener(){}},document:{hidden:false,addEventListener(){}},setTimeout:()=>0,Math};
 vm.createContext(ctx);vm.runInContext(game.slice(start,end)+';this.state=()=>craneScore;',ctx);
 const play=ctx.window.ZZCraneMusic;
 play({phase:'aim'});assert.equal(ctx.state().phase,'aim');assert(ctx.state().bed);
@@ -14,6 +14,7 @@ audio.currentTime=1.2;play({phase:'down'});assert.equal(ctx.state().phase,'down'
 audio.currentTime=1.4;play({phase:'carry'});assert.equal(ctx.state().phase,'carry');
 play({phase:'carry',event:'win'});assert.equal(ctx.state().phase,'win');
 audio.currentTime=2;play({phase:'idle'});assert.equal(ctx.state().phase,'win');
+play({phase:'aim',event:'begin'});assert.equal(ctx.state().phase,'aim','new attempt interrupts old fanfare');
 audio.currentTime=5;play({phase:'aim'});assert.equal(ctx.state().phase,'aim');
 ctx.musicEnabled=false;play({phase:'carry'});assert.equal(ctx.state().phase,'idle');assert(ctx.state().bed);
 play({active:false});assert.equal(ctx.state(),null);
