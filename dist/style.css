@@ -3056,3 +3056,8 @@ html.landscape-game #overlay[data-screen="pause"]>#pause-main-menu{
  outline-offset:2px!important;
 }
 
+
+/* v555: bitmap scenery extends only into decorative gutters during gameplay. */
+.zz-stage-side{position:absolute;display:block;pointer-events:none;z-index:0;margin:0;padding:0;border:0;max-width:none;max-height:none;object-fit:fill;image-rendering:auto}
+.zz-stage-side[hidden]{display:none!important}
+.portrait-play main.zz-stage-sides-active>.machine,.landscape-game main.zz-stage-sides-active>.machine{box-shadow:none!important}
