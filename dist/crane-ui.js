@@ -208,11 +208,12 @@
   if(['wire','claw_hub','claw_left','claw_right'].every(k=>loaded(machine[k]))){
    const vx=ex-rail,vy=ey-29,len=Math.hypot(vx,vy);
    if(len>0){
-    const extra=Math.max(0,Math.min(28,slack)),wire=machine.wire;
-    if(extra<.7){g.save();g.translate(rail,29);g.rotate(Math.atan2(-vx,vy));g.drawImage(wire,-4,0,8,len);g.restore();}
+    const extra=Math.max(0,Math.min(12,slack)),wire=machine.wire;
+    if(extra<.08){g.save();g.translate(rail,29);g.rotate(Math.atan2(-vx,vy));g.drawImage(wire,-4,0,8,len);g.restore();}
     else{
-     const bend=Math.min(25,Math.sqrt(extra*Math.max(12,len))*.42)*(angle<0?-1:1),nx=-vy/len,ny=vx/len;
-     const point=t=>({x:rail+vx*t+nx*bend*Math.sin(Math.PI*t)*Math.sin(2*Math.PI*t),y:29+vy*t+ny*bend*Math.sin(Math.PI*t)*Math.sin(2*Math.PI*t)});
+     // One shallow continuous bow, with a side fixed for the entire grab.
+     const bend=extra*.85*(c.ropeSide??1),nx=-vy/len,ny=vx/len;
+     const point=t=>({x:rail+vx*t+nx*bend*Math.sin(Math.PI*t),y:29+vy*t+ny*bend*Math.sin(Math.PI*t)});
      const count=14;
      for(let i=0;i<count;i++){const a=point(i/count),b=point((i+1)/count),dx=b.x-a.x,dy=b.y-a.y,seg=Math.hypot(dx,dy);g.save();g.translate(a.x,a.y);g.rotate(Math.atan2(-dx,dy));g.drawImage(wire,0,wire.naturalHeight*i/count,wire.naturalWidth,wire.naturalHeight/count,-4,0,8,seg+.5);g.restore();}
     }
@@ -227,9 +228,9 @@
    g.save();g.translate(cx,cy);g.rotate(angle);g.drawImage(machine.claw_hub,-14,-23,28,30);g.restore();
    return;
   }
-  const dx=ex-rail,bend=Math.max(-9,Math.min(9,dx*.20))+Math.sign(angle||dx)*Math.min(15,slack*.65);
+  const dx=ex-rail,bend=Math.max(0,Math.min(12,slack))*.85*(c.ropeSide??1);
   g.strokeStyle='#a8c0cc';g.lineWidth=2.5;g.beginPath();g.moveTo(rail,29);
-  g.bezierCurveTo(rail-bend*.35,29+(ey-29)*.32,ex+bend,29+(ey-29)*.75,ex,ey);g.stroke();
+  g.bezierCurveTo(rail+dx/3-bend,29+(ey-29)/3,rail+dx*2/3-bend,29+(ey-29)*2/3,ex,ey);g.stroke();
   rect(rail-9,25,18,8,3,'#668396');
   // Each jaw is one rigid curved piece, with no mid-finger hinges.
   for(const sign of [-1,1]){

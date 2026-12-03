@@ -548,7 +548,7 @@ window.ZZCrane=(()=>{
   const maxDepth=Math.min(depth,FLOOR-46),preferredY=contactY;
   let seatAnchorY=56,stalledFor=0,extraDescent=false,pileContactTime=0,pileResistance=0;
   const densePile=b.bodies.length>=3;
-  let emptyReturn=null,liftSlack=0,liftTime=1.10,takeup=0;
+  let emptyReturn=null,liftSlack=0,liftTime=1.10,takeup=0,ropeSlack=0,ropeSupported=false;
   let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=currentPose.x;
   const advance=p=>{phase=p;phaseT=0};
   const collect=v=>{caught.push(v.id);if(grip?.serial===v.serial)grip=null;if(heldSerial===v.serial)heldSerial=null;};
@@ -562,9 +562,10 @@ window.ZZCrane=(()=>{
    if(phase==='emptyReturn'){
     const t=phaseT/.45;
     // Failed grabs return directly to the same upper-left home as successful grabs.
-    const travel=clamp((t-.15)/.85,0,1);
-    c.y=mix(emptyReturn.y,56,t);c.rail=mix(emptyReturn.rail,43,travel);c.x=mix(emptyReturn.x,43,travel);const ring=t<1?Math.sin(Math.PI*2*t)*Math.sin(Math.PI*t)*.045:0;c.tilt=mix(emptyReturn.tilt,0,t)+ring;
-    c.slack=emptyReturn.slack*(1-ease(t*4));c.leftGap=mix(emptyReturn.left,CLOSED_GAP,t);c.rightGap=mix(emptyReturn.right,CLOSED_GAP,t);
+    const rewind=emptyReturn.slack>1?Math.min(.12,emptyReturn.slack/150):0,up=clamp((phaseT-rewind)/(.45-rewind),0,1);
+    const travel=clamp((up-.15)/.85,0,1);
+    c.y=mix(emptyReturn.y,56,up);c.rail=mix(emptyReturn.rail,43,travel);c.x=mix(emptyReturn.x,43,travel);const ring=t<1?Math.sin(Math.PI*2*t)*Math.sin(Math.PI*t)*.045:0;c.tilt=mix(emptyReturn.tilt,0,t)+ring;
+    c.slack=rewind?emptyReturn.slack*(1-ease(phaseT/rewind)):0;c.leftGap=mix(emptyReturn.left,CLOSED_GAP,t);c.rightGap=mix(emptyReturn.right,CLOSED_GAP,t);
     c.gap=(c.leftGap+c.rightGap)/2;
    }else if(phase==='down'){
     const contactLimit=densePile&&Number.isFinite(c.firstTouchY)?Math.min(maxDepth,c.firstTouchY+26):maxDepth;
@@ -580,13 +581,18 @@ window.ZZCrane=(()=>{
     for(const sign of [-1,1]){const key=sideKey(sign);let candidate=spread;c[key]=candidate;while(candidate>CLOSED_GAP&&finger(c,sign).some(p=>p.x-p.r<12||p.x+p.r>RIGHT)){candidate=Math.max(CLOSED_GAP,candidate-.5);c[key]=candidate;}}
     c.gap=(c.leftGap+c.rightGap)/2;
     const touched=seatHead(c,b.bodies,Math.min(suspended.y,c.y+(c.pileBrake?80:205)*DT),collect);
-    c.slack=Math.max(0,paidY-c.y);
+    // Payout error during free descent is not cable slack. Only a supported
+    // head that has actually slowed against a doll can unload the cable.
+    const supportedNow=touched&&(c.contactLeft>0||c.contactRight>0)&&paidY-c.y>2;
+    const slackTarget=supportedNow?clamp((paidY-c.y-2)*.65,0,12):0;
+    ropeSlack+=(slackTarget-ropeSlack)*(1-Math.exp(-DT*(supportedNow?7:12)));
+    c.slack=ropeSlack;
     // Payout alone is not arrival. Continue descent while finding a physical seat.
     if(c.y>seatAnchorY+1.5){seatAnchorY=c.y;stalledFor=0;}else stalledFor+=DT;
     const opened=phaseT>=openingTime;
     if(c.pileBrake){pileContactTime+=DT;pileResistance=clamp(pileResistance+(touched&&(c.contactLeft>0&&c.contactRight>0||c.contactPressure>1.2)?DT:-DT*.5),0,.3);}
     const pileStop=opened&&c.pileBrake&&(c.y>=contactLimit-1.25||pileResistance>=.17||pileContactTime>=.42);
-    if(pileStop){contactY=c.y;seatTilt=c.tilt;seatX=c.x;c.slack=clamp(paidY-c.y,0,28);c.seatReason='supported';advance('close');c.active=true;}
+    if(pileStop){contactY=c.y;seatTilt=c.tilt;seatX=c.x;ropeSupported=!!touched||!!c.pileTouched;c.seatReason='supported';advance('close');c.active=true;}
     else if(opened&&paidY>=preferredY){
      const onSeat=c.y>=preferredY-1.25;
      const targetBody=b.bodies.find(v=>v.serial===c.target);
@@ -600,17 +606,20 @@ window.ZZCrane=(()=>{
      const supported=!!touched&&(c.contactLeft>0&&c.contactRight>0||Math.abs(c.tilt)>.25||paidY>=maxDepth-.1);
      const hardStop=extraDescent&&supported&&stalledFor>.65&&paidY>=maxDepth-.1;
      if((!extraDescent&&onSeat&&(!targetBody||reachable))||bottom||hardStop)seatTime+=DT;else seatTime=0;
-     if(seatTime>=.20){contactY=c.y;seatTilt=c.tilt;seatX=c.x;c.seatReason=hardStop?'supported':bottom?'depth':'target';advance('close');c.active=true;}
+     if(seatTime>=.20){contactY=c.y;seatTilt=c.tilt;seatX=c.x;ropeSupported=!!touched&&(c.contactLeft>0||c.contactRight>0);c.seatReason=hardStop?'supported':bottom?'depth':'target';advance('close');c.active=true;}
     }
    }else if(phase==='close'){
     c.closing=true;
+    // Once seated, a short extra payout gently relaxes the supported cable.
+    if((c.leftBlocked&&c.leftBlocked!=='wall')||(c.rightBlocked&&c.rightBlocked!=='wall')||grip)ropeSupported=true;
+    ropeSlack+=((ropeSupported?12:0)-ropeSlack)*(1-Math.exp(-DT*7));c.slack=ropeSlack;
     if(!grip)for(const sign of [-1,1]){const pressure=sign<0?c.contactLeft:c.contactRight;const resistance=densePile?clamp(1-(pressure||0)*.025,.88,1):1;closeFinger(c,sign,b.bodies,(DESCEND_GAP-CLOSED_GAP)*DT/.95*resistance);}
     if(!grip&&!!c.leftBlocked!==!!c.rightBlocked){
      const bias=c.leftBlocked?-.045:.045;
      c.tilt=clamp(c.tilt+(bias-(c.tilt-seatTilt))*DT*3,seatTilt-.055,seatTilt+.055);fitHead(c);
     }
     c.gap=(c.leftGap+c.rightGap)/2;
-    if(phaseT>=1.05){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;liftSlack=clamp(c.slack||0,0,28);takeup=liftSlack?Math.min(.16,liftSlack/180):0;const v=b.bodies.find(v=>v.serial===grip?.serial);liftTime=1.10*(v&&isZombie(v.id)?clamp(.86+material(v.id).mass*.14,.95,1.08):1);advance('lift');liftX=rail}
+    if(phaseT>=1.05){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;liftSlack=clamp(c.slack||0,0,12);takeup=liftSlack?Math.min(.16,liftSlack/180):0;const v=b.bodies.find(v=>v.serial===grip?.serial);liftTime=1.10*(v&&isZombie(v.id)?clamp(.86+material(v.id).mass*.14,.95,1.08):1);advance('lift');liftX=rail}
    }else if(phase==='lift'){
     const t=clamp((phaseT-takeup)/liftTime,0,1);c.slack=takeup?liftSlack*(1-ease(phaseT/takeup)):0;c.y=mix(contactY,56,t);const jerkAge=phaseT-takeup,jerk=takeup&&jerkAge>0&&jerkAge<.20?Math.sin(jerkAge/.20*Math.PI*2)*(1-jerkAge/.20)*.018:0;c.tilt=mix(seatTilt,0,t)+jerk;c.x=mix(seatX,rail,t);
     if(phaseT>=liftTime+takeup){headMotion={x:c.x,v:0,tilt:0,w:0};advance('carry')}
@@ -646,7 +655,7 @@ window.ZZCrane=(()=>{
     grip.lost=kind?Math.max(0,grip.lost-2):grip.lost+1;
     if(!v||grip.lost>12||Math.hypot(c.x+grip.dx*Math.cos(c.tilt)-grip.dy*Math.sin(c.tilt)-v.x,c.y+grip.dx*Math.sin(c.tilt)+grip.dy*Math.cos(c.tilt)-v.y)>16||Math.abs(v.x-c.x)>42||Math.abs(v.a-grip.angle-c.tilt)>.65){if(v){c.dropped=v.serial;dropEvent={id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,vx:v.vx,vy:v.vy,phase};}grip=null;heldSerial=null;gripMode=null;missed++}
    }
-   c.phase=phase;c.heldId=grip?b.bodies.find(v=>v.serial===grip.serial)?.id:null;push(i,c);yield;
+   c.phase=phase;c.ropeSide=rail>MAX_X*.77?-1:1;c.heldId=grip?b.bodies.find(v=>v.serial===grip.serial)?.id:null;push(i,c);yield;
    if(phase==='emptyReturn'&&phaseT>=.45)break;
    if(phase==='fall'&&phaseT>.85&&!b.bodies.some(v=>v.serial===heldSerial||v.serial===c.dropped))break;
    if(phase==='fall'&&phaseT>2.7)break;
