@@ -257,11 +257,12 @@
   const t=anim.t,hit=t-.20;
   const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
   let tx,ty,angle,scale;
-  if(t<.20){const u=Math.min(1,t/.20),p=u*u;tx=-108+108*p;ty=14-14*p;angle=-19+19*p;scale=.94+.06*p;}
-  // Hold the shoe at the impact pose through three distinct impact pulses.
-  else if(t<.50){tx=0;ty=0;angle=0;scale=1;}
-  else if(t<.62){const p=smooth((t-.50)/.12);tx=-9*p;ty=3*p;angle=6*p;scale=1-.025*p;}
-  else{const p=smooth((t-.62)/.28);tx=-9-99*p;ty=3+11*p;angle=6-20*p;scale=.975-.035*p;}
+  // Swing upward from below the frame around the ankle, rather than sliding in sideways.
+  if(t<.20){const u=Math.min(1,t/.20),p=u*u;tx=-6*(1-p);ty=112*(1-p);angle=64-72*p;scale=.94+.06*p;}
+  // Hold the toe against the lower cabinet through three distinct impact pulses.
+  else if(t<.50){tx=0;ty=0;angle=-8;scale=1;}
+  else if(t<.62){const p=smooth((t-.50)/.12);tx=-3*p;ty=9*p;angle=-8+14*p;scale=1-.025*p;}
+  else{const p=smooth((t-.62)/.28);tx=-3-3*p;ty=9+103*p;angle=6+58*p;scale=.975-.035*p;}
   let pulse=0,shake=0;
   for(const [delay,strength] of [[0,1],[.115,.82],[.23,.65]]){
    const elapsed=hit-delay;

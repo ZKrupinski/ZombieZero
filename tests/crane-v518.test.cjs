@@ -244,5 +244,8 @@ assert.equal(returned[0].serial,common.bodies[0].serial);
 assert(currentCraneUI.includes('PRIZE_HOLD_MS=1750'),'prize holds after enlargement');
 assert(currentCraneUI.includes('C.dollSize(id)/C.ART'),'prize scaling matches in-cabinet doll size');
 assert(currentCraneUI.includes('[[0,1],[.115,.82],[.23,.65]]'),'three kick impact pulses');
-assert(currentCraneUI.includes('else if(t<.50){tx=0;ty=0;angle=0;scale=1;}'),'contact hold');
+assert(currentCraneUI.includes('else if(t<.50){tx=0;ty=0;angle=-8;scale=1;}'),'contact hold');
 assert(/@keyframes crane-prize-arrival\{[^\n]*100%\{opacity:1/.test(cabinetCSS),'prize stays opaque until hold ends');
+
+assert(currentCraneUI.includes('ty=112*(1-p);angle=64-72*p'),'upward rotating kick enters from below');
+assert(cabinetCSS.includes('left:-32%;bottom:0%;width:78%')&&cabinetCSS.includes('ellipse at 43% 90%'),'kick and flash target lower cabinet');

@@ -87,8 +87,8 @@
 #radio-dialog #claw-reset small{font:900 clamp(8px,1.25dvh,11px)/1 Arial,sans-serif;color:#ffe28c;white-space:nowrap}
 #radio-dialog #claw-reset:disabled{opacity:.60;filter:saturate(.45)}
 #radio-dialog #claw-reset:active:not(:disabled){transform:translateY(2px);box-shadow:none}
-#radio-dialog .crane-kick-foot{position:absolute;left:-24%;bottom:15%;width:78%;height:auto;z-index:10;pointer-events:none;opacity:0;transform-origin:18% 25%;will-change:transform,opacity;user-select:none;filter:drop-shadow(3px 6px 4px #180b2470)}
-#radio-dialog .crane-reset-flash{position:absolute;inset:0;z-index:9;background:radial-gradient(ellipse at 48% 77%,#fff8e6 0%,#fff1aa 8%,#ffda6db0 18%,#ffed813d 35%,transparent 56%);opacity:0;pointer-events:none;mix-blend-mode:screen}
+#radio-dialog .crane-kick-foot{position:absolute;left:-32%;bottom:0%;width:78%;height:auto;z-index:10;pointer-events:none;opacity:0;transform-origin:18% 25%;will-change:transform,opacity;user-select:none;filter:drop-shadow(3px 6px 4px #180b2470)}
+#radio-dialog .crane-reset-flash{position:absolute;inset:0;z-index:9;background:radial-gradient(ellipse at 43% 90%,#fff8e6 0%,#fff1aa 8%,#ffda6db0 18%,#ffed813d 35%,transparent 56%);opacity:0;pointer-events:none;mix-blend-mode:screen}
 
 /* v549: cut-out original arcade bitmaps, independent moving parts, fixed socket lips. */
 #radio-dialog #claw-joystick{top:63.9%;height:12.1%}
