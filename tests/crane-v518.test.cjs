@@ -256,3 +256,12 @@ assert(/@keyframes crane-prize-arrival\{[^\n]*100%\{opacity:1/.test(cabinetCSS),
 
 assert(currentCraneUI.includes('ty=112*(1-p);angle=64-72*p'),'upward rotating kick enters from below');
 assert(cabinetCSS.includes('left:-32%;bottom:0%;width:78%')&&cabinetCSS.includes('ellipse at 43% 90%'),'kick and flash target lower cabinet');
+
+// A loose doll physically falling into the chute is a prize, even without a grip.
+const displaced=[{...common.bodies[0],id:'z_green_zombie',serial:'loose',x:43,y:C.FLOOR+34,vx:0,vy:400,w:0}];
+const loosePrizes=[];for(let i=0;i<12;i++)C.step(displaced,null,false,0,null,v=>loosePrizes.push(v.id));
+assert.deepEqual(loosePrizes,['z_green_zombie']);assert.equal(displaced.length,0);
+const looseBoard={...common,bodies:[{...common.bodies[0],id:'z_green_zombie',serial:'loose',x:43,y:C.FLOOR+34,vx:0,vy:400,w:0}]};
+const looseSave=G.blank();looseSave.crane=looseBoard;
+assert.equal(G.modify(looseSave,'crane-grab',{kind:'grab',x:400,depth:520},0,0),0);
+assert.equal(looseSave.craneNuts,1);assert.equal(looseSave.crane.last.rewards.length,1);assert.equal(looseSave.crane.bodies.length,0);

@@ -189,14 +189,14 @@ window.ZZCrane=(()=>{
   if(left<12)c.x+=12-left;
   if(right>RIGHT)c.x-=right-RIGHT;
  }
- function seatHead(c,bodies,nextY){
+ function seatHead(c,bodies,nextY,collect=null){
   // A descending claw is a moving rigid collider, not a static obstruction probe.
   const priorY=c.y;
   c.y=Math.max(priorY,nextY);fitHead(c);
   const left=fingerContact(c,-1,bodies,true),right=fingerContact(c,1,bodies,true);
   const lp=left&&left.id!=='wall'?left.pen:0,rp=right&&right.id!=='wall'?right.pen:0;
   if(lp||rp){c.pileTouched=true;if(!Number.isFinite(c.firstTouchY))c.firstTouchY=c.y;}
-  if(c.pileTouched)step(bodies,{...c,descending:true,descentTravel:Math.max(0,c.y-priorY)});
+  if(c.pileTouched)step(bodies,{...c,descending:true,descentTravel:Math.max(0,c.y-priorY)},false,0,null,collect);
   if(lp||rp){
    const torque=clamp((lp-rp)*.009,-.045,.045);
    c.tilt=clamp((c.tilt||0)+torque*(c.pileBrake?.22:1),-.39,.39);fitHead(c);
@@ -276,7 +276,7 @@ window.ZZCrane=(()=>{
  // Apply extra response only to real descending steel/doll contacts.
  // Small stock has lower effective inertia; keep the existing grip solver intact.
  const descentResponse=id=>clamp(Math.pow(ART/dollSize(id),.85),.94,1.8);
- function step(bodies,c=null,chute=false,shake=0,grip=null){
+ function step(bodies,c=null,chute=false,shake=0,grip=null,collect=null){
   const prev=bodies.map(b=>[b.x,b.y,b.a]),touch=new Map(),jp=jaws(c?.descending?{...c,active:true}:c);
   for(const b of bodies){b.vx=(b.vx+shake*DT)*.993;b.vy=(b.vy+1080*DT)*.999;b.w=(b.w-clamp(b.a,-1,1)*7*DT)*.94;b.x+=b.vx*DT;b.y+=b.vy*DT;b.a+=b.w*DT}
   for(let iter=0;iter<5;iter++){
@@ -347,7 +347,14 @@ window.ZZCrane=(()=>{
    // Uncaught stock that slips into the open chute is returned by the right-side feeder.
    // Only an actual captured/released doll is allowed to leave for a reward.
    const prize=grip?.serial===b.serial||c?.dropped===b.serial||(chute&&c?.released===b.serial);
-   if(!prize&&b.x<LEFT&&b.y>FLOOR+50){b.x=RIGHT-55;b.y=225;b.a=0;b.vx=-45;b.vy=145;b.w=0;}
+   if(!collect&&!prize&&b.x<LEFT&&b.y>FLOOR+50){b.x=RIGHT-55;b.y=225;b.a=0;b.vx=-45;b.vy=145;b.w=0;}
+  }
+  // Remove only after crossing the real chute exit; never award merely for jaw contact.
+  if(collect)for(let i=0;i<bodies.length;){
+   const v=bodies[i];
+   if((v.x<77&&v.y>FLOOR+35)||(v.x<LEFT&&v.y>FLOOR+50)){
+    bodies.splice(i,1);collect(v);
+   }else i++;
   }
   return touch;
  }
@@ -373,14 +380,14 @@ window.ZZCrane=(()=>{
   for(let pass=0;pass<bodies.length;pass++)for(let i=0;i<bodies.length;i++)if([...edges[i]].some(j=>grounded.has(j)))grounded.add(i);
   return bodies.filter((_,i)=>!grounded.has(i));
  }
- function* settleSteps(bodies,n=180,emit=null){
+ function* settleSteps(bodies,n=180,emit=null,collect=null){
   if(!bodies.length)return bodies;
-  let quiet=0,prior=bodies.map(b=>[b.x,b.y,b.a]);
+  let quiet=0,prior=new Map(bodies.map(b=>[b.serial,[b.x,b.y,b.a]]));
   for(let i=0;i<Math.max(n,120)+600;i++){
-   step(bodies);if(emit)emit(i);yield;
+   step(bodies,null,false,0,null,collect);if(emit)emit(i);yield;if(!bodies.length)break;
    if(i%30!==29)continue;
-   const air=unsupported(bodies),motion=Math.max(0,...bodies.map((b,j)=>Math.hypot(b.x-prior[j][0],b.y-prior[j][1])+20*Math.abs(b.a-prior[j][2])));
-   prior=bodies.map(b=>[b.x,b.y,b.a]);
+   const air=unsupported(bodies),motion=Math.max(0,...bodies.map(b=>{const q=prior.get(b.serial)||[b.x,b.y,b.a];return Math.hypot(b.x-q[0],b.y-q[1])+20*Math.abs(b.a-q[2]);}));
+   prior=new Map(bodies.map(b=>[b.serial,[b.x,b.y,b.a]]));
    if(i>=n-1&&!air.length&&motion<1.8){if(++quiet>=2)break;}else quiet=0;
    for(const b of air){b.vy=Math.max(b.vy,50);b.w*=.8;}
   }
@@ -533,6 +540,7 @@ window.ZZCrane=(()=>{
   const densePile=b.bodies.length>=3;
   let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=currentPose.x;
   const advance=p=>{phase=p;phaseT=0};
+  const collect=v=>{caught.push(v.id);if(grip?.serial===v.serial)grip=null;if(heldSerial===v.serial)heldSerial=null;};
   if(trace){const p=suspendedPose(headMotion);frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c,...p},shake:0});}
   for(let i=0;i<1900;i++){
    phaseT+=DT;
@@ -549,7 +557,7 @@ window.ZZCrane=(()=>{
     const spread=mix(CLOSED_GAP,DESCEND_GAP,Math.min(1,phaseT/openingTime));
     for(const sign of [-1,1]){const key=sideKey(sign);let candidate=spread;c[key]=candidate;while(candidate>CLOSED_GAP&&finger(c,sign).some(p=>p.x-p.r<12||p.x+p.r>RIGHT)){candidate=Math.max(CLOSED_GAP,candidate-.5);c[key]=candidate;}}
     c.gap=(c.leftGap+c.rightGap)/2;
-    const touched=seatHead(c,b.bodies,Math.min(suspended.y,c.y+(c.pileBrake?80:205)*DT));
+    const touched=seatHead(c,b.bodies,Math.min(suspended.y,c.y+(c.pileBrake?80:205)*DT),collect);
     c.slack=Math.max(0,paidY-c.y);
     // Payout alone is not arrival. Continue descent while finding a physical seat.
     if(c.y>seatAnchorY+1.5){seatAnchorY=c.y;stalledFor=0;}else stalledFor+=DT;
@@ -597,7 +605,7 @@ window.ZZCrane=(()=>{
    }
    for(const v of b.bodies)v.acting=!!grip&&v.serial===grip.serial&&struggleTicks>0;
    if(struggleTicks>0&&grip){const v=b.bodies.find(v=>v.serial===grip.serial);if(v){v.w+=(seed%2?1:-1)*.18;grip.angle+=Math.sin(struggleTicks*.5)*.013;}struggleTicks--;}
-   if(phase!=='down')step(b.bodies,c,phase==='release'||phase==='fall',0,grip);
+   if(phase!=='down')step(b.bodies,c,phase==='release'||phase==='fall',0,grip,collect);
    if(phase==='close'&&!grip&&!heldSerial&&!c.dropped){
     const v=b.bodies.find(v=>v.serial===c.target),kind=gripKind(c,v);
     if(kind){gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:(v.x-c.x)*Math.cos(c.tilt)+(v.y-c.y)*Math.sin(c.tilt),dy:-(v.x-c.x)*Math.sin(c.tilt)+(v.y-c.y)*Math.cos(c.tilt),angle:v.a-c.tilt,gap:c.gap,kind,lost:0};heldSerial=v.serial;gripMode=kind;
@@ -612,17 +620,12 @@ window.ZZCrane=(()=>{
     grip.lost=kind?Math.max(0,grip.lost-2):grip.lost+1;
     if(!v||grip.lost>12||Math.hypot(c.x+grip.dx*Math.cos(c.tilt)-grip.dy*Math.sin(c.tilt)-v.x,c.y+grip.dx*Math.sin(c.tilt)+grip.dy*Math.cos(c.tilt)-v.y)>16||Math.abs(v.x-c.x)>42||Math.abs(v.a-grip.angle-c.tilt)>.65){if(v){c.dropped=v.serial;dropEvent={id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,vx:v.vx,vy:v.vy,phase};}grip=null;heldSerial=null;gripMode=null;missed++}
    }
-   if(phase==='fall'||phase==='release'||c.dropped){
-    const out=b.bodies.filter(v=>(v.serial===heldSerial||v.serial===c.dropped)&&v.x<77&&v.y>FLOOR+35);for(const v of out)caught.push(v.id);
-    if(out.length)b.bodies=b.bodies.filter(v=>!out.includes(v));
-   }
    push(i,c);yield;
    if(phase==='fall'&&phaseT>.85&&!b.bodies.some(v=>v.serial===heldSerial||v.serial===c.dropped))break;
    if(phase==='fall'&&phaseT>2.7)break;
   }
-  // Continue free fall through the actual divider before the regular pile settling pass.
-  if(c.dropped&&b.bodies.some(v=>v.serial===c.dropped&&v.x<LEFT)){for(let k=0;k<240;k++){step(b.bodies,c,true,0,null);const out=b.bodies.find(v=>v.serial===c.dropped&&v.x<77&&v.y>FLOOR+35);if(out){caught.push(out.id);b.bodies.splice(b.bodies.indexOf(out),1);break}push(k,c);yield;}}
-  yield* settleSteps(b.bodies,120,k=>push(k,c));if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0,prizes:caught.slice()});
+   // Collect any displaced doll that reaches the chute during final settling as well.
+   yield* settleSteps(b.bodies,120,k=>push(k,c),collect);if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0,prizes:caught.slice()});
   for(const v of b.bodies)delete v.acting;
   return {board:b,frames,caught,gripMode,struggled,dropEvent};
  }
