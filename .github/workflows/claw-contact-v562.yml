@@ -21,8 +21,16 @@ jobs:
           from pathlib import Path
           def replace(p,a,b):
               s=p.read_text()
-              assert s.count(a)==1,(str(p),a,s.count(a))
-              p.write_text(s.replace(a,b,1))
+              if s.count(a)!=1:
+                  import re
+                  pattern=r'(?m)^[ \t]*'+r'\n[ \t]*'.join(re.escape(line.strip()) for line in a.split('\n'))
+                  matches=list(re.finditer(pattern,s))
+                  assert len(matches)==1,(str(p),a,len(matches))
+                  m=matches[0]
+                  s=s[:m.start()]+b+s[m.end():]
+              else:
+                  s=s.replace(a,b,1)
+              p.write_text(s)
           p=Path('dist/crane.js')
           replace(p,'if(c.pileTouched)step(bodies,{...c,descending:true});','if(c.pileTouched)step(bodies,{...c,descending:true,descentTravel:Math.max(0,c.y-priorY)});')
           replace(p,' function step(bodies,c=null,chute=false,shake=0,grip=null){',''' // Apply extra response only to real descending steel/doll contacts.
