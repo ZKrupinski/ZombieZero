@@ -124,7 +124,7 @@
  width:100vw!important;height:var(--app-height,100dvh)!important;aspect-ratio:auto!important;
  max-width:none!important;max-height:none!important;margin:0!important;
  isolation:isolate;box-shadow:none!important;
- background:#201536 url('assets/ui/crane-v557/arcade-room.webp') center/cover no-repeat!important;
+ background:transparent!important;
 }
 #radio-dialog[open]#radio-dialog::before,#radio-dialog[open]#radio-dialog::after{
  content:none!important;display:none!important;
@@ -134,8 +134,9 @@
  position:absolute!important;left:var(--board-offset-x,50%)!important;top:var(--board-offset-y,50%)!important;
  width:var(--crane-w)!important;height:var(--crane-h)!important;
  max-width:none!important;max-height:none!important;min-height:0!important;
- transform:none;flex:none!important;z-index:1;overflow:visible!important;
+ transform:none;flex:none!important;z-index:1;overflow:hidden!important;
  justify-content:center;align-items:center;box-shadow:none!important;
+ background:#201536 url('assets/ui/crane-v557/arcade-room.webp') center/100% 100% no-repeat!important;
 }
 html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#radio-body{
  left:50%!important;top:50%!important;transform:translate(-50%,-50%);
