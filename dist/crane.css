@@ -155,3 +155,16 @@ html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#
  top:calc(var(--board-offset-y,(100% - var(--crane-h))/2) + 5px)!important;
  right:calc(var(--board-offset-x,(100% - var(--crane-w))/2) + 5px)!important;
 }
+
+/* v561: reuse the exact approved upgrade close button bitmap. */
+#radio-dialog[open]#radio-dialog>header>#radio-close{
+ width:calc(var(--crane-w) * .08)!important;
+ height:calc(var(--crane-w) * .08)!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;
+ box-sizing:border-box!important;padding:0!important;border:0!important;
+ border-radius:0!important;box-shadow:none!important;
+ color:transparent!important;font-size:0!important;text-shadow:none!important;
+ background:transparent url('assets/ui/close-v203.webp') center/contain no-repeat!important;
+ cursor:pointer!important;
+}
+#radio-dialog[open]#radio-dialog>header>#radio-close:active{transform:translateY(1px)}
