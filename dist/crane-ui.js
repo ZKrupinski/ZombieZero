@@ -146,11 +146,11 @@
   note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
   const joy=$('claw-joystick'),lever=joy.querySelector('.joy-lever');
-  const joyRelease=()=>{move=0;joy.setAttribute('aria-valuenow','0');lever.style.transform='rotate(0deg)'};
+  const joyRelease=()=>{if(move)window.ZZCraneAudioEvent?.('joyRelease');move=0;joy.setAttribute('aria-valuenow','0');lever.style.transform='rotate(0deg)'};
   function joyPoint(e){
    if(['grab','reset'].includes(anim?.command.kind))return;
    const r=joy.getBoundingClientRect(),v=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.35)));
-   move=Math.abs(v)<.12?0:v;if(move&&!craneAiming){craneAiming=true;window.ZZCraneMusic?.({phase:'aim',event:'begin'});}
+   const oldDir=Math.sign(move);move=Math.abs(v)<.12?0:v;if(Math.sign(move)!==oldDir&&move)window.ZZCraneAudioEvent?.('joyStep');if(move&&!craneAiming){craneAiming=true;window.ZZCraneMusic?.({phase:'aim',event:'begin'});}
    joy.setAttribute('aria-valuenow',String(Math.round(move)));lever.style.transform='rotate('+move*23+'deg)';
   }
   joy.addEventListener('pointerdown',e=>{if(!interruptIdle())return;window.ZZCraneAudioEvent?.('joystick');e.preventDefault();joy.setPointerCapture?.(e.pointerId);joyPoint(e);});
@@ -347,7 +347,7 @@
   // The leg stays planted at the cabinet while the cabinet shudders underneath.
   foot.style.opacity=t<.90?'1':'0';foot.style.transform='translate('+tx+'%,'+ty+'%) translate(0px,'+(sy*.70)+'px) rotate('+angle+'deg) scale('+scale+')';
   flash.style.opacity=String(.80*pulse);
-  if(hit>=0&&!anim.impact){anim.impact=true;try{navigator.vibrate?.([55,48,45,55,65])}catch{}try{window.ZZProgressionSound?.()}catch{}}
+  if(hit>=0&&!anim.impact){anim.impact=true;try{navigator.vibrate?.([55,48,45,55,65])}catch{}try{window.ZZCraneAudioEvent?.('kick')}catch{}}
  }
  let audioPrevious=null,audioBodies=new Map(),audioStamp=0;
  function craneAudio(c,bodies){
@@ -355,15 +355,17 @@
   const phase=anim?.command.kind==='grab'?(c.phase||'down'):'idle',busy=phase!=='idle'&&!c.missRecovery;
   const rail=c.rail??c.x,dx=prev?Math.abs(rail-prev.rail)/dt:0,dy=prev?Math.abs(c.y-prev.y)/dt:0;
   const load=c.heldId?C.material(c.heldId).mass:0,stalled=phase==='close'&&(c.leftBlocked||c.rightBlocked);
-  const motion=busy?(phase==='close'?.55:Math.min(1,Math.max(dx,dy)/250)):Math.min(1,Math.abs(move));
+  const jawTravel=prev?Math.max(Math.abs((c.leftGap??c.gap??16)-prev.leftGap),Math.abs((c.rightGap??c.gap??16)-prev.rightGap))/dt:0;
+  const motion=busy?(phase==='close'?Math.max(stalled?.12:0,Math.min(.85,jawTravel/55)):phase==='release'?Math.min(1,jawTravel/100):phase==='fall'?0:Math.min(1,Math.max(dx,dy)/250)):Math.min(1,Math.abs(move));
   window.ZZCraneMotor?.({motion,load,phase,stalled:!!stalled});
   if(prev){
    const event=(key,strength=1)=>window.ZZCraneAudioEvent?.(key,strength);
    if(c.pileTouched&&!prev.touched&&(phase==='down'||phase==='close'))event('contact');
+   if(phase!==prev.phase){if(phase==='down')event('downStart');else if(phase==='close')event('jawStart');else if(phase==='lift'&&!(c.slack>1))event('liftStart');}
    if(stalled&&!prev.stalled)event('stall');
    if(prev.slack>1&&!(c.slack>1)&&phase==='lift')event('tension');
    if(c.dropped&&c.dropped!==prev.dropped)event('slip');
-   if((prev.motion>.15&&motion<.05)||(prev.phase!==phase&&phase==='idle'&&prev.phase!=='idle'))event('brake');
+   if((prev.motion>.15&&motion<.05&&['idle','carry','lift','emptyReturn'].includes(prev.phase))||(prev.phase!==phase&&phase==='idle'&&prev.phase!=='idle'&&prev.motion>.10))event('brake');
    if(phase==='release'&&prev.phase!==phase)event('release');
    if(!c.missRecovery){let strength=0;
     for(const b of bodies){const old=audioBodies.get(b.serial);if(!old)continue;const vy=(b.y-old.y)/dt;if(old.vy>95&&vy<old.vy*.4&&b.y>180)strength=Math.max(strength,Math.min(1,old.vy/390)*C.material(b.id).mass);}
@@ -371,7 +373,7 @@
    }
   }
   const next=new Map();for(const b of bodies){const old=audioBodies.get(b.serial);next.set(b.serial,{y:b.y,vy:old?(b.y-old.y)/dt:0});}audioBodies=next;
-  audioPrevious={rail,y:c.y,phase,motion,stalled,touched:c.pileTouched,slack:c.slack||0,dropped:c.dropped};audioStamp=now;
+  audioPrevious={rail,y:c.y,phase,motion,stalled,touched:c.pileTouched,slack:c.slack||0,dropped:c.dropped,leftGap:c.leftGap??c.gap??16,rightGap:c.rightGap??c.gap??16};audioStamp=now;
  }
  function craneMusicPhase(c){
   if(anim?.command.kind==='reset')return 'reset';

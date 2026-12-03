@@ -6489,37 +6489,103 @@ window.addEventListener('keydown',e=>{if($('garage-dialog')?.open||$('radio-dial
 
 // Confirm successful permanent upgrades with the existing approved pickup sound.
 window.ZZProgressionSound=()=>{unlockAudio();sfx('item');feedback('item')};
-let craneMotor=null;const craneAudioLast={};
-function stopCraneMotor(){if(!craneMotor)return;const m=craneMotor;craneMotor=null;try{const t=m.ctx.currentTime;m.gain.gain.setTargetAtTime(.0001,t,.025);m.osc.stop(t+.13);m.harm.stop(t+.13);}catch{}}
+// Distinct mechanical voices; all share the game's master mute.
+const CRANE_MOTOR_PROFILES={
+ rail:{base:220,range:130,ratio:2.7,cut:2450,level:.037,gear:.23,pulse:19},
+ down:{base:158,range:105,ratio:3.1,cut:1750,level:.030,gear:.14,pulse:26},
+ close:{base:320,range:140,ratio:2.2,cut:2900,level:.031,gear:.27,pulse:36},
+ lift:{base:240,range:125,ratio:2.5,cut:2200,level:.034,gear:.20,pulse:22},
+ carry:{base:218,range:115,ratio:2.7,cut:2450,level:.034,gear:.23,pulse:19},
+ release:{base:355,range:155,ratio:2.1,cut:3150,level:.028,gear:.19,pulse:39},
+ emptyReturn:{base:265,range:160,ratio:2.6,cut:2600,level:.032,gear:.20,pulse:30}
+};
+let craneMotor=null,craneBurst=null;const craneAudioLast={};
+function stopCraneMotor(){
+ if(!craneMotor)return;const m=craneMotor;craneMotor=null;
+ try{const t=m.ctx.currentTime;m.gain.gain.setTargetAtTime(.0001,t,.018);m.osc.stop(t+.10);m.harm.stop(t+.10);}catch{}
+}
 window.ZZCraneMotor=({motion=0,load=0,phase='idle',stalled=false}={})=>{
- if(!sound||!audioRunning()||motion<.035){stopCraneMotor();return;}
+ if(!sound||!audioRunning()||document.hidden||motion<.035){stopCraneMotor();return;}
+ const kind=phase==='idle'?'rail':phase,profile=CRANE_MOTOR_PROFILES[kind];
+ if(!profile){stopCraneMotor();return;}
  if(craneMotor&&craneMotor.ctx!==audio)stopCraneMotor();
  try{
   const t=audio.currentTime;
-  if(!craneMotor){const osc=audio.createOscillator(),harm=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter(),harmGain=audio.createGain();
-   osc.type='triangle';harm.type='sawtooth';harmGain.gain.value=.22;filter.type='lowpass';filter.frequency.value=780;gain.gain.value=.0001;
+  if(!craneMotor){
+   const osc=audio.createOscillator(),harm=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter(),harmGain=audio.createGain();
+   osc.type='triangle';harm.type='sine';harmGain.gain.value=0;filter.type='lowpass';filter.Q.value=.45;gain.gain.value=.0001;
    osc.connect(filter);harm.connect(harmGain);harmGain.connect(filter);filter.connect(gain);gain.connect(master);osc.start();harm.start();
    osc.onended=()=>{try{osc.disconnect();harm.disconnect();harmGain.disconnect();filter.disconnect();gain.disconnect()}catch{}};
-   craneMotor={ctx:audio,osc,harm,gain,filter};
+   craneMotor={ctx:audio,osc,harm,gain,filter,harmGain};
   }
-  const m=craneMotor,f=(phase==='close'?190:phase==='emptyReturn'?215:phase==='lift'?133:phase==='down'?115:156)+Math.min(1,motion)*72-load*17-(stalled?44:0);
-  m.osc.frequency.setTargetAtTime(Math.max(55,f),t,.035);m.harm.frequency.setTargetAtTime(Math.max(110,f*2.04),t,.035);
-  m.filter.frequency.setTargetAtTime(stalled?460:850,t,.04);m.gain.gain.setTargetAtTime(.018+Math.min(1,motion)*.036+(stalled?.012:0),t,.045);
+  const m=craneMotor,speed=Math.min(1,Math.max(0,motion)),weight=Math.max(0,Math.min(2,load));
+  const ripple=.018*Math.sin(t*2*Math.PI*profile.pulse),f=(profile.base+speed*profile.range-weight*18-(stalled?38:0))*(1+ripple);
+  m.osc.frequency.setTargetAtTime(Math.max(100,f),t,.027);m.harm.frequency.setTargetAtTime(f*profile.ratio,t,.025);
+  m.harmGain.gain.setTargetAtTime(profile.gear+(stalled?.075:0),t,.035);
+  m.filter.frequency.setTargetAtTime(profile.cut*(stalled?.78:1),t,.04);
+  m.gain.gain.setTargetAtTime(profile.level*(.36+.64*speed)*(1+.07*Math.sin(t*2*Math.PI*profile.pulse)),t,.025);
  }catch{stopCraneMotor();}
 };
+// Short damped resonances model hard plastic, metal and switch mechanisms.
+function craneMechanicalTap(parts,delay=0,strength=1){
+ for(const [f,d,v,end] of parts)tone(f,d,'sine',v*strength,delay,false,end||0);
+}
+function craneFriction(d,vol,center,delay=0){
+ if(!audio.createBuffer)return;
+ if(!craneBurst||craneBurst.ctx!==audio){
+  const buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.15),audio.sampleRate),samples=buffer.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+  craneBurst={ctx:audio,buffer};
+ }
+ const t=audio.currentTime+delay,src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+ src.buffer=craneBurst.buffer;filter.type='bandpass';filter.frequency.value=center;filter.Q.value=1.15;
+ gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(vol,t+.004);gain.gain.exponentialRampToValueAtTime(.0001,t+d);
+ src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t);src.stop(t+d+.008);
+ src.onended=()=>{try{src.disconnect();filter.disconnect();gain.disconnect()}catch{}};
+}
 window.ZZCraneAudioEvent=(key,strength=1)=>{
  try{
   if(key==='button'||key==='joystick')unlockAudio();
-  if(!audioRunning()||!sound)return;
-  const t=audio.currentTime,wait=key==='land'?.16:key==='stall'?.23:.09;if(t-(craneAudioLast[key]??-10)<wait)return;craneAudioLast[key]=t;
+  if(!audioRunning()||!sound||document.hidden)return;
+  const t=audio.currentTime,wait=key==='land'?.13:key==='stall'?.24:key==='joyStep'?.065:.085;
+  if(t-(craneAudioLast[key]??-10)<wait)return;craneAudioLast[key]=t;
   const v=Math.max(.2,Math.min(1.25,strength));
-  if(key==='button'){tone(960,.065,'square',.045,0,false,440);tone(1318,.09,'triangle',.055,.055,false,784);noise(.035,.035);}
-  else if(key==='joystick'){tone(420,.032,'triangle',.025,0,false,155);}
-  else if(key==='contact'||key==='land'){tone(115,.075,'sine',.06*v,0,false,51);noise(.07,.028*v);}
-  else if(key==='stall'){tone(180,.085,'triangle',.035,0,false,105);noise(.045,.015);}
-  else if(key==='tension'||key==='brake'||key==='release'){tone(key==='tension'?1250:780,.045,'triangle',.045,0,false,320);noise(.035,.025);}
-  else if(key==='slip'){noise(.095,.035);tone(260,.08,'triangle',.025,0,false,100);}
-  else if(key==='prize'){tone(155,.09,'triangle',.075,0,false,65);noise(.085,.045);for(const [i,f] of [1047,1319,1568].entries())tone(f,.13,'triangle',.055,.045+i*.045);}
+  if(key==='button'){
+   craneMechanicalTap([[760,.029,.052,480],[1970,.024,.043],[3650,.015,.021]],0,v);
+   tone(988,.075,'triangle',.042,.025,false,0);tone(1480,.075,'triangle',.032,.065);
+  }else if(key==='joystick'||key==='joyStep'||key==='joyRelease'){
+   craneMechanicalTap([[key==='joyRelease'?620:880,.027,.031,420],[2350,.019,.038],[3950,.012,.014]],0,v);
+  }else if(key==='downStart'){
+   craneMechanicalTap([[1340,.040,.032],[2810,.026,.025]],0,v);
+   craneFriction(.050,.021,2350,.018);
+  }else if(key==='jawStart'){
+   for(let i=0;i<2;i++)craneMechanicalTap([[930,.035,.038,690],[2450,.024,.032],[3800,.014,.012]],i*.052,v);
+  }else if(key==='contact'){
+   craneMechanicalTap([[235,.060,.052,145],[610,.038,.025,410]],0,v);craneFriction(.045,.030*v,1300);
+  }else if(key==='land'){
+   craneMechanicalTap([[190+v*75,.055,.044,115],[560,.025,.014,300]],0,v);
+   craneFriction(.038,.022*v,1700);
+  }else if(key==='stall'){
+   for(let i=0;i<3;i++)craneMechanicalTap([[1180,.025,.022],[2560,.018,.023]],i*.038,v);
+  }else if(key==='tension'||key==='liftStart'){
+   craneMechanicalTap([[1120,.080,.041],[2240,.065,.038],[3980,.030,.018]],0,v);
+   if(key==='tension')craneMechanicalTap([[1560,.035,.021],[3270,.030,.014]],.047,v);
+  }else if(key==='brake'){
+   craneMechanicalTap([[520,.045,.033,330],[1640,.042,.037],[3090,.024,.019]],0,v);
+   craneFriction(.035,.021,2400);
+  }else if(key==='release'){
+   craneMechanicalTap([[1020,.048,.043],[2690,.060,.034],[4220,.028,.016]],0,v);
+   craneMechanicalTap([[1450,.035,.026],[3250,.028,.021]],.065,v);
+  }else if(key==='slip'){
+   craneFriction(.095,.034*v,2150);craneMechanicalTap([[480,.055,.023,235]],0,v);
+  }else if(key==='prize'){
+   craneMechanicalTap([[300,.085,.065,170],[825,.070,.038],[1880,.065,.026],[2970,.040,.017]],0,v);
+   craneMechanicalTap([[1040,.045,.031],[2580,.039,.026]],.075,v);
+   for(const [i,f] of [1047,1319,1568].entries())tone(f,.13,'triangle',.040,.09+i*.045);
+  }else if(key==='kick'){
+   craneMechanicalTap([[155,.13,.09,65],[420,.08,.055,150],[1170,.045,.034]],0,v);
+   craneMechanicalTap([[640,.05,.032],[1740,.04,.027]],.065,v);
+  }
  }catch{}
 };
 // Original cabinet music, separate from combat BGM. All voices share master mute.
