@@ -6540,10 +6540,18 @@ function craneVoice(s,bus,midi,at,len,vol,type='triangle'){
  o.onended=()=>{try{o.disconnect();v.disconnect()}catch{}};
 }
 function craneNoiseBed(s){
- const ctx=s.ctx,buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buffer.getChannelData(0);
- let low=0;for(let i=0;i<data.length;i++){low=low*.992+(Math.random()*2-1)*.008;data[i]=low*3;}
+ const ctx=s.ctx,buffer=ctx.createBuffer(1,ctx.sampleRate*6,ctx.sampleRate),data=buffer.getChannelData(0);
+ // Layer broad crowd-like wash, cabinet fans and irregular speech-like formants.
+ // Original synthetic texture; no intelligible conversation or sampled music.
+ let low=0,mid=0;for(let i=0;i<data.length;i++){
+  const t=i/ctx.sampleRate,n=Math.random()*2-1;
+  low=low*.985+n*.015;mid=mid*.88+n*.12;
+  const bustle=.76+.12*Math.sin(t*Math.PI*2*.5)+.09*Math.sin(t*Math.PI*2*1.5);
+  const murmur=(Math.sin(t*Math.PI*2*173)*.40+Math.sin(t*Math.PI*2*287)*.22)*(.5+.5*Math.sin(t*Math.PI*2*3))*.045;
+  data[i]=(low*1.6+mid*.30+n*.07)*bustle+murmur;
+ }
  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),v=ctx.createGain();src.buffer=buffer;src.loop=true;
- filter.type='bandpass';filter.frequency.value=440;filter.Q.value=.55;v.gain.value=.16;src.connect(filter);filter.connect(v);v.connect(s.ambient);src.start();
+ filter.type='bandpass';filter.frequency.value=820;filter.Q.value=.34;v.gain.value=.42;src.connect(filter);filter.connect(v);v.connect(s.ambient);src.start();
  s.bed=src;s.bedNodes=[src,filter,v];
 }
 function stopCraneScore(){
@@ -6556,7 +6564,7 @@ function startCraneScore(){
  if(craneScore?.ctx===audio)return craneScore;
  stopCraneScore();
  const root=audio.createGain(),ambient=audio.createGain(),theme=audio.createGain(),filter=audio.createBiquadFilter();
- root.gain.value=0;ambient.gain.value=.65;theme.gain.value=.9;filter.type='lowpass';filter.frequency.value=2800;
+ root.gain.value=0;ambient.gain.value=1.15;theme.gain.value=.9;filter.type='lowpass';filter.frequency.value=2800;
  ambient.connect(root);theme.connect(filter);filter.connect(root);root.connect(master);
  const s={ctx:audio,root,ambient,theme,filter,phase:'idle',index:0,next:audio.currentTime,ambientNext:audio.currentTime,ambientIndex:0,holdUntil:0,requested:'idle'};
  craneScore=s;craneNoiseBed(s);root.gain.setTargetAtTime(.85,audio.currentTime,.10);return s;
@@ -6575,7 +6583,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
  try{
   const s=startCraneScore(),t=audio.currentTime;
   s.requested=phase;
-  s.ambient.gain.setTargetAtTime(.65,t,.08);
+  s.ambient.gain.setTargetAtTime(s.phase==='win'?.85:1.15,t,.12);
   if(event==='begin'){s.holdUntil=0;setCraneTrack(s,phase);}
   if(event==='win'||event==='miss'){
    s.holdUntil=t+(event==='win'?2.65:1.10);setCraneTrack(s,event);
@@ -6587,10 +6595,27 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   let guard=0;
   while(s.ambientNext<t+.10&&guard++<2){
    const k=s.ambientIndex++,a=s.ambientNext;
-   // Distant neighboring cabinet bleeps, filtered by small levels and slow spacing.
-   if(k%5===0){craneVoice(s,s.ambient,[84,79,88,76][Math.floor(k/5)%4],a,.12,.016,'sine');craneVoice(s,s.ambient,[88,83,91,79][Math.floor(k/5)%4],a+.16,.10,.010,'sine');}
-   if(k%7===3)craneVoice(s,s.ambient,60+(k%3)*5,a,.27,.010,'triangle');
-   s.ambientNext+=.48+(k%4)*.13;
+   // Overlapping neighboring machines: asynchronous short arcade phrases,
+   // metallic coin pings and low cabinet thumps. Keep foreground music readable.
+   const nearby=[76,79,81,84,86,88,91,93];
+   if(k%3!==1){
+    const n=nearby[(k*5+3)%nearby.length];
+    craneVoice(s,s.ambient,n,a,.14,.046,'triangle');
+    craneVoice(s,s.ambient,n+5,a+.095,.11,.028,'square');
+    if(k%4===0)craneVoice(s,s.ambient,n-7,a+.19,.16,.032,'triangle');
+   }
+   if(k%5===2){
+    for(let i=0;i<4;i++)craneVoice(s,s.ambient,[72,76,79,84][i],a+i*.085,.12,.038,'triangle');
+   }
+   if(k%4===1){
+    craneVoice(s,s.ambient,99,a,.055,.034,'sine');
+    craneVoice(s,s.ambient,107,a+.035,.07,.022,'sine');
+   }
+   if(k%6===3){
+    craneVoice(s,s.ambient,43,a,.18,.048,'triangle');
+    craneVoice(s,s.ambient,55,a+.13,.11,.025,'square');
+   }
+   s.ambientNext+=.24+(k%4)*.075;
   }
   const track=CRANE_TRACKS[s.phase];if(!track)return;
   if(s.next<t-.25)s.next=t;
