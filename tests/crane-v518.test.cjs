@@ -15,6 +15,8 @@ for(const h of [...roster,...C.ZOMBIES]){
  C.registerMask(h.id,alpha);
 }
 assert(C.masksReady(roster));
+assert(C.material('z_big_zombie').mass>C.material('z_green_zombie').mass,'large doll has greater mass');
+assert(C.material('z_trash-bag').friction>C.material('z_water-bottle').friction,'bag grips better than smooth bottle');
 const hole=new Uint8Array(C.MASK*C.MASK);
 for(let y=25;y<71;y++)for(let x=25;x<71;x++)if(x<40||x>55||y<40||y>55)hole[y*C.MASK+x]=255;
 C.registerMask('hole',hole);
@@ -43,6 +45,8 @@ assert.equal(miss.frames.at(-1).claw.rail,43,'empty claw returns to the upper-le
 assert.equal(miss.frames.at(-1).claw.x,43,'empty claw head returns home');
 assert(miss.frames.some(f=>!f.claw.active&&f.claw.y>56&&f.claw.rail<140&&f.claw.rail>43),'empty claw moves left during ascent');
 assert.equal(miss.frames.at(-1).claw.y,56,'ready at rail height');
+assert.equal(miss.frames.at(-1).claw.tilt,0,'empty head settles at home');
+assert(miss.frames.some(f=>f.claw.phase==='emptyReturn'),'miss return state exposed to audio');
 assert(miss.frames.length-miss.frames.findLastIndex(f=>f.claw.active)<25,'grounded miss recovers in under 25 playback frames');
 const common={...single,bodies:[{...single.bodies[0],id:'ace',y:502}]};
 const cmd={kind:'grab',x:240,depth:520};

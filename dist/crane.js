@@ -563,7 +563,7 @@ window.ZZCrane=(()=>{
     const t=phaseT/.45;
     // Failed grabs return directly to the same upper-left home as successful grabs.
     const travel=clamp((t-.15)/.85,0,1);
-    c.y=mix(emptyReturn.y,56,t);c.rail=mix(emptyReturn.rail,43,travel);c.x=mix(emptyReturn.x,43,travel);c.tilt=mix(emptyReturn.tilt,0,t);
+    c.y=mix(emptyReturn.y,56,t);c.rail=mix(emptyReturn.rail,43,travel);c.x=mix(emptyReturn.x,43,travel);const ring=t<1?Math.sin(Math.PI*2*t)*Math.sin(Math.PI*t)*.045:0;c.tilt=mix(emptyReturn.tilt,0,t)+ring;
     c.slack=emptyReturn.slack*(1-ease(t*4));c.leftGap=mix(emptyReturn.left,CLOSED_GAP,t);c.rightGap=mix(emptyReturn.right,CLOSED_GAP,t);
     c.gap=(c.leftGap+c.rightGap)/2;
    }else if(phase==='down'){
@@ -604,7 +604,7 @@ window.ZZCrane=(()=>{
     }
    }else if(phase==='close'){
     c.closing=true;
-    if(!grip)for(const sign of [-1,1])closeFinger(c,sign,b.bodies,(DESCEND_GAP-CLOSED_GAP)*DT/.95);
+    if(!grip)for(const sign of [-1,1]){const pressure=sign<0?c.contactLeft:c.contactRight;const resistance=densePile?clamp(1-(pressure||0)*.025,.88,1):1;closeFinger(c,sign,b.bodies,(DESCEND_GAP-CLOSED_GAP)*DT/.95*resistance);}
     if(!grip&&!!c.leftBlocked!==!!c.rightBlocked){
      const bias=c.leftBlocked?-.045:.045;
      c.tilt=clamp(c.tilt+(bias-(c.tilt-seatTilt))*DT*3,seatTilt-.055,seatTilt+.055);fitHead(c);
@@ -612,11 +612,11 @@ window.ZZCrane=(()=>{
     c.gap=(c.leftGap+c.rightGap)/2;
     if(phaseT>=1.05){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;liftSlack=clamp(c.slack||0,0,28);takeup=liftSlack?Math.min(.16,liftSlack/180):0;const v=b.bodies.find(v=>v.serial===grip?.serial);liftTime=1.10*(v&&isZombie(v.id)?clamp(.86+material(v.id).mass*.14,.95,1.08):1);advance('lift');liftX=rail}
    }else if(phase==='lift'){
-    const t=clamp((phaseT-takeup)/liftTime,0,1);c.slack=takeup?liftSlack*(1-ease(phaseT/takeup)):0;c.y=mix(contactY,56,t);c.tilt=mix(seatTilt,0,t);c.x=mix(seatX,rail,t);
+    const t=clamp((phaseT-takeup)/liftTime,0,1);c.slack=takeup?liftSlack*(1-ease(phaseT/takeup)):0;c.y=mix(contactY,56,t);const jerkAge=phaseT-takeup,jerk=takeup&&jerkAge>0&&jerkAge<.20?Math.sin(jerkAge/.20*Math.PI*2)*(1-jerkAge/.20)*.018:0;c.tilt=mix(seatTilt,0,t)+jerk;c.x=mix(seatX,rail,t);
     if(phaseT>=liftTime+takeup){headMotion={x:c.x,v:0,tilt:0,w:0};advance('carry')}
    }else if(phase==='carry'){
     c.rail=mix(liftX,43,phaseT/1.20);c.y=56;
-    pendulum(headMotion,c.rail,DT);const loadedPose=suspendedPose({...headMotion,tilt:headMotion.tilt*.25},56);c.x=loadedPose.x;c.y=loadedPose.y;c.tilt=loadedPose.tilt;
+    const held=b.bodies.find(v=>v.serial===grip?.serial),massFactor=held&&isZombie(held.id)?clamp(Math.sqrt(material(held.id).mass),.92,1.16):1;pendulum(headMotion,c.rail,DT/massFactor);const loadedPose=suspendedPose({...headMotion,tilt:headMotion.tilt*.25*massFactor},56);c.x=loadedPose.x;c.y=loadedPose.y;c.tilt=loadedPose.tilt;
     if(phaseT>=1.95){c.releaseGap=c.gap;c.releaseLeft=c.leftGap;c.releaseRight=c.rightGap;advance('release')}
    }else if(phase==='release'){
     c.leftGap=mix(c.releaseLeft??CLOSED_GAP,OPEN_GAP,phaseT/.28);c.rightGap=mix(c.releaseRight??CLOSED_GAP,OPEN_GAP,phaseT/.28);c.gap=(c.leftGap+c.rightGap)/2;c.released=heldSerial;grip=null;c.active=false;
