@@ -640,7 +640,7 @@ window.ZZCrane=(()=>{
    // Keep simulating a falling prize; a grounded pile needs no extra playback.
    for(let k=0;k<720;k++){
     if(k%6===0&&!unsupported(b.bodies).length&&b.bodies.every(v=>Math.hypot(v.vx,v.vy)<24&&Math.abs(v.w)<1))break;
-    step(b.bodies,null,false,0,null,collect);push(k,c);yield;
+    step(b.bodies,null,false,0,null,collect);push(k,{...c,missRecovery:k>=30&&!caught.length});yield;
    }
   }else yield* settleSteps(b.bodies,120,k=>push(k,c),collect);
   if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0,prizes:caught.slice()});
