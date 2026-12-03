@@ -228,9 +228,13 @@ assert(/crane-v551\/kick-foot\.png/.test(currentCraneUI)&&fs.existsSync('dist/as
 assert(!currentCraneUI.includes('canvas.addEventListener('),'playfield does not handle pointer drag');
 
 // The left airspace above the visible low partition must not push stock sideways.
-const openLeft=[{...common.bodies[0],x:43,y:145,a:0,vx:0,vy:0,w:0}];
-for(let i=0;i<12;i++)C.step(openLeft);
-assert(Math.abs(openLeft[0].x-43)<1,'no invisible wall above chute');
+// Start each silhouette clear of the real cabinet's outer left wall (x=8).
+for(const [id,x] of [['ace',60],['z_green_zombie',43]]){
+ const openLeft=[{...common.bodies[0],id,x,y:145,a:0,vx:0,vy:0,w:0}];
+ assert(C.points(openLeft[0]).every(p=>p.x>8),'fixture starts clear of real outer wall');
+ for(let i=0;i<12;i++)C.step(openLeft);
+ assert(Math.abs(openLeft[0].x-x)<1,'no invisible wall above chute');
+}
 assert.equal(C.DIVIDER_TOP,C.FLOOR-82);
 const returned=[{...common.bodies[0],x:43,y:C.FLOOR+45,a:0,vx:0,vy:400,w:0}];
 for(let i=0;i<8;i++)C.step(returned);
