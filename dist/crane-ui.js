@@ -19,26 +19,29 @@
  }
  let coinTimer=0;let canvas,g,dropBtn,refillBtn,resetBtn,nutCount,depthInput,tickets,collection,raf=0,lastTime=0,x=240,aim=240,move=0,anim=null,loading=false,nudgeAt=-Infinity,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
  // Fixed glass reflection: a signal, not a pointer to any doll.
- const STOCK_GLINT_MS=460;
+ const STOCK_GLINT_MS=1800;
  let stockGlintAt=-Infinity,stockGlintRound=null;
- function queueStockGlint(pile,now=performance.now()){
+ function queueStockGlint(pile,now=performance.now(),reopen=false){
   stockGlintAt=-Infinity;
-  if(!pile?.bodies?.length||pile.round===stockGlintRound)return;
+  if(!pile?.bodies?.length||(!reopen&&pile.round===stockGlintRound))return;
   stockGlintRound=pile.round;
-  if(pile.bodies.some(d=>C.stockTier(d.id)>=2))stockGlintAt=now+140;
+  if(pile.bodies.some(d=>C.stockTier(d.id)>=2))stockGlintAt=now+350;
  }
  function drawStockGlint(now){
   const u=(now-stockGlintAt)/STOCK_GLINT_MS;
   if(u<0||u>=1)return;
-  g.save();
-  const sheen=g.createLinearGradient(12,100,116,162);
-  sheen.addColorStop(0,'rgba(179,233,255,0)');
-  sheen.addColorStop(.37,'rgba(211,247,255,.75)');
-  sheen.addColorStop(.54,'rgba(247,255,255,1)');
-  sheen.addColorStop(1,'rgba(179,233,255,0)');
-  g.strokeStyle=sheen;g.lineCap='round';g.globalAlpha=Math.pow(Math.sin(Math.PI*u),2)*.58;
-  g.beginPath();g.moveTo(18,101);g.lineTo(109,156);g.lineWidth=2.4;g.stroke();
-  g.beginPath();g.moveTo(32,126);g.lineTo(83,157);g.lineWidth=1.1;g.stroke();
+  const pulse=Math.pow(Math.sin(Math.PI*2*u),2);
+  g.save();g.globalCompositeOperation='lighter';
+  const bloom=g.createRadialGradient(64,102,2,64,102,65);
+  bloom.addColorStop(0,'rgba(255,232,150,.75)');bloom.addColorStop(.30,'rgba(255,205,88,.32)');bloom.addColorStop(1,'rgba(255,205,88,0)');
+  g.globalAlpha=pulse*.88;g.fillStyle=bloom;g.fillRect(0,37,129,130);
+  const sheen=g.createLinearGradient(15,55,116,146);
+  sheen.addColorStop(0,'rgba(255,218,135,0)');sheen.addColorStop(.44,'rgba(255,246,203,.95)');sheen.addColorStop(.58,'rgba(255,255,244,1)');sheen.addColorStop(1,'rgba(255,218,135,0)');
+  g.strokeStyle=sheen;g.lineCap='round';g.globalAlpha=pulse*.96;
+  g.beginPath();g.moveTo(19,62);g.lineTo(112,145);g.lineWidth=5;g.stroke();
+  g.beginPath();g.moveTo(28,89);g.lineTo(79,134);g.lineWidth=2.6;g.stroke();
+  g.strokeStyle='#fff5c9';g.lineWidth=2.5;
+  g.beginPath();g.moveTo(64,83);g.lineTo(64,121);g.moveTo(45,102);g.lineTo(83,102);g.stroke();
   g.restore();
  }
  const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
@@ -159,7 +162,7 @@
   dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;note.textContent=init()?'NEW PILE':'SAVE ERROR';hud()};
   hud();draw();
   // The first complete canvas frame and all visible bitmap assets exist before opening.
-  dialog.showModal();dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockGlint(board());
+  dialog.showModal();dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockGlint(board(),performance.now(),true);
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
   }catch(e){console.error('Crane opening failed:',e);note.textContent='LOAD ERROR';}
   finally{loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
