@@ -26,7 +26,26 @@
   const empty=!ready()||C.empty(board());dropBtn.disabled=!!(anim&&['grab','reset'].includes(anim.command.kind))||empty||(!C.FREE_PLAY&&!(d.tickets>0));refillBtn.hidden=!empty||!!anim;refillBtn.disabled=!!anim;depthInput.disabled=!!anim;resetBtn.disabled=!!(anim&&anim.command.kind!=='settle')||!ready()||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);dropBtn.classList.toggle('grab-lit',anim?.command.kind==='grab');
  }
  // Reuse decoded tiles and physical masks for the entire game session.
- let preparation=null;
+ let preparation=null,chromePreparation=null;
+ const chromeAssets=new Map();
+ const chromePaths=['assets/ui/crane-v557/arcade-room.webp','assets/ui/close-v203.webp','assets/ip/zombie-zero-bi-v75.png',
+  ...['joy_socket','joy_shaft','joy_front','button_socket','button_cap'].map(n=>'assets/ui/crane-v549/'+n+'.png'),
+  'assets/ui/crane-v551/kick-foot.png'];
+ async function decodeRequired(img){
+  await img.decode();
+  if(!loaded(img))throw Error('Crane image unavailable: '+img.src);
+ }
+ function prepareChrome(){
+  if(chromePreparation)return chromePreparation;
+  chromePreparation=(async()=>{
+   for(const path of chromePaths){
+    if(!chromeAssets.has(path)){const img=new Image();img.src=path;chromeAssets.set(path,img);}
+   }
+   await Promise.all([...Object.values(machine),...chromeAssets.values()].map(decodeRequired));
+  })().catch(e=>{chromePreparation=null;for(const [path,img] of chromeAssets)if(!loaded(img))chromeAssets.delete(path);throw e;});
+  return chromePreparation;
+ }
+ const prepareAll=()=>Promise.all([prepareArt(),prepareChrome()]);
  const roster=()=>[...HEROES,...C.ZOMBIES];
  function prepareArt(){
   if(C.masksReady(roster()))return Promise.resolve();
@@ -79,20 +98,23 @@
  }
  function warmCrane(){
   if(dialog.open||loading||!['menu','over'].includes(mode))return;
-  prepareArt().catch(e=>console.warn('Crane prewarm:',e));
+  prepareAll().catch(e=>console.warn('Crane prewarm:',e));
  }
  async function show(){
   if(!['menu','over'].includes(mode)||loading||dialog.open)return;
-  loading=true;open.disabled=true;
-  try{await prepareArt();}
-  catch(e){console.error(e);note.textContent='인형 실루엣 로딩 실패. 다시 열어주세요.';if(!dialog.open)dialog.showModal();$('radio-close').onclick=()=>dialog.close();return;}
-  finally{loading=false;open.disabled=false;}
-  if(!['menu','over'].includes(mode))return;
-  init();
+  loading=true;open.disabled=true;open.setAttribute('aria-busy','true');
+  try{
+   await prepareAll();
+   if(!['menu','over'].includes(mode))return;
+   init();
+   if(!ready())throw Error('Crane board initialization failed');
+   if(C.unsupported(board().bodies).length&&!P.garageAction('crane-settle',{kind:'settle',x:240},0))throw Error('Crane initial settling failed');
   body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Claw machine playfield"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v549/joy_socket.png" alt=""><img class="joy-lever" src="assets/ui/crane-v549/joy_shaft.png" alt=""><img class="joy-front" src="assets/ui/crane-v549/joy_front.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img class="grab-socket" src="assets/ui/crane-v549/button_socket.png" alt=""><img class="grab-cap" src="assets/ui/crane-v549/button_cap.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v551/kick-foot.png" alt=""><div class="crane-reset-flash"></div><canvas class="crane-prize-pop" width="192" height="192" aria-hidden="true"></canvas></div>';
 
+  await Promise.all(Array.from(body.querySelectorAll('img'),decodeRequired));
+  if(!['menu','over'].includes(mode))return;
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');resetBtn=$('claw-reset');nutCount=$('claw-nuts');resetBtn.onclick=resetPile;
-  x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;nudgeAt=performance.now();settleAt=performance.now()+100;
+  x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;nudgeAt=-Infinity;settleAt=performance.now()+350;
   note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
   const joy=$('claw-joystick'),lever=joy.querySelector('.joy-lever');
@@ -110,7 +132,12 @@
   joy.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();joyRelease()}});
   joy.addEventListener('blur',joyRelease);
   dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;note.textContent=init()?'NEW PILE':'SAVE ERROR';hud()};
-  dialog.showModal();dialog.scrollTop=0;hud();joy.focus();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+  hud();draw();
+  // The first complete canvas frame and all visible bitmap assets exist before opening.
+  dialog.showModal();dialog.scrollTop=0;joy.focus({preventScroll:true});
+  nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+  }catch(e){console.error('Crane opening failed:',e);note.textContent='LOAD ERROR';}
+  finally{loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
  }
  function saveAnimation(a,interrupt=false){
   if(!a.session.prepare(interrupt))return false;

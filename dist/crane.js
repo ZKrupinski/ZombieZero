@@ -196,7 +196,7 @@ window.ZZCrane=(()=>{
   const left=fingerContact(c,-1,bodies,true),right=fingerContact(c,1,bodies,true);
   const lp=left&&left.id!=='wall'?left.pen:0,rp=right&&right.id!=='wall'?right.pen:0;
   if(lp||rp){c.pileTouched=true;if(!Number.isFinite(c.firstTouchY))c.firstTouchY=c.y;}
-  if(c.pileTouched)step(bodies,{...c,descending:true});
+  if(c.pileTouched)step(bodies,{...c,descending:true,descentTravel:Math.max(0,c.y-priorY)});
   if(lp||rp){
    const torque=clamp((lp-rp)*.009,-.045,.045);
    c.tilt=clamp((c.tilt||0)+torque*(c.pileBrake?.22:1),-.39,.39);fitHead(c);
@@ -273,6 +273,9 @@ window.ZZCrane=(()=>{
   }
   return null;
  }
+ // Apply extra response only to real descending steel/doll contacts.
+ // Small stock has lower effective inertia; keep the existing grip solver intact.
+ const descentResponse=id=>clamp(Math.pow(ART/dollSize(id),.85),.94,1.8);
  function step(bodies,c=null,chute=false,shake=0,grip=null){
   const prev=bodies.map(b=>[b.x,b.y,b.a]),touch=new Map(),jp=jaws(c?.descending?{...c,active:true}:c);
   for(const b of bodies){b.vx=(b.vx+shake*DT)*.993;b.vy=(b.vy+1080*DT)*.999;b.w=(b.w-clamp(b.a,-1,1)*7*DT)*.94;b.x+=b.vx*DT;b.y+=b.vy*DT;b.a+=b.w*DT}
@@ -299,7 +302,15 @@ window.ZZCrane=(()=>{
       for(const q of jp){if(q.sign!==sign||(!c.descending&&a.serial!==c.target&&!(sign<0?c.leftSliding:c.rightSliding)))continue;const l=local(p,q.x,q.y),d=sdf(p.g,l[0],l[1]),pen=q.r-d;
        if(pen>0&&(!best||pen>best.pen)){const [nx,ny]=normal(p,l[0],l[1]);if(Math.abs(nx)+Math.abs(ny)>.1)best={p:{rx:q.x-a.x,ry:q.y-a.y},nx:-nx,ny:-ny,pen}}
       }
-      if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,c.descending?1.7:grip?1.2:c.closing?.85:.6))}
+      if(best){
+        const {p,nx,ny,pen}=best,base=c.descending?1.7:grip?1.2:c.closing?.85:.6;
+        const response=c.descending?descentResponse(a.id):1;
+        fixed(a,p,nx,ny,Math.min(pen,base*(c.descending?1.26*response:1)));
+        if(c.descending&&pen>.2&&c.descentTravel>.04){
+         const old=touch.get(a.serial);
+         if(!old||pen>old.pen)touch.set(a.serial,{p,nx,ny,pen,response});
+        }
+       }
      }
     }
    }
@@ -319,7 +330,17 @@ window.ZZCrane=(()=>{
    const b=bodies[i],p=prev[i];
    b.a=clamp(b.a,-.82,.82);
    b.vx=clamp((b.x-p[0])/DT*.93,-520,520);const freeY=Math.abs(b.y-p[1]-b.vy*DT)<.01&&!grip; b.vy=clamp((b.y-p[1])/DT*(freeY?.992:.965),-950,950);b.w=clamp((b.a-p[2])/DT*.89,-11,11);
-   // Suppress solver-generated rebound after both jaws acquire the doll, not while sliding.
+    // One bounded impulse per contacted body per physics step, never per solver iteration.
+    const contact=touch.get(b.serial);
+    if(contact){
+     const {p,nx,ny,pen,response}=contact;
+     const speed=Math.min(15,Math.max(0,c.descentTravel)*7+Math.min(3,pen)*2)*response;
+     const side=Math.abs(nx)>.15?Math.sign(nx):Math.sign(b.x-c.x)||1;
+     b.vx=clamp(b.vx+nx*speed+side*speed*.22,-520,520);
+     b.vy=clamp(b.vy+ny*speed*.65+speed*.18,-950,950);
+     b.w=clamp(b.w+clamp((p.rx*ny-p.ry*nx)*speed/700,-.48,.48),-11,11);
+    }
+    // Suppress solver-generated rebound after both jaws acquire the doll, not while sliding.
    if(grip?.serial===b.serial&&c?.closing&&!b.acting){b.vx*=.65;b.vy*=.65;b.w*=.55;}
    if(Math.abs(b.vx)<.08)b.vx=0;if(Math.abs(b.w)<.005)b.w=0;
    // Uncaught stock that slips into the open chute is returned by the right-side feeder.
