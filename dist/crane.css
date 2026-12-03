@@ -74,6 +74,8 @@
 #radio-dialog #claw-joystick{position:absolute;left:19%;top:66.2%;width:26%;height:12.1%;pointer-events:auto;touch-action:none;cursor:grab;z-index:3}
 #radio-dialog #claw-joystick:active{cursor:grabbing}
 #radio-dialog #claw-joystick img{position:absolute;pointer-events:none;user-select:none;object-fit:contain}
+/* The ball protrudes above the base; its rotated image also accepts the initial touch. */
+#radio-dialog #claw-joystick .joy-lever{pointer-events:auto;touch-action:none}
 #radio-dialog .joy-base{width:100%;height:auto;bottom:0;left:0}
 #radio-dialog .joy-lever{width:65%;height:auto;left:17.5%;bottom:20%;transform-origin:50% 94%;transition:transform 55ms ease-out}
 #radio-dialog #claw-drop{position:absolute!important;left:56%!important;top:69.2%!important;width:28%!important;height:9.3%!important;min-height:0!important;max-height:none!important;padding:0!important;display:block!important;pointer-events:auto;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;z-index:3;touch-action:none}

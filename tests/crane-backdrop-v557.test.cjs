@@ -8,4 +8,4 @@ assert(css.includes('content:none!important;display:none!important')&&css.includ
 assert(css.includes('background:none!important;')&&css.includes("background:url('assets/ui/crane-v539/cabinet.png')"),'separate masked bitmap');
 const p='assets/ui/crane-v557/arcade-room.webp',b=fs.readFileSync('dist/'+p);
 assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert(css.includes(p)&&sw.includes(p));
-assert(html.includes('crane.css?v=565')&&sw.includes("FRESH_VERSION='v567'"));assert(css.includes('background:transparent!important;')&&css.includes('center/100% 100% no-repeat!important;'),'bitmap limited to board');console.log('PASS v560: original arcade machine sides, gameplay board only');
+assert(html.includes('crane.css?v=569')&&sw.includes("FRESH_VERSION='v567'"));assert(css.includes('background:transparent!important;')&&css.includes('center/100% 100% no-repeat!important;'),'bitmap limited to board');console.log('PASS v560: original arcade machine sides, gameplay board only');
