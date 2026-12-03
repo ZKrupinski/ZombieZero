@@ -18,6 +18,29 @@
   return {img:cache.get(src),atlas:src==='assets/ip/hero-idle-v55.png',row};
  }
  let coinTimer=0;let canvas,g,dropBtn,refillBtn,resetBtn,nutCount,depthInput,tickets,collection,raf=0,lastTime=0,x=240,aim=240,move=0,anim=null,loading=false,nudgeAt=-Infinity,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
+ // Fixed glass reflection: a signal, not a pointer to any doll.
+ const STOCK_GLINT_MS=460;
+ let stockGlintAt=-Infinity,stockGlintRound=null;
+ function queueStockGlint(pile,now=performance.now()){
+  stockGlintAt=-Infinity;
+  if(!pile?.bodies?.length||pile.round===stockGlintRound)return;
+  stockGlintRound=pile.round;
+  if(pile.bodies.some(d=>C.stockTier(d.id)>=2))stockGlintAt=now+140;
+ }
+ function drawStockGlint(now){
+  const u=(now-stockGlintAt)/STOCK_GLINT_MS;
+  if(u<0||u>=1)return;
+  g.save();
+  const sheen=g.createLinearGradient(12,100,116,162);
+  sheen.addColorStop(0,'rgba(179,233,255,0)');
+  sheen.addColorStop(.37,'rgba(211,247,255,.75)');
+  sheen.addColorStop(.54,'rgba(247,255,255,1)');
+  sheen.addColorStop(1,'rgba(179,233,255,0)');
+  g.strokeStyle=sheen;g.lineCap='round';g.globalAlpha=Math.pow(Math.sin(Math.PI*u),2)*.58;
+  g.beginPath();g.moveTo(18,101);g.lineTo(109,156);g.lineWidth=2.4;g.stroke();
+  g.beginPath();g.moveTo(32,126);g.lineTo(83,157);g.lineWidth=1.1;g.stroke();
+  g.restore();
+ }
  const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
  function init(){return ready()&&!C.empty(board())||P.garageAction('crane-init',null,0)}
@@ -136,7 +159,7 @@
   dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;note.textContent=init()?'NEW PILE':'SAVE ERROR';hud()};
   hud();draw();
   // The first complete canvas frame and all visible bitmap assets exist before opening.
-  dialog.showModal();dialog.scrollTop=0;joy.focus({preventScroll:true});
+  dialog.showModal();dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockGlint(board());
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
   }catch(e){console.error('Crane opening failed:',e);note.textContent='LOAD ERROR';}
   finally{loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
@@ -166,7 +189,7 @@
   const session=C.startSimulation(board(),command);
   anim={t:0,session,command,action,result:null};move=0;note.textContent=command.kind==='settle'?'SETTLING...':command.kind==='wiggle'?'ALIVE!':command.kind==='kick'?'SHAKE!':'GRABBING...';hud();
  }
- function resetPile(){if(!ready()||data().craneNuts<C.RESET_COST||!interruptIdle())return;nudgeAt=-Infinity;move=0;const command={kind:'reset',x:43,roster:HEROES.map(h=>h.id)};anim={t:0,session:C.startSimulation(board(),command),command,action:'crane-reset',result:null,impact:false};note.textContent='RESET';hud();}
+ function resetPile(){if(!ready()||data().craneNuts<C.RESET_COST||!interruptIdle())return;stockGlintAt=-Infinity;nudgeAt=-Infinity;move=0;const command={kind:'reset',x:43,roster:HEROES.map(h=>h.id)};anim={t:0,session:C.startSimulation(board(),command),command,action:'crane-reset',result:null,impact:false};note.textContent='RESET';hud();}
  function drop(){if(!ready()||C.empty(board())||!interruptIdle())return;const p=C.suspendedPose(swing);execute('crane-grab',{kind:'grab',x:p.x,rail:x,pivotX:swing.x,swingV:swing.v,swingW:swing.w,tilt:swing.tilt,depth:Number(depthInput.value)})}
  function rect(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill()}
  function poly(points,color){g.fillStyle=color;g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fill()}
@@ -381,11 +404,13 @@
   }else{
   poly([[15,37],[26,37],[132,C.FLOOR-3],[111,C.FLOOR-3]],'#b8ebff0c');poly([[C.W-60,40],[C.W-47,40],[C.W-142,C.FLOOR-5],[C.W-164,C.FLOOR-5]],'#ffffff08');g.strokeStyle='#a0bfcd';g.lineWidth=2;g.strokeRect(5,5,C.W-10,C.H-10);
   }
-  const glowAge=(performance.now()-prizeGlowAt)/520;
+  const now=performance.now();drawStockGlint(now);
+  const glowAge=(now-prizeGlowAt)/520;
   if(glowAge>=0&&glowAge<1){g.save();g.beginPath();g.rect(0,F-12,C.LEFT,H-F+12);g.clip();g.globalCompositeOperation='lighter';const lamp=g.createRadialGradient(43,F+22,3,43,F+22,48);lamp.addColorStop(0,'rgba(255,211,108,'+(.38*(1-glowAge))+')');lamp.addColorStop(1,'rgba(255,211,108,0)');g.fillStyle=lamp;g.fillRect(0,F-12,C.LEFT,H-F+12);g.restore();}
   g.restore();craneAudio(c,bodies);
   if(anim&&anim.session.done&&anim.t*40>=anim.session.frames.length-1){
    const completed=anim,ok=saveAnimation(completed),r=completed.result;if(['grab','reset'].includes(r?.kind)){x=aim=r.kind==='grab'?(completed.session.frames.at(-1)?.claw.rail??43):43;swing={x,v:0,tilt:0,w:0};}anim=null;
+   if(ok&&r?.kind==='reset')queueStockGlint(board());
    const rewards=r?.rewards||[];
    const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +'+(v.nuts||1)+' NUT':v.newHero?' NEW':' +1')).join(' · ');
    settleAt=performance.now()+350;
@@ -400,7 +425,7 @@
  open.addEventListener('pointerenter',warmCrane,{passive:true});
  open.onclick=show;$('radio-close').onclick=()=>{if(!['grab','reset'].includes(anim?.command.kind))dialog.close();};
  dialog.addEventListener('cancel',e=>{if(['grab','reset'].includes(anim?.command.kind))e.preventDefault();});
- dialog.addEventListener('close',()=>{window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
+ dialog.addEventListener('close',()=>{window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;stockGlintAt=-Infinity;clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
  dialog.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===$('claw-joystick')){e.preventDefault();e.stopPropagation();drop()}});
  window.addEventListener('blur',()=>{move=0});
 })();
