@@ -8,13 +8,10 @@ function between(s,start,end){const a=s.indexOf(start),b=s.indexOf(end,a+start.l
 const title=between(html,'<section id="boot-scene"','<div class="desktop-note">');
 assert(title.includes('id="boot-screen"'),'v80 independent title preserved');
 assert(title.includes('boot-logo-image zz-brand-image'),'approved artwork still used');
-assert(title.includes('id="boot-start" class="boot-start" type="button" aria-label="START GAME"'),
+assert(title.includes('id="boot-start" class="boot-start" type="button" aria-label="GAME START"'),
  'the same real start button is preserved for touch and Enter/Space');
-assert(title.includes('<span class="boot-arcade-line boot-arcade-start" aria-hidden="true">START GAME</span>'),
- 'exact arcade start copy under logo');
-assert(title.includes('<span class="boot-arcade-line boot-arcade-coin" aria-hidden="true">INSERT COIN</span>'),
- 'exact alternate coin copy');
-assert(title.indexOf('boot-logo-image')<title.indexOf('boot-arcade-start'),'arcade text appears after logo');
+assert(title.includes('class="boot-idle"')&&title.includes('class="boot-lit"')&&title.includes('class="boot-pressed"'),'three authored title states');
+assert(title.indexOf('boot-logo-image')<title.indexOf('id="boot-start"'),'button appears after logo');
 assert(!title.includes('INSERT COIN · TOUCH TO START'),'old duplicate coin text removed');
 assert(title.includes('NOVALIGHT x AHNDANTE x BLACKRAIN'),'copyright signature exactly matches');
 assert(title.includes('2027 All Rights Reserved.'),'copyright second line matches');

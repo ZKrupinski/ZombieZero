@@ -28,13 +28,13 @@ assert(last.includes('color:#ffe047')&&last.includes('0 0 14px #ffd53daa')&&
  'both arcade texts use warm yellow plus layered bright glow/bloom text shadows');
 assert(last.includes('.zz-boot-scene .boot-arcade-line')&&last.includes('filter:drop-shadow('),
  'shared bloom-like glow applies to both alternating labels');
-assert(boot.includes('boot-arcade-start')&&boot.includes('boot-arcade-coin'),
- 'START GAME and INSERT COIN alternate on the existing start button');
+assert(boot.includes('class="boot-idle"')&&boot.includes('class="boot-lit"'),
+ 'Idle and lit images alternate on the title button');
 assert(css.includes('@keyframes zz-title-start-pulse')&&css.includes('@keyframes zz-title-coin-pulse'),
  'previous alternating blink retained');
 assert(boot.includes('NOVALIGHT x AHNDANTE x BLACKRAIN')&&boot.includes('2027 All Rights Reserved.'),
  'copyright preserved at bottom');
-assert(boot.includes('id="boot-start" class="boot-start" type="button" aria-label="START GAME"'),
+assert(boot.includes('id="boot-start" class="boot-start" type="button" aria-label="GAME START"'),
  'native start button unchanged');
 assert(app.includes("bootStart.addEventListener('click',async()=>")&&
  app.includes('enterMobileFullscreen(); // One automatic attempt, before the first await.'),

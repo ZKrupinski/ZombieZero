@@ -11,7 +11,7 @@ assert(css.includes('53px * var(--ui-scale,1)'));
 assert(css.includes('left:50%!important;'),'combo stays centered at all widths');
 const nodes={};
 function mk(id){
- if(!nodes[id])nodes[id]={id,hidden:false,style:{},textContent:'',handlers:{},children:[],open:false,
+ if(!nodes[id])nodes[id]={id,hidden:false,style:{},textContent:'',handlers:{},children:[],open:false,classList:{add(){},remove(){},contains(){return false}},
  addEventListener(type,fn){(this.handlers[type]??=[]).push(fn)},
  appendChild(child){this.children.push(child)},
  click(){for(const fn of this.handlers.click||[])fn()},
@@ -38,8 +38,9 @@ vm.runInNewContext(app,env);
 mk('boot-start').click();
 assert.equal(fullscreenCalls,1,'click immediately requests fullscreen');
 assert.equal(mk('boot-screen').hidden,false,'title visible while image pending');
-assert(classes.has('zz-scene-loading'),'title waits for decoding');
 (async()=>{
+ await new Promise(resolve=>setTimeout(resolve,160));
+ assert(classes.has('zz-scene-loading'),'title waits for decoding after press feedback');
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(mk('boot-screen').hidden,false,'no premature selection');
  waiting.complete=true;waiting.naturalWidth=192;waiting.fire('load');

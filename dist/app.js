@@ -263,10 +263,16 @@ function updateLabels(){
  window.ZZEnsureHeroArt=id=>Promise.all(selectedHeroImages(id).map(awaitDecodedImage));
  if(boot&&bootStart){
   bootStart.addEventListener('click',async()=>{
-   if(sceneLoading||boot.hidden)return;
+   if(sceneLoading||boot.hidden||bootStart.classList.contains('is-pressed'))return;
+   bootStart.classList.add('is-pressed');
+   const feedback=new Promise(resolve=>setTimeout(()=>{
+    bootStart.classList.remove('is-pressed');
+    resolve();
+   },150));
    if(openDesktopGame())return; // synchronous user gesture, before any await
    sceneLoading=true;
    if(!desktopFixed)enterMobileFullscreen(); // One automatic attempt, before the first await.
+   await feedback;
    root.classList.remove('zz-scene-title');
    root.classList.add('zz-scene-loading');
    bootStart.disabled=true;

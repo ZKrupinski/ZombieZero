@@ -1,0 +1,26 @@
+#boot-scene #boot-start {
+ width:min(90%, 460px, 35svh);
+ height:auto;
+ min-height:0;
+ aspect-ratio:2048 / 682;
+}
+#boot-start img {
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:contain;
+ image-rendering:auto;
+ pointer-events:none;
+}
+#boot-start .boot-lit { animation:zz-start-neon-idle 1.65s linear infinite; }
+#boot-start .boot-pressed { opacity:0; }
+#boot-start:is(:active,.is-pressed) .boot-idle,
+#boot-start:is(:active,.is-pressed) .boot-lit { animation:none; opacity:0; }
+#boot-start:is(:active,.is-pressed) .boot-pressed {
+ opacity:1;
+ filter:brightness(1.16) drop-shadow(0 0 6px #00eaff);
+}
+@media (prefers-reduced-motion:reduce) {
+ #boot-start .boot-lit { animation:none; opacity:1; }
+}
