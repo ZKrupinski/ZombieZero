@@ -75,7 +75,7 @@
 #radio-dialog #claw-joystick:active{cursor:grabbing}
 #radio-dialog #claw-joystick img{position:absolute;pointer-events:none;user-select:none;object-fit:contain}
 /* The ball protrudes above the base; its rotated image also accepts the initial touch. */
-#radio-dialog #claw-joystick .joy-lever{pointer-events:auto;touch-action:none}
+#radio-dialog #claw-joystick .joy-lever{pointer-events:none;touch-action:none}
 #radio-dialog .joy-base{width:100%;height:auto;bottom:0;left:0}
 #radio-dialog .joy-lever{width:65%;height:auto;left:17.5%;bottom:20%;transform-origin:50% 94%;transition:transform 55ms ease-out}
 #radio-dialog #claw-drop{position:absolute!important;left:56%!important;top:69.2%!important;width:28%!important;height:9.3%!important;min-height:0!important;max-height:none!important;padding:0!important;display:block!important;pointer-events:auto;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;z-index:3;touch-action:none}
@@ -170,3 +170,17 @@ html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#
  cursor:pointer!important;
 }
 #radio-dialog[open]#radio-dialog>header>#radio-close:active{transform:translateY(1px)}
+
+/* v586: native touch gestures must never target the decorative PNG layers. */
+main img,main canvas,main button,dialog img,dialog canvas,dialog button,#radio-dialog,#radio-dialog *{
+ -webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;
+ -webkit-user-drag:none!important;-webkit-tap-highlight-color:transparent!important;
+}
+#radio-dialog{touch-action:none;overscroll-behavior:none}
+#radio-dialog img{pointer-events:none!important}
+#radio-dialog #claw-joystick{overflow:visible;touch-action:none!important}
+#radio-dialog #claw-joystick::before{
+ content:"";position:absolute;left:0;right:0;top:-65%;bottom:0;
+ pointer-events:auto;touch-action:none;background:transparent;
+}
+#radio-dialog input:not([type=hidden]),#radio-dialog textarea,#radio-dialog [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}

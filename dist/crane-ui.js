@@ -1,5 +1,13 @@
 'use strict';
 (()=>{
+ // Cancel native long-press menus, image drag and selection on game surfaces.
+ // Do not cancel touchstart/pointerup globally: buttons and joystick retain input.
+ function suppressNativeGameGesture(e){
+  const target=e.target;
+  if(!target?.closest?.('main,dialog')||target.closest('input:not([type=hidden]),textarea,[contenteditable=true]'))return;
+  e.preventDefault();
+ }
+ for(const event of ['contextmenu','dragstart','selectstart'])document.addEventListener(event,suppressNativeGameGesture,{capture:true,passive:false});
  const C=window.ZZCrane,G=window.ZZGarage,P=window.ZZProgression;
  if(!C||!G?.craneEnabled?.()||!P)return;
  const dialog=$('radio-dialog'),body=$('radio-body'),note=$('radio-note'),open=$('radio-open');
@@ -140,6 +148,7 @@
 
   // The kick overlay belongs to the gameplay-sized board, not the narrower clipped cabinet.
   body.appendChild(body.querySelector('.crane-kick-foot'));
+  for(const img of body.querySelectorAll('img'))img.draggable=false;
   await Promise.all(Array.from(body.querySelectorAll('img'),decodeRequired));
   if(!['menu','over'].includes(mode))return;
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');resetBtn=$('claw-reset');nutCount=$('claw-nuts');resetBtn.onclick=resetPile;
