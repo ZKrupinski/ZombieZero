@@ -17,6 +17,7 @@
   if(!cache.has(src)){const img=new Image();img.src=src;cache.set(src,img)}
   return {img:cache.get(src),atlas:src==='assets/ip/hero-idle-v55.png',row};
  }
+ let craneAiming=false,craneMusicResultUntil=0;
  let coinTimer=0;let canvas,g,dropBtn,refillBtn,resetBtn,nutCount,depthInput,tickets,collection,raf=0,lastTime=0,x=240,aim=240,move=0,anim=null,loading=false,nudgeAt=-Infinity,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
  // Fixed glass reflection: a signal, not a pointer to any doll.
  const STOCK_GLINT_MS=1800;
@@ -142,7 +143,7 @@
   await Promise.all(Array.from(body.querySelectorAll('img'),decodeRequired));
   if(!['menu','over'].includes(mode))return;
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');resetBtn=$('claw-reset');nutCount=$('claw-nuts');resetBtn.onclick=resetPile;
-  x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;nudgeAt=-Infinity;settleAt=performance.now()+350;
+  x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;craneAiming=false;craneMusicResultUntil=0;lastTime=0;nudgeAt=-Infinity;settleAt=performance.now()+350;
   note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
   const joy=$('claw-joystick'),lever=joy.querySelector('.joy-lever');
@@ -150,19 +151,19 @@
   function joyPoint(e){
    if(['grab','reset'].includes(anim?.command.kind))return;
    const r=joy.getBoundingClientRect(),v=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.35)));
-   move=Math.abs(v)<.12?0:v;
+   move=Math.abs(v)<.12?0:v;if(move)craneAiming=true;
    joy.setAttribute('aria-valuenow',String(Math.round(move)));lever.style.transform='rotate('+move*23+'deg)';
   }
   joy.addEventListener('pointerdown',e=>{if(!interruptIdle())return;window.ZZCraneAudioEvent?.('joystick');e.preventDefault();joy.setPointerCapture?.(e.pointerId);joyPoint(e);});
   joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture?.(e.pointerId))joyPoint(e)});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(event,joyRelease);
-  joy.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!interruptIdle())return;move=e.code==='ArrowLeft'?-1:1;joy.setAttribute('aria-valuenow',String(move));lever.style.transform='rotate('+move*23+'deg)'}});
+  joy.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!interruptIdle())return;move=e.code==='ArrowLeft'?-1:1;craneAiming=true;joy.setAttribute('aria-valuenow',String(move));lever.style.transform='rotate('+move*23+'deg)'}});
   joy.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();joyRelease()}});
   joy.addEventListener('blur',joyRelease);
   dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;note.textContent=init()?'NEW PILE':'SAVE ERROR';hud()};
   hud();draw();
   // The first complete canvas frame and all visible bitmap assets exist before opening.
-  dialog.showModal();dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockGlint(board(),performance.now(),true);
+  dialog.showModal();window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockGlint(board(),performance.now(),true);
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
   }catch(e){console.error('Crane opening failed:',e);note.textContent='LOAD ERROR';}
   finally{loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
@@ -182,7 +183,7 @@
   if(anim||!ready()||C.empty(board()))return;
   if(action!=='crane-settle'&&action!=='crane-wiggle'&&(action==='crane-kick'?board().kicks<=0:!C.FREE_PLAY&&!(data().tickets>0)))return;
   if(action==='crane-grab'){
-   nudgeAt=-Infinity;
+   craneAiming=false;craneMusicResultUntil=0;nudgeAt=-Infinity;
    dropBtn.classList.add('grab-pressed');setTimeout(()=>dropBtn?.classList.remove('grab-pressed'),190);
    try{navigator.vibrate?.(18)}catch{}
    try{window.ZZCraneAudioEvent?.('button')}catch{}
@@ -303,7 +304,7 @@
   clearTimeout(prizeTimer);prizeTimer=0;prizeQueue.length=0;
   body.querySelector('.crane-prize-pop')?.classList.remove('prize-visible');
  }
- function showPrize(id){prizeGlowAt=performance.now();window.ZZCraneAudioEvent?.('prize');prizeQueue.push(id);if(!prizeTimer)nextPrize();}
+ function showPrize(id){prizeGlowAt=performance.now();window.ZZCraneAudioEvent?.('prize');if(prizeGlowAt>=craneMusicResultUntil){craneMusicResultUntil=prizeGlowAt+2650;window.ZZCraneMusic?.({phase:'idle',event:'win'});}prizeQueue.push(id);if(!prizeTimer)nextPrize();}
  function nextPrize(){
   const pop=body.querySelector('.crane-prize-pop');
   if(!pop||!dialog.open){clearPrizes();return;}
@@ -365,6 +366,11 @@
   const next=new Map();for(const b of bodies){const old=audioBodies.get(b.serial);next.set(b.serial,{y:b.y,vy:old?(b.y-old.y)/dt:0});}audioBodies=next;
   audioPrevious={rail,y:c.y,phase,motion,stalled,touched:c.pileTouched,slack:c.slack||0,dropped:c.dropped};audioStamp=now;
  }
+ function craneMusicPhase(c){
+  if(anim?.command.kind==='reset')return 'reset';
+  if(anim?.command.kind==='grab'){const p=c.phase||'down';return p==='down'||p==='close'?'down':p==='emptyReturn'?'idle':'carry';}
+  return craneAiming?'aim':'idle';
+ }
  function draw(){
   resetFX();
   g.clearRect(0,0,C.W,C.H);
@@ -410,11 +416,12 @@
   const now=performance.now();drawStockGlint(now);
   const glowAge=(now-prizeGlowAt)/520;
   if(glowAge>=0&&glowAge<1){g.save();g.beginPath();g.rect(0,F-12,C.LEFT,H-F+12);g.clip();g.globalCompositeOperation='lighter';const lamp=g.createRadialGradient(43,F+22,3,43,F+22,48);lamp.addColorStop(0,'rgba(255,211,108,'+(.38*(1-glowAge))+')');lamp.addColorStop(1,'rgba(255,211,108,0)');g.fillStyle=lamp;g.fillRect(0,F-12,C.LEFT,H-F+12);g.restore();}
-  g.restore();craneAudio(c,bodies);
+  g.restore();craneAudio(c,bodies);if(dialog.open)window.ZZCraneMusic?.({phase:craneMusicPhase(c)});
   if(anim&&anim.session.done&&anim.t*40>=anim.session.frames.length-1){
    const completed=anim,ok=saveAnimation(completed),r=completed.result;if(['grab','reset'].includes(r?.kind)){x=aim=r.kind==='grab'?(completed.session.frames.at(-1)?.claw.rail??43):43;swing={x,v:0,tilt:0,w:0};}anim=null;
    if(ok&&r?.kind==='reset')queueStockGlint(board());
    const rewards=r?.rewards||[];
+   if(ok&&r?.kind==='grab'&&!rewards.length){craneMusicResultUntil=performance.now()+1100;window.ZZCraneMusic?.({phase:'idle',event:'miss'});}
    const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +'+(v.nuts||1)+' NUT':v.newHero?' NEW':' +1')).join(' · ');
    settleAt=performance.now()+350;
    note.textContent=r?.kind==='reset'?(rewards.length?'LUCKY GET '+names:'READY'):r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
@@ -428,7 +435,7 @@
  open.addEventListener('pointerenter',warmCrane,{passive:true});
  open.onclick=show;$('radio-close').onclick=()=>{if(!['grab','reset'].includes(anim?.command.kind))dialog.close();};
  dialog.addEventListener('cancel',e=>{if(['grab','reset'].includes(anim?.command.kind))e.preventDefault();});
- dialog.addEventListener('close',()=>{window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;stockGlintAt=-Infinity;clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
+ dialog.addEventListener('close',()=>{window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;stockGlintAt=-Infinity;clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
  dialog.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===$('claw-joystick')){e.preventDefault();e.stopPropagation();drop()}});
  window.addEventListener('blur',()=>{move=0});
 })();

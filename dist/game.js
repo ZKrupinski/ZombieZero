@@ -6513,14 +6513,97 @@ window.ZZCraneAudioEvent=(key,strength=1)=>{
   if(!audioRunning()||!sound)return;
   const t=audio.currentTime,wait=key==='land'?.16:key==='stall'?.23:.09;if(t-(craneAudioLast[key]??-10)<wait)return;craneAudioLast[key]=t;
   const v=Math.max(.2,Math.min(1.25,strength));
-  if(key==='button'){tone(690,.045,'triangle',.06,0,false,260);noise(.035,.025);}
+  if(key==='button'){tone(960,.065,'square',.045,0,false,440);tone(1318,.09,'triangle',.055,.055,false,784);noise(.035,.035);}
   else if(key==='joystick'){tone(420,.032,'triangle',.025,0,false,155);}
   else if(key==='contact'||key==='land'){tone(115,.075,'sine',.06*v,0,false,51);noise(.07,.028*v);}
   else if(key==='stall'){tone(180,.085,'triangle',.035,0,false,105);noise(.045,.015);}
   else if(key==='tension'||key==='brake'||key==='release'){tone(key==='tension'?1250:780,.045,'triangle',.045,0,false,320);noise(.035,.025);}
   else if(key==='slip'){noise(.095,.035);tone(260,.08,'triangle',.025,0,false,100);}
-  else if(key==='prize'){tone(155,.09,'triangle',.075,0,false,65);noise(.085,.045);for(const [i,f] of [523,659,784,1047].entries())tone(f,.12,'triangle',.045,.10+i*.075);}
+  else if(key==='prize'){tone(155,.09,'triangle',.075,0,false,65);noise(.085,.045);for(const [i,f] of [1047,1319,1568].entries())tone(f,.13,'triangle',.055,.045+i*.045);}
  }catch{}
+};
+// Original cabinet music, separate from combat BGM. All voices share master mute.
+const CRANE_TRACKS={
+ aim:{bpm:126,notes:[72,76,79,76,74,77,81,77,72,76,79,84,81,79,76,74],bass:[48,48,53,55],type:'square'},
+ down:{bpm:108,notes:[69,72,76,0,67,71,74,0,65,69,72,0,67,71,74,76],bass:[45,43,41,43],type:'triangle'},
+ carry:{bpm:148,notes:[72,0,76,79,74,0,77,81,76,79,84,79,77,81,83,0],bass:[48,50,52,55],type:'square'},
+ reset:{bpm:138,notes:[60,67,72,0,62,69,74,0,64,71,76,0,67,72,79,0],bass:[48,50,52,55],type:'triangle'},
+ miss:{bpm:112,notes:[76,74,72,67,0,0,0,0],bass:[48,43],type:'triangle',once:true},
+ win:{bpm:152,notes:[72,76,79,84,81,84,88,0,79,83,86,91,88,84,91,0,84,88,91,96,0,0,0,0],bass:[48,53,55,55,48,48],type:'square',once:true}
+};
+let craneScore=null;
+function craneVoice(s,bus,midi,at,len,vol,type='triangle'){
+ if(!midi||vol<=0)return;
+ const ctx=s.ctx,o=ctx.createOscillator(),v=ctx.createGain(),t=Math.max(ctx.currentTime,at);
+ o.type=type;o.frequency.value=hz(midi);v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(vol,t+.008);
+ v.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.035,len));o.connect(v);v.connect(bus);o.start(t);o.stop(t+Math.max(.035,len)+.012);
+ o.onended=()=>{try{o.disconnect();v.disconnect()}catch{}};
+}
+function craneNoiseBed(s){
+ const ctx=s.ctx,buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buffer.getChannelData(0);
+ let low=0;for(let i=0;i<data.length;i++){low=low*.992+(Math.random()*2-1)*.008;data[i]=low*3;}
+ const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),v=ctx.createGain();src.buffer=buffer;src.loop=true;
+ filter.type='bandpass';filter.frequency.value=440;filter.Q.value=.55;v.gain.value=.16;src.connect(filter);filter.connect(v);v.connect(s.ambient);src.start();
+ s.bed=src;s.bedNodes=[src,filter,v];
+}
+function stopCraneScore(){
+ const s=craneScore;craneScore=null;if(!s)return;
+ try{const t=s.ctx.currentTime;s.root.gain.cancelScheduledValues(t);s.root.gain.setTargetAtTime(.0001,t,.025);s.bed?.stop(t+.16);
+ s.bed.onended=()=>{for(const n of [...s.bedNodes,s.ambient,s.theme,s.root])try{n.disconnect()}catch{}};
+ }catch{try{s.root.disconnect()}catch{}}
+}
+function startCraneScore(){
+ if(craneScore?.ctx===audio)return craneScore;
+ stopCraneScore();
+ const root=audio.createGain(),ambient=audio.createGain(),theme=audio.createGain(),filter=audio.createBiquadFilter();
+ root.gain.value=0;ambient.gain.value=.65;theme.gain.value=.9;filter.type='lowpass';filter.frequency.value=2800;
+ ambient.connect(root);theme.connect(filter);filter.connect(root);root.connect(master);
+ const s={ctx:audio,root,ambient,theme,filter,phase:'idle',index:0,next:audio.currentTime,ambientNext:audio.currentTime,ambientIndex:0,holdUntil:0,requested:'idle'};
+ craneScore=s;craneNoiseBed(s);root.gain.setTargetAtTime(.85,audio.currentTime,.10);return s;
+}
+function setCraneTrack(s,phase){
+ if(s.phase===phase)return;
+ const t=s.ctx.currentTime;s.phase=phase;s.index=0;s.next=t+.025;
+ // Detach old phrases with a short fade rather than letting two melodies overlap.
+ const old=s.theme, fresh=s.ctx.createGain();fresh.gain.value=.0001;fresh.connect(s.filter);fresh.gain.setTargetAtTime(.9,t,.045);
+ old.gain.setTargetAtTime(.0001,t,.028);s.theme=fresh;
+ // Scheduled notes end within a beat; disconnect the faded bus after that.
+ setTimeout(()=>{try{old.disconnect()}catch{}},500);
+}
+window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
+ if(!active||!sound||!audioRunning()||document.hidden){stopCraneScore();return;}
+ try{
+  const s=startCraneScore(),t=audio.currentTime;
+  s.requested=phase;
+  s.ambient.gain.setTargetAtTime(.65,t,.08);
+  if(event==='win'||event==='miss'){
+   s.holdUntil=t+(event==='win'?2.65:1.10);setCraneTrack(s,event);
+  }
+  // A confirmed prize fanfare survives the final fall and result save.
+  const desired=musicEnabled?(t<s.holdUntil?s.phase:phase):'idle';
+  setCraneTrack(s,desired);
+  if(s.ambientNext<t-.3)s.ambientNext=t;
+  let guard=0;
+  while(s.ambientNext<t+.10&&guard++<2){
+   const k=s.ambientIndex++,a=s.ambientNext;
+   // Distant neighboring cabinet bleeps, filtered by small levels and slow spacing.
+   if(k%5===0){craneVoice(s,s.ambient,[84,79,88,76][Math.floor(k/5)%4],a,.12,.016,'sine');craneVoice(s,s.ambient,[88,83,91,79][Math.floor(k/5)%4],a+.16,.10,.010,'sine');}
+   if(k%7===3)craneVoice(s,s.ambient,60+(k%3)*5,a,.27,.010,'triangle');
+   s.ambientNext+=.48+(k%4)*.13;
+  }
+  const track=CRANE_TRACKS[s.phase];if(!track)return;
+  if(s.next<t-.25)s.next=t;
+  guard=0;const step=60/track.bpm/2;
+  while(s.next<t+.09&&guard++<3){
+   const i=s.index++,n=track.notes[i%track.notes.length],a=s.next;
+   if(track.once&&i>=track.notes.length){s.next=t+.12;break;}
+   craneVoice(s,s.theme,n,a,step*.76,.047,track.type);
+   if(i%2===0){const b=track.bass[Math.floor(i/4)%track.bass.length];craneVoice(s,s.theme,b,a,step*1.5,.050,'triangle');}
+   if(i%4===0){craneVoice(s,s.theme,n?n-12:0,a,step*.50,.018,'triangle');craneVoice(s,s.theme,36,a,.07,.035,'sine');}
+   if(i%4===2)craneVoice(s,s.theme,84,a,.035,.009,'square');
+   s.next+=step;
+  }
+ }catch{stopCraneScore();}
 };
 $('bgm').onclick=()=>{musicEnabled=!musicEnabled;unlockAudio();$('bgm').textContent=musicEnabled?'BGM ON':'BGM OFF';$('bgm').setAttribute('aria-pressed',String(musicEnabled));nextBeat=0};
 $('fx').onclick=()=>{fxEnabled=!fxEnabled;$('fx').textContent=fxEnabled?'FX FULL':'FX LIGHT';$('fx').setAttribute('aria-pressed',String(fxEnabled));if(!fxEnabled){fx=[]}};
