@@ -111,6 +111,8 @@
    if(C.unsupported(board().bodies).length&&!P.garageAction('crane-settle',{kind:'settle',x:240},0))throw Error('Crane initial settling failed');
   body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Claw machine playfield"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v549/joy_socket.png" alt=""><img class="joy-lever" src="assets/ui/crane-v549/joy_shaft.png" alt=""><img class="joy-front" src="assets/ui/crane-v549/joy_front.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img class="grab-socket" src="assets/ui/crane-v549/button_socket.png" alt=""><img class="grab-cap" src="assets/ui/crane-v549/button_cap.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v551/kick-foot.png" alt=""><div class="crane-reset-flash"></div><canvas class="crane-prize-pop" width="192" height="192" aria-hidden="true"></canvas></div>';
 
+  // The kick overlay belongs to the gameplay-sized board, not the narrower clipped cabinet.
+  body.appendChild(body.querySelector('.crane-kick-foot'));
   await Promise.all(Array.from(body.querySelectorAll('img'),decodeRequired));
   if(!['menu','over'].includes(mode))return;
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');resetBtn=$('claw-reset');nutCount=$('claw-nuts');resetBtn.onclick=resetPile;
@@ -285,11 +287,11 @@
   const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
   let tx,ty,angle,scale;
   // Swing upward from below the frame around the ankle, rather than sliding in sideways.
-  if(t<.20){const u=Math.min(1,t/.20),p=u*u;tx=-6*(1-p);ty=112*(1-p);angle=64-72*p;scale=.94+.06*p;}
+  if(t<.20){const u=Math.min(1,t/.20),p=u*u;tx=0;ty=112*(1-p);angle=64-72*p;scale=.94+.06*p;}
   // Hold the toe against the lower cabinet through three distinct impact pulses.
   else if(t<.50){tx=0;ty=0;angle=-8;scale=1;}
-  else if(t<.62){const p=smooth((t-.50)/.12);tx=-3*p;ty=9*p;angle=-8+14*p;scale=1-.025*p;}
-  else{const p=smooth((t-.62)/.28);tx=-3-3*p;ty=9+103*p;angle=6+58*p;scale=.975-.035*p;}
+  else if(t<.62){const p=smooth((t-.50)/.12);tx=0;ty=9*p;angle=-8+14*p;scale=1-.025*p;}
+  else{const p=smooth((t-.62)/.28);tx=0;ty=9+103*p;angle=6+58*p;scale=.975-.035*p;}
   let pulse=0,shake=0;
   for(const [delay,strength] of [[0,1],[.115,.82],[.23,.65]]){
    const elapsed=hit-delay;
@@ -299,7 +301,7 @@
   const sx=Math.sin(hit*103)*shake,sy=Math.cos(hit*87)*shake*.66;
   shell.style.transform='translate('+sx+'px,'+sy+'px)';
   // The leg stays planted at the cabinet while the cabinet shudders underneath.
-  foot.style.opacity=t<.90?'1':'0';foot.style.transform='translate('+tx+'%,'+ty+'%) translate('+(-sx*.30)+'px,'+(-sy*.30)+'px) rotate('+angle+'deg) scale('+scale+')';
+  foot.style.opacity=t<.90?'1':'0';foot.style.transform='translate('+tx+'%,'+ty+'%) translate(0px,'+(sy*.70)+'px) rotate('+angle+'deg) scale('+scale+')';
   flash.style.opacity=String(.80*pulse);
   if(hit>=0&&!anim.impact){anim.impact=true;try{navigator.vibrate?.([55,48,45,55,65])}catch{}try{window.ZZProgressionSound?.()}catch{}}
  }

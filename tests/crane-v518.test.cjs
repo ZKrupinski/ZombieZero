@@ -255,7 +255,9 @@ assert(currentCraneUI.includes('else if(t<.50){tx=0;ty=0;angle=-8;scale=1;}'),'c
 assert(/@keyframes crane-prize-arrival\{[^\n]*100%\{opacity:1/.test(cabinetCSS),'prize stays opaque until hold ends');
 
 assert(currentCraneUI.includes('ty=112*(1-p);angle=64-72*p'),'upward rotating kick enters from below');
-assert(cabinetCSS.includes('left:-32%;bottom:0%;width:78%')&&cabinetCSS.includes('ellipse at 43% 90%'),'kick and flash target lower cabinet');
+assert(cabinetCSS.includes('left:0%;bottom:0%;width:min(78%,calc(var(--crane-h) * .43875))')&&cabinetCSS.includes('ellipse at 70% 90%'),'kick aligned to board left edge and flash to lower cabinet toe');
+assert(currentCraneUI.includes("body.appendChild(body.querySelector('.crane-kick-foot'))"),'kick overlay escapes cabinet crop but remains inside game board');
+assert(cabinetCSS.includes('transform-origin:0% 0%;will-change:transform,opacity;'),'kick impact rotation keeps left edge inside board');
 
 // A loose doll physically falling into the chute is a prize, even without a grip.
 const displaced=[{...common.bodies[0],id:'z_green_zombie',serial:'loose',x:43,y:C.FLOOR+34,vx:0,vy:400,w:0}];
