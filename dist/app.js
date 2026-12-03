@@ -264,7 +264,7 @@ function updateLabels(){
  if(boot&&bootStart){
   // Keep the fallback label until the browser has decoded the complete raster.
   // Never replace the button's children during loading or retry.
-  const bootArt=bootStart.querySelector('.boot-idle');
+  const bootArt=bootStart.querySelector?.('.boot-idle');
   const prepareStartArt=async(img,onReady)=>{
    try{
     if(!img)return false;
@@ -275,7 +275,8 @@ function updateLabels(){
    }catch{return false}
   };
   prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true');
-  const selectionStartArt=new Image();selectionStartArt.src='assets/ui/start-v567/idle.png';
+  const selectionStartArt=typeof Image==='function'?new Image():null;
+  if(selectionStartArt)selectionStartArt.src='assets/ui/start-v567/idle.png';
   const selectionStartReady=prepareStartArt(selectionStartArt,()=>root.classList.add('zz-selection-start-art-ready'));
   bootStart.addEventListener('click',async()=>{
    if(sceneLoading||boot.hidden||bootStart.classList.contains('is-pressed'))return;
@@ -291,7 +292,7 @@ function updateLabels(){
    root.classList.remove('zz-scene-title');
    root.classList.add('zz-scene-loading');
    bootStart.disabled=true;
-   bootStart.setAttribute('aria-busy','true');
+   bootStart.setAttribute?.('aria-busy','true');
    if(bootStatus)bootStatus.hidden=false;
    if(bootMeter)bootMeter.hidden=false;
    try{
@@ -308,9 +309,9 @@ function updateLabels(){
     root.classList.remove('zz-scene-loading');
     root.classList.add('zz-scene-title');
     bootStart.disabled=false;
-    bootStart.removeAttribute('aria-busy');
+    bootStart.removeAttribute?.('aria-busy');
     console.warn('ZOMBIE ZERO scene preload:',err);
-   }finally{sceneLoading=false;bootStart.removeAttribute('aria-busy')}
+   }finally{sceneLoading=false;bootStart.removeAttribute?.('aria-busy')}
   });
   if(desktopPopup){
    const begin=()=>{restoreDesktopWindow();bootStart.click();};

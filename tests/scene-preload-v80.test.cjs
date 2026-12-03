@@ -19,6 +19,9 @@ function mk(id){
  };
  return nodes[id];
 }
+const titleImage={src:'https://example.org/idle.png',complete:true,naturalWidth:2048,naturalHeight:682,addEventListener(){},removeEventListener(){},decode:async()=>{}};
+let releaseSelection;const selectionDecode=new Promise(resolve=>{releaseSelection=resolve});
+class SelectionImage{constructor(){this.complete=true;this.naturalWidth=2172;this.naturalHeight=724;}addEventListener(){}removeEventListener(){}decode(){return selectionDecode}}
 const waiting={src:'https://example.org/assets/ip/hero-car-attack.png',complete:false,naturalWidth:0,handlers:{},
  addEventListener(type,fn){(this.handlers[type]??=[]).push(fn)},
  removeEventListener(type,fn){this.handlers[type]=(this.handlers[type]||[]).filter(x=>x!==fn)},
@@ -32,7 +35,8 @@ let fullscreenCalls=0;
 const doc={documentElement:root,fullscreenElement:null,images:[waiting],fonts:{ready:Promise.resolve()},
  getElementById:mk,querySelector:q=>({name:q}),addEventListener(){}};
 const win={innerWidth:390,innerHeight:844,matchMedia:()=>({matches:false}),addEventListener(){}};
-const env={document:doc,window:win,navigator:{maxTouchPoints:1,userAgent:'Android'},
+mk('boot-start').querySelector=()=>titleImage;mk('boot-start').dataset={};
+const env={Image:SelectionImage,document:doc,window:win,navigator:{maxTouchPoints:1,userAgent:'Android'},
  requestAnimationFrame:fn=>fn(),resizeCanvas(){},setTimeout,clearTimeout,Date,console,Promise,mode:'menu',pause(){}};
 vm.runInNewContext(app,env);
 mk('boot-start').click();
@@ -45,6 +49,10 @@ assert.equal(mk('boot-screen').hidden,false,'title visible while image pending')
  assert.equal(mk('boot-screen').hidden,false,'no premature selection');
  waiting.complete=true;waiting.naturalWidth=192;waiting.fire('load');
  await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(mk('boot-start').dataset.artReady,'true','title raster decoded before visible');
+ assert.equal(mk('boot-screen').hidden,false,'selection start art still decoding');
+ releaseSelection();await new Promise(resolve=>setImmediate(resolve));
+ assert(classes.has('zz-selection-start-art-ready'),'selection raster is ready');
  assert.equal(mk('boot-screen').hidden,true,'title released after image decoded');
  assert.equal(mk('boot-scene').hidden,true,'independent title removed');
  assert(classes.has('zz-scene-selection'),'selection visible');

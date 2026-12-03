@@ -28,8 +28,9 @@ assert(last.includes('color:#ffe047')&&last.includes('0 0 14px #ffd53daa')&&
  'both arcade texts use warm yellow plus layered bright glow/bloom text shadows');
 assert(last.includes('.zz-boot-scene .boot-arcade-line')&&last.includes('filter:drop-shadow('),
  'shared bloom-like glow applies to both alternating labels');
-assert(boot.includes('class="boot-idle"')&&boot.includes('class="boot-lit"'),
- 'Idle and lit images alternate on the title button');
+const startCSS=fs.readFileSync('dist/title-start-v568.css','utf8');
+assert(boot.includes('class="boot-idle"')&&startCSS.includes('@keyframes zz-stable-boot-neon')&&startCSS.includes('filter:brightness(1.20)')&&startCSS.includes('filter:brightness(1.28)'),
+ 'same decoded bitmap blinks and lights on press without swapping frames');
 assert(css.includes('@keyframes zz-title-start-pulse')&&css.includes('@keyframes zz-title-coin-pulse'),
  'previous alternating blink retained');
 assert(boot.includes('NOVALIGHT x AHNDANTE x BLACKRAIN')&&boot.includes('2027 All Rights Reserved.'),
