@@ -332,11 +332,8 @@
   g.fillStyle='#d1efff';g.font='900 10px Arial';g.textAlign='center';g.fillText('PRIZE',47,F+43);
   rect(102,F+25,W-118,4,2,'#44e8e6');
   }
-  const target=!anim?C.aimTarget(board(),c.x,Number(depthInput.value)):null;
-  if(!anim){g.save();g.setLineDash([3,7]);g.strokeStyle=target?'#ffe48eaa':'#c4f1ff65';g.beginPath();g.moveTo(c.x,c.y+44);g.lineTo(c.x,target?target.y:Number(depthInput.value)+25);g.stroke();g.restore();}
   // Physical world poses: no row, lane or target-snap rendering.
   for(const d of [...bodies].sort((a,b)=>b.y-a.y))doll(d,d,false);
-  if(target){g.save();g.strokeStyle='#ffe48e';g.lineWidth=2;g.beginPath();g.arc(c.x,target.y,6,0,Math.PI*2);g.stroke();g.restore();}
   claw(c);
   if(loaded(machine.cabinet)){
    // Only the low acrylic edge is drawn. The air above and the prize opening remain clear.
