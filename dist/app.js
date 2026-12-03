@@ -262,6 +262,21 @@ function updateLabels(){
  window.ZZHeroArtReady=id=>selectedHeroImages(id).every(img=>img.complete&&img.naturalWidth>0);
  window.ZZEnsureHeroArt=id=>Promise.all(selectedHeroImages(id).map(awaitDecodedImage));
  if(boot&&bootStart){
+  // Keep the fallback label until the browser has decoded the complete raster.
+  // Never replace the button's children during loading or retry.
+  const bootArt=bootStart.querySelector('.boot-idle');
+  const prepareStartArt=async(img,onReady)=>{
+   try{
+    if(!img)return false;
+    await awaitDecodedImage(img);
+    if(typeof img.decode==='function')await img.decode();
+    if(!img.naturalWidth||!img.naturalHeight)return false;
+    onReady();return true;
+   }catch{return false}
+  };
+  prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true');
+  const selectionStartArt=new Image();selectionStartArt.src='assets/ui/start-v567/idle.png';
+  const selectionStartReady=prepareStartArt(selectionStartArt,()=>root.classList.add('zz-selection-start-art-ready'));
   bootStart.addEventListener('click',async()=>{
    if(sceneLoading||boot.hidden||bootStart.classList.contains('is-pressed'))return;
    bootStart.classList.add('is-pressed');
@@ -276,12 +291,12 @@ function updateLabels(){
    root.classList.remove('zz-scene-title');
    root.classList.add('zz-scene-loading');
    bootStart.disabled=true;
-   bootStart.textContent='LOADING...';
+   bootStart.setAttribute('aria-busy','true');
    if(bootStatus)bootStatus.hidden=false;
    if(bootMeter)bootMeter.hidden=false;
    try{
     if(window.ZZFreshBoot)try{await window.ZZFreshBoot}catch(error){console.warn('Game freshness check:',error)}
-    await preloadInitialScene();
+    await Promise.all([preloadInitialScene(),selectionStartReady]);
     // Commit the scene swap only when the first play-ready frame is complete.
     boot.hidden=true;
     if(bootScene)bootScene.hidden=true;
@@ -293,9 +308,9 @@ function updateLabels(){
     root.classList.remove('zz-scene-loading');
     root.classList.add('zz-scene-title');
     bootStart.disabled=false;
-    bootStart.textContent='다시 시도';
+    bootStart.removeAttribute('aria-busy');
     console.warn('ZOMBIE ZERO scene preload:',err);
-   }finally{sceneLoading=false}
+   }finally{sceneLoading=false;bootStart.removeAttribute('aria-busy')}
   });
   if(desktopPopup){
    const begin=()=>{restoreDesktopWindow();bootStart.click();};
