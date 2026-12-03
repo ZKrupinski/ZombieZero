@@ -177,7 +177,14 @@ assert.equal(JSON.stringify(rearranged.board),JSON.stringify(C.simulate(two,shuf
 const currentCraneUI=fs.readFileSync('dist/crane-ui.js','utf8');
 assert(!currentCraneUI.includes('preShuffle:true'),'button descends immediately');
 assert(!currentCraneUI.includes("execute('crane-wiggle'"),'no periodic ambient shuffle');
-assert(currentCraneUI.includes('nudgeAt=performance.now();settleAt=performance.now()+100;'),'one opening flinch');
+assert(currentCraneUI.includes('nudgeAt=performance.now();cancelAnimationFrame(raf)'),'one opening flinch');
+const opening=currentCraneUI.slice(currentCraneUI.indexOf('async function show(){'),currentCraneUI.indexOf('function saveAnimation'));
+assert(opening.indexOf('await prepareAll()')>=0&&opening.indexOf('await prepareAll()')<opening.indexOf('dialog.showModal()'),'all image preparation precedes opening');
+assert(opening.indexOf('hud();draw();')>=0&&opening.indexOf('hud();draw();')<opening.indexOf('dialog.showModal()'),'complete initial canvas before opening');
+assert(opening.indexOf("await Promise.all(Array.from(body.querySelectorAll('img'),decodeRequired))")>=0,'DOM image decode gate');
+const craneCode=fs.readFileSync('dist/crane.js','utf8');
+assert(craneCode.includes('a.serial!==c.target||bodies.length>=3'),'extra contact force limited to loose stock and dense piles, preserving isolated aimed capture');
+assert(craneCode.includes('Math.pow(ART/dollSize(id),.85)'),'size-weighted contact response');
 assert(currentCraneUI.includes("if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();"),'only successful saved prize triggers next flinch');
 assert(!currentCraneUI.includes('bodies.filter(v=>v.acting)'),'no visual acting accent lines');
 assert(currentCraneUI.includes('if(preparation)return preparation')&&currentCraneUI.includes('if(C.masksReady(roster()))return Promise.resolve()'),'reuse pending and completed silhouette preparation');
