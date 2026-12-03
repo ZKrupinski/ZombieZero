@@ -265,3 +265,5 @@ const looseBoard={...common,bodies:[{...common.bodies[0],id:'z_green_zombie',ser
 const looseSave=G.blank();looseSave.crane=looseBoard;
 assert.equal(G.modify(looseSave,'crane-grab',{kind:'grab',x:400,depth:520},0,0),0);
 assert.equal(looseSave.craneNuts,1);assert.equal(looseSave.crane.last.rewards.length,1);assert.equal(looseSave.crane.bodies.length,0);
+
+assert(!currentCraneUI.includes('g.setLineDash([3,7])')&&!currentCraneUI.includes('g.arc(c.x,target.y,6')&&!currentCraneUI.includes('C.aimTarget('),'no visual aiming assistance');
