@@ -1,0 +1,118 @@
+name: Claw contact and ready-first opening v562
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/claw-contact-v562.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Update contact physics and complete preloading before opening
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          def replace(p,a,b):
+              s=p.read_text()
+              assert s.count(a)==1,(str(p),a,s.count(a))
+              p.write_text(s.replace(a,b,1))
+          p=Path('dist/crane.js')
+          replace(p,'if(c.pileTouched)step(bodies,{...c,descending:true});','if(c.pileTouched)step(bodies,{...c,descending:true,descentTravel:Math.max(0,c.y-priorY)});')
+          replace(p,' function step(bodies,c=null,chute=false,shake=0,grip=null){',''' // Apply extra response only to real descending steel/doll contacts.
+           // Small stock has lower effective inertia; keep the existing grip solver intact.
+           const descentResponse=id=>clamp(Math.pow(ART/dollSize(id),.85),.94,1.8);
+           function step(bodies,c=null,chute=false,shake=0,grip=null){''')
+          replace(p,'if(best){const {p,nx,ny,pen}=best;fixed(a,p,nx,ny,Math.min(pen,c.descending?1.7:grip?1.2:c.closing?.85:.6))}','''if(best){
+                  const {p,nx,ny,pen}=best,base=c.descending?1.7:grip?1.2:c.closing?.85:.6;
+                  const response=c.descending?descentResponse(a.id):1;
+                  fixed(a,p,nx,ny,Math.min(pen,base*(c.descending?1.26*response:1)));
+                  if(c.descending&&pen>.2&&c.descentTravel>.04){
+                   const old=touch.get(a.serial);
+                   if(!old||pen>old.pen)touch.set(a.serial,{p,nx,ny,pen,response});
+                  }
+                 }''')
+          replace(p,'    // Suppress solver-generated rebound after both jaws acquire the doll, not while sliding.','''    // One bounded impulse per contacted body per physics step, never per solver iteration.
+              const contact=touch.get(b.serial);
+              if(contact){
+               const {p,nx,ny,pen,response}=contact;
+               const speed=Math.min(15,Math.max(0,c.descentTravel)*7+Math.min(3,pen)*2)*response;
+               const side=Math.abs(nx)>.15?Math.sign(nx):Math.sign(b.x-c.x)||1;
+               b.vx=clamp(b.vx+nx*speed+side*speed*.22,-520,520);
+               b.vy=clamp(b.vy+ny*speed*.65+speed*.18,-950,950);
+               b.w=clamp(b.w+clamp((p.rx*ny-p.ry*nx)*speed/700,-.48,.48),-11,11);
+              }
+              // Suppress solver-generated rebound after both jaws acquire the doll, not while sliding.''')
+          p=Path('dist/crane-ui.js')
+          replace(p,' let preparation=null;',''' let preparation=null,chromePreparation=null;
+           const chromeAssets=new Map();
+           const chromePaths=['assets/ui/crane-v557/arcade-room.webp','assets/ui/close-v203.webp','assets/ip/zombie-zero-bi-v75.png',
+            ...['joy_socket','joy_shaft','joy_front','button_socket','button_cap'].map(n=>'assets/ui/crane-v549/'+n+'.png'),
+            'assets/ui/crane-v551/kick-foot.png'];
+           async function decodeRequired(img){
+            await img.decode();
+            if(!loaded(img))throw Error('Crane image unavailable: '+img.src);
+           }
+           function prepareChrome(){
+            if(chromePreparation)return chromePreparation;
+            chromePreparation=(async()=>{
+             for(const path of chromePaths){
+              if(!chromeAssets.has(path)){const img=new Image();img.src=path;chromeAssets.set(path,img);}
+             }
+             await Promise.all([...Object.values(machine),...chromeAssets.values()].map(decodeRequired));
+            })().catch(e=>{chromePreparation=null;for(const [path,img] of chromeAssets)if(!loaded(img))chromeAssets.delete(path);throw e;});
+            return chromePreparation;
+           }
+           const prepareAll=()=>Promise.all([prepareArt(),prepareChrome()]);''')
+          replace(p,"prepareArt().catch(e=>console.warn('Crane prewarm:',e));","prepareAll().catch(e=>console.warn('Crane prewarm:',e));")
+          replace(p,'''  loading=true;open.disabled=true;
+            try{await prepareArt();}
+            catch(e){console.error(e);note.textContent='인형 실루엣 로딩 실패. 다시 열어주세요.';if(!dialog.open)dialog.showModal();$('radio-close').onclick=()=>dialog.close();return;}
+            finally{loading=false;open.disabled=false;}
+            if(!['menu','over'].includes(mode))return;
+            init();''','''  loading=true;open.disabled=true;open.setAttribute('aria-busy','true');
+            try{
+             await prepareAll();
+             if(!['menu','over'].includes(mode))return;
+             init();
+             if(!ready())throw Error('Crane board initialization failed');
+             if(C.unsupported(board().bodies).length&&!P.garageAction('crane-settle',{kind:'settle',x:240},0))throw Error('Crane initial settling failed');''')
+          replace(p,"  canvas=$('claw-canvas');g=canvas.getContext('2d');","  await Promise.all(Array.from(body.querySelectorAll('img'),decodeRequired));\n  if(!['menu','over'].includes(mode))return;\n  canvas=$('claw-canvas');g=canvas.getContext('2d');")
+          replace(p,'nudgeAt=performance.now();settleAt=performance.now()+100;','nudgeAt=-Infinity;settleAt=performance.now()+350;')
+          replace(p,'  dialog.showModal();dialog.scrollTop=0;hud();joy.focus();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);','''  hud();draw();
+            // The first complete canvas frame and all visible bitmap assets exist before opening.
+            dialog.showModal();dialog.scrollTop=0;joy.focus({preventScroll:true});
+            nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+            }catch(e){console.error('Crane opening failed:',e);note.textContent='LOAD ERROR';}
+            finally{loading=false;open.disabled=false;open.removeAttribute('aria-busy');}''')
+          p=Path('dist/index.html')
+          for a in ['crane.css?v=560','crane.js?v=552','crane-ui.js?v=554']:
+              replace(p,a,a.split('=')[0]+'=562')
+          p=Path('dist/sw.js')
+          replace(p,"FRESH_VERSION='v560'","FRESH_VERSION='v562'")
+          replace(p,"-v560-arcade-sides';","-v560-arcade-sides-v562-contact-ready';")
+          p=Path('tests/crane-backdrop-v557.test.cjs')
+          replace(p,"html.includes('crane.css?v=560')&&sw.includes(\"FRESH_VERSION='v560'\")","html.includes('crane.css?v=562')&&sw.includes(\"FRESH_VERSION='v562'\")")
+          PY
+          node --check dist/crane.js
+          node --check dist/crane-ui.js
+          node tests/crane-backdrop-v557.test.cjs
+          git diff --check
+          git diff --stat
+      - name: Commit and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist/crane.js dist/crane-ui.js dist/index.html dist/sw.js tests/crane-backdrop-v557.test.cjs
+          git commit -m 'v562: responsive descending claw contacts and fully prepared opening'
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main
+          gh workflow run android.yml --ref main
