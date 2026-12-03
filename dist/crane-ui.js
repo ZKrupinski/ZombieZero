@@ -89,7 +89,7 @@
   finally{loading=false;open.disabled=false;}
   if(!['menu','over'].includes(mode))return;
   init();
-  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Claw machine playfield"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v549/joy_socket.png" alt=""><img class="joy-lever" src="assets/ui/crane-v549/joy_shaft.png" alt=""><img class="joy-front" src="assets/ui/crane-v549/joy_front.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img class="grab-socket" src="assets/ui/crane-v549/button_socket.png" alt=""><img class="grab-cap" src="assets/ui/crane-v549/button_cap.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v546/kick-foot.png" alt=""><div class="crane-reset-flash"></div><canvas class="crane-prize-pop" width="192" height="192" aria-hidden="true"></canvas></div>';
+  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Claw machine playfield"></canvas></div><div class="arcade-deck"><div class="arcade-meter"><span>'+ (C.FREE_PLAY?'FREE PLAY':'CREDITS') +'</span><b id="claw-tickets">00</b></div><div class="arcade-slot" aria-label="Coin slot"><i></i><span class="arcade-coin">Z</span></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v549/joy_socket.png" alt=""><img class="joy-lever" src="assets/ui/crane-v549/joy_shaft.png" alt=""><img class="joy-front" src="assets/ui/crane-v549/joy_front.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img class="grab-socket" src="assets/ui/crane-v549/button_socket.png" alt=""><img class="grab-cap" src="assets/ui/crane-v549/button_cap.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v551/kick-foot.png" alt=""><div class="crane-reset-flash"></div><canvas class="crane-prize-pop" width="192" height="192" aria-hidden="true"></canvas></div>';
 
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');resetBtn=$('claw-reset');nutCount=$('claw-nuts');resetBtn.onclick=resetPile;
   x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;lastTime=0;nudgeAt=performance.now();settleAt=performance.now()+100;
@@ -238,7 +238,23 @@
   q.clearRect(0,0,192,192);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(img,b.x,b.y,b.w,b.h,(192-dw)/2,(192-dh)/2,dw,dh);
   pop.classList.remove('prize-visible');void pop.offsetWidth;pop.classList.add('prize-visible');
  }
- function resetFX(){const shell=body.querySelector('.arcade-shell'),foot=body.querySelector('.crane-kick-foot'),flash=body.querySelector('.crane-reset-flash');if(!shell||!foot||!flash)return;if(anim?.command.kind!=='reset'){shell.style.transform='';foot.style.opacity='0';flash.style.opacity='0';return;}const t=anim.t,hit=t-.20,travel=t<.20?Math.min(1,t/.20):Math.max(0,1-hit/.18),p=1-Math.pow(1-travel,3);foot.style.opacity=t<.38?'1':'0';foot.style.transform='translateX('+(-105+105*p)+'%) rotate('+(-12+12*p)+'deg)';const amp=hit>=0&&hit<.32?17*Math.pow(1-hit/.32,2):0;shell.style.transform='translate('+Math.sin(hit*100)*amp+'px,'+Math.cos(hit*83)*amp*.65+'px)';flash.style.opacity=hit>=0&&hit<.14?String(.85*(1-hit/.14)):'0';if(hit>=0&&!anim.impact){anim.impact=true;try{navigator.vibrate?.(95)}catch{}try{window.ZZProgressionSound?.()}catch{}}}
+ function resetFX(){
+  const shell=body.querySelector('.arcade-shell'),foot=body.querySelector('.crane-kick-foot'),flash=body.querySelector('.crane-reset-flash');if(!shell||!foot||!flash)return;
+  if(anim?.command.kind!=='reset'){shell.style.transform='';foot.style.opacity='0';flash.style.opacity='0';return;}
+  const t=anim.t,hit=t-.20;
+  const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+  // Plant the heel, accelerate through contact, then recoil and withdraw.
+  let tx,ty,angle,scale;
+  if(t<.20){const u=Math.min(1,t/.20),p=u*u;tx=-108+108*p;ty=14-14*p;angle=-19+19*p;scale=.94+.06*p;}
+  else if(t<.29){const p=smooth(hit/.09);tx=-3*p;ty=2*p;angle=4*p;scale=1+.035*p;}
+  else{const p=smooth((t-.29)/.30);tx=-3-105*p;ty=2+13*p;angle=4-18*p;scale=1.035-.095*p;}
+  const amp=hit>=0&&hit<.33?17*Math.pow(1-hit/.33,2):0;
+  const sx=Math.sin(hit*100)*amp,sy=Math.cos(hit*83)*amp*.65;
+  shell.style.transform='translate('+sx+'px,'+sy+'px)';
+  foot.style.opacity=t<.59?'1':'0';foot.style.transform='translate('+tx+'%,'+ty+'%) translate('+(-sx)+'px,'+(-sy)+'px) rotate('+angle+'deg) scale('+scale+')';
+  flash.style.opacity=hit>=0&&hit<.10?String(.28*(1-hit/.10)):'0';
+  if(hit>=0&&!anim.impact){anim.impact=true;try{navigator.vibrate?.(95)}catch{}try{window.ZZProgressionSound?.()}catch{}}
+ }
  function draw(){
   resetFX();
   g.clearRect(0,0,C.W,C.H);
