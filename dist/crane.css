@@ -114,3 +114,33 @@
 #overlay #main-dock #garage-open::before{background-image:url('assets/ui/dock-v556/garage.webp')!important}
 #overlay #main-dock #upgrade-open::before{background-image:url('assets/ui/dock-v556/upgrade.webp')!important}
 #overlay #main-dock #radio-open::before{background-image:url('assets/ui/dock-v556/claw.webp')!important}
+
+/* v557: full-viewport arcade scenery ONLY inside the claw machine dialog.
+   The centered 9:16 cabinet, control coordinates and physics remain unchanged. */
+#radio-dialog[open]#radio-dialog{
+ --crane-w:min(100vw,56.25dvh);
+ --crane-h:min(100dvh,177.77778vw);
+ --crane-gutter:max(0px,calc((100vw - var(--crane-w))/2));
+ width:100vw!important;height:100dvh!important;aspect-ratio:auto!important;
+ max-width:none!important;max-height:none!important;margin:0!important;
+ isolation:isolate;box-shadow:none!important;
+ background:#201536 url('assets/ui/crane-v557/arcade-room.webp') center/cover no-repeat!important;
+}
+#radio-dialog[open]#radio-dialog::before,#radio-dialog[open]#radio-dialog::after{
+ content:"";position:absolute;top:0;bottom:0;width:var(--crane-gutter);z-index:0;pointer-events:none;
+ background-image:url('assets/ui/crane-v557/arcade-room.webp');
+ background-repeat:no-repeat;background-size:auto 100%;
+}
+#radio-dialog[open]#radio-dialog::before{left:0;background-position:left center}
+#radio-dialog[open]#radio-dialog::after{right:0;background-position:right center}
+#radio-dialog[open]#radio-dialog>#radio-body{
+ position:absolute!important;left:50%!important;top:50%!important;
+ width:var(--crane-w)!important;height:var(--crane-h)!important;
+ max-width:none!important;max-height:none!important;min-height:0!important;
+ transform:translate(-50%,-50%);flex:none!important;z-index:1;overflow:hidden!important;
+ box-shadow:0 0 24px #190c2e80;
+}
+#radio-dialog[open]#radio-dialog>header{
+ top:calc((100% - var(--crane-h))/2 + 5px)!important;
+ right:calc((100% - var(--crane-w))/2 + 5px)!important;
+}

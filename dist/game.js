@@ -3720,7 +3720,6 @@ function background(){
  const art=window.ZZStageArt;
  const newReady=!!art?.ready?.[stageArtIndex];
  const oldReady=previousArtIndex>=0&&!!art?.ready?.[previousArtIndex];
- window.ZZStageSides?.sync?.(c,['playing','clearing','endlessShift','building','paused','stageNumber'].includes(mode),oldReady&&stageArtBlend<1?art.images[previousArtIndex]:null,newReady?art.images[stageArtIndex]:null,stageArtBlend);
  if(!newReady&&!oldReady){proceduralBackground();return}
  g.save();
  if(oldReady&&stageArtBlend<1){

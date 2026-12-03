@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const html=fs.readFileSync('dist/index.html','utf8'),game=fs.readFileSync('dist/game.js','utf8'),style=fs.readFileSync('dist/style.css','utf8'),css=fs.readFileSync('dist/crane.css','utf8'),sw=fs.readFileSync('dist/sw.js','utf8');
+assert(!html.includes('stage-sides-v555.js')&&!game.includes('ZZStageSides')&&!style.includes('.zz-stage-side'),'gameplay gutters reverted');
+assert(css.includes('--crane-w:min(100vw,56.25dvh)')&&css.includes('--crane-h:min(100dvh,177.77778vw)'),'cabinet retains 9:16');
+assert(css.includes('width:100vw!important;height:100dvh!important;aspect-ratio:auto!important'),'arcade dialog fills viewport');
+assert(css.includes('width:var(--crane-w)!important;height:var(--crane-h)!important'),'inner controls keep original dimensions');
+assert(css.includes('background-position:left center')&&css.includes('background-position:right center'),'separate side scenery without stretching');
+const p='assets/ui/crane-v557/arcade-room.webp',b=fs.readFileSync('dist/'+p);
+assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert(css.includes(p)&&sw.includes(p));
+assert(html.includes('crane.css?v=557'));console.log('PASS v557: restore gameplay gutters, full-screen arcade backdrop, original cabinet geometry');
