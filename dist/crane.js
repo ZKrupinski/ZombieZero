@@ -545,13 +545,15 @@ window.ZZCrane=(()=>{
   if(trace){const p=suspendedPose(headMotion);frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c,...p},shake:0});}
   for(let i=0;i<1900;i++){
    if(!grip&&(phase==='lift'||phase==='carry')){
-    emptyReturn={x:c.x,y:c.y,tilt:c.tilt,left:c.leftGap,right:c.rightGap};
+    emptyReturn={x:c.x,y:c.y,rail:clamp(c.rail,40,MAX_X),tilt:c.tilt,left:c.leftGap,right:c.rightGap};
     c.active=false;c.rail=clamp(c.rail,40,MAX_X);advance('emptyReturn');
    }
    phaseT+=DT;
    if(phase==='emptyReturn'){
     const t=phaseT/.45;
-    c.y=mix(emptyReturn.y,56,t);c.x=mix(emptyReturn.x,c.rail,t);c.tilt=mix(emptyReturn.tilt,0,t);
+    // Failed grabs return directly to the same upper-left home as successful grabs.
+    const travel=clamp((t-.15)/.85,0,1);
+    c.y=mix(emptyReturn.y,56,t);c.rail=mix(emptyReturn.rail,43,travel);c.x=mix(emptyReturn.x,43,travel);c.tilt=mix(emptyReturn.tilt,0,t);
     c.slack=0;c.leftGap=mix(emptyReturn.left,CLOSED_GAP,t);c.rightGap=mix(emptyReturn.right,CLOSED_GAP,t);
     c.gap=(c.leftGap+c.rightGap)/2;
    }else if(phase==='down'){
