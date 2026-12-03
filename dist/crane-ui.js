@@ -231,29 +231,49 @@
   const bodies=a.bodies.map(d=>{const e=map.get(d.serial);return e&&Math.abs(e.y-d.y)<200?{...d,x:lerp(d.x,e.x),y:lerp(d.y,e.y),a:lerp(d.a,e.a)}:d});
   return {claw,bodies,prizes:a.prizes||[],shake:lerp(a.shake||0,b.shake||0)};
  }
- function showPrize(id){
-  const pop=body.querySelector('.crane-prize-pop');if(!pop)return;
-  const {img,atlas,row}=art(id);if(!((img.complete&&img.naturalWidth)||zombieArt.has(id)))return;
-  const b=spriteBounds(id,img,atlas,row),q=pop.getContext('2d'),s=150/Math.max(b.w,b.h),dw=b.w*s,dh=b.h*s;
+ const PRIZE_HOLD_MS=1750,prizeQueue=[];
+ let prizeTimer=0;
+ const prizeScale=id=>C.dollSize(id)/C.ART;
+ function clearPrizes(){
+  clearTimeout(prizeTimer);prizeTimer=0;prizeQueue.length=0;
+  body.querySelector('.crane-prize-pop')?.classList.remove('prize-visible');
+ }
+ function showPrize(id){prizeQueue.push(id);if(!prizeTimer)nextPrize();}
+ function nextPrize(){
+  const pop=body.querySelector('.crane-prize-pop');
+  if(!pop||!dialog.open){clearPrizes();return;}
+  if(!prizeQueue.length){pop.classList.remove('prize-visible');prizeTimer=0;return;}
+  const id=prizeQueue.shift(),{img,atlas,row}=art(id);
+  if(!((img.complete&&img.naturalWidth)||zombieArt.has(id))){nextPrize();return;}
+  // Preserve the exact physical doll proportions: basic zombie 42/84, hero 84/84.
+  const b=spriteBounds(id,img,atlas,row),q=pop.getContext('2d'),s=150*prizeScale(id)/Math.max(b.w,b.h),dw=b.w*s,dh=b.h*s;
   q.clearRect(0,0,192,192);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(img,b.x,b.y,b.w,b.h,(192-dw)/2,(192-dh)/2,dw,dh);
   pop.classList.remove('prize-visible');void pop.offsetWidth;pop.classList.add('prize-visible');
+  prizeTimer=setTimeout(()=>{prizeTimer=0;pop.classList.remove('prize-visible');nextPrize();},PRIZE_HOLD_MS);
  }
  function resetFX(){
   const shell=body.querySelector('.arcade-shell'),foot=body.querySelector('.crane-kick-foot'),flash=body.querySelector('.crane-reset-flash');if(!shell||!foot||!flash)return;
   if(anim?.command.kind!=='reset'){shell.style.transform='';foot.style.opacity='0';flash.style.opacity='0';return;}
   const t=anim.t,hit=t-.20;
   const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
-  // Plant the heel, accelerate through contact, then recoil and withdraw.
   let tx,ty,angle,scale;
   if(t<.20){const u=Math.min(1,t/.20),p=u*u;tx=-108+108*p;ty=14-14*p;angle=-19+19*p;scale=.94+.06*p;}
-  else if(t<.29){const p=smooth(hit/.09);tx=-3*p;ty=2*p;angle=4*p;scale=1+.035*p;}
-  else{const p=smooth((t-.29)/.30);tx=-3-105*p;ty=2+13*p;angle=4-18*p;scale=1.035-.095*p;}
-  const amp=hit>=0&&hit<.33?17*Math.pow(1-hit/.33,2):0;
-  const sx=Math.sin(hit*100)*amp,sy=Math.cos(hit*83)*amp*.65;
+  // Hold the shoe at the impact pose through three distinct impact pulses.
+  else if(t<.50){tx=0;ty=0;angle=0;scale=1;}
+  else if(t<.62){const p=smooth((t-.50)/.12);tx=-9*p;ty=3*p;angle=6*p;scale=1-.025*p;}
+  else{const p=smooth((t-.62)/.28);tx=-9-99*p;ty=3+11*p;angle=6-20*p;scale=.975-.035*p;}
+  let pulse=0,shake=0;
+  for(const [delay,strength] of [[0,1],[.115,.82],[.23,.65]]){
+   const elapsed=hit-delay;
+   if(elapsed>=0&&elapsed<.090)pulse=Math.max(pulse,strength*Math.pow(1-elapsed/.090,.65));
+   if(elapsed>=0&&elapsed<.14)shake+=strength*16*Math.pow(1-elapsed/.14,1.4);
+  }
+  const sx=Math.sin(hit*103)*shake,sy=Math.cos(hit*87)*shake*.66;
   shell.style.transform='translate('+sx+'px,'+sy+'px)';
-  foot.style.opacity=t<.59?'1':'0';foot.style.transform='translate('+tx+'%,'+ty+'%) translate('+(-sx)+'px,'+(-sy)+'px) rotate('+angle+'deg) scale('+scale+')';
-  flash.style.opacity=hit>=0&&hit<.10?String(.28*(1-hit/.10)):'0';
-  if(hit>=0&&!anim.impact){anim.impact=true;try{navigator.vibrate?.(95)}catch{}try{window.ZZProgressionSound?.()}catch{}}
+  // The leg stays planted at the cabinet while the cabinet shudders underneath.
+  foot.style.opacity=t<.90?'1':'0';foot.style.transform='translate('+tx+'%,'+ty+'%) translate('+(-sx*.30)+'px,'+(-sy*.30)+'px) rotate('+angle+'deg) scale('+scale+')';
+  flash.style.opacity=String(.80*pulse);
+  if(hit>=0&&!anim.impact){anim.impact=true;try{navigator.vibrate?.([55,48,45,55,65])}catch{}try{window.ZZProgressionSound?.()}catch{}}
  }
  function draw(){
   resetFX();
@@ -317,7 +337,7 @@
  open.addEventListener('pointerenter',warmCrane,{passive:true});
  open.onclick=show;$('radio-close').onclick=()=>{if(!['grab','reset'].includes(anim?.command.kind))dialog.close();};
  dialog.addEventListener('cancel',e=>{if(['grab','reset'].includes(anim?.command.kind))e.preventDefault();});
- dialog.addEventListener('close',()=>{cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
+ dialog.addEventListener('close',()=>{clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
  dialog.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===$('claw-joystick')){e.preventDefault();e.stopPropagation();drop()}});
  window.addEventListener('blur',()=>{move=0});
 })();

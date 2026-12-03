@@ -236,3 +236,9 @@ const returned=[{...common.bodies[0],x:43,y:C.FLOOR+45,a:0,vx:0,vy:400,w:0}];
 for(let i=0;i<8;i++)C.step(returned);
 assert(returned[0].x>300&&returned[0].y<C.FLOOR,'unclaimed stock recirculates from the right');
 assert.equal(returned[0].serial,common.bodies[0].serial);
+
+assert(currentCraneUI.includes('PRIZE_HOLD_MS=1750'),'prize holds after enlargement');
+assert(currentCraneUI.includes('C.dollSize(id)/C.ART'),'prize scaling matches in-cabinet doll size');
+assert(currentCraneUI.includes('[[0,1],[.115,.82],[.23,.65]]'),'three kick impact pulses');
+assert(currentCraneUI.includes('else if(t<.50){tx=0;ty=0;angle=0;scale=1;}'),'contact hold');
+assert(/@keyframes crane-prize-arrival\{[^\n]*100%\{opacity:1/.test(cabinetCSS),'prize stays opaque until hold ends');

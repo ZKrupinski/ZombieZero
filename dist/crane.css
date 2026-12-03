@@ -88,7 +88,7 @@
 #radio-dialog #claw-reset:disabled{opacity:.60;filter:saturate(.45)}
 #radio-dialog #claw-reset:active:not(:disabled){transform:translateY(2px);box-shadow:none}
 #radio-dialog .crane-kick-foot{position:absolute;left:-24%;bottom:15%;width:78%;height:auto;z-index:10;pointer-events:none;opacity:0;transform-origin:18% 25%;will-change:transform,opacity;user-select:none;filter:drop-shadow(3px 6px 4px #180b2470)}
-#radio-dialog .crane-reset-flash{position:absolute;inset:0;z-index:9;background:#fff;opacity:0;pointer-events:none}
+#radio-dialog .crane-reset-flash{position:absolute;inset:0;z-index:9;background:radial-gradient(ellipse at 48% 77%,#fff8e6 0%,#fff1aa 8%,#ffda6db0 18%,#ffed813d 35%,transparent 56%);opacity:0;pointer-events:none;mix-blend-mode:screen}
 
 /* v549: cut-out original arcade bitmaps, independent moving parts, fixed socket lips. */
 #radio-dialog #claw-joystick{top:63.9%;height:12.1%}
@@ -105,6 +105,6 @@
 #radio-dialog #claw-drop.grab-lit,#radio-dialog #claw-drop.grab-pressed{animation:none!important;filter:brightness(1.18) saturate(1.14) drop-shadow(0 0 6px #ffd65c) drop-shadow(0 0 12px #ffcf4260)!important;opacity:1!important}
 @keyframes crane-ready-yellow{from{filter:brightness(.92) saturate(1.03) drop-shadow(0 0 1px #ffce3930)}to{filter:brightness(1.32) saturate(1.18) drop-shadow(0 0 7px #ffd64d) drop-shadow(0 0 12px #ffd64d80)}}
 #radio-dialog #radio-note{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;overflow:hidden!important;clip-path:inset(50%);padding:0!important;margin:0!important;border:0!important;background:none!important;white-space:nowrap}
-#radio-dialog .crane-prize-pop{position:absolute;left:38%;top:84.9%;width:24%;height:auto;z-index:6;opacity:0;pointer-events:none;filter:drop-shadow(0 4px 5px #220b30a0);transform-origin:center center}
-#radio-dialog .crane-prize-pop.prize-visible{animation:crane-prize-arrival .56s ease-out both}
-@keyframes crane-prize-arrival{0%{opacity:0;transform:translateY(-10%) scale(.78)}18%{opacity:1;transform:translateY(0) scale(1)}55%{opacity:1;transform:translateY(-3%) scale(1.14)}100%{opacity:0;transform:translateY(-8%) scale(1.23)}}
+#radio-dialog .crane-prize-pop{position:absolute;left:34%;top:80%;width:32%;height:auto;z-index:6;opacity:0;pointer-events:none;transform-origin:50% 60%;filter:drop-shadow(0 4px 5px #220b30a0)}
+#radio-dialog .crane-prize-pop.prize-visible{animation:crane-prize-arrival .30s cubic-bezier(.18,.78,.24,1) both;filter:drop-shadow(0 2px 3px #fff4b9) drop-shadow(0 0 8px #ffdb52) drop-shadow(0 0 13px #ffc54cb0) drop-shadow(0 3px 4px #220b3080)}
+@keyframes crane-prize-arrival{0%{opacity:1;transform:translateY(16%) scale(.60)}72%{opacity:1;transform:translateY(-2%) scale(1.20)}100%{opacity:1;transform:translateY(-2%) scale(1.14)}}
