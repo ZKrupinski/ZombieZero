@@ -55,7 +55,7 @@ if(typeof MutationObserver!=='undefined'&&optionsActions.querySelector){
 const desktopBrowser=()=>!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||''))&&
  (!navigator.maxTouchPoints||window.matchMedia('(pointer: fine)').matches);
 const desktopPopup=desktopBrowser()&&/(?:^|[?&])zzGameWindow=1(?:&|$)/.test(window.location?.search||'');
-let desktopFixed=desktopPopup,desktopGameWindow=null,lastSizeRequest='',resizeTimer=null;
+let desktopFixed=desktopPopup,desktopGameWindow=null,desktopSizeApplied=false,lastFitKey='';
 function openDesktopGame(){
  if(!desktopBrowser()||desktopPopup||desktopFixed||standalone()||typeof window.open!=='function'||!window.location?.href)return false;
  try{
@@ -70,22 +70,23 @@ function openDesktopGame(){
  desktopFixed=true;fit();return false;
 }
 function restoreDesktopWindow(){
- if(!desktopPopup||document.fullscreenElement||typeof window.resizeTo!=='function')return;
+ // A single correction on popup launch (or explicit fullscreen exit).
+ // Never resizeTo in a resize-event feedback loop: OS chrome/DPI rounding
+ // can alternate between two client sizes indefinitely.
+ if(!desktopPopup||document.fullscreenElement||desktopSizeApplied||typeof window.resizeTo!=='function')return;
+ desktopSizeApplied=true;
  const w=window.innerWidth,h=window.innerHeight;
- if(Math.abs(w-450)<=1&&Math.abs(h-710)<=1){lastSizeRequest='';return;}
- const key=w+'x'+h;if(key===lastSizeRequest)return;lastSizeRequest=key;
- // resizeTo accepts the outer dimensions; compensate for OS/browser chrome.
+ if(Math.abs(w-450)<=2&&Math.abs(h-710)<=2)return;
  if(Number.isFinite(window.outerWidth)&&Number.isFinite(window.outerHeight)){
   try{window.resizeTo(450+Math.max(0,window.outerWidth-w),710+Math.max(0,window.outerHeight-h));}catch{}
  }
 }
-function scheduleDesktopRestore(){
- if(!desktopPopup||document.fullscreenElement)return;
- clearTimeout(resizeTimer);resizeTimer=setTimeout(restoreDesktopWindow,140);
-}
 function fit(){
  const width=Math.max(1,window.visualViewport?.width||window.innerWidth);
  const height=Math.max(1,window.visualViewport?.height||window.innerHeight);
+ const key=[width,height,desktopFixed,!!document.fullscreenElement,window.devicePixelRatio||1].join(':');
+ if(key===lastFitKey)return;
+ lastFitKey=key;
  // The former 1.3 height/width threshold excluded many square foldables.
  // Any tall-or-square screen now fills the entire available width AND height.
  const portrait=height>=width;
@@ -274,10 +275,12 @@ function updateLabels(){
     onReady();return true;
    }catch{return false}
   };
-  prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true');
+  const bootArtReady=prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true');
+  bootArtReady.then(ok=>{if(bootArt&&!ok&&bootStatus){bootStatus.hidden=false;bootStatus.textContent='시작 이미지 로딩 실패 · 새로고침하여 다시 시도하세요.';}});
   const selectionStartArt=typeof Image==='function'?new Image():null;
   if(selectionStartArt)selectionStartArt.src='assets/ui/start-v567/idle.png';
-  const selectionStartReady=prepareStartArt(selectionStartArt,()=>root.classList.add('zz-selection-start-art-ready'));
+  const readySelection=()=>prepareStartArt(selectionStartArt,()=>{root.style.setProperty('--zz-selection-start-art','url('+JSON.stringify(selectionStartArt.src)+')');root.classList.add('zz-selection-start-art-ready');});
+  let selectionStartReady=readySelection();
   bootStart.addEventListener('click',async()=>{
    if(sceneLoading||boot.hidden||bootStart.classList.contains('is-pressed'))return;
    bootStart.classList.add('is-pressed');
@@ -297,7 +300,8 @@ function updateLabels(){
    if(bootMeter)bootMeter.hidden=false;
    try{
     if(window.ZZFreshBoot)try{await window.ZZFreshBoot}catch(error){console.warn('Game freshness check:',error)}
-    await Promise.all([preloadInitialScene(),selectionStartReady]);
+    const [,startArtOK]=await Promise.all([preloadInitialScene(),selectionStartReady]);
+    if(selectionStartArt&&!startArtOK){selectionStartReady=readySelection();throw new Error('GAME START 이미지 준비 실패');}
     // Commit the scene swap only when the first play-ready frame is complete.
     boot.hidden=true;
     if(bootScene)bootScene.hidden=true;
@@ -314,13 +318,13 @@ function updateLabels(){
    }finally{sceneLoading=false;bootStart.removeAttribute?.('aria-busy')}
   });
   if(desktopPopup){
-   const begin=()=>{restoreDesktopWindow();bootStart.click();};
+   const begin=()=>{restoreDesktopWindow();bootArtReady.then(()=>bootStart.click());};
    if(document.readyState==='complete')setTimeout(begin,0);else window.addEventListener('load',begin,{once:true});
   }
   window.addEventListener('keydown',e=>{
    if(!boot.hidden&&(e.code==='Space'||e.key==='Enter')){
     e.preventDefault();e.stopImmediatePropagation?.();
-    if(!e.repeat&&!sceneLoading)bootStart.click();
+    if(!e.repeat&&!sceneLoading&&(!bootArt||bootStart.dataset?.artReady==='true'))bootStart.click();
    }
   },true);
  }
@@ -382,7 +386,7 @@ if(selectionLogo&&typeof ResizeObserver!=='undefined'){
  const cards=button('heroes');
  if(cards)placementSizer.observe(cards);
 }
-window.addEventListener('resize',()=>{fit();scheduleDesktopRestore()});window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastSizeRequest='';fit();updateLabels();scheduleDesktopRestore()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
+window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastFitKey='';if(desktopPopup&&!document.fullscreenElement){desktopSizeApplied=false;restoreDesktopWindow();}fit();updateLabels()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
 if('serviceWorker' in navigator){if(!window.ZZFreshBoot)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 fit();updateLabels();requestAnimationFrame(fit);
 })();

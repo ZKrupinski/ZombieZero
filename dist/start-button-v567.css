@@ -6,10 +6,12 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
  position:relative!important;width:min(96%,calc(300px * var(--ui-scale,1)))!important;height:100%!important;
  border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;
  transform:none!important;overflow:hidden!important;isolation:isolate;transition:none!important;
- background:linear-gradient(#272047,#111124)!important;color:#fff0a7!important;font-size:clamp(12px,3vw,20px)!important;
+ background:none!important;color:transparent!important;font-size:0!important;text-shadow:none!important;
+ visibility:hidden;pointer-events:none;
 }
 html:is(.portrait-play,.landscape-game,:root).zz-selection-start-art-ready .stage #overlay[data-screen="selection"]>#start{
- background:transparent url('assets/ui/start-v567/idle.png') center/contain no-repeat!important;
+ visibility:visible!important;pointer-events:auto;
+ background:transparent var(--zz-selection-start-art,url('assets/ui/start-v567/idle.png')) center/contain no-repeat!important;
  font-size:0!important;color:transparent!important;text-shadow:none!important;
  animation:zz-start-neon-idle 1.65s linear infinite;
 }
