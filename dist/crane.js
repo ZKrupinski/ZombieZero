@@ -538,13 +538,23 @@ window.ZZCrane=(()=>{
   const maxDepth=Math.min(depth,FLOOR-46),preferredY=contactY;
   let seatAnchorY=56,stalledFor=0,extraDescent=false,pileContactTime=0,pileResistance=0;
   const densePile=b.bodies.length>=3;
+  let emptyReturn=null;
   let dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=currentPose.x;
   const advance=p=>{phase=p;phaseT=0};
   const collect=v=>{caught.push(v.id);if(grip?.serial===v.serial)grip=null;if(heldSerial===v.serial)heldSerial=null;};
   if(trace){const p=suspendedPose(headMotion);frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting})),claw:{...c,...p},shake:0});}
   for(let i=0;i<1900;i++){
+   if(!grip&&(phase==='lift'||phase==='carry')){
+    emptyReturn={x:c.x,y:c.y,tilt:c.tilt,left:c.leftGap,right:c.rightGap};
+    c.active=false;c.rail=clamp(c.rail,40,MAX_X);advance('emptyReturn');
+   }
    phaseT+=DT;
-   if(phase==='down'){
+   if(phase==='emptyReturn'){
+    const t=phaseT/.45;
+    c.y=mix(emptyReturn.y,56,t);c.x=mix(emptyReturn.x,c.rail,t);c.tilt=mix(emptyReturn.tilt,0,t);
+    c.slack=0;c.leftGap=mix(emptyReturn.left,CLOSED_GAP,t);c.rightGap=mix(emptyReturn.right,CLOSED_GAP,t);
+    c.gap=(c.leftGap+c.rightGap)/2;
+   }else if(phase==='down'){
     const contactLimit=densePile&&Number.isFinite(c.firstTouchY)?Math.min(maxDepth,c.firstTouchY+26):maxDepth;
     const limit=Math.min(extraDescent?maxDepth:preferredY,contactLimit);
     c.pileBrake=densePile&&c.pileTouched;
@@ -621,11 +631,19 @@ window.ZZCrane=(()=>{
     if(!v||grip.lost>12||Math.hypot(c.x+grip.dx*Math.cos(c.tilt)-grip.dy*Math.sin(c.tilt)-v.x,c.y+grip.dx*Math.sin(c.tilt)+grip.dy*Math.cos(c.tilt)-v.y)>16||Math.abs(v.x-c.x)>42||Math.abs(v.a-grip.angle-c.tilt)>.65){if(v){c.dropped=v.serial;dropEvent={id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,vx:v.vx,vy:v.vy,phase};}grip=null;heldSerial=null;gripMode=null;missed++}
    }
    push(i,c);yield;
+   if(phase==='emptyReturn'&&phaseT>=.45)break;
    if(phase==='fall'&&phaseT>.85&&!b.bodies.some(v=>v.serial===heldSerial||v.serial===c.dropped))break;
    if(phase==='fall'&&phaseT>2.7)break;
   }
    // Collect any displaced doll that reaches the chute during final settling as well.
-   yield* settleSteps(b.bodies,120,k=>push(k,c),collect);if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0,prizes:caught.slice()});
+  if(emptyReturn){
+   // Keep simulating a falling prize; a grounded pile needs no extra playback.
+   for(let k=0;k<720;k++){
+    if(k%6===0&&!unsupported(b.bodies).length&&b.bodies.every(v=>Math.hypot(v.vx,v.vy)<24&&Math.abs(v.w)<1))break;
+    step(b.bodies,null,false,0,null,collect);push(k,c);yield;
+   }
+  }else yield* settleSteps(b.bodies,120,k=>push(k,c),collect);
+  if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a})),claw:{...c},shake:0,prizes:caught.slice()});
   for(const v of b.bodies)delete v.acting;
   return {board:b,frames,caught,gripMode,struggled,dropEvent};
  }

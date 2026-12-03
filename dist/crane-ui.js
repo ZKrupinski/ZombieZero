@@ -349,7 +349,7 @@
   }
   g.restore();
   if(anim&&anim.session.done&&anim.t*40>=anim.session.frames.length-1){
-   const completed=anim,ok=saveAnimation(completed),r=completed.result;if(['grab','reset'].includes(r?.kind)){x=aim=43;swing={x:43,v:0,tilt:0,w:0};}anim=null;
+   const completed=anim,ok=saveAnimation(completed),r=completed.result;if(['grab','reset'].includes(r?.kind)){x=aim=r.kind==='grab'?(completed.session.frames.at(-1)?.claw.rail??43):43;swing={x,v:0,tilt:0,w:0};}anim=null;
    const rewards=r?.rewards||[];
    const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +'+(v.nuts||1)+' NUT':v.newHero?' NEW':' +1')).join(' · ');
    settleAt=performance.now()+350;

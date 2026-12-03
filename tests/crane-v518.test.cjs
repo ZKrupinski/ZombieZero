@@ -39,6 +39,9 @@ assert.equal(G.modify(d,'crane-init',null,0,0),undefined);assert.equal(JSON.stri
 const single={version:C.BOARD_VERSION,round:1,bodies:[{id:'mechanic',serial:'fixture',x:240,y:500,a:0,vx:0,vy:0,w:0}],kicks:3,attempts:0,last:null};
 const miss=C.simulate(single,{kind:'grab',x:140,depth:520},true);
 assert.equal(miss.caught.length,0,'off-center jaw misses');
+assert.equal(miss.frames.at(-1).claw.rail,140,'empty claw stays above the attempted grab');
+assert.equal(miss.frames.at(-1).claw.y,56,'ready at rail height');
+assert(miss.frames.length-miss.frames.findLastIndex(f=>f.claw.active)<25,'grounded miss recovers in under 25 playback frames');
 const common={...single,bodies:[{...single.bodies[0],id:'ace',y:502}]};
 const cmd={kind:'grab',x:240,depth:520};
 const hit=C.simulate(common,cmd,true);
