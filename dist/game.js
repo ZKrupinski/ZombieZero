@@ -422,11 +422,22 @@ function heroCarShadowFoot(){
  // Do not follow the win-pose bounce: only the wheel art rises, the floor does not.
  return (sampled??627)+VIEW_DELTA;
 }
+// Scale only the driver art around its existing wheel contact in both horde modes.
+function heroHordeArtScale(mode=typeof runMode==='string'?runMode:'campaign'){
+ return (mode==='mini'||mode==='fortress') ? .60 : 1;
+}
+function withHeroHordeArtScale(foot,paint){
+ const size=heroHordeArtScale();
+ if(size===1){paint();return;}
+ g.save();
+ try{g.translate(car,foot);g.scale(size,size);g.translate(-car,-foot);paint();}
+ finally{g.restore();}
+}
 function drawCarGroundShadow(){
  // A compact 2-layer silhouette hugs the rear and front wheel contact zones.
  const foot=heroCarShadowFoot();
  // v517: lift only the hero contact shadow by 5 logical pixels.
- drawHardGroundShadow(car,foot-9.5,84,11.5,true,.33);
+ withHeroHordeArtScale(foot,()=>drawHardGroundShadow(car,foot-9.5,84,11.5,true,.33));
 }
 // v94: keep the original projection distance for colored ball lights,
 // while removing the dark oval directly beneath each ball.
@@ -986,7 +997,7 @@ function skillUI(){
 let DEFENSE_Y=565;
 let runMode='campaign',endlessUnlocked=false,lastStandUsed=false,resistFlash=0,failureScene=null,lastLostBall=null;
 // Mini Horde halves both enemy dimensions (one-quarter of visible area)
-// and doubles the grid resolution without scaling hero, ball or citizens.
+// and doubles the grid resolution. Ball and hero presentation have separate scales.
 const MINI_HORDE_SCALE=.5,MINI_HORDE_COLUMNS=18;
 const isFortress=()=>runMode==='fortress';
 const fortress=window.ZZFortress;
@@ -3858,6 +3869,11 @@ function drawHeroStrikePresentation(){
 }
 function player(){
  if(typeof heroStrikeGhostPass==='undefined'||!heroStrikeGhostPass)drawTrashContact("hero");
+ if(heroHordeArtScale()===1){playerSprite();return;}
+ const foot=selectedHero===3?625+VIEW_DELTA:heroCarShadowFoot();
+ withHeroHordeArtScale(foot,playerSprite);
+}
+function playerSprite(){
  if(selectedHero===5||selectedHero===6||selectedHero===7||selectedHero===8||selectedHero===9||selectedHero===10){
   const pose=lunaReactionPose({now:clock,citizenAt:lunaCitizenHurtAt,defeatAge:mode==='over'&&failureScene?failureScene.t:null,attackTime:heroAttackTime,groggy:groggyTime,poisonHit:poisonFlash});
   let {kind,frame}=pose;
