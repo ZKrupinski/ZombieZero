@@ -32,7 +32,7 @@ assert.equal(seen.size,7,'all new stage images visually distinct at byte level')
 for(const bad of ['zz-bg-new-08-','zz-bg-new-09-','zz-bg-new-10-']){
  assert(!loader.includes(bad),'rejected images are never loaded');
 }
-assert(game.includes('const STAGE_ART_COUNT=25;'),'original eighteen + seven new backgrounds');
+assert(game.includes('const STAGE_ART_COUNT=21;'),'fourteen retained original + seven new backgrounds');
 assert(index.includes('-v158-seven-arenas')&&sw.includes('-v158-seven-arenas'));
 assert(loader.includes('img.naturalWidth===900&&img.naturalHeight===1420'));
 const requested=[];
@@ -45,22 +45,22 @@ class FakeImage {
 const context={Image:FakeImage,window:{}};
 vm.createContext(context);vm.runInContext(loader,context);
 const stage=context.window.ZZStageArt;
-assert.equal(stage.count,25);
-assert.equal(stage.themes.length,25);
-assert.equal(stage.images.length,25);
-assert.equal(stage.ready.length,25);
-assert.equal(stage.loading.length,25);
+assert.equal(stage.count,21);
+assert.equal(stage.themes.length,21);
+assert.equal(stage.images.length,21);
+assert.equal(stage.ready.length,21);
+assert.equal(stage.loading.length,21);
 assert.deepEqual(requested,['assets/stages/bg-01.webp'],'only the title screen scene preloads');
 for(let i=0;i<7;i++){
- stage.load(18+i);
+ stage.load(14+i);
  assert.equal(requested.at(-1),'assets/stages/'+approved[i][0],'new scene '+(i+19)+' source');
 }
 assert.equal(requested.length,8,'all seven new assets only loaded when called');
-stage.load(18);
+stage.load(14);
 assert.equal(requested.length,8,'repeat requests do not load images again');
-stage.retain(24,23);
-for(let i=0;i<23;i++)assert.equal(stage.images[i],undefined,'expired background freed from memory');
-assert(stage.images[23]&&stage.images[24],'last two backgrounds remain during crossfade');
+stage.retain(20,19);
+for(let i=0;i<19;i++)assert.equal(stage.images[i],undefined,'expired background freed from memory');
+assert(stage.images[19]&&stage.images[20],'last two backgrounds remain during crossfade');
 stage.load(13);
-assert.equal(requested.at(-1),'assets/stages/bg-14-v157-orthographic.webp','winter correction retained');
-console.log('PASS V158: seven exact approved original WebP images, 900x1420, stages 19-25, 25-scene lazy rotation, no 8-10, winter untouched');
+assert.equal(requested.at(-1),'assets/stages/bg-18.webp','last retained original scene');
+console.log('PASS V158: seven exact approved original WebP images, 900x1420, seven added scenes retained, 21-scene lazy rotation');

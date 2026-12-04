@@ -25,7 +25,7 @@ for(let i=1;i<=8;i++){
  assert.equal(img.toString('ascii',8,12),'WEBP',file+' uses genuine WebP bitmap');
  assert(img.length>30000&&img.length<230000,file+' is a compressed high-quality mobile scene');
  assert(!sw.includes("'./assets/stages/bg-"+String(i).padStart(2,'0')+".webp'"),file+' loaded on demand');
- assert(loader.includes('String(i+1).padStart(2'), 'loader uses ordered 2-digit filenames');
+ assert(loader.includes("'bg-"+String(i).padStart(2,'0')+".webp'"), 'retained explicit bitmap filename');
  names.add(img.subarray(0,Math.min(128,img.length)).toString('base64'));total+=img.length;
 }
 assert.equal(names.size,8,'each of the eight stages uses genuinely distinct art');
@@ -62,7 +62,7 @@ while(at+30<=packed.length&&packed.readUInt32LE(at)===0x04034b50){
  assert(img.length>100000&&img.length<280000,'compressed full-color game bitmap');
  assert.equal(crypto.createHash('sha256').update(img).digest('hex').slice(0,12),
   expected[stage],name+' is the correct user-approved v57 image');
- if(stage!==9&&stage!==15)assert.deepEqual(fs.readFileSync('dist/assets/stages/'+name),img);
+ if(![9,14,15,17].includes(stage))assert.deepEqual(fs.readFileSync('dist/assets/stages/'+name),img);
  names.add(img.subarray(0,Math.min(128,img.length)).toString('base64'));
  addedBytes+=img.length;
  at=stop;count++;
@@ -71,21 +71,7 @@ assert.equal(count,10,'stage ZIP holds exactly ten new maps');
 assert.equal(names.size,18,'all eighteen backgrounds remain distinct');
 assert(addedBytes<2500000,'all ten high quality game scenes <2.5MB');
 assert(!loader.includes('.webp.b64'),'new runtime loader does not download old text images');
-for(const stage of ['09','15']){
- const file='dist/assets/stages/bg-'+stage+'-v66-orthographic.webp';
- const img=fs.readFileSync(file);
- assert.equal(img.toString('ascii',0,4),'RIFF');
- assert.equal(img.toString('ascii',8,12),'WEBP');
- assert.equal(img.toString('ascii',12,16),'VP8 ');
- assert.equal(img.readUInt16LE(26)&0x3fff,900);
- assert.equal(img.readUInt16LE(28)&0x3fff,1420);
- assert(img.length>60000&&img.length<200000);
- assert(!sw.includes("'./assets/stages/bg-"+stage+"-v66-orthographic.webp'"));
-}
-assert(loader.includes("8:'bg-09-v66-orthographic.webp'")&&
-       loader.includes("13:'bg-14-v157-orthographic.webp'")&&
-       loader.includes("14:'bg-15-v66-orthographic.webp'"),
-       'approved stage 9, winter 14 and stage 15 use their orthographic bitmaps');
+for(const stage of ['09','14','15','17'])assert(!new RegExp('bg-'+stage+'[.-]').test(loader),'rejected scenery is never selected');
 const noop=()=>{},elements={},draws=[],styles=[];
 const ctx=new Proxy({globalAlpha:1,drawImage:function(...args){
   draws.push({args,alpha:this.globalAlpha});
@@ -105,8 +91,8 @@ class AudioMock{
  createGain(){return{gain:{value:1,setValueAtTime:noop,exponentialRampToValueAtTime:noop},connect:noop}}
  createOscillator(){return{frequency:{setValueAtTime:noop,exponentialRampToValueAtTime:noop},connect:noop,start:noop,stop:noop}}
 }
-const images=Array.from({length:25},(_,i)=>({id:i+1,naturalWidth:900,naturalHeight:1420}));
-const art={images,ready:new Array(25).fill(true),count:25};
+const images=Array.from({length:21},(_,i)=>({id:i+1,naturalWidth:900,naturalHeight:1420}));
+const art={images,ready:new Array(21).fill(true),count:21};
 const sandbox={navigator:{},document:{getElementById:el,addEventListener:noop},
  window:{AudioContext:AudioMock,ZZStageArt:art,addEventListener:noop},
  localStorage:{getItem:()=>0,setItem:noop},Path2D:class{},requestAnimationFrame:noop,
@@ -115,13 +101,13 @@ vm.createContext(sandbox);
 vm.runInContext(game+`
 function check(v,m){if(!v)throw Error(m)}
 start();serve();
-check(STAGE_ART_COUNT===25,'original 18 + seven approved arenas');
-check(STAGE_PLAYFIELD_VEIL.length===25,'independent contrast for all 25 scenes');
+check(STAGE_ART_COUNT===21,'14 retained original + seven approved arenas');
+check(STAGE_PLAYFIELD_VEIL.length===21,'independent contrast for all 21 scenes');
 for(let stage=1;stage<=50;stage++){
  wave=stage;setStageBackground(true);draws.length=0;background();
  const main=draws.filter(d=>window.ZZStageArt.images.includes(d.args[0]));
- check(main.length===1&&main[0].args[0]===window.ZZStageArt.images[(stage-1)%25],
-  'stage '+stage+' maps to the correct bitmap and cycles every 25 stages');
+ check(main.length===1&&main[0].args[0]===window.ZZStageArt.images[(stage-1)%21],
+  'stage '+stage+' maps to the correct bitmap and cycles every 21 stages');
  check(main[0].args.slice(1).join(',')==='0,0,450,710',
   'native source fits fixed 450x710 board');
 }
@@ -145,5 +131,5 @@ check(draws.filter(d=>window.ZZStageArt.images.includes(d.args[0])).length===0,
  'missing scenery renders the original procedural road rather than crashing');
 check(DEFENSE_Y===565&&PY===584&&SHIELD_LINE_Y===H-58,
  'background transition never changes the defense, player or shield collision heights');
-console.log('PASS: eighteen distinct mobile-friendly scenes, 36-stage loop, fade, missing-image fallback, untouched ball and shield geometry');
+console.log('PASS: 21 distinct mobile-friendly scenes, 50-stage campaign, fade, missing-image fallback, untouched ball and shield geometry');
 `,sandbox);

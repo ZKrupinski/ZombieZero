@@ -3717,11 +3717,11 @@ for(let i=0;i<16;i++){let x=25+(i*137)%400,y=(i*97+clock*9)%(DEFENSE_Y-15);rect(
 // Defense breach remains a physics rule; no always-on text or vector indicator.rect(20,H-50,410,50,'#17252baa');
 // Slow is shown on affected enemies and skill icons, never as an arena-sized outline.
 }
-// Eighteen stage-local bitmap scenes. Keep the game world's fixed 450×710
+// Twenty-one approved stage-local bitmap scenes. Keep the game world's fixed 450×710
 // coordinates and its collision/defense positions completely unchanged.
-const STAGE_ART_COUNT=25;
+const STAGE_ART_COUNT=21;
 const STAGE_FADE_SECONDS=.9;
-const STAGE_PLAYFIELD_VEIL=[.10,.12,.14,.12,.18,.16,.12,.14,.13,.22,.12,.14,.11,.11,.12,.19,.13,.13, .14,.18,.12,.18,.19,.16,.13];
+const STAGE_PLAYFIELD_VEIL=[.10,.12,.14,.12,.18,.16,.12,.14,.22,.12,.14,.11,.19,.13, .14,.18,.12,.18,.19,.16,.13];
 let stageArtIndex=0,previousArtIndex=-1,stageArtBlend=1;
 function stageArtForWave(n){return ((Math.max(1,n)-1)%STAGE_ART_COUNT)}
 function setStageBackground(immediate=false){
