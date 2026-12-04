@@ -339,3 +339,9 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
   width:min(90%,calc(48px * var(--ui-scale,1)))!important;
  }
 }
+
+/* v611 — Nudge only the three lead elements. The individual translate
+   stacks with the existing carousel/START transforms and press feedback. */
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>:is(.overlay-logo,#heroes,#start){
+  translate:0 calc(12px * var(--ui-scale,1))!important;
+}

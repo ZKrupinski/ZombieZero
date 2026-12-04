@@ -68,7 +68,7 @@ for(const [width,height] of [[450,710],[360,640],[400,711],[450,800],[320,568]])
  assert(heights[2]>22,'main START remains tappable');
  assert(heights[4]>40&&heights[5]>40,'both secondary mode and dock rows stay visible');
 }
-assert(html.includes('selection-layout-v332.css?v=610-clean-menu'),
+assert(html.includes('selection-layout-v332.css?v=611-hero-group-drop'),
  'new layout must load after existing badge art styles');
 assert(html.indexOf('mode-icons-v330.css')<html.indexOf('selection-layout-v332.css'));
 assert(sw.includes("'./selection-layout-v332.css'"),'new layout remains in resource inventory');
@@ -121,3 +121,6 @@ for(const size of [450,360,320]){
 console.log('PASS selection layout: single-word mode badges, separate tools row and no-scroll stage.');
 
 
+
+assert(css.includes('>:is(.overlay-logo,#heroes,#start){\n  translate:0 calc(12px * var(--ui-scale,1))!important;'),
+ 'logo, reel and START move by the same amount, while mode tiles and the dock keep their own rows');
