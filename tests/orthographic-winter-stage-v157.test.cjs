@@ -5,6 +5,7 @@ const game=fs.readFileSync('dist/game.js','utf8');
 const html=fs.readFileSync('dist/index.html','utf8'),sw=fs.readFileSync('dist/sw.js','utf8');
 const deleted=["bg-09-v66-orthographic.webp","bg-09.webp.b64","bg-14-v157-orthographic.webp","bg-14.webp","bg-14.webp.b64","bg-15-v66-orthographic.webp","bg-15.webp.b64","bg-17.webp","bg-17.webp.b64"];
 for(const file of deleted){assert(!fs.existsSync('dist/assets/stages/'+file),'rejected standalone bitmap removed: '+file);assert(!loader.includes(file));assert(!sw.includes(file));}
+assert(!fs.existsSync('dist/assets/stages/bg-09-18-v57-stored.zip'),'mixed original archive removed');
 const fetched=[];
 class FakeImage{constructor(){this.naturalWidth=900;this.naturalHeight=1420}set src(v){fetched.push(v)}decode(){return Promise.resolve()}}
 const context={Image:FakeImage,window:{}};vm.createContext(context);vm.runInContext(loader,context);

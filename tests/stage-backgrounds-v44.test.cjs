@@ -30,46 +30,21 @@ for(let i=1;i<=8;i++){
 }
 assert.equal(names.size,8,'each of the eight stages uses genuinely distinct art');
 assert(total<1000000,'all eight full-color 2x backgrounds total less than 1MB');
-// Stage 09–18 are exact WebP bytes delivered from one verified ZIP_STORED pack.
-// There is no recompression or vector/gradient substitute at runtime.
-const expected={
- 9:'54e26fd84cb3',10:'2a8c715178cd',11:'fb18885d846c',12:'4c7cf3e1869c',
- 13:'4965690931cc',14:'5b8ac34d65e0',15:'e4745f60f4a4',16:'30e16912235b',
- 17:'710be3e901e6',18:'452ff0d967a4'
-};
-const archive='dist/assets/stages/bg-09-18-v57-stored.zip';
-const packed=fs.readFileSync(archive);
-assert.equal(crypto.createHash('sha256').update(packed).digest('hex'),
- '40f2169f2fa837de0abf56c68282a077fa73c581433e56366aeac1c701ac1493',
- 'GitHub archive must contain byte-identical approved v57 art');
-assert(!sw.includes("'./assets/stages/bg-09-18-v57-stored.zip'"),'the archive is excluded from installation');
-let addedBytes=0,at=0,count=0;
-while(at+30<=packed.length&&packed.readUInt32LE(at)===0x04034b50){
- const flags=packed.readUInt16LE(at+6),method=packed.readUInt16LE(at+8),
-       compressed=packed.readUInt32LE(at+18),rawSize=packed.readUInt32LE(at+22),
-       nameLength=packed.readUInt16LE(at+26),extraLength=packed.readUInt16LE(at+28);
- const name=packed.toString('utf8',at+30,at+30+nameLength);
- const m=/^bg-(0[9]|1[0-8])\.webp$/.exec(name);
- assert(m,name+' must be an expected image');
- const stage=Number(m[1]),start=at+30+nameLength+extraLength,stop=start+compressed;
- assert.equal(flags&8,0,'no data descriptors');
- assert.equal(method,0,'ZIP stores already compressed WebP without recompression');
- assert.equal(rawSize,compressed,'each WebP is copied exactly');
- assert(stop<=packed.length);
- const img=packed.subarray(start,stop);
+// The rejected originals and their mixed archive were deleted by request.
+assert(!fs.existsSync('dist/assets/stages/bg-09-18-v57-stored.zip'),'original archive must not ship');
+const expected={10:'2a8c715178cd',11:'fb18885d846c',12:'4c7cf3e1869c',13:'4965690931cc',16:'30e16912235b',18:'452ff0d967a4'};
+let addedBytes=0;
+for(const [stage,sha] of Object.entries(expected)){
+ const name='bg-'+stage+'.webp',img=fs.readFileSync('dist/assets/stages/'+name);
  assert.equal(img.toString('ascii',0,4),'RIFF');
  assert.equal(img.toString('ascii',8,12),'WEBP');
- assert(img.length>100000&&img.length<280000,'compressed full-color game bitmap');
- assert.equal(crypto.createHash('sha256').update(img).digest('hex').slice(0,12),
-  expected[stage],name+' is the correct user-approved v57 image');
- if(![9,14,15,17].includes(stage))assert.deepEqual(fs.readFileSync('dist/assets/stages/'+name),img);
- names.add(img.subarray(0,Math.min(128,img.length)).toString('base64'));
- addedBytes+=img.length;
- at=stop;count++;
+ assert.equal(crypto.createHash('sha256').update(img).digest('hex').slice(0,12),sha,'retained approved original bytes unchanged');
+ assert(img.length>100000&&img.length<280000,'full-color mobile bitmap');
+ assert(!sw.includes(name),'stage loaded on demand');
+ names.add(img.subarray(0,Math.min(128,img.length)).toString('base64'));addedBytes+=img.length;
 }
-assert.equal(count,10,'stage ZIP holds exactly ten new maps');
-assert.equal(names.size,18,'all eighteen backgrounds remain distinct');
-assert(addedBytes<2500000,'all ten high quality game scenes <2.5MB');
+assert.equal(names.size,14,'retained original backgrounds distinct');
+assert(addedBytes<2500000,'retained images within asset budget');
 assert(!loader.includes('.webp.b64'),'new runtime loader does not download old text images');
 for(const stage of ['09','14','15','17'])assert(!new RegExp('bg-'+stage+'[.-]').test(loader),'rejected scenery is never selected');
 const noop=()=>{},elements={},draws=[],styles=[];
