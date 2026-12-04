@@ -6545,12 +6545,18 @@ function craneFriction(d,vol,center,delay=0){
 }
 window.ZZCraneAudioEvent=(key,strength=1)=>{
  try{
-  if(key==='button'||key==='joystick')unlockAudio();
+  if(key==='button'||key==='joystick'||key==='coin'||key==='noCredit')unlockAudio();
   if(!audioRunning()||!sound||document.hidden)return;
   const t=audio.currentTime,wait=key==='land'?.13:key==='stall'?.24:key==='joyStep'?.065:.085;
   if(t-(craneAudioLast[key]??-10)<wait)return;craneAudioLast[key]=t;
   const v=Math.max(.2,Math.min(1.25,strength));
-  if(key==='button'){
+  if(key==='coin'){
+   craneMechanicalTap([[1850,.075,.052],[2740,.064,.043],[4310,.040,.024]],0,v);
+   craneMechanicalTap([[720,.040,.045,420],[2450,.028,.025]],.20,v);
+   tone(1318,.09,'triangle',.054,.30);tone(1760,.10,'triangle',.045,.39);
+  }else if(key==='noCredit'){
+   tone(440,.075,'triangle',.044);tone(294,.13,'triangle',.040,.09);
+  }else if(key==='button'){
    craneMechanicalTap([[760,.029,.052,480],[1970,.024,.043],[3650,.015,.021]],0,v);
    tone(988,.075,'triangle',.042,.025,false,0);tone(1480,.075,'triangle',.032,.065);
   }else if(key==='joystick'||key==='joyStep'||key==='joyRelease'){

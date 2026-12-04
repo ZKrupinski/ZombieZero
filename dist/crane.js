@@ -1,7 +1,7 @@
 'use strict';
 window.ZZCrane=(()=>{
  const RESET_COST=5;
- const FREE_PLAY=true; // temporary QA mode; preserve earned coin balance
+ const FREE_PLAY=false; // inserted coin credit required
  const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=7,PILE_TOP=190,DIVIDER_TOP=FLOOR-82,CHUTE_RIGHT=LEFT-4;
  const starters=['ace'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
  const ZOMBIES=[
@@ -69,6 +69,8 @@ window.ZZCrane=(()=>{
   }return {l,r,t,bot};
  }
  function migrate(d,roster){
+  d.craneCredits=Number.isFinite(d.craneCredits)?clamp(Math.floor(d.craneCredits),0,999):0;
+  d.craneReserved=d.craneReserved===true;
   d.craneNuts=Number.isFinite(d.craneNuts)?Math.max(0,Math.min(1e9,Math.floor(d.craneNuts))):0;
   if(!Array.isArray(d.craneOwned))d.craneOwned=roster.filter((h,i)=>starters.includes(h.id)||(h.id==='mechanic'&&d.mechanic)||Number(d.xp?.[i])>0||Object.keys(d.loads?.[i]||{}).length>0).map(h=>h.id);
   d.craneOwned=[...new Set([...roster.filter(h=>starters.includes(h.id)).map(h=>h.id),...d.craneOwned])];
@@ -747,6 +749,18 @@ window.ZZCrane=(()=>{
  }
  function modify(d,action,arg,roster,rng=Math.random){
   migrate(d,roster);
+  if(action==='crane-insert'){
+   if(!(d.tickets>0)||d.craneCredits>=999||d.craneReserved)return undefined;
+   d.tickets--;d.craneCredits++;return 0;
+  }
+  if(action==='crane-reserve'){
+   if(d.craneReserved||d.craneCredits<1||!valid(d.crane,roster)||empty(d.crane))return undefined;
+   d.craneCredits--;d.craneReserved=true;return 0;
+  }
+  if(action==='crane-cancel'){
+   if(!d.craneReserved)return undefined;
+   d.craneReserved=false;d.craneCredits=Math.min(999,d.craneCredits+1);return 0;
+  }
   if(action==='crane-init'){
    if(valid(d.crane,roster)&&!empty(d.crane)&&!needsStockRefresh(d.crane,d,roster))return undefined;
    if(!masksReady(roster))return undefined;
@@ -766,12 +780,12 @@ window.ZZCrane=(()=>{
   }
   if(!valid(d.crane,roster)||empty(d.crane))return undefined;
   const settleOnly=action==='crane-settle',wiggle=action==='crane-wiggle',kick=action==='crane-kick';if(!settleOnly&&!wiggle&&!kick&&action!=='crane-grab')return undefined;
-  if(!settleOnly&&!wiggle&&(kick?d.crane.kicks<=0:!FREE_PLAY&&!(d.tickets>0)))return undefined;
+  if(!settleOnly&&!wiggle&&(kick?d.crane.kicks<=0:!d.craneReserved&&d.craneCredits<1))return undefined;
   const cmd={...arg,kind:settleOnly?'settle':wiggle?'wiggle':kick?'kick':'grab'};
   if(!settleOnly&&!kick&&!wiggle&&(!Number.isFinite(cmd.x)||!Number.isFinite(cmd.depth)))return undefined;
   const p=arg&&typeof arg==='object'?prepared.get(arg):null;if(p)prepared.delete(arg);
   const r=p&&p.initial===JSON.stringify(d.crane)?p.result:simulate(d.crane,cmd,false);d.crane=r.board;
-  if(!settleOnly&&!kick&&!wiggle){if(!FREE_PLAY)d.tickets--;d.crane.attempts=(d.crane.attempts||0)+1}
+  if(!settleOnly&&!kick&&!wiggle){if(d.craneReserved)d.craneReserved=false;else d.craneCredits--;d.crane.attempts=(d.crane.attempts||0)+1}
   const rewards=awardCaught(d,r.caught,roster);
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }

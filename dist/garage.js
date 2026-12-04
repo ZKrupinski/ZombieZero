@@ -93,7 +93,7 @@ window.ZZGarage = (() => {
   if(stage===1 && !('cushion' in data.levels))data.levels.cushion=0;
  }
  function modify(data,action,id,hero,chips){
-  if(craneMode){if(action==='crane-init'||action==='crane-grab'||action==='crane-kick'||action==='crane-wiggle'||action==='crane-settle'||action==='crane-reset')return window.ZZCrane.modify(data,action,id,roster);if(action==='radio'||action==='batch')return undefined;}
+  if(craneMode){if(action==='crane-init'||action==='crane-grab'||action==='crane-kick'||action==='crane-wiggle'||action==='crane-settle'||action==='crane-reset'||action==='crane-insert'||action==='crane-reserve'||action==='crane-cancel')return window.ZZCrane.modify(data,action,id,roster);if(action==='radio'||action==='batch')return undefined;}
   const p=byId[id];
   if(action==='batch' || action==='radio'){
    const count=action==='batch'?10:1;

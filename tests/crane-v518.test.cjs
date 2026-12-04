@@ -23,7 +23,7 @@ C.registerMask('hole',hole);
 assert(C.distance({id:'hole',x:100,y:100,a:0},100,100)>5,'transparent hole is not solid');
 assert(C.distance({id:'hole',x:100,y:100,a:0},80,100)<0,'opaque contour is solid');
 
-let d=G.blank();d.tickets=40;assert(G.isOwned(0,d));assert(!G.isOwned(4,d));
+let d=G.blank();d.tickets=40;d.craneCredits=1;assert(G.isOwned(0,d));assert(!G.isOwned(4,d));
 const legacy={mechanic:true,xp:[0,0,0,0,0,7],loads:[],badges:2,tickets:3};G.expandRoster(legacy);
 assert(G.isOwned(3,legacy)&&G.isOwned(5,legacy));assert(!G.isOwned(4,legacy));
 assert.equal(G.modify(d,'radio',null,0,0),undefined);
@@ -179,7 +179,7 @@ assert.equal(C.unsupported(slip.board.bodies).length,0);
 const afterDrop=slip.frames.filter(f=>f.claw.dropped==='fixture').map(f=>f.bodies.find(b=>b.serial==='fixture')).filter(Boolean);
 assert(afterDrop.length>10&&afterDrop.some(v=>v.y>150&&v.y<460),'visible continuous fall');
 assert(afterDrop.every((v,i)=>!i||Math.hypot(v.x-afterDrop[i-1].x,v.y-afterDrop[i-1].y)<22),'no return teleport');
-const saved=G.blank();saved.tickets=2;saved.best.campaign=50;saved.craneOwned=roster.map(h=>h.id);saved.crane=slipBoard;
+const saved=G.blank();saved.tickets=2;saved.craneCredits=1;saved.best.campaign=50;saved.craneOwned=roster.map(h=>h.id);saved.crane=slipBoard;
 assert.equal(G.modify(saved,'crane-grab',slipCommand,0,0),0);
 assert.equal(saved.tickets,2);assert.equal(saved.crane.last.rewards.length,0);assert(saved.crane.last.dropped);
 assert.equal(JSON.stringify(saved.crane.bodies),JSON.stringify(slip.board.bodies),'save exactly the final landed poses');
@@ -216,13 +216,13 @@ assert(dollRenderer.includes('dw=b.w*scale,dh=b.h*scale'),'one shared sprite sca
 const cabinetCSS=fs.readFileSync('dist/crane.css','utf8');assert(!cabinetCSS.includes('object-fit:fill!important')&&cabinetCSS.includes('aspect-ratio:5/6!important'),'uniform 500x600 world projection');assert(cabinetCSS.includes('top:-7.5%!important;width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;aspect-ratio:5/6!important'),'full-width glass coverage with uniform scale and crop');assert(cabinetCSS.includes('sculpted acrylic edge')&&!cabinetCSS.includes('background:#480c42!important'),'integrated logo, no dark plaque');
 const same=C.simulate(common,cmd);
 assert.equal(JSON.stringify(hit.board),JSON.stringify(same.board),'deterministic replay');
-assert(C.FREE_PLAY);const zero=G.blank();zero.tickets=0;zero.crane=common;assert.equal(G.modify(zero,'crane-grab',cmd,0,0),0);assert.equal(zero.tickets,0);assert.equal(zero.crane.attempts,1);assert.equal(zero.crane.last.rewards.length,1);
+assert(!C.FREE_PLAY);const zero=G.blank();zero.tickets=0;zero.crane=common;assert.equal(G.modify(zero,'crane-grab',cmd,0,0),undefined);zero.craneCredits=1;assert.equal(G.modify(zero,'crane-grab',cmd,0,0),0);assert.equal(zero.tickets,0);assert.equal(zero.crane.attempts,1);assert.equal(zero.crane.last.rewards.length,1);
 // Incremental simulation starts with a tiny slice and commits exactly its result.
 const liveCommand={...cmd},session=C.startSimulation(common,liveCommand);
 assert.equal(session.frames.length,0);assert.equal(session.advance(4,1000),false);
 assert(session.frames.length>1&&session.frames.at(-1).claw.y>56,'first slice moves the head immediately');
 while(!session.advance(120,1000)){}
-assert(session.prepare());const incremental=G.blank();incremental.crane=common;incremental.tickets=0;
+assert(session.prepare());const incremental=G.blank();incremental.crane=common;incremental.tickets=0;incremental.craneCredits=1;
 assert.equal(G.modify(incremental,'crane-grab',liveCommand,0,0),0);
 assert.equal(JSON.stringify(incremental.crane.bodies),JSON.stringify(hit.board.bodies),'exact simulated board saved without second simulation');
 const idleCommand={kind:'wiggle',x:240},idleSession=C.startSimulation(common,idleCommand);
@@ -231,8 +231,8 @@ const interrupted=G.blank();interrupted.crane=common;assert.equal(G.modify(inter
 assert.equal(interrupted.crane.bodies.length,1);assert.equal(interrupted.crane.bodies[0].serial,'fixture');
 assert.equal(interrupted.crane.last.rewards.length,0);
 const fastFall=[{...common.bodies[0],y:120,vy:0}];for(let i=0;i<60;i++)C.step(fastFall);assert(fastFall[0].y>220,'free fall accelerates promptly');
-const zombieFixture=G.blank();zombieFixture.crane={...common,bodies:[{...common.bodies[0],id:C.ZOMBIES[0].id,y:518}]};zombieFixture.tickets=0;const ownedBefore=JSON.stringify(zombieFixture.craneOwned);assert.equal(G.modify(zombieFixture,'crane-grab',cmd,0,0),0);assert.equal(zombieFixture.badges,1);assert.equal(zombieFixture.craneNuts,1);assert(zombieFixture.crane.last.rewards[0].zombie);assert(!zombieFixture.craneOwned.includes(C.ZOMBIES[0].id));
-const fixture=G.blank();fixture.tickets=2;fixture.crane=common;
+const zombieFixture=G.blank();zombieFixture.crane={...common,bodies:[{...common.bodies[0],id:C.ZOMBIES[0].id,y:518}]};zombieFixture.tickets=0;zombieFixture.craneCredits=1;const ownedBefore=JSON.stringify(zombieFixture.craneOwned);assert.equal(G.modify(zombieFixture,'crane-grab',cmd,0,0),0);assert.equal(zombieFixture.badges,1);assert.equal(zombieFixture.craneNuts,1);assert(zombieFixture.crane.last.rewards[0].zombie);assert(!zombieFixture.craneOwned.includes(C.ZOMBIES[0].id));
+const fixture=G.blank();fixture.tickets=2;fixture.craneCredits=1;fixture.crane=common;
 assert.equal(G.modify(fixture,'crane-grab',cmd,0,0),0);
 assert.equal(fixture.tickets,2);assert.equal(fixture.crane.last.rewards.length,1);assert.equal(fixture.badges,1);
 assert.equal(G.modify(d,'crane-grab',{kind:'grab',x:130,depth:385},0,0),0);
@@ -245,13 +245,13 @@ const migration=G.blank();migration.crane={...common,version:2,kicks:0,bodies:co
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
 assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(game.includes('enableCrane?.()'));const craneUIVersion=html.match(/\bcrane-ui\.js\?v=(\d+)\b/);assert(craneUIVersion&&Number(craneUIVersion[1])>=538,'crane UI must use a versioned script at least v538');assert(ui.includes('FREE PLAY')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
+assert(game.includes('enableCrane?.()'));const craneUIVersion=html.match(/\bcrane-ui\.js\?v=(\d+)\b/);assert(craneUIVersion&&Number(craneUIVersion[1])>=538,'crane UI must use a versioned script at least v538');assert(ui.includes('id="claw-coin-slot"')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
 assert.equal(C.zombieNuts('z_green_zombie'),1);assert.equal(C.zombieNuts('z_trash-bag'),3);assert.equal(C.zombieNuts('z_water_jug'),5);assert.equal(C.zombieNuts('ace'),0);
 const resetData=G.blank();resetData.crane=common;resetData.craneNuts=C.RESET_COST-1;const resetCmd=C.resetCommand(resetData,roster,43);assert.equal(G.modify(resetData,'crane-reset',resetCmd,0,0),undefined);resetData.craneNuts=C.RESET_COST;const resetSession=C.startSimulation(common,resetCmd);while(!resetSession.advance(120,1000)){}assert(resetSession.prepare());assert.equal(G.modify(resetData,'crane-reset',resetCmd,0,0),0);assert.equal(resetData.craneNuts,resetData.crane.last.rewards.reduce((n,r)=>n+(r.nuts||0),0));assert(resetData.crane.bodies.length+resetData.crane.last.rewards.length>=22&&resetData.crane.bodies.length+resetData.crane.last.rewards.length<=28);assert(resetData.crane.bodies.some(b=>C.isZombie(b.id))&&resetData.crane.bodies.some(b=>!C.isZombie(b.id)));assert(resetData.crane.bodies.every(b=>b.serial!=='fixture'));assert(resetSession.frames.some(f=>f.bodies.some(b=>b.serial.includes('-reset-')&&b.y>230&&b.y<330)));assert.equal(JSON.stringify(resetData.crane.last.rewards.map(r=>r.id)),JSON.stringify(resetSession.frames.at(-1).prizes),'reset preview and saved lucky rewards agree');
 const firstSeen=new Map();for(const frame of resetSession.frames)for(const doll of frame.bodies)if(doll.serial.includes('-reset-')&&!firstSeen.has(doll.serial))firstSeen.set(doll.serial,doll);assert.equal(firstSeen.size,resetData.crane.bodies.length+resetData.crane.last.rewards.length,'every reset doll is either in the pile or awarded once');assert([...firstSeen.values()].every(d=>d.x>=285&&d.x<=455),'reset stock enters from the right half');
 assert(currentCraneUI.includes('joy_socket.png')&&currentCraneUI.includes('joy_shaft.png')&&currentCraneUI.includes('joy_front.png'),'three independent joystick bitmap layers');assert(currentCraneUI.includes('button_socket.png')&&currentCraneUI.includes('button_cap.png'),'independent button cap');assert(cabinetCSS.includes('crane-ready-yellow')&&cabinetCSS.includes('crane-prize-arrival')&&cabinetCSS.includes('clip-path:inset(50%)'),'button lighting, prize popup and hidden status');assert(hit.frames.some(f=>f.prizes?.includes('ace')),'prize trace reports actual chute delivery');
 console.log('PASS v549: layered arcade controls and prize arrival, right-side reset drop, paid reset, full-width glass viewport, bounded pile descent, rigid physical descent, cached parallel crane loading, rigid doll proportions, success-only repeat flinch, alpha silhouette distance-field rigid bodies, actual pile, deterministic jaw contact and chute, kicks, saved ownership and coins');
-assert(/#claw-reset\{position:absolute;left:auto;right:6%;bottom:3\.5%/.test(cabinetCSS),'reset anchored lower right');
+assert(/#claw-reset\{position:absolute;left:6%;right:auto;bottom:3\.5%/.test(cabinetCSS),'reset anchored lower left');
 assert(/crane-v551\/kick-foot\.png/.test(currentCraneUI)&&fs.existsSync('dist/assets/ui/crane-v551/kick-foot.png'),'new bitmap kick resource');
 assert(!currentCraneUI.includes('canvas.addEventListener('),'playfield does not handle pointer drag');
 
@@ -285,7 +285,7 @@ const displaced=[{...common.bodies[0],id:'z_green_zombie',serial:'loose',x:43,y:
 const loosePrizes=[];for(let i=0;i<12;i++)C.step(displaced,null,false,0,null,v=>loosePrizes.push(v.id));
 assert.deepEqual(loosePrizes,['z_green_zombie']);assert.equal(displaced.length,0);
 const looseBoard={...common,bodies:[{...common.bodies[0],id:'z_green_zombie',serial:'loose',x:43,y:C.FLOOR+34,vx:0,vy:400,w:0}]};
-const looseSave=G.blank();looseSave.crane=looseBoard;
+const looseSave=G.blank();looseSave.crane=looseBoard;looseSave.craneCredits=1;
 assert.equal(G.modify(looseSave,'crane-grab',{kind:'grab',x:400,depth:520},0,0),0);
 assert.equal(looseSave.craneNuts,1);assert.equal(looseSave.crane.last.rewards.length,1);assert.equal(looseSave.crane.bodies.length,0);
 

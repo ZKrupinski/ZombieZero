@@ -85,7 +85,7 @@
 #radio-dialog #radio-note{position:absolute!important;left:23%;right:23%;bottom:3.4%;height:auto!important;background:#310a30b0!important;color:#fff4b7!important;pointer-events:none;z-index:4;opacity:.85}
 
 /* Paid reset, mounted in the lower-right cabinet corner. */
-#radio-dialog #claw-reset{position:absolute;left:auto;right:6%;bottom:3.5%;width:19%;min-height:34px;padding:4px 2px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;pointer-events:auto;z-index:5;color:#fff4c4;background:linear-gradient(#8b285f,#3a153b);border:1px solid #ffd17d;border-radius:7px;box-shadow:0 3px 0 #240d29;font:900 clamp(8px,1.5dvh,13px)/1.15 'Press Start 2P',monospace;touch-action:manipulation}
+#radio-dialog #claw-reset{position:absolute;left:6%;right:auto;bottom:3.5%;width:19%;min-height:34px;padding:4px 2px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;pointer-events:auto;z-index:5;color:#fff4c4;background:linear-gradient(#8b285f,#3a153b);border:1px solid #ffd17d;border-radius:7px;box-shadow:0 3px 0 #240d29;font:900 clamp(8px,1.5dvh,13px)/1.15 'Press Start 2P',monospace;touch-action:manipulation}
 #radio-dialog #claw-reset small{font:900 clamp(8px,1.25dvh,11px)/1 Arial,sans-serif;color:#ffe28c;white-space:nowrap}
 #radio-dialog #claw-reset:disabled{opacity:.60;filter:saturate(.45)}
 #radio-dialog #claw-reset:active:not(:disabled){transform:translateY(2px);box-shadow:none}
@@ -180,3 +180,20 @@ html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#
  pointer-events:auto;touch-action:none;background:transparent;
 }
 #radio-dialog input:not([type=hidden]),#radio-dialog textarea,#radio-dialog [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}
+
+/* v595: cabinet-mounted raster control plates and seven-segment bitmap digits. */
+#radio-dialog #claw-reset{width:19%;height:6.7%;min-height:0!important;padding:2px!important;border:0!important;background:transparent url('assets/ui/crane-v595/reset.png') center/100% 100% no-repeat!important;box-shadow:none!important;color:#fff7dc;gap:3px;font-size:clamp(8px,1.55dvh,14px)}
+#radio-dialog #claw-reset:active:not(:disabled){filter:brightness(1.2);transform:translateY(1px)}
+#radio-dialog .crane-credit-panel{position:absolute;right:6%;bottom:9.1%;width:19%;height:6.2%;z-index:5;background:url('assets/ui/crane-v595/credit-panel.png') center/100% 100% no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3%;pointer-events:none}
+#radio-dialog .crane-credit-panel>span{font:900 clamp(6px,1.05dvh,10px)/1 Arial,sans-serif;color:#ffd1a8;letter-spacing:.12em;text-shadow:0 0 2px #ff593e}
+#radio-dialog #claw-tickets{display:flex;justify-content:center;align-items:center;width:79%;height:58%;gap:3%}
+#radio-dialog #claw-tickets i{display:block;height:100%;aspect-ratio:40/64;background-image:url('assets/ui/crane-v595/digits.png');background-size:1000% 100%;background-repeat:no-repeat}
+#radio-dialog #claw-coin-slot.arcade-slot{display:flex!important;position:absolute;right:6%;bottom:3.5%;width:19%;height:4.9%;min-height:0!important;align-items:flex-end;justify-content:center;padding:0;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent url('assets/ui/crane-v595/coin-slot.png') center/100% 100% no-repeat!important;pointer-events:auto;z-index:6;touch-action:manipulation;overflow:visible}
+#radio-dialog #claw-coin-slot .coin-wallet{position:absolute;bottom:9%;font:900 clamp(6px,1.05dvh,11px)/1 Arial,sans-serif;color:#fff2cb;white-space:nowrap;text-shadow:0 1px #000}
+#radio-dialog #claw-coin-slot:disabled{opacity:.65}
+#radio-dialog #claw-coin-slot .arcade-coin{left:34%;top:-95%;width:32%;height:auto;aspect-ratio:1;border:0;border-radius:0;box-shadow:none;background:transparent url('assets/ui/crane-v595/coin.png') center/contain no-repeat}
+#radio-dialog #claw-coin-slot.coin-drop .arcade-coin{animation:zz-coin-in .52s ease-in forwards}
+@keyframes zz-coin-in{0%{opacity:1;transform:translateY(-20%) rotateY(0)}72%{opacity:1;transform:translateY(140%) rotateY(270deg)}100%{opacity:0;transform:translateY(155%) scaleY(.08)}}
+#radio-dialog .crane-credit-panel.credit-denied{animation:zz-credit-denied .65s steps(1) 1}
+@keyframes zz-credit-denied{0%,50%{filter:brightness(1.65) saturate(1.5)}25%,75%{filter:brightness(.7)}}
+#radio-dialog #claw-drop.credit-empty:not(.grab-lit){animation:none!important;filter:brightness(.75)!important}
