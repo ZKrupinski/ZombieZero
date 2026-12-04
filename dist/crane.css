@@ -197,3 +197,35 @@ html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#
 #radio-dialog .crane-credit-panel.credit-denied{animation:zz-credit-denied .65s steps(1) 1}
 @keyframes zz-credit-denied{0%,50%{filter:brightness(1.65) saturate(1.5)}25%,75%{filter:brightness(.7)}}
 #radio-dialog #claw-drop.credit-empty:not(.grab-lit){animation:none!important;filter:brightness(.75)!important}
+
+/* v599: inset hardware aligned to the two painted mounting wells. */
+#radio-dialog .arcade-shell::before{
+ background:url('assets/ui/crane-v599/front-mounts.webp') center bottom/100% 18% no-repeat,
+            url('assets/ui/crane-v539/cabinet.png') center/100% 100% no-repeat;
+}
+#radio-dialog #claw-reset{left:9.55%;bottom:7.5%;width:13.05%;height:4.35%;font-size:clamp(7px,1.38dvh,12px);gap:2px}
+#radio-dialog #claw-reset small{font-size:clamp(6px,1.08dvh,10px)}
+#radio-dialog .crane-credit-panel{right:10.15%;bottom:10.05%;width:12.2%;height:5.05%;gap:1%}
+#radio-dialog #claw-coin-slot.arcade-slot{right:10.15%;bottom:5.55%;width:12.2%;height:4.05%}
+#radio-dialog #claw-coin-slot:enabled::before{content:'';position:absolute;inset:0 -7px -5px}
+#radio-dialog #claw-coin-slot .coin-wallet{bottom:9%;font-size:clamp(6px,1.04dvh,10px)}
+#radio-dialog #claw-coin-slot .arcade-coin{z-index:1;top:-99%}
+#radio-dialog #claw-coin-slot .coin-guide{
+ display:none;position:absolute;z-index:2;pointer-events:none;width:112%;max-width:none;height:auto;
+ left:-16%;bottom:73%;transform:rotate(-23deg);transform-origin:67% 87%;filter:drop-shadow(0 2px 3px #200b2fbf);
+}
+#radio-dialog #claw-coin-slot[data-guide="true"] .coin-guide{display:block;animation:crane-coin-guide 1.25s ease-in-out infinite}
+@keyframes crane-coin-guide{0%,100%{transform:translateY(-12%) rotate(-23deg)}55%,72%{transform:translateY(0) rotate(-23deg)}}
+/* Light only the moving cap. The installed socket and cabinet don't flash. */
+#radio-dialog #claw-drop[data-lamp]{animation:none!important;filter:none!important;opacity:1!important}
+#radio-dialog #claw-drop[data-lamp] .grab-cap{transition:transform .14s cubic-bezier(.18,.85,.3,1.36);animation:none;transform:translateY(0);filter:brightness(.67) saturate(.78)}
+#radio-dialog #claw-drop[data-lamp="ready"] .grab-cap,#radio-dialog #claw-drop[data-lamp="return"] .grab-cap{animation:crane-cap-yellow .78s steps(2,end) infinite}
+#radio-dialog #claw-drop[data-lamp="held"] .grab-cap{transform:translateY(11%);filter:brightness(1.28) saturate(1.22) drop-shadow(0 0 5px #ffbc27) drop-shadow(0 0 10px #ffd449aa)}
+@keyframes crane-cap-yellow{
+ 0%,100%{filter:brightness(.79) saturate(.88)}
+ 50%{filter:brightness(1.33) saturate(1.22) drop-shadow(0 0 5px #ffbc27) drop-shadow(0 0 10px #ffd449aa)}
+}
+@media(prefers-reduced-motion:reduce){
+ #radio-dialog #claw-coin-slot[data-guide="true"] .coin-guide,#radio-dialog #claw-drop[data-lamp] .grab-cap{animation:none;transition:none}
+ #radio-dialog #claw-drop[data-lamp="ready"] .grab-cap,#radio-dialog #claw-drop[data-lamp="return"] .grab-cap{animation:none;filter:brightness(1.19) drop-shadow(0 0 4px #ffbc27)}
+}

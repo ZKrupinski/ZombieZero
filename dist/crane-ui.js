@@ -18,7 +18,7 @@
   return {img:cache.get(src),atlas:src==='assets/ip/hero-idle-v55.png',row};
  }
  let craneAiming=false,craneMusicResultUntil=0;
- let coinTimer=0;let canvas,g,dropBtn,refillBtn,resetBtn,nutCount,depthInput,tickets,collection,coinSlot,wallet,raf=0,lastTime=0,x=240,aim=240,move=0,anim=null,loading=false,nudgeAt=-Infinity,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
+ let coinTimer=0,popTimer=0;let canvas,g,dropBtn,refillBtn,resetBtn,nutCount,depthInput,tickets,collection,coinSlot,wallet,raf=0,lastTime=0,x=240,aim=240,move=0,anim=null,loading=false,nudgeAt=-Infinity,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
  // Preserve the previous painter order for overlapping dolls at nearly equal Y.
  // Contact solver subpixel corrections must not reverse their front/back order.
  const DOLL_LAYER_HYSTERESIS=7;
@@ -74,21 +74,33 @@
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
  function hasStock(){const p=C.stockPolicy(data(),HEROES);return !!(p.heroes.length||p.zombies.length)}
  function init(){return ready()&&(!C.empty(board())||!hasStock())&&!C.needsStockRefresh(board(),data(),HEROES)||P.garageAction('crane-init',null,0)}
+ function controlsPose(credits,coins,kind,reserved,empty,pop){
+  const grabbing=kind==='grab',blocked=grabbing||kind==='reset';
+  return {button:grabbing?'held':!blocked&&!empty&&credits>0?'ready':!blocked&&pop?'return':'dark',
+   insert:!blocked&&!reserved&&coins>0&&credits<999,
+   guide:!blocked&&!reserved&&!empty&&credits===0&&coins>0&&!pop};
+ }
  function hud(){
-  const d=data(),credit=String(d.craneCredits||0).padStart(3,'0');
+  const d=data(),credits=Number(d.craneCredits)||0,coins=Number(d.tickets)||0,credit=String(credits).padStart(3,'0');
   tickets.setAttribute('aria-label','CREDIT '+credit);
   for(let i=0;i<3;i++)tickets.children[i].style.backgroundPosition=(Number(credit[i])*100/9)+'% 50%';
-  wallet.textContent=String(d.tickets||0);collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
-  coinSlot.disabled=!!anim||d.craneReserved||!(d.tickets>0)||d.craneCredits>=999||(!hasStock()&&C.empty(board()));
-  dropBtn.classList.toggle('credit-empty',!(d.craneCredits>0)&&!d.craneReserved);
-  const empty=!ready()||C.empty(board());dropBtn.disabled=!!(anim&&['grab','reset'].includes(anim.command.kind))||empty;refillBtn.hidden=!empty||!!anim||!hasStock();refillBtn.disabled=!!anim||!hasStock();depthInput.disabled=!!anim;resetBtn.disabled=!!(anim&&anim.command.kind!=='settle')||!ready()||!hasStock()||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);dropBtn.classList.toggle('grab-lit',anim?.command.kind==='grab');
+  wallet.textContent=String(coins);collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
+  const valid=ready(),empty=!valid||C.empty(board()),stock=hasStock(),kind=anim?.command.kind;
+  const pose=controlsPose(credits,coins,kind,d.craneReserved,empty,!!popTimer);
+  coinSlot.disabled=!valid||!pose.insert||(!stock&&empty);
+  coinSlot.setAttribute('aria-label','Insert one coin · '+coins+' '+(coins===1?'coin':'coins')+' available');
+  coinSlot.dataset.guide=String(pose.guide);
+  dropBtn.dataset.lamp=pose.button;
+  dropBtn.disabled=kind==='grab'||kind==='reset'||empty;
+  refillBtn.hidden=!empty||!!anim||!stock;refillBtn.disabled=!!anim||!stock;depthInput.disabled=!!anim;
+  resetBtn.disabled=!!(anim&&kind!=='settle')||!valid||!stock||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);
  }
  // Reuse decoded tiles and physical masks for the entire game session.
  let preparation=null,chromePreparation=null;
  const chromeAssets=new Map();
  const chromePaths=['assets/ui/crane-v557/arcade-room.webp','assets/ui/close-v203.webp','assets/ip/zombie-zero-bi-v75.png',
   ...['joy_socket','joy_shaft','joy_front','button_socket','button_cap'].map(n=>'assets/ui/crane-v549/'+n+'.png'),
-  'assets/ui/crane-v551/kick-foot.png',...['credit-panel','reset','coin-slot','digits','coin'].map(n=>'assets/ui/crane-v595/'+n+'.png')];
+  'assets/ui/crane-v551/kick-foot.png','assets/ui/crane-v599/coin-hand.png','assets/ui/crane-v599/front-mounts.webp',...['credit-panel','reset','coin-slot','digits','coin'].map(n=>'assets/ui/crane-v595/'+n+'.png')];
  async function decodeRequired(img){
   await img.decode();
   if(!loaded(img))throw Error('Crane image unavailable: '+img.src);
@@ -167,7 +179,7 @@
    if(data().craneReserved&&!P.garageAction('crane-cancel',null,0))throw Error('Credit recovery failed');
    if(!init()||!ready())throw Error('Crane board initialization failed');
    if(C.unsupported(board().bodies).length&&!P.garageAction('crane-settle',{kind:'settle',x:240},0))throw Error('Crane initial settling failed');
-  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Claw machine playfield"></canvas></div><div class="arcade-deck"><div class="crane-credit-panel"><span>CREDIT</span><div id="claw-tickets" role="status" aria-label="CREDIT 000"><i></i><i></i><i></i></div></div><button id="claw-coin-slot" class="arcade-slot" type="button" aria-label="Insert one coin"><span class="arcade-coin"></span><span class="coin-wallet">COIN <b id="claw-wallet">0</b></span></button><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v549/joy_socket.png" alt=""><img class="joy-lever" src="assets/ui/crane-v549/joy_shaft.png" alt=""><img class="joy-front" src="assets/ui/crane-v549/joy_front.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img class="grab-socket" src="assets/ui/crane-v549/button_socket.png" alt=""><img class="grab-cap" src="assets/ui/crane-v549/button_cap.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v551/kick-foot.png" alt=""><div class="crane-reset-flash"></div><canvas class="crane-prize-pop" width="192" height="192" aria-hidden="true"></canvas></div>';
+  body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Claw machine playfield"></canvas></div><div class="arcade-deck"><div class="crane-credit-panel"><span>CREDIT</span><div id="claw-tickets" role="status" aria-label="CREDIT 000"><i></i><i></i><i></i></div></div><button id="claw-coin-slot" class="arcade-slot" type="button" aria-label="Insert one coin"><span class="arcade-coin" aria-hidden="true"></span><img class="coin-guide" src="assets/ui/crane-v599/coin-hand.png" alt="" aria-hidden="true"><span class="coin-wallet" aria-hidden="true">COINS <b id="claw-wallet">0</b></span></button><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v549/joy_socket.png" alt=""><img class="joy-lever" src="assets/ui/crane-v549/joy_shaft.png" alt=""><img class="joy-front" src="assets/ui/crane-v549/joy_front.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img class="grab-socket" src="assets/ui/crane-v549/button_socket.png" alt=""><img class="grab-cap" src="assets/ui/crane-v549/button_cap.png" alt=""></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v551/kick-foot.png" alt=""><div class="crane-reset-flash"></div><canvas class="crane-prize-pop" width="192" height="192" aria-hidden="true"></canvas></div>';
 
   // The kick overlay belongs to the gameplay-sized board, not the narrower clipped cabinet.
   body.appendChild(body.querySelector('.crane-kick-foot'));
@@ -217,7 +229,7 @@
   if(action==='crane-grab'){
    if(!P.garageAction('crane-reserve',null,0)){creditDenied();return;}
    clearStockReaction();craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'down',event:'begin'});nudgeAt=-Infinity;
-   dropBtn.classList.add('grab-pressed');setTimeout(()=>dropBtn?.classList.remove('grab-pressed'),190);
+   clearTimeout(popTimer);popTimer=0;
    try{navigator.vibrate?.(18)}catch{}
    try{window.ZZCraneAudioEvent?.('button')}catch{}
 
@@ -232,7 +244,8 @@
   window.ZZCraneAudioEvent?.('noCredit');note.textContent='INSERT COIN';
  }
  function insertCoin(){
-  if(anim||!ready()||!P.garageAction('crane-insert',null,0)){creditDenied();return;}
+  if(!ready()||!interruptIdle()||!P.garageAction('crane-insert',null,0)){creditDenied();return;}
+  clearTimeout(popTimer);popTimer=0;
   coinSlot.classList.remove('coin-drop');void coinSlot.offsetWidth;coinSlot.classList.add('coin-drop');
   clearTimeout(coinTimer);coinTimer=setTimeout(()=>coinSlot.classList.remove('coin-drop'),650);
   window.ZZCraneAudioEvent?.('coin');note.textContent='CREDIT +1';hud();
@@ -473,6 +486,11 @@
   g.restore();craneAudio(c,bodies);if(dialog.open)window.ZZCraneMusic?.({phase:craneMusicPhase(c)});
   if(anim&&anim.session.done&&anim.t*40>=anim.session.frames.length-1){
    const completed=anim,ok=saveAnimation(completed),r=completed.result;if(['grab','reset'].includes(r?.kind)){x=aim=r.kind==='grab'?(completed.session.frames.at(-1)?.claw.rail??43):43;swing={x,v:0,tilt:0,w:0};}anim=null;
+   if(completed.command.kind==='grab'&&ok){
+    // With another credit queued, keep blinking; otherwise show a short return pulse before the slot guide.
+    clearTimeout(popTimer);
+    popTimer=setTimeout(()=>{popTimer=0;if(dialog.open)hud();},950);
+   }
    if(ok&&r?.kind==='reset')queueStockReaction(board());
    if(ok&&['grab','reset','wiggle','kick'].includes(r?.kind))idleSettleAvailable=true;
    const rewards=r?.rewards||[];
@@ -491,7 +509,7 @@
  open.addEventListener('pointerenter',warmCrane,{passive:true});
  open.onclick=show;$('radio-close').onclick=()=>{if(!['grab','reset'].includes(anim?.command.kind))dialog.close();};
  dialog.addEventListener('cancel',e=>{if(['grab','reset'].includes(anim?.command.kind))e.preventDefault();});
- dialog.addEventListener('close',()=>{window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;dollLayerOrder=[];idleSettleAvailable=true;clearStockReaction();clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
+ dialog.addEventListener('close',()=>{clearTimeout(popTimer);popTimer=0;clearTimeout(coinTimer);window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;dollLayerOrder=[];idleSettleAvailable=true;clearStockReaction();clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
  dialog.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===$('claw-joystick')){e.preventDefault();e.stopPropagation();drop()}});
  window.addEventListener('blur',()=>{move=0});
 })();

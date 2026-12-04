@@ -24,15 +24,30 @@ window.ZZGarage = (() => {
  const rosterCount=()=>roster.length;
  const radioPool=()=>roster.flatMap((h,i)=>h.radioEligible===false||h.id==='scarlet'&&h.radioEligible!==true?[]:[i]);
  const isOwned=(i,data)=>Number.isInteger(i)&&i>=0&&i<roster.length&&(craneMode?window.ZZCrane.owned(data,roster[i].id):(roster[i].id!=='mechanic'||!!data?.mechanic));
+ const CRANE_STARTER_COINS=10;
+ function migrateCraneStarter(data){
+  const has=key=>Object.prototype.hasOwnProperty.call(data,key);
+  if(has('craneStarterGrant'))return;
+  const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;
+  // Old wallets lacked starter coins. On the first paid board, coins,
+  // credits and attempts account for all withdrawals since the starter grant.
+  const preCredit=!has('craneCredits')&&!has('craneReserved');
+  const pile=data.crane;
+  const firstBoard=pile==null||pile.version===window.ZZCrane.BOARD_VERSION&&pile.round===1&&nonnegative(pile.attempts);
+  const provenLow=firstBoard&&nonnegative(data.tickets)&&nonnegative(data.craneCredits)&&typeof data.craneReserved==='boolean'&&data.tickets+data.craneCredits+Number(data.craneReserved)+(pile?.attempts??0)<CRANE_STARTER_COINS;
+  const grant=preCredit||provenLow;
+  data.craneStarterGrant=grant?CRANE_STARTER_COINS:null;
+  if(grant)data.tickets=Math.min(1e9,(nonnegative(data.tickets)?data.tickets:0)+CRANE_STARTER_COINS);
+ }
  function expandRoster(data){
   if(!Array.isArray(data.loads))data.loads=[];
   if(!Array.isArray(data.xp))data.xp=[];
   while(data.loads.length<rosterCount())data.loads.push({});
   while(data.xp.length<rosterCount())data.xp.push(0);
-  if(craneMode)window.ZZCrane.migrate(data,roster);
+  if(craneMode){migrateCraneStarter(data);window.ZZCrane.migrate(data,roster);}
   return data;
  }
- const blank=()=>expandRoster({mechanic:false,tickets:craneMode?10:0,badges:0,best:{},levels:{},loads:[],xp:[]});
+ const blank=()=>expandRoster({mechanic:false,tickets:craneMode?CRANE_STARTER_COINS:0,badges:0,best:{},levels:{},loads:[],xp:[],...(craneMode?{craneStarterGrant:CRANE_STARTER_COINS}:{})});
  let equipped={},activeData,activeHero;
  const masteryStep=5,masteryCap=10;
  function mastery(xp){return Math.min(masteryCap,Math.floor((xp||0)/masteryStep))}
