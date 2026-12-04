@@ -32,7 +32,7 @@ window.ZZGarage = (() => {
   if(craneMode)window.ZZCrane.migrate(data,roster);
   return data;
  }
- const blank=()=>expandRoster({mechanic:false,tickets:craneMode?20:0,badges:0,best:{},levels:{},loads:[],xp:[]});
+ const blank=()=>expandRoster({mechanic:false,tickets:craneMode?10:0,badges:0,best:{},levels:{},loads:[],xp:[]});
  let equipped={},activeData,activeHero;
  const masteryStep=5,masteryCap=10;
  function mastery(xp){return Math.min(masteryCap,Math.floor((xp||0)/masteryStep))}

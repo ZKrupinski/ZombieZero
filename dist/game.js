@@ -1022,18 +1022,20 @@ try{endlessUnlocked=localStorage.getItem('zb-endless-unlocked')==='1'}catch{}
 // that module can still exercise their isolated mode mechanics.
 function canStartMode(id){return window.ZZProgression?.modeUnlocked?.(id)??true;}
 function endlessUI(){
- const el=$('endless'),mini=$('mini-horde'),barricade=$('fortress-horde');
- const configure=(button,id,label,detail,required)=>{
+ const el=$('endless');
+ const mini=$('mini-horde');
+ const barricade=$('fortress-horde');
+ const configure=(button,id,label,detail,required,launch)=>{
   if(!button)return;
   const menu=mode==='menu',allowed=canStartMode(id);
   button.hidden=!menu;button.disabled=menu&&!allowed;
   button.setAttribute('data-mode-locked',String(menu&&!allowed));
   button.innerHTML=label+' <small>'+(allowed?detail:'CLEAR STAGE '+required)+'</small>';
   button.setAttribute('aria-label',allowed?label:label+' · 기본모드 '+required+' 스테이지 클리어 필요');
-  button.onclick=menu&&allowed?()=>start(id):null;
+  button.onclick=menu&&allowed?launch:null;
  };
- configure(mini,'mini','MINI HORDE','18×8',10);
- configure(barricade,'fortress','BARRICADE','HORDE',20);
+ configure(mini,'mini','MINI HORDE','18×8',10,()=>start('mini'));
+ configure(barricade,'fortress','BARRICADE','HORDE',20,()=>start('fortress'));
  el.hidden=mode!=='menu'&&mode!=='over';
  if(mode==='menu'){
   const allowed=canStartMode('endless');
