@@ -356,6 +356,16 @@ button('options-toggle').onclick=()=>{
 };
 button('pause-settings')?.addEventListener('click',()=>button('options-toggle')?.click());
 button('options-close').onclick=()=>options.close();
+ // QA-only explicit destructive action. Remove only this game's save keys;
+ // do not clear unrelated sites' storage or the user's device preferences.
+ const resetRecords=button('reset-game-records');
+ if(resetRecords)resetRecords.onclick=()=>{
+  if(typeof window.confirm!=='function'||!window.confirm('모든 게임 기록을 삭제하고 에이스만 있는 처음 상태로 돌아갈까요? 복구할 수 없습니다.'))return;
+  try{
+   for(const key of ['zz-growth-v1','zr-best','zz-endless-best-seconds','zb-endless-unlocked'])localStorage.removeItem(key);
+   window.location.reload();
+  }catch(error){inform('초기화 실패','게임 기록을 삭제하지 못했습니다. 다시 시도하세요.');console.warn(error);}
+ };
 options.addEventListener?.('close',()=>{
  if(resumeAfterOptions&&mode==='paused'&&!button('help-dialog').open&&!button('app-dialog').open)pause();
  resumeAfterOptions=false;

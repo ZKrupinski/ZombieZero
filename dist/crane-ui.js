@@ -72,7 +72,7 @@
  }
  const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
- function init(){return ready()&&!C.empty(board())||P.garageAction('crane-init',null,0)}
+ function init(){return ready()&&!C.empty(board())&&!C.needsStockRefresh(board(),data(),HEROES)||P.garageAction('crane-init',null,0)}
  function hud(){
   const d=data();tickets.textContent=C.FREE_PLAY?'∞':String(d.tickets||0).padStart(2,'0');collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
   const empty=!ready()||C.empty(board());dropBtn.disabled=!!(anim&&['grab','reset'].includes(anim.command.kind))||empty||(!C.FREE_PLAY&&!(d.tickets>0));refillBtn.hidden=!empty||!!anim;refillBtn.disabled=!!anim;depthInput.disabled=!!anim;resetBtn.disabled=!!(anim&&anim.command.kind!=='settle')||!ready()||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);dropBtn.classList.toggle('grab-lit',anim?.command.kind==='grab');
@@ -219,7 +219,7 @@
   const session=C.startSimulation(board(),command);
   anim={t:0,session,command,action,result:null};move=0;note.textContent=command.kind==='settle'?'SETTLING...':command.kind==='wiggle'?'ALIVE!':command.kind==='kick'?'SHAKE!':'GRABBING...';hud();
  }
- function resetPile(){if(!ready()||data().craneNuts<C.RESET_COST||!interruptIdle())return;craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'reset',event:'begin'});clearStockReaction();nudgeAt=-Infinity;move=0;const command={kind:'reset',x:43,roster:HEROES.map(h=>h.id)};anim={t:0,session:C.startSimulation(board(),command),command,action:'crane-reset',result:null,impact:false};note.textContent='RESET';hud();}
+ function resetPile(){if(!ready()||data().craneNuts<C.RESET_COST||!interruptIdle())return;craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'reset',event:'begin'});clearStockReaction();nudgeAt=-Infinity;move=0;const command=C.resetCommand(data(),HEROES,43);anim={t:0,session:C.startSimulation(board(),command),command,action:'crane-reset',result:null,impact:false};note.textContent='RESET';hud();}
  function drop(){if(!ready()||C.empty(board())||!interruptIdle())return;const p=C.suspendedPose(swing);execute('crane-grab',{kind:'grab',x:p.x,rail:x,pivotX:swing.x,swingV:swing.v,swingW:swing.w,tilt:swing.tilt,depth:Number(depthInput.value)})}
  function rect(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill()}
  function poly(points,color){g.fillStyle=color;g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fill()}

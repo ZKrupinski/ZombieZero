@@ -3073,3 +3073,8 @@ body svg image{
 body input:not([type=hidden]),body textarea,body select,body [contenteditable]:not([contenteditable=false]),body [contenteditable]:not([contenteditable=false]) *{
  -webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;
 }
+
+/* QA only: visually separate destructive reset from ordinary settings. */
+#options-dialog .zz-reset-records{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:46px;margin:10px 0 0;padding:8px 10px;border:1px solid #f08383;border-radius:8px;background:#522633;color:#ffe1e1;font:800 12px/1.3 Arial,sans-serif;touch-action:manipulation}
+#options-dialog .zz-reset-records small{font:500 10px/1.2 Arial,sans-serif;color:#ffc1c1}
+#options-dialog .zz-reset-records:active{background:#793548}
