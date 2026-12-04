@@ -12,7 +12,7 @@ const play=ctx.window.ZZCraneMusic;
 assert(!game.slice(start,end).includes('createBufferSource'),'arcade ambience uses discrete sounds only');assert(game.includes('CRANE_AMBIENT_SLOTS=96'));
 assert.equal(ctx.tracks.down.bpm,156);assert.equal(ctx.tracks.carry.bpm,164);assert.equal(ctx.tracks.down.type,'square');assert(ctx.tracks.down.chords.length===4);
 assert.equal(ctx.tracks.aim.notes.length,32);assert(ctx.tracks.aim.chords.length===8);assert(ctx.tracks.win.once);assert(ctx.tracks.win.notes.length*60/ctx.tracks.win.bpm/2<3.85,'entire prize phrase fits hold');
-play({phase:'aim'});assert.equal(ctx.state().phase,'aim');assert(ctx.state().ambient);assert(!ctx.state().bed,'no continuous noise source');
+play({phase:'aim'});assert.equal(ctx.state().phase,'aim');assert(ctx.state().ambient);assert(!ctx.state().bed,'no continuous noise source');assert.equal(ctx.state().highpass.type,'highpass');assert.equal(ctx.state().highpass.frequency.value,133);assert(ctx.state().mix);
 audio.currentTime=1.2;play({phase:'down'});assert.equal(ctx.state().phase,'down');
 audio.currentTime=1.4;play({phase:'carry'});assert.equal(ctx.state().phase,'carry');
 play({phase:'carry',event:'win'});assert.equal(ctx.state().phase,'win');

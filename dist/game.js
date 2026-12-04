@@ -6522,6 +6522,15 @@ window.addEventListener('keydown',e=>{if($('garage-dialog')?.open||$('radio-dial
 // Confirm successful permanent upgrades with the existing approved pickup sound.
 window.ZZProgressionSound=()=>{unlockAudio();sfx('item');feedback('item')};
 // Distinct mechanical voices; all share the game's master mute.
+const CRANE_TRANSIENT_HOLD={coin:.22,button:.11,downStart:.075,jawStart:.095,contact:.09,brake:.085,release:.09,prize:.12,kick:.14};
+function duckCraneBed(key,t){
+ const hold=CRANE_TRANSIENT_HOLD[key],s=craneScore;
+ if(!hold||!s||s.ctx!==audio)return;
+ const gain=s.mix.gain;
+ gain.cancelScheduledValues(t);
+ gain.setTargetAtTime(key==='coin'||key==='button'?.42:.61,t,.009);
+ gain.setTargetAtTime(1,t+hold,.070);
+}
 const CRANE_MOTOR_PROFILES={
  rail:{base:220,range:130,ratio:2.7,cut:2450,level:.037,gear:.23,pulse:19},
  down:{base:158,range:105,ratio:3.1,cut:1750,level:.030,gear:.14,pulse:26},
@@ -6534,7 +6543,7 @@ const CRANE_MOTOR_PROFILES={
 let craneMotor=null,craneBurst=null;const craneAudioLast={};
 function stopCraneMotor(){
  if(!craneMotor)return;const m=craneMotor;craneMotor=null;
- try{const t=m.ctx.currentTime;m.gain.gain.setTargetAtTime(.0001,t,.018);m.osc.stop(t+.10);m.harm.stop(t+.10);}catch{}
+ try{const t=m.ctx.currentTime;m.gain.gain.setTargetAtTime(.0001,t,.012);m.osc.stop(t+.066);m.harm.stop(t+.066);}catch{}
 }
 window.ZZCraneMotor=({motion=0,load=0,phase='idle',stalled=false}={})=>{
  if(!sound||!audioRunning()||document.hidden||motion<.035){stopCraneMotor();return;}
@@ -6544,18 +6553,18 @@ window.ZZCraneMotor=({motion=0,load=0,phase='idle',stalled=false}={})=>{
  try{
   const t=audio.currentTime;
   if(!craneMotor){
-   const osc=audio.createOscillator(),harm=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter(),harmGain=audio.createGain();
-   osc.type='triangle';harm.type='sine';harmGain.gain.value=0;filter.type='lowpass';filter.Q.value=.45;gain.gain.value=.0001;
-   osc.connect(filter);harm.connect(harmGain);harmGain.connect(filter);filter.connect(gain);gain.connect(master);osc.start();harm.start();
-   osc.onended=()=>{try{osc.disconnect();harm.disconnect();harmGain.disconnect();filter.disconnect();gain.disconnect()}catch{}};
+   const osc=audio.createOscillator(),harm=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter(),thin=audio.createBiquadFilter(),harmGain=audio.createGain();
+   osc.type='triangle';harm.type='sine';harmGain.gain.value=0;filter.type='lowpass';filter.Q.value=.45;thin.type='highpass';thin.frequency.value=225;thin.Q.value=.55;gain.gain.value=.0001;
+   osc.connect(filter);harm.connect(harmGain);harmGain.connect(filter);filter.connect(thin);thin.connect(gain);gain.connect(master);osc.start();harm.start();
+   osc.onended=()=>{try{osc.disconnect();harm.disconnect();harmGain.disconnect();filter.disconnect();thin.disconnect();gain.disconnect()}catch{}};
    craneMotor={ctx:audio,osc,harm,gain,filter,harmGain};
   }
   const m=craneMotor,speed=Math.min(1,Math.max(0,motion)),weight=Math.max(0,Math.min(2,load));
   const ripple=.018*Math.sin(t*2*Math.PI*profile.pulse),f=(profile.base+speed*profile.range-weight*18-(stalled?38:0))*(1+ripple);
   m.osc.frequency.setTargetAtTime(Math.max(100,f),t,.027);m.harm.frequency.setTargetAtTime(f*profile.ratio,t,.025);
-  m.harmGain.gain.setTargetAtTime(profile.gear+(stalled?.075:0),t,.035);
+  m.harmGain.gain.setTargetAtTime(profile.gear*1.25+(stalled?.045:0),t,.035);
   m.filter.frequency.setTargetAtTime(profile.cut*(stalled?.78:1),t,.04);
-  m.gain.gain.setTargetAtTime(profile.level*(.36+.64*speed)*(1+.07*Math.sin(t*2*Math.PI*profile.pulse)),t,.025);
+  m.gain.gain.setTargetAtTime(profile.level*.76*(.24+.76*speed)*(1+.07*Math.sin(t*2*Math.PI*profile.pulse)),t,.025);
  }catch{stopCraneMotor();}
 };
 // Short damped resonances model hard plastic, metal and switch mechanisms.
@@ -6582,15 +6591,17 @@ window.ZZCraneAudioEvent=(key,strength=1)=>{
   const t=audio.currentTime,wait=key==='land'?.13:key==='stall'?.24:key==='joyStep'?.065:.085;
   if(t-(craneAudioLast[key]??-10)<wait)return;craneAudioLast[key]=t;
   const v=Math.max(.2,Math.min(1.25,strength));
+  if(CRANE_TRANSIENT_HOLD[key])duckCraneBed(key,t);
   if(key==='coin'){
-   craneMechanicalTap([[1850,.075,.052],[2740,.064,.043],[4310,.040,.024]],0,v);
-   craneMechanicalTap([[720,.040,.045,420],[2450,.028,.025]],.20,v);
-   tone(1318,.09,'triangle',.054,.30);tone(1760,.10,'triangle',.045,.39);
+   craneMechanicalTap([[1120,.043,.047],[2190,.090,.090],[3260,.052,.049],[4820,.018,.022]],0,v);
+   craneMechanicalTap([[570,.036,.055,380],[2260,.021,.041]],.094,v);
+   tone(1760,.072,'triangle',.039,.155);
   }else if(key==='noCredit'){
    tone(440,.075,'triangle',.044);tone(294,.13,'triangle',.040,.09);
   }else if(key==='button'){
-   craneMechanicalTap([[760,.029,.052,480],[1970,.024,.043],[3650,.015,.021]],0,v);
-   tone(988,.075,'triangle',.042,.025,false,0);tone(1480,.075,'triangle',.032,.065);
+   craneMechanicalTap([[275,.046,.077,172],[930,.032,.066,610],[2180,.021,.049],[3550,.012,.026]],0,v);
+   craneFriction(.021,.045*v,2700);
+   tone(1175,.061,'triangle',.032,.034);
   }else if(key==='joystick'||key==='joyStep'||key==='joyRelease'){
    craneMechanicalTap([[key==='joyRelease'?620:880,.027,.031,420],[2350,.019,.038],[3950,.012,.014]],0,v);
   }else if(key==='downStart'){
@@ -6599,7 +6610,7 @@ window.ZZCraneAudioEvent=(key,strength=1)=>{
   }else if(key==='jawStart'){
    for(let i=0;i<2;i++)craneMechanicalTap([[930,.035,.038,690],[2450,.024,.032],[3800,.014,.012]],i*.052,v);
   }else if(key==='contact'){
-   craneMechanicalTap([[235,.060,.052,145],[610,.038,.025,410]],0,v);craneFriction(.045,.030*v,1300);
+   craneMechanicalTap([[315,.045,.062,180],[840,.030,.038,510],[1980,.018,.026]],0,v);craneFriction(.030,.041*v,2000);
   }else if(key==='land'){
    craneMechanicalTap([[190+v*75,.055,.044,115],[560,.025,.014,300]],0,v);
    craneFriction(.038,.022*v,1700);
@@ -6609,8 +6620,8 @@ window.ZZCraneAudioEvent=(key,strength=1)=>{
    craneMechanicalTap([[1120,.080,.041],[2240,.065,.038],[3980,.030,.018]],0,v);
    if(key==='tension')craneMechanicalTap([[1560,.035,.021],[3270,.030,.014]],.047,v);
   }else if(key==='brake'){
-   craneMechanicalTap([[520,.045,.033,330],[1640,.042,.037],[3090,.024,.019]],0,v);
-   craneFriction(.035,.021,2400);
+   craneMechanicalTap([[410,.038,.057,260],[1510,.031,.052],[2940,.019,.030]],0,v);
+   craneFriction(.026,.037*v,2450);
   }else if(key==='release'){
    craneMechanicalTap([[1020,.048,.043],[2690,.060,.034],[4220,.028,.016]],0,v);
    craneMechanicalTap([[1450,.035,.026],[3250,.028,.021]],.065,v);
@@ -6659,30 +6670,32 @@ function craneAmbientSlot(s,k,a){
  if(p%12===2||p%12===7){for(let i=0;i<3+(p%2);i++)craneCabinetClick(s,a+i*.065,i===0);}
  if(p%16===5){for(let i=0;i<4;i++)craneVoice(s,s.ambient,[67,72,76,79][i],a+i*.09,.14,.031,'triangle');}
  if(p%16===11){craneVoice(s,s.ambient,98,a,.055,.033,'sine');craneVoice(s,s.ambient,105,a+.043,.09,.022,'sine');}
- if(p%12===9){craneVoice(s,s.ambient,44,a,.14,.045,'triangle');craneVoice(s,s.ambient,67,a+.07,.065,.025,'square');}
+ if(p%12===9)craneCabinetClick(s,a);
  if(p%24===19){for(let i=0;i<5;i++)craneVoice(s,s.ambient,[74,78,81,86,90][i],a+i*.075,.11,.028,'triangle');}
  if(p%16===14){craneCabinetClick(s,a,true);craneCabinetClick(s,a+.12);craneCabinetClick(s,a+.22,true);}
 }
 function stopCraneScore(){
  const s=craneScore;craneScore=null;if(!s)return;
  try{const t=s.ctx.currentTime;s.root.gain.cancelScheduledValues(t);s.root.gain.setTargetAtTime(.0001,t,.025);
- setTimeout(()=>{for(const n of [s.ambient,s.theme,s.filter,s.root])try{n.disconnect()}catch{}},500);
+ setTimeout(()=>{for(const n of [s.ambient,s.theme,s.filter,s.highpass,s.mix,s.root])try{n.disconnect()}catch{}},500);
  }catch{try{s.root.disconnect()}catch{}}
 }
 function startCraneScore(){
  if(craneScore?.ctx===audio)return craneScore;
  stopCraneScore();
- const root=audio.createGain(),ambient=audio.createGain(),theme=audio.createGain(),filter=audio.createBiquadFilter();
- root.gain.value=0;ambient.gain.value=1.15;theme.gain.value=.9;filter.type='lowpass';filter.frequency.value=2800;
- ambient.connect(root);theme.connect(filter);filter.connect(root);root.connect(master);
- const s={ctx:audio,root,ambient,theme,filter,phase:'idle',index:0,next:audio.currentTime,ambientNext:audio.currentTime,ambientIndex:0,holdUntil:0,requested:'idle'};
+ const root=audio.createGain(),ambient=audio.createGain(),theme=audio.createGain(),mix=audio.createGain(),filter=audio.createBiquadFilter(),highpass=audio.createBiquadFilter();
+ root.gain.value=0;mix.gain.value=1;ambient.gain.value=.56;theme.gain.value=.8;
+ filter.type='lowpass';filter.frequency.value=5200;filter.Q.value=.60;
+ highpass.type='highpass';highpass.frequency.value=133;highpass.Q.value=.62;
+ ambient.connect(highpass);theme.connect(filter);filter.connect(highpass);highpass.connect(mix);mix.connect(root);root.connect(master);
+ const s={ctx:audio,root,ambient,theme,filter,highpass,mix,phase:'idle',index:0,next:audio.currentTime,ambientNext:audio.currentTime,ambientIndex:0,holdUntil:0,requested:'idle'};
  craneScore=s;root.gain.setTargetAtTime(.85,audio.currentTime,.10);return s;
 }
 function setCraneTrack(s,phase){
  if(s.phase===phase)return;
  const t=s.ctx.currentTime;s.phase=phase;s.index=0;s.next=t+.025;
  // Detach old phrases with a short fade rather than letting two melodies overlap.
- const old=s.theme, fresh=s.ctx.createGain();fresh.gain.value=.0001;fresh.connect(s.filter);fresh.gain.setTargetAtTime(.9,t,.045);
+ const old=s.theme, fresh=s.ctx.createGain();fresh.gain.value=.0001;fresh.connect(s.filter);fresh.gain.setTargetAtTime(.8,t,.032);
  old.gain.setTargetAtTime(.0001,t,.028);s.theme=fresh;
  // Scheduled notes end within a beat; disconnect the faded bus after that.
  setTimeout(()=>{try{old.disconnect()}catch{}},500);
@@ -6692,7 +6705,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
  try{
   const s=startCraneScore(),t=audio.currentTime;
   s.requested=phase;
-  s.ambient.gain.setTargetAtTime(s.phase==='win'?.65:(s.phase==='down'||s.phase==='carry')?.86:1.15,t,.12);
+  s.ambient.gain.setTargetAtTime(s.phase==='win'?.27:(s.phase==='down'||s.phase==='carry')?.40:.56,t,.12);
   if(event==='begin'){s.holdUntil=0;setCraneTrack(s,phase);}
   if(event==='win'||event==='miss'){
    s.holdUntil=t+(event==='win'?3.85:1.10);setCraneTrack(s,event);
@@ -6700,13 +6713,13 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   // A confirmed prize fanfare survives the final fall and result save.
   const desired=musicEnabled?(t<s.holdUntil?s.phase:phase):'idle';
   setCraneTrack(s,desired);
-  s.filter.frequency.setTargetAtTime(s.phase==='down'?4300:s.phase==='carry'?3900:s.phase==='win'?4800:2800,t,.06);
+  s.filter.frequency.setTargetAtTime(s.phase==='down'?5600:s.phase==='carry'?5400:s.phase==='win'?6200:5100,t,.06);
   if(s.ambientNext<t-.3)s.ambientNext=t;
   let guard=0;
   while(s.ambientNext<t+.10&&guard++<2){
    const k=s.ambientIndex++,a=s.ambientNext;
    craneAmbientSlot(s,k,a);
-   s.ambientNext+=.31+(k%4)*.045;
+   s.ambientNext+=.45+(k%4)*.06;
   }
   const track=CRANE_TRACKS[s.phase];if(!track)return;
   if(s.next<t-.25)s.next=t;
@@ -6721,41 +6734,33 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
     if(i%4===0&&i<16){const chord=track.chords[Math.floor(i/4)];craneVoice(s,s.theme,track.bass[Math.floor(i/4)],a,.28,.053,'triangle');for(const m of chord)craneVoice(s,s.theme,m,a,.28,.024,'triangle');}
     if(i===14){for(const m of [48,60,64,67,72,76,79,84])craneVoice(s,s.theme,m,a,.76,.034,'triangle');for(let k=0;k<5;k++)craneVoice(s,s.theme,[91,96,100,103,108][k],a+k*.075,.24,.027,'sine');}
    }else if(s.phase==='aim'){
-    const win=s.phase==='win',chord=track.chords[Math.floor(i/4)%track.chords.length],bass=track.bass[Math.floor(i/4)%track.bass.length];
-    // Toy-organ lead, bell accents, syncopated chord stabs and an oom-pah bass.
-    // The win phrase finishes with a real sustained major chord before the loop ends.
-    if(n){craneVoice(s,s.theme,n,a,step*(win?.94:.62),win?.092:.075,'triangle');
-     craneVoice(s,s.theme,n,a,step*.38,win?.028:.022,'square');
-     craneVoice(s,s.theme,n+12,a,.065,win?.030:.018,'sine');}
-    if(i%4===0)craneVoice(s,s.theme,bass,a,step*1.20,.067,'triangle');
-    if(i%4===2)craneVoice(s,s.theme,bass+7,a,step*.75,.045,'triangle');
-    if((i%4===1||i%4===3)&&(!win||i<15))for(const m of chord)craneVoice(s,s.theme,m,a,step*.65,.021,'triangle');
-    if(i%2===0)craneVoice(s,s.theme,36,a,.065,.032,'sine');
-    if(i%4===3)craneVoice(s,s.theme,96,a,.033,.014,'square');
+    // Short alternating lead and chord stabs leave space for cabinet clicks.
+    const chord=track.chords[Math.floor(i/4)%track.chords.length],bass=track.bass[Math.floor(i/4)%track.bass.length];
+    if(n){craneVoice(s,s.theme,n,a,step*(i%4===0?.66:.47),i%4===0?.090:.071,'triangle');
+     if(i%4===0)craneVoice(s,s.theme,n+12,a,.052,.022,'sine');}
+    if(i%4===0)craneVoice(s,s.theme,bass+12,a,step*.64,.039,'triangle');
+    if(i%4===2)craneVoice(s,s.theme,bass+7,a,step*.40,.024,'triangle');
+    if(i%4===3)for(const m of chord.slice(1))craneVoice(s,s.theme,m,a,step*.43,.017,'triangle');
 
    }else if(s.phase==='down'){
-    // A bright, immediately recognizable cabinet cue: short two-tone bleeps,
-    // bell-like octave accents and a bouncing major-key bass.
+    // Leave the mechanical descent in front of a distinct call-and-response.
     const bass=track.bass[Math.floor(i/4)%track.bass.length];
-    craneVoice(s,s.theme,n,a,step*.57,.076,'square');
-    craneVoice(s,s.theme,n-12,a,step*.84,.070,'triangle');
-    craneVoice(s,s.theme,n+7,a+.055,.065,.035,'sine');
-    if(i%4===0)craneVoice(s,s.theme,bass,a,step*1.5,.060,'triangle');
-    if(i%4===2)craneVoice(s,s.theme,bass+7,a,step*.8,.042,'triangle');
-    if(i%4===1||i%4===3)for(const m of track.chords[Math.floor(i/4)%track.chords.length])craneVoice(s,s.theme,m,a,step*.50,.018,'triangle');
-    if(i%2===0)craneVoice(s,s.theme,96,a,.035,.015,'square');
+    if(i%4!==3){craneVoice(s,s.theme,n,a,step*.43,.058,'square');
+     if(i%4===0)craneVoice(s,s.theme,n-12,a,step*.53,.038,'triangle');}
+    if(i%4===0)craneVoice(s,s.theme,bass+12,a,step*.61,.032,'triangle');
+    if(i%4===3)craneVoice(s,s.theme,track.chords[Math.floor(i/4)%track.chords.length][1],a,step*.39,.029,'triangle');
    }else if(s.phase==='carry'){
-    // Upward answering melody: rounded, ringing lead and a brighter octave.
+    // Brighter accents announce the lift without filling every beat.
     const bass=track.bass[Math.floor(i/4)%track.bass.length],chord=track.chords[Math.floor(i/4)%track.chords.length];
-    if(n){craneVoice(s,s.theme,n,a,step*.91,.093,'triangle');craneVoice(s,s.theme,n,a,step*.48,.038,'square');craneVoice(s,s.theme,n+12,a,.095,.030,'sine');}
-    if(i%4===0)craneVoice(s,s.theme,bass,a,step*1.5,.070,'triangle');
-    if(i%4===2)craneVoice(s,s.theme,bass+7,a,step*.8,.052,'triangle');
-    if(i%4===1||i%4===3)for(const m of chord)craneVoice(s,s.theme,m,a,step*.72,.022,'triangle');
-    if(i%2===0)craneVoice(s,s.theme,36,a,.068,.033,'sine');
+    if(n){craneVoice(s,s.theme,n,a,step*(i%4===0?.72:.51),.083,'triangle');
+     if(i%4===0||i%4===3)craneVoice(s,s.theme,n+12,a,.066,.028,'sine');}
+    if(i%4===0)craneVoice(s,s.theme,bass+12,a,step*.72,.036,'triangle');
+    if(i%4===2)craneVoice(s,s.theme,bass+7,a,step*.44,.025,'triangle');
+    if(i%4===3)for(const m of chord.slice(1))craneVoice(s,s.theme,m,a,step*.44,.017,'triangle');
    }else{
     craneVoice(s,s.theme,n,a,step*.76,.047,track.type);
-    if(i%2===0){const b=track.bass[Math.floor(i/4)%track.bass.length];craneVoice(s,s.theme,b,a,step*1.5,.050,'triangle');}
-    if(i%4===0){craneVoice(s,s.theme,n?n-12:0,a,step*.50,.018,'triangle');craneVoice(s,s.theme,36,a,.07,.035,'sine');}
+    if(i%4===0){const b=track.bass[Math.floor(i/4)%track.bass.length];craneVoice(s,s.theme,b+12,a,step*.74,.032,'triangle');}
+    if(i%4===0&&n)craneVoice(s,s.theme,n+12,a,.055,.016,'sine');
     if(i%4===2)craneVoice(s,s.theme,84,a,.035,.009,'square');
    }
    s.next+=step;
