@@ -19,6 +19,33 @@
  }
  let craneAiming=false,craneMusicResultUntil=0;
  let coinTimer=0;let canvas,g,dropBtn,refillBtn,resetBtn,nutCount,depthInput,tickets,collection,raf=0,lastTime=0,x=240,aim=240,move=0,anim=null,loading=false,nudgeAt=-Infinity,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
+ // Preserve the previous painter order for overlapping dolls at nearly equal Y.
+ // Contact solver subpixel corrections must not reverse their front/back order.
+ const DOLL_LAYER_HYSTERESIS=7;
+ let dollLayerOrder=[],idleSettleAvailable=true;
+ function stableDollLayers(bodies){
+  const bySerial=new Map(bodies.map(d=>[d.serial,d])),known=new Set();
+  const ordered=[];
+  for(const serial of dollLayerOrder){const d=bySerial.get(serial);if(d){ordered.push(d);known.add(serial);}}
+  const added=bodies.filter(d=>!known.has(d.serial)).sort((a,b)=>b.y-a.y||String(a.serial).localeCompare(String(b.serial)));
+  for(const d of added){
+   const i=ordered.findIndex(o=>d.y>o.y+DOLL_LAYER_HYSTERESIS);
+   if(i<0)ordered.push(d);else ordered.splice(i,0,d);
+  }
+  // Adjacent insertion with a deadband is deterministic, unlike a fuzzy sort
+  // comparator. A genuine change of depth still reorders the sprites.
+  for(let i=1;i<ordered.length;i++){
+   let j=i;
+   while(j>0&&ordered[j].y>ordered[j-1].y+DOLL_LAYER_HYSTERESIS){
+    [ordered[j-1],ordered[j]]=[ordered[j],ordered[j-1]];j--;
+   }
+  }
+  dollLayerOrder=ordered.map(d=>d.serial);return ordered;
+ }
+ function takeIdleSettle(bodies){
+  if(!idleSettleAvailable||!C.unsupported(bodies).length)return false;
+  idleSettleAvailable=false;return true;
+ }
  // Rare stock reacts once, after the pile is at rest. The original sprite
  // supplies the exact alpha silhouette; no separate star or vector decoration.
  const STOCK_REACTION_MS=540;
@@ -142,7 +169,7 @@
   await Promise.all(Array.from(body.querySelectorAll('img'),decodeRequired));
   if(!['menu','over'].includes(mode))return;
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');resetBtn=$('claw-reset');nutCount=$('claw-nuts');resetBtn.onclick=resetPile;
-  x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;craneAiming=false;craneMusicResultUntil=0;lastTime=0;nudgeAt=-Infinity;settleAt=performance.now()+350;
+  x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;craneAiming=false;craneMusicResultUntil=0;lastTime=0;nudgeAt=-Infinity;settleAt=performance.now()+350;dollLayerOrder=[];idleSettleAvailable=true;
   note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
   const joy=$('claw-joystick'),lever=joy.querySelector('.joy-lever');
@@ -159,7 +186,7 @@
   joy.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!interruptIdle())return;move=e.code==='ArrowLeft'?-1:1;if(!craneAiming){craneAiming=true;window.ZZCraneMusic?.({phase:'aim',event:'begin'});}joy.setAttribute('aria-valuenow',String(move));lever.style.transform='rotate('+move*23+'deg)'}});
   joy.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();joyRelease()}});
   joy.addEventListener('blur',joyRelease);
-  dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;const ok=init();note.textContent=ok?'NEW PILE':'SAVE ERROR';if(ok)queueStockReaction(board());hud()};
+  dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;const ok=init();note.textContent=ok?'NEW PILE':'SAVE ERROR';if(ok){dollLayerOrder=[];idleSettleAvailable=true;queueStockReaction(board());}hud()};
   hud();draw();
   // The first complete canvas frame and all visible bitmap assets exist before opening.
   dialog.showModal();window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
@@ -411,7 +438,7 @@
   }
   updateStockReaction(lastTime,!!anim);
   // Physical world poses: no row, lane or target-snap rendering.
-  for(const d of [...bodies].sort((a,b)=>b.y-a.y))doll(d,d,false);
+  for(const d of stableDollLayers(bodies))doll(d,d,false);
   claw(c);
   if(loaded(machine.cabinet)){
    // Only the low acrylic edge is drawn. The air above and the prize opening remain clear.
@@ -430,6 +457,7 @@
   if(anim&&anim.session.done&&anim.t*40>=anim.session.frames.length-1){
    const completed=anim,ok=saveAnimation(completed),r=completed.result;if(['grab','reset'].includes(r?.kind)){x=aim=r.kind==='grab'?(completed.session.frames.at(-1)?.claw.rail??43):43;swing={x,v:0,tilt:0,w:0};}anim=null;
    if(ok&&r?.kind==='reset')queueStockReaction(board());
+   if(ok&&['grab','reset','wiggle','kick'].includes(r?.kind))idleSettleAvailable=true;
    const rewards=r?.rewards||[];
    if(ok&&r?.kind==='grab'&&!rewards.length){craneMusicResultUntil=performance.now()+1100;window.ZZCraneMusic?.({phase:'idle',event:'miss'});}
    const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +'+(v.nuts||1)+' NUT':v.newHero?' NEW':' +1')).join(' · ');
@@ -439,14 +467,14 @@
    if(ok&&['grab','reset'].includes(r?.kind)&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}hud();
   }
  }
- function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(C.unsupported(board().bodies).length)execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
+ function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
  // Prewarm after the menu first becomes interactive; defer if gameplay has begun.
  const scheduleWarm=()=>{if('requestIdleCallback' in window)window.requestIdleCallback(warmCrane,{timeout:1800});else setTimeout(warmCrane,400)};
  if(document.readyState==='complete')scheduleWarm();else window.addEventListener('load',scheduleWarm,{once:true});
  open.addEventListener('pointerenter',warmCrane,{passive:true});
  open.onclick=show;$('radio-close').onclick=()=>{if(!['grab','reset'].includes(anim?.command.kind))dialog.close();};
  dialog.addEventListener('cancel',e=>{if(['grab','reset'].includes(anim?.command.kind))e.preventDefault();});
- dialog.addEventListener('close',()=>{window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;clearStockReaction();clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
+ dialog.addEventListener('close',()=>{window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;dollLayerOrder=[];idleSettleAvailable=true;clearStockReaction();clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
  dialog.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===$('claw-joystick')){e.preventDefault();e.stopPropagation();drop()}});
  window.addEventListener('blur',()=>{move=0});
 })();
