@@ -102,7 +102,7 @@
   save();refresh();
  }
  function grant(kind,wave,amount,heroIndex=0){
-  if(!runKey||!['campaign','endless','mini'].includes(runMode))return false;
+  if(!runKey||!['campaign','endless','mini','fortress'].includes(runMode))return false;
   const stage=int(wave,1,100000);
   const key=runKey+':'+kind+':'+stage;
   if(state.claims[key])return false;
@@ -119,6 +119,11 @@
   const data=state.garage||(state.garage=window.ZZGarage.blank());
   // Append only: preserve every existing slot and every saved reward.
   return window.ZZGarage.expandRoster(data);
+ }
+ const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:10,fortress:20,endless:30});
+ function modeUnlocked(mode){
+  if(!Object.prototype.hasOwnProperty.call(MODE_UNLOCK_STAGE,mode))return false;
+  return MODE_UNLOCK_STAGE[mode]===0||Number(garage().best?.campaign||0)>=MODE_UNLOCK_STAGE[mode];
  }
  function garageAction(action,id,hero){
   if(!window.ZZGarage.isOwned(hero,garage()))return false;
@@ -377,7 +382,7 @@
  }
  if(typeof document!=='undefined')initUI();
  window.ZZProgression={
-  version:1,garage,garageAction,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
+  version:1,garage,garageAction,modeUnlocked,MODE_UNLOCK_STAGE,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
   duration,fireProfile,rescueKills,rescueAbsent,citizenGuardChance,citizenCriticalChance,citizenDamage,
   bazookaDamage,bazookaRadiusBonus,bazookaInterval,lastStandDistance,lastStandUses,
   poisonFactor,detoxRate,poisonGrace,groggySeconds,comboSeconds,pickupWidth,paddleBonus,

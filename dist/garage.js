@@ -32,7 +32,7 @@ window.ZZGarage = (() => {
   if(craneMode)window.ZZCrane.migrate(data,roster);
   return data;
  }
- const blank=()=>expandRoster({mechanic:false,tickets:0,badges:0,best:{},levels:{},loads:[],xp:[]});
+ const blank=()=>expandRoster({mechanic:false,tickets:craneMode?20:0,badges:0,best:{},levels:{},loads:[],xp:[]});
  let equipped={},activeData,activeHero;
  const masteryStep=5,masteryCap=10;
  function mastery(xp){return Math.min(masteryCap,Math.floor((xp||0)/masteryStep))}
@@ -86,9 +86,13 @@ window.ZZGarage = (() => {
  }
  function reward(data,mode,stage,hero){
   data.xp[hero]=(data.xp[hero]||0)+1;
+  // In the active crane economy, every completed stage pays one coin,
+  // even when replaying an earlier stage in a new run. Legacy radio tests
+  // retain their original first-clear economy when crane mode is absent.
+  if(craneMode)data.tickets=Math.min(1e9,(data.tickets||0)+1);
   if(stage<=(data.best[mode]||0))return;
   data.best[mode]=stage;
-  data.tickets++;
+  if(!craneMode)data.tickets++;
   for(const [index,p] of parts.entries())if(stage>=index+1 && !(p.id in data.levels))data.levels[p.id]=0;
   if(stage===1 && !('cushion' in data.levels))data.levels.cushion=0;
  }

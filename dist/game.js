@@ -1018,18 +1018,32 @@ function miniBossOverlapsSlot(row,col,bossForm){
 let lastStandCount=0,lastStandLastAt=-1e9;
 try{endlessUnlocked=localStorage.getItem('zb-endless-unlocked')==='1'}catch{}
 // Selection opens endless; results return to the character picker.
+// The full game always loads progression. Standalone combat harnesses without
+// that module can still exercise their isolated mode mechanics.
+function canStartMode(id){return window.ZZProgression?.modeUnlocked?.(id)??true;}
 function endlessUI(){
- const el=$('endless');
- const mini=$('mini-horde');
- if(mini){mini.hidden=mode!=='menu';mini.onclick=mode==='menu'?()=>start('mini'):null;}
- const barricade=$('fortress-horde');
- if(barricade){barricade.hidden=mode!=='menu';barricade.onclick=mode==='menu'?()=>start('fortress'):null;}
+ const el=$('endless'),mini=$('mini-horde'),barricade=$('fortress-horde');
+ const configure=(button,id,label,detail,required)=>{
+  if(!button)return;
+  const menu=mode==='menu',allowed=canStartMode(id);
+  button.hidden=!menu;button.disabled=menu&&!allowed;
+  button.setAttribute('data-mode-locked',String(menu&&!allowed));
+  button.innerHTML=label+' <small>'+(allowed?detail:'CLEAR STAGE '+required)+'</small>';
+  button.setAttribute('aria-label',allowed?label:label+' · 기본모드 '+required+' 스테이지 클리어 필요');
+  button.onclick=menu&&allowed?()=>start(id):null;
+ };
+ configure(mini,'mini','MINI HORDE','18×8',10);
+ configure(barricade,'fortress','BARRICADE','HORDE',20);
  el.hidden=mode!=='menu'&&mode!=='over';
  if(mode==='menu'){
+  const allowed=canStartMode('endless');
+  el.disabled=!allowed;el.setAttribute('data-mode-locked',String(!allowed));
   el.textContent='ENDLESS WAVE';
-  el.setAttribute('aria-label','선택한 캐릭터로 엔드리스 모드 시작');
-  el.onclick=()=>start('endless');
+  if(!allowed)el.innerHTML='ENDLESS WAVE <small>CLEAR STAGE 30</small>';
+  el.setAttribute('aria-label',allowed?'선택한 캐릭터로 엔드리스 모드 시작':'기본모드 30 스테이지 클리어 필요');
+  el.onclick=allowed?()=>start('endless'):null;
  }else if(mode==='over'){
+  el.disabled=false;el.setAttribute('data-mode-locked','false');
   el.textContent='MAIN MENU';
   el.setAttribute('aria-label','캐릭터 선택 화면으로 돌아가기');
   el.onclick=backToSelection;
@@ -2781,7 +2795,7 @@ function clearSkills(){active={};items=[];rockets=[];bazookaBlasts=[];bazookaTim
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
 function start(selectedMode='campaign'){
- if(campaignComicSession||waitingForStart)return;
+ if(campaignComicSession||waitingForStart||!canStartMode(selectedMode))return;
  if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression&&!window.ZZGarage.isOwned(selectedHero,window.ZZProgression.garage())){selectedHero=0;renderHeroes();}
  const artId=HEROES[selectedHero]?.id;
  if(window.ZZHeroArtReady&&window.ZZEnsureHeroArt&&!window.ZZHeroArtReady(artId)){
