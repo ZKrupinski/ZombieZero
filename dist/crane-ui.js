@@ -72,7 +72,7 @@
  }
  const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
- function hasStock(){const p=C.stockPolicy(data(),HEROES);return !!(p.heroes.length||p.zombies.length)}
+ function hasStock(){const p=C.stockPolicy(data(),HEROES);return !!(p.heroes.length||p.zombies.length||p.returning.length)}
  function init(){return ready()&&(!C.empty(board())||!hasStock())&&!C.needsStockRefresh(board(),data(),HEROES)||P.garageAction('crane-init',null,0)}
  function controlsPose(credits,coins,kind,reserved,empty,pop){
   const grabbing=kind==='grab',blocked=grabbing||kind==='reset';
