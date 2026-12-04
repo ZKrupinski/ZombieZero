@@ -72,15 +72,16 @@
  }
  const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
- function init(){return ready()&&!C.empty(board())&&!C.needsStockRefresh(board(),data(),HEROES)||P.garageAction('crane-init',null,0)}
+ function hasStock(){const p=C.stockPolicy(data(),HEROES);return !!(p.heroes.length||p.zombies.length)}
+ function init(){return ready()&&(!C.empty(board())||!hasStock())&&!C.needsStockRefresh(board(),data(),HEROES)||P.garageAction('crane-init',null,0)}
  function hud(){
   const d=data(),credit=String(d.craneCredits||0).padStart(3,'0');
   tickets.setAttribute('aria-label','CREDIT '+credit);
   for(let i=0;i<3;i++)tickets.children[i].style.backgroundPosition=(Number(credit[i])*100/9)+'% 50%';
   wallet.textContent=String(d.tickets||0);collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
-  coinSlot.disabled=!!anim||d.craneReserved||!(d.tickets>0)||d.craneCredits>=999;
+  coinSlot.disabled=!!anim||d.craneReserved||!(d.tickets>0)||d.craneCredits>=999||(!hasStock()&&C.empty(board()));
   dropBtn.classList.toggle('credit-empty',!(d.craneCredits>0)&&!d.craneReserved);
-  const empty=!ready()||C.empty(board());dropBtn.disabled=!!(anim&&['grab','reset'].includes(anim.command.kind))||empty;refillBtn.hidden=!empty||!!anim;refillBtn.disabled=!!anim;depthInput.disabled=!!anim;resetBtn.disabled=!!(anim&&anim.command.kind!=='settle')||!ready()||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);dropBtn.classList.toggle('grab-lit',anim?.command.kind==='grab');
+  const empty=!ready()||C.empty(board());dropBtn.disabled=!!(anim&&['grab','reset'].includes(anim.command.kind))||empty;refillBtn.hidden=!empty||!!anim||!hasStock();refillBtn.disabled=!!anim||!hasStock();depthInput.disabled=!!anim;resetBtn.disabled=!!(anim&&anim.command.kind!=='settle')||!ready()||!hasStock()||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);dropBtn.classList.toggle('grab-lit',anim?.command.kind==='grab');
  }
  // Reuse decoded tiles and physical masks for the entire game session.
  let preparation=null,chromePreparation=null;
@@ -225,7 +226,7 @@
   const session=C.startSimulation(board(),command);
   anim={t:0,session,command,action,result:null};move=0;note.textContent=command.kind==='settle'?'SETTLING...':command.kind==='wiggle'?'ALIVE!':command.kind==='kick'?'SHAKE!':'GRABBING...';hud();
  }
- function resetPile(){if(!ready()||data().craneNuts<C.RESET_COST||!interruptIdle())return;craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'reset',event:'begin'});clearStockReaction();nudgeAt=-Infinity;move=0;const command=C.resetCommand(data(),HEROES,43);anim={t:0,session:C.startSimulation(board(),command),command,action:'crane-reset',result:null,impact:false};note.textContent='RESET';hud();}
+ function resetPile(){if(!ready()||!hasStock()||data().craneNuts<C.RESET_COST||!interruptIdle())return;craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'reset',event:'begin'});clearStockReaction();nudgeAt=-Infinity;move=0;const command=C.resetCommand(data(),HEROES,43);anim={t:0,session:C.startSimulation(board(),command),command,action:'crane-reset',result:null,impact:false};note.textContent='RESET';hud();}
  function creditDenied(){
   const panel=body.querySelector('.crane-credit-panel');panel.classList.remove('credit-denied');void panel.offsetWidth;panel.classList.add('credit-denied');
   window.ZZCraneAudioEvent?.('noCredit');note.textContent='INSERT COIN';
@@ -480,7 +481,7 @@
    settleAt=performance.now()+350;
    note.textContent=r?.kind==='reset'?(rewards.length?'LUCKY GET '+names:'READY'):r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
    if(!ok)note.textContent='SAVE ERROR';if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();}
-   if(ok&&['grab','reset'].includes(r?.kind)&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}hud();
+   if(ok&&['grab','reset'].includes(r?.kind)&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&C.empty(board())&&hasStock()){init();queueStockReaction(board());}hud();
   }
  }
  function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}

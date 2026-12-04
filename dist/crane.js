@@ -71,6 +71,8 @@ window.ZZCrane=(()=>{
  function migrate(d,roster){
   d.craneCredits=Number.isFinite(d.craneCredits)?clamp(Math.floor(d.craneCredits),0,999):0;
   d.craneReserved=d.craneReserved===true;
+  const counts=d.craneCaughtCounts;
+  d.craneCaughtCounts=Object.fromEntries([...roster.map(h=>h.id),...ZOMBIES.map(z=>z.id)].filter(id=>Number.isFinite(counts?.[id])&&counts[id]>0).map(id=>[id,clamp(Math.floor(counts[id]),0,1e9)]));
   d.craneNuts=Number.isFinite(d.craneNuts)?Math.max(0,Math.min(1e9,Math.floor(d.craneNuts))):0;
   if(!Array.isArray(d.craneOwned))d.craneOwned=roster.filter((h,i)=>starters.includes(h.id)||(h.id==='mechanic'&&d.mechanic)||Number(d.xp?.[i])>0||Object.keys(d.loads?.[i]||{}).length>0).map(h=>h.id);
   d.craneOwned=[...new Set([...roster.filter(h=>starters.includes(h.id)).map(h=>h.id),...d.craneOwned])];
@@ -410,6 +412,15 @@ window.ZZCrane=(()=>{
  // Independent weighted draws with replacement: no guarantee of any individual doll.
  const HERO_STOCK_WEIGHTS=[78,17,4,1],ZOMBIE_STOCK_WEIGHTS=[82,15,3];
  const stockTier=id=>isZombie(id)?(zombieNuts(id)===5?2:zombieNuts(id)===3?1:0):tier(id);
+ // Lifetime capture totals are separate from combat XP and shared badges.
+ const catchLimit=id=>[30,20,10,Infinity][stockTier(id)]??Infinity;
+ const catchCount=(d,id)=>Math.max(0,Math.floor(Number(d?.craneCaughtCounts?.[id])||0));
+ const remainingStock=(d,id)=>Math.max(0,catchLimit(id)-catchCount(d,id));
+ const capacity=(limits,id)=>limits?.[id]==null?Infinity:Math.max(0,limits[id]);
+ function filterStock(bodies,policy){
+  const allowed=new Set([...policy.heroes,...policy.zombies]),used=new Map();
+  return bodies.filter(v=>{const n=used.get(v.id)||0;if(!allowed.has(v.id)||n>=capacity(policy.remaining,v.id)||(v.id===policy.featured&&n>=1))return false;used.set(v.id,n+1);return true;});
+ }
  // Only actual normal-campaign clears count; other modes never unlock rarity.
  function stockPolicy(d,roster){
   const ids=roster.map(h=>h.id),common=ids.filter(id=>tier(id)===0);
@@ -421,13 +432,13 @@ window.ZZCrane=(()=>{
     grade=n;if(next){featured=next;break;}
    }
   }
-  const heroes=ids.filter(id=>tier(id)===0||(tier(id)<=grade&&owned(d,id))||id===featured);
-  const zombies=availableZombies().map(z=>z.id).filter(id=>stockTier(id)<=grade);
-  return {grade,featured,heroes,zombies};
+  const heroes=ids.filter(id=>remainingStock(d,id)>0&&(tier(id)===0||(tier(id)<=grade&&owned(d,id))||id===featured));
+  const zombies=availableZombies().map(z=>z.id).filter(id=>stockTier(id)<=grade&&remainingStock(d,id)>0);
+  const remaining=Object.fromEntries([...heroes,...zombies].filter(id=>Number.isFinite(catchLimit(id))).map(id=>[id,remainingStock(d,id)]));
+  return {grade,featured,heroes,zombies,remaining};
  }
  function stockAllowed(board,policy){
-  const ids=new Set([...policy.heroes,...policy.zombies]),bodies=board?.bodies||[];
-  return bodies.every(d=>ids.has(d.id))&&(!policy.featured||bodies.filter(d=>d.id===policy.featured).length<=1);
+  const bodies=board?.bodies||[];return filterStock(bodies,policy).length===bodies.length;
  }
  function needsStockRefresh(board,d,roster){
   const policy=stockPolicy(d,roster);
@@ -435,7 +446,7 @@ window.ZZCrane=(()=>{
  }
  function resetCommand(d,roster,x=43){
   const policy=stockPolicy(d,roster);
-  return {kind:'reset',x,roster:policy.heroes,zombies:policy.zombies,featured:policy.featured};
+  return {kind:'reset',x,roster:policy.heroes,zombies:policy.zombies,featured:policy.featured,remaining:policy.remaining};
  }
  function stockPick(ids,weights,rng){
   const buckets=weights.map((_,i)=>ids.filter(id=>stockTier(id)===i));
@@ -449,24 +460,26 @@ window.ZZCrane=(()=>{
   }
   return ids.at(-1);
  }
- function stockIds(heroes,zombies,count,rng,featured=null){
-  if(featured&&count>0&&heroes.includes(featured)){const rest=stockIds(heroes.filter(id=>id!==featured),zombies,count-1,rng);return shuffle([...rest,featured],rng);}
+ function stockIds(heroes,zombies,count,rng,featured=null,limits=null){
+  if(featured&&count>0&&heroes.includes(featured)&&capacity(limits,featured)>0){const rest=stockIds(heroes.filter(id=>id!==featured),zombies,count-1,rng,null,limits);return shuffle([...rest,featured],rng);}
+  const left={...limits};
   const zCount=!zombies.length?0:!heroes.length?count:Math.round(count*(.40+rng()*.16));
   const ids=[];
   for(let i=0;i<count;i++){
    const zombie=i<zCount;
-   const id=stockPick(zombie?zombies:heroes,zombie?ZOMBIE_STOCK_WEIGHTS:HERO_STOCK_WEIGHTS,rng);
-   if(id)ids.push(id);
+   const pool=(zombie?zombies:heroes).filter(id=>capacity(left,id)>0),other=(zombie?heroes:zombies).filter(id=>capacity(left,id)>0);
+   const id=stockPick(pool,zombie?ZOMBIE_STOCK_WEIGHTS:HERO_STOCK_WEIGHTS,rng)||stockPick(other,zombie?HERO_STOCK_WEIGHTS:ZOMBIE_STOCK_WEIGHTS,rng);
+   if(!id)break;ids.push(id);if(left[id]!=null)left[id]--;
   }
   return shuffle(ids,rng);
  }
  function populate(roster,rng,round,old=null,policy=null){
   const zombies=policy?.zombies||availableZombies().map(z=>z.id),heroes=policy?.heroes||roster.map(h=>h.id),featured=policy?.featured||null;
-  const allowed=new Set([...heroes,...zombies]);let seenFeatured=false;
-  let ids=old?old.bodies.map(v=>v.id).filter(id=>{if(!allowed.has(id))return false;if(id!==featured)return true;if(seenFeatured)return false;seenFeatured=true;return true;}).slice(0,BOARD_SIZE):[];
+  let ids=old?filterStock(old.bodies,{heroes,zombies,featured,remaining:policy?.remaining}).map(v=>v.id).slice(0,BOARD_SIZE):[];
   if(featured&&!ids.includes(featured)&&ids.length>=BOARD_SIZE)ids.pop();
   const missing=featured&&!ids.includes(featured)?featured:null;
-  ids.push(...stockIds(heroes.filter(id=>id!==featured||id===missing),zombies,BOARD_SIZE-ids.length,rng,missing));
+  const left={...policy?.remaining};for(const id of ids)if(left[id]!=null)left[id]--;
+  ids.push(...stockIds(heroes.filter(id=>id!==featured||id===missing),zombies,BOARD_SIZE-ids.length,rng,missing,left));
   const used=new Set(),oldById=new Map();
   if(old)for(const v of old.bodies){const q=oldById.get(v.id)||[];q.push(v.serial);oldById.set(v.id,q);}
   const bodies=[];
@@ -530,7 +543,7 @@ window.ZZCrane=(()=>{
    const rng=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
    const heroes=(command.roster||[]).filter(id=>!isZombie(id)&&geometry.has(id)),zombies=Array.isArray(command.zombies)?command.zombies.filter(id=>isZombie(id)&&geometry.has(id)):availableZombies().map(z=>z.id);
    const count=22+Math.floor(rng()*7);
-   const ids=stockIds(heroes,zombies,count,rng,command.featured);
+   const ids=stockIds(heroes,zombies,count,rng,command.featured,command.remaining);
    const claw={x:startX,y:56,rail:startX,gap:CLOSED_GAP};
    // Only newly dropped stock can win; the old pile is discarded without rewards.
    const collectReset=v=>caught.push(v.id);
@@ -744,7 +757,7 @@ window.ZZCrane=(()=>{
  }
  function awardCaught(d,caught,roster){
   const rewards=[];
-  for(const id of caught){if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
+  for(const id of caught){if(remainingStock(d,id)<=0)continue;d.craneCaughtCounts[id]=Math.min(1e9,catchCount(d,id)+1);if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   return rewards;
  }
  function modify(d,action,arg,roster,rng=Math.random){
@@ -762,7 +775,7 @@ window.ZZCrane=(()=>{
    d.craneReserved=false;d.craneCredits=Math.min(999,d.craneCredits+1);return 0;
   }
   if(action==='crane-init'){
-   if(valid(d.crane,roster)&&!empty(d.crane)&&!needsStockRefresh(d.crane,d,roster))return undefined;
+   if(valid(d.crane,roster)&&!needsStockRefresh(d.crane,d,roster)&&(!empty(d.crane)||!stockPolicy(d,roster).heroes.length&&!stockPolicy(d,roster).zombies.length))return undefined;
    if(!masksReady(roster))return undefined;
    const old=d.crane,policy=stockPolicy(d,roster);
    if(valid(old,roster)&&!empty(old)){d.crane=populate(roster,rng,(old.round||0)+1,old,policy);return 0;}
@@ -772,9 +785,9 @@ window.ZZCrane=(()=>{
   }
   if(action==='crane-reset'){
    if(d.craneNuts<RESET_COST||!valid(d.crane,roster)||!masksReady([...roster,...ZOMBIES]))return undefined;
-   const cmd=resetCommand(d,roster,arg?.x);
+   const cmd=resetCommand(d,roster,arg?.x);if(!cmd.roster.length&&!cmd.zombies.length)return undefined;
    const p=arg&&typeof arg==='object'?prepared.get(arg):null;if(p)prepared.delete(arg);
-   const sameRoster=Array.isArray(arg?.roster)&&JSON.stringify(arg.roster)===JSON.stringify(cmd.roster)&&JSON.stringify(arg.zombies)===JSON.stringify(cmd.zombies)&&arg.featured===cmd.featured;
+   const sameRoster=Array.isArray(arg?.roster)&&JSON.stringify(arg.roster)===JSON.stringify(cmd.roster)&&JSON.stringify(arg.zombies)===JSON.stringify(cmd.zombies)&&arg.featured===cmd.featured&&JSON.stringify(arg.remaining)===JSON.stringify(cmd.remaining);
    const result=p&&sameRoster&&p.initial===JSON.stringify(d.crane)?p.result:simulate(d.crane,cmd,false);
    d.crane=result.board;d.craneNuts-=RESET_COST;const rewards=awardCaught(d,result.caught,roster);d.crane.last={kind:'reset',rewards};return 0;
   }
@@ -789,5 +802,5 @@ window.ZZCrane=(()=>{
   const rewards=awardCaught(d,r.caught,roster);
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent};return 0;
  }
- return {stockIds,stockTier,stockPolicy,stockAllowed,needsStockRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();
