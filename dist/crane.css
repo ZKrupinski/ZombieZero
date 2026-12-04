@@ -229,3 +229,7 @@ html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#
  #radio-dialog #claw-coin-slot[data-guide="true"] .coin-guide,#radio-dialog #claw-drop[data-lamp] .grab-cap{animation:none;transition:none}
  #radio-dialog #claw-drop[data-lamp="ready"] .grab-cap,#radio-dialog #claw-drop[data-lamp="return"] .grab-cap{animation:none;filter:brightness(1.19) drop-shadow(0 0 4px #ffbc27)}
 }
+
+/* Keep the five-letter pixel label on one line in the recessed plate. */
+#radio-dialog #claw-reset>span{white-space:nowrap;letter-spacing:0;font-size:clamp(6px,calc(var(--crane-h) * .0113),10px)}
+#radio-dialog #claw-reset>small{letter-spacing:0}
