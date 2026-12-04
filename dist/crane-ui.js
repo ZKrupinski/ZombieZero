@@ -18,7 +18,7 @@
   return {img:cache.get(src),atlas:src==='assets/ip/hero-idle-v55.png',row};
  }
  let craneAiming=false,craneMusicResultUntil=0;
- let coinTimer=0,popTimer=0;let canvas,g,dropBtn,refillBtn,resetBtn,nutCount,depthInput,tickets,collection,coinSlot,wallet,raf=0,lastTime=0,x=240,aim=240,move=0,anim=null,loading=false,nudgeAt=-Infinity,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
+ let coinTimer=0;let canvas,g,joy,releaseJoystick,dropBtn,refillBtn,resetBtn,nutCount,depthInput,tickets,collection,coinSlot,wallet,raf=0,lastTime=0,x=240,aim=240,move=0,anim=null,loading=false,nudgeAt=-Infinity,settleAt=0,swing={x:240,v:0,tilt:0,w:0};
  // Preserve the previous painter order for overlapping dolls at nearly equal Y.
  // Contact solver subpixel corrections must not reverse their front/back order.
  const DOLL_LAYER_HYSTERESIS=7;
@@ -74,11 +74,13 @@
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
  function hasStock(){const p=C.stockPolicy(data(),HEROES);return !!(p.heroes.length||p.zombies.length||p.returning.length)}
  function init(){return ready()&&(!C.empty(board())||!hasStock())&&!C.needsStockRefresh(board(),data(),HEROES)||P.garageAction('crane-init',null,0)}
- function controlsPose(credits,coins,kind,reserved,empty,pop){
+ const hasAimCredit=d=>d.craneCredits>0&&!d.craneReserved;
+ function controlsPose(credits,coins,kind,reserved,empty){
   const grabbing=kind==='grab',blocked=grabbing||kind==='reset';
-  return {button:grabbing?'held':!blocked&&!empty&&credits>0?'ready':!blocked&&pop?'return':'dark',
+  const aimEnabled=!blocked&&!empty&&hasAimCredit({craneCredits:credits,craneReserved:reserved});
+  return {button:grabbing?'held':aimEnabled?'ready':'dark',aimEnabled,
    insert:!blocked&&!reserved&&coins>0&&credits<999,
-   guide:!blocked&&!reserved&&!empty&&credits===0&&coins>0&&!pop};
+   guide:!blocked&&!reserved&&!empty&&credits===0&&coins>0};
  }
  function hud(){
   const d=data(),credits=Number(d.craneCredits)||0,coins=Number(d.tickets)||0,credit=String(credits).padStart(3,'0');
@@ -89,12 +91,14 @@
   wallet.closest('.crane-pocket').dataset.digits=String(pockets.length);
   collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
   const valid=ready(),empty=!valid||C.empty(board()),stock=hasStock(),kind=anim?.command.kind;
-  const pose=controlsPose(credits,coins,kind,d.craneReserved,empty,!!popTimer);
+  const pose=controlsPose(credits,coins,kind,d.craneReserved,empty);
   coinSlot.disabled=!valid||!pose.insert||(!stock&&empty);
   coinSlot.setAttribute('aria-label','Insert one coin · '+coins+' '+(coins===1?'coin':'coins')+' available');
   coinSlot.dataset.guide=String(pose.guide);
   dropBtn.dataset.lamp=pose.button;
-  dropBtn.disabled=kind==='grab'||kind==='reset'||empty;
+  dropBtn.disabled=!pose.aimEnabled;
+  joy.setAttribute('aria-disabled',String(!pose.aimEnabled));
+  if(!pose.aimEnabled)releaseJoystick(false);
   refillBtn.hidden=!empty||!!anim||!stock;refillBtn.disabled=!!anim||!stock;depthInput.disabled=!!anim;
   resetBtn.disabled=!!(anim&&kind!=='settle')||!valid||!stock||d.craneNuts<C.RESET_COST;nutCount.textContent=String(d.craneNuts||0);
  }
@@ -194,20 +198,28 @@
   x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;craneAiming=false;craneMusicResultUntil=0;lastTime=0;nudgeAt=-Infinity;settleAt=performance.now()+350;dollLayerOrder=[];idleSettleAvailable=true;
   note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.textContent=ready()?'READY':'SAVE ERROR';
   for(const h of HEROES)art(h.id);
-  const joy=$('claw-joystick'),lever=joy.querySelector('.joy-lever');
-  const joyRelease=()=>{if(move)window.ZZCraneAudioEvent?.('joyRelease');move=0;joy.setAttribute('aria-valuenow','0');lever.style.transform='rotate(0deg)'};
+  joy=$('claw-joystick');
+  const lever=joy.querySelector('.joy-lever');
+  let pointer=null;
+  releaseJoystick=(audible=true)=>{
+   const id=pointer;pointer=null;
+   if(audible&&move)window.ZZCraneAudioEvent?.('joyRelease');
+   move=0;joy.setAttribute('aria-valuenow','0');lever.style.transform='rotate(0deg)';
+   if(id!==null&&joy.hasPointerCapture?.(id))joy.releasePointerCapture?.(id);
+  };
+  const joyRelease=e=>{if(e.pointerId===pointer)releaseJoystick()};
   function joyPoint(e){
-   if(['grab','reset'].includes(anim?.command.kind))return;
+   if(!hasAimCredit(data())||['grab','reset'].includes(anim?.command.kind))return;
    const r=joy.getBoundingClientRect(),v=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.35)));
    const oldDir=Math.sign(move);move=Math.abs(v)<.12?0:v;if(Math.sign(move)!==oldDir&&move)window.ZZCraneAudioEvent?.('joyStep');if(move&&!craneAiming){craneAiming=true;window.ZZCraneMusic?.({phase:'aim',event:'begin'});}
    joy.setAttribute('aria-valuenow',String(Math.round(move)));lever.style.transform='rotate('+move*23+'deg)';
   }
-  joy.addEventListener('pointerdown',e=>{if(!interruptIdle())return;window.ZZCraneAudioEvent?.('joystick');e.preventDefault();joy.setPointerCapture?.(e.pointerId);joyPoint(e);});
-  joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture?.(e.pointerId))joyPoint(e)});
+  joy.addEventListener('pointerdown',e=>{if(pointer!==null||!hasAimCredit(data())||!interruptIdle())return;window.ZZCraneAudioEvent?.('joystick');e.preventDefault();pointer=e.pointerId;joy.setPointerCapture?.(e.pointerId);joyPoint(e);});
+  joy.addEventListener('pointermove',e=>{if(e.pointerId===pointer&&joy.hasPointerCapture?.(e.pointerId))joyPoint(e)});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(event,joyRelease);
-  joy.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!interruptIdle())return;move=e.code==='ArrowLeft'?-1:1;if(!craneAiming){craneAiming=true;window.ZZCraneMusic?.({phase:'aim',event:'begin'});}joy.setAttribute('aria-valuenow',String(move));lever.style.transform='rotate('+move*23+'deg)'}});
-  joy.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();joyRelease()}});
-  joy.addEventListener('blur',joyRelease);
+  joy.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!hasAimCredit(data())||!interruptIdle())return;move=e.code==='ArrowLeft'?-1:1;if(!craneAiming){craneAiming=true;window.ZZCraneMusic?.({phase:'aim',event:'begin'});}joy.setAttribute('aria-valuenow',String(move));lever.style.transform='rotate('+move*23+'deg)'}});
+  joy.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();releaseJoystick()}});
+  joy.addEventListener('blur',()=>releaseJoystick());
   dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;const ok=init();note.textContent=ok?'NEW PILE':'SAVE ERROR';if(ok){dollLayerOrder=[];idleSettleAvailable=true;queueStockReaction(board());}hud()};
   hud();draw();
   // The first complete canvas frame and all visible bitmap assets exist before opening.
@@ -233,7 +245,6 @@
   if(action==='crane-grab'){
    if(!P.garageAction('crane-reserve',null,0)){creditDenied();return;}
    clearStockReaction();craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'down',event:'begin'});nudgeAt=-Infinity;
-   clearTimeout(popTimer);popTimer=0;
    try{navigator.vibrate?.(18)}catch{}
    try{window.ZZCraneAudioEvent?.('button')}catch{}
 
@@ -249,12 +260,11 @@
  }
  function insertCoin(){
   if(!ready()||!interruptIdle()||!P.garageAction('crane-insert',null,0)){creditDenied();return;}
-  clearTimeout(popTimer);popTimer=0;
   coinSlot.classList.remove('coin-drop');void coinSlot.offsetWidth;coinSlot.classList.add('coin-drop');
   clearTimeout(coinTimer);coinTimer=setTimeout(()=>coinSlot.classList.remove('coin-drop'),650);
   window.ZZCraneAudioEvent?.('coin');note.textContent='CREDIT +1';hud();
  }
- function drop(){if(!ready()||C.empty(board())||!interruptIdle())return;const p=C.suspendedPose(swing);execute('crane-grab',{kind:'grab',x:p.x,rail:x,pivotX:swing.x,swingV:swing.v,swingW:swing.w,tilt:swing.tilt,depth:Number(depthInput.value)})}
+ function drop(){if(!hasAimCredit(data())||!ready()||C.empty(board())||!interruptIdle())return;const p=C.suspendedPose(swing);execute('crane-grab',{kind:'grab',x:p.x,rail:x,pivotX:swing.x,swingV:swing.v,swingW:swing.w,tilt:swing.tilt,depth:Number(depthInput.value)})}
  function rect(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill()}
  function poly(points,color){g.fillStyle=color;g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fill()}
  function spriteBounds(id,img,atlas,row){
@@ -490,11 +500,6 @@
   g.restore();craneAudio(c,bodies);if(dialog.open)window.ZZCraneMusic?.({phase:craneMusicPhase(c)});
   if(anim&&anim.session.done&&anim.t*40>=anim.session.frames.length-1){
    const completed=anim,ok=saveAnimation(completed),r=completed.result;if(['grab','reset'].includes(r?.kind)){x=aim=r.kind==='grab'?(completed.session.frames.at(-1)?.claw.rail??43):43;swing={x,v:0,tilt:0,w:0};}anim=null;
-   if(completed.command.kind==='grab'&&ok){
-    // With another credit queued, keep blinking; otherwise show a short return pulse before the slot guide.
-    clearTimeout(popTimer);
-    popTimer=setTimeout(()=>{popTimer=0;if(dialog.open)hud();},950);
-   }
    if(ok&&r?.kind==='reset')queueStockReaction(board());
    if(ok&&['grab','reset','wiggle','kick'].includes(r?.kind))idleSettleAvailable=true;
    const rewards=r?.rewards||[];
@@ -506,14 +511,14 @@
    if(ok&&['grab','reset'].includes(r?.kind)&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&C.empty(board())&&hasStock()){init();queueStockReaction(board());}hud();
   }
  }
- function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+move*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
+ function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+(hasAimCredit(data())?move:0)*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
  // Prewarm after the menu first becomes interactive; defer if gameplay has begun.
  const scheduleWarm=()=>{if('requestIdleCallback' in window)window.requestIdleCallback(warmCrane,{timeout:1800});else setTimeout(warmCrane,400)};
  if(document.readyState==='complete')scheduleWarm();else window.addEventListener('load',scheduleWarm,{once:true});
  open.addEventListener('pointerenter',warmCrane,{passive:true});
  open.onclick=show;$('radio-close').onclick=()=>{if(!['grab','reset'].includes(anim?.command.kind))dialog.close();};
  dialog.addEventListener('cancel',e=>{if(['grab','reset'].includes(anim?.command.kind))e.preventDefault();});
- dialog.addEventListener('close',()=>{clearTimeout(popTimer);popTimer=0;clearTimeout(coinTimer);window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;dollLayerOrder=[];idleSettleAvailable=true;clearStockReaction();clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
+ dialog.addEventListener('close',()=>{releaseJoystick(false);clearTimeout(coinTimer);window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;dollLayerOrder=[];idleSettleAvailable=true;clearStockReaction();clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
  dialog.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===$('claw-joystick')){e.preventDefault();e.stopPropagation();drop()}});
- window.addEventListener('blur',()=>{move=0});
+ window.addEventListener('blur',()=>releaseJoystick?.(false));
 })();
