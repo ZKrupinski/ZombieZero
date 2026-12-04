@@ -14,13 +14,12 @@ function loc(s){const n=html.indexOf(s);assert(n>=0,'missing DOM item: '+s);retu
 const logo=loc('class="overlay-logo');
 const heroes=loc('id="heroes"');
 const start=loc('<button id="start">GAME START</button>');
-const heading=loc('<span class="zz-mode-heading" aria-hidden="true">EXTRA MODE</span>');
 const endless=loc('id="endless"');
 const mini=loc('id="mini-horde"');
 const fortress=loc('id="fortress-horde"');
 const dock=loc('<nav id="main-dock"');
-assert(logo<heroes&&heroes<start&&start<heading&&heading<endless&&endless<mini&&mini<fortress&&fortress<dock,
- 'all six sections form one document flow: logo, reel, CTA, heading, modes, dock');
+assert(logo<heroes&&heroes<start&&start<endless&&endless<mini&&mini<fortress&&fortress<dock,
+ 'logo, reel, CTA, modes and dock form one document flow');
 assert(html.includes('id="hero-0"')&&html.includes('id="hero-4"'),
  'keep existing five-character reel art and navigation');
 assert(game.includes("if(mode==='menu')$('start').textContent='GAME START';"),
@@ -32,13 +31,13 @@ assert(game.includes("start('endless')")&&game.includes("start('mini')")&&game.i
 for(const id of ['garage-open','radio-open','upgrade-open'])assert(html.includes('id="'+id+'"'));
 for(const key of ['grid-template-columns:repeat(3,minmax(0,1fr))',
  'grid-template-rows:', 'grid-row:1!important','grid-row:2!important',
- 'grid-row:3!important','grid-row:4!important','grid-row:5!important','grid-row:6!important',
+ 'grid-row:3!important','grid-row:5!important','grid-row:6!important',
  'position:relative!important;inset:auto!important',
  'transform:none!important', 'overflow:hidden!important',
  'overflow-x:hidden!important;overflow-y:hidden!important',
  'height:100%!important','max-height:100%!important',
  'background-image:url("assets/ui/mode-icons-v330.avif")',
- 'content:"BASIC MODE START"','content:"»"'
+ 'content:attr(data-mode-name)','margin:var(--zz-dock-gap) 0 0'
 ])assert(css.includes(key),'missing responsive layout property: '+key);
 assert(css.includes('#overlay[data-screen="selection"][hidden]'),
  'selection grid must remain hidden when playing a wave');
@@ -51,15 +50,15 @@ assert(css.includes('calc(306px * var(--ui-scale,1))'),
  'large zombie logo reduced from 360px to about 85%');
 assert(css.includes('#overlay[data-screen="selection"]'),
  'selection styles scoped away from GAME OVER and pause');
-assert(css.includes('calc(39px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))'),
+assert(css.includes('calc(17px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))'),
  'safe footer and citizen area preserved');
 // Compute normalized grid heights to catch accidental growth or overflow at
 // 9:16 and small real displays; the CSS uses these same fractions.
-const rows=[28.5,30,8.5,3.5,16,13.5];
+const rows=[28.5,30,8.5,2.5,16,14.5];
 assert.equal(rows.reduce((a,b)=>a+b,0),100);
 for(const [width,height] of [[450,710],[360,640],[400,711],[450,800],[320,568]]){
  const scale=Math.min(width/450,height/710);
- const top=38*scale,bottom=39*scale,usable=height-top-bottom;
+ const top=32*scale,bottom=17*scale,usable=height-top-bottom;
  assert(usable>0);
  const heights=rows.map(r=>usable*r/100);
  const end=top+heights.reduce((a,b)=>a+b,0);
@@ -69,7 +68,7 @@ for(const [width,height] of [[450,710],[360,640],[400,711],[450,800],[320,568]])
  assert(heights[2]>22,'main START remains tappable');
  assert(heights[4]>40&&heights[5]>40,'both secondary mode and dock rows stay visible');
 }
-assert(html.includes('selection-layout-v332.css?v=334-compact-six-button-feedback'),
+assert(html.includes('selection-layout-v332.css?v=610-clean-menu'),
  'new layout must load after existing badge art styles');
 assert(html.indexOf('mode-icons-v330.css')<html.indexOf('selection-layout-v332.css'));
 assert(sw.includes("'./selection-layout-v332.css'"),'new layout remains in resource inventory');
@@ -79,14 +78,17 @@ assert(css.includes('transform:translateY(calc(-6px * var(--ui-scale,1)))!import
  'character selector moved slightly up, while retaining grid layout');
 assert(css.includes('transform:translateY(calc(-4px * var(--ui-scale,1)))!important'),
  'Game Start button also raised, opening space below it');
-assert(css.includes('align-items:flex-end!important;justify-content:center!important;gap:8px!important'),
- 'EXTRA MODE heading lowered to the adjacent icon row');
-assert(css.includes('transform:translateY(calc(2px * var(--ui-scale,1)))!important'),
- 'EXTRA MODE text hugs the three secondary mode badges');
+assert(!html.includes('class="zz-mode-heading"')&&!html.includes('class="selection-copyright"'),
+ 'do not render decorative text above the badges or below the dock');
+assert(css.includes('>.label,')&&css.includes('>#title{\n  display:none!important;'),
+ 'shared state headings are suppressed only in selection');
+for(const [id,name] of [['endless','ENDLESS'],['mini-horde','SWARM'],['fortress-horde','DEFENSE']]){
+ assert(html.includes('id="'+id+'" type="button" data-mode-name="'+name+'"'));
+}
 assert(css.includes('justify-self:center!important;align-self:start!important'),
  'secondary icon row aligns to its top instead of floating between rows');
-assert(css.includes('margin:calc(-2px * var(--ui-scale,1)) 0 0!important'),
- 'secondary icons sit slightly closer to the EXTRA MODE label');
+assert(css.includes('#main-dock::before{')&&css.includes('--zz-dock-gap:clamp('),
+ 'tools have independent space and a quiet divider');
 // v334: the same centered 3 lanes are shared by both lower button rows.
 // They stay in flow and expose clear pressed states on touch and keyboard.
 assert(css.includes('repeat(3,minmax(0,calc(112px * var(--ui-scale,1))))'),
@@ -116,5 +118,6 @@ for(const size of [450,360,320]){
  assert((centers[1]-centers[0]-badgeWidth)>=9*scale,
   'badges remain distinct independent tap targets');
 }
-console.log('PASS v332/v334: compact aligned 6-button icon grid, press squash/flash, no-scroll Game Start layout.');
+console.log('PASS selection layout: single-word mode badges, separate tools row and no-scroll stage.');
+
 

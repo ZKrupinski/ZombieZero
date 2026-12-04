@@ -19,15 +19,8 @@ assert(selection.includes('id="hero-0"')&&selection.includes('id="hero-1"')&&sel
  'all three original hero controls retained');
 assert(selection.includes('id="hero-stats"')&&selection.includes('id="start"'),
  'character stats and start action preserved');
-assert(selection.includes('<div class="selection-copyright" aria-label="저작권">'),
- 'separate copyright inside selection overlay');
-assert(selection.includes('NOVALIGHT x AHNDANTE x BLACKRAIN')&&
- selection.includes('2027 All Rights Reserved.'),
- 'same two-line exact title screen credits');
-assert(selection.indexOf('id="hint"')<selection.indexOf('class="selection-copyright"'),
- 'selection copyright lies below character and start controls');
-assert(selection.indexOf('class="selection-copyright"')<selection.lastIndexOf('</div>'),
- 'copyright is located inside overlay');
+assert(!selection.includes('class="selection-copyright"')&&!selection.includes('All Rights Reserved.'),
+ 'selection removes decorative credits without affecting the boot title');
 assert(html.includes('v127-wide-selection'),'new stylesheet cache is invalidated');
 assert(sw.includes('v127-wide-selection'),'service worker cache refreshed');
 const pos=css.indexOf('/* v127: Wider arcade hero selection');
@@ -75,4 +68,4 @@ assert(app.includes("root.classList.add('zz-scene-selection','zz-boot-complete')
 assert(selection.includes('assets/ip/zombie-zero-bi-v75.png'),'approved logo preserved');
 assert(html.includes('NOVALIGHT ARCADE 001 / ZOMBIE SURVIVAL')&&
  html.includes('From HERO to ZERO'),'title and selection share branding');
-console.log('PASS v127: full-width 3-hero selection, correctly scaled 8x3 bitmap animation, larger hero text and stats, lime centered credits, responsive safe-area layout, no results/title regressions.');
+console.log('PASS v127: full-width 3-hero selection, correctly scaled 8x3 bitmap animation, larger hero text and stats, clean selection footer, responsive safe-area layout, no results/title regressions.');

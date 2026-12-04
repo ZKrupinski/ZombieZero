@@ -7,7 +7,7 @@ const sandbox={navigator:{},document:{getElementById:el,addEventListener:noop},w
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('dist/game.js','utf8'),sandbox);
 const run=s=>vm.runInContext(s,sandbox);
-assert.equal(el('endless').textContent,'ENDLESS WAVE','selection offers endless');
+assert.equal(el('endless').textContent,'ENDLESS','selection offers endless');
 for(const name of ['campaign','endless']){
  run("selectedHero=2;start('"+name+"');end('RESULTS TEST')");
  assert.equal(run('mode'),'over');
@@ -27,7 +27,7 @@ for(const name of ['campaign','endless']){
  assert.equal(el('heroes').hidden,false);
  assert.equal(el('label').textContent,'NOVALIGHT ARCADE 001 / ZOMBIE SURVIVAL');
  assert.equal(el('title').textContent,'From HERO to ZERO');
- assert.equal(el('endless').textContent,'ENDLESS WAVE');
+ assert.equal(el('endless').textContent,'ENDLESS');
  assert.equal(el('start').textContent,'GAME START','campaign start CTA stays constant after returning to character selection');
  assert.equal(run('selectedHero'),2);
  el('start').onclick();
@@ -66,5 +66,5 @@ assert.equal(el('label').textContent,'VICTORY');
 assert.equal(el('endless').textContent,'MAIN MENU');
 el('endless').onclick();
 assert.equal(run('mode'),'menu');
-assert.equal(el('endless').textContent,'ENDLESS WAVE');
+assert.equal(el('endless').textContent,'ENDLESS');
 console.log('PASS v138: one-time fast retreat + gradual ~14-second solo boss descent; replay/menu and ordinary bosses unchanged.');

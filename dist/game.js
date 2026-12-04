@@ -1036,28 +1036,29 @@ function endlessUI(){
  const el=$('endless');
  const mini=$('mini-horde');
  const barricade=$('fortress-horde');
- const configure=(button,id,label,detail,required,launch)=>{
+ const configure=(button,id,label,required,launch)=>{
   if(!button)return;
   const menu=mode==='menu',allowed=canStartMode(id);
   button.hidden=!menu;button.disabled=menu&&!allowed;
   button.setAttribute('data-mode-locked',String(menu&&!allowed));
-  button.innerHTML=label+' <small>'+(allowed?detail:'CLEAR STAGE '+required)+'</small>';
-  button.setAttribute('aria-label',allowed?label:label+' · 기본모드 '+required+' 스테이지 클리어 필요');
+  button.textContent=label;
+  const name=allowed?label:label+' · 기본모드 '+required+' 스테이지 클리어 필요';
+  button.title=name;button.setAttribute('aria-label',name);
   button.onclick=menu&&allowed?launch:null;
  };
- configure(mini,'mini','MINI HORDE','18×8',10,()=>start('mini'));
- configure(barricade,'fortress','BARRICADE','HORDE',20,()=>start('fortress'));
+ configure(mini,'mini','SWARM',10,()=>start('mini'));
+ configure(barricade,'fortress','DEFENSE',20,()=>start('fortress'));
  el.hidden=mode!=='menu'&&mode!=='over';
  if(mode==='menu'){
   const allowed=canStartMode('endless');
   el.disabled=!allowed;el.setAttribute('data-mode-locked',String(!allowed));
-  el.textContent='ENDLESS WAVE';
-  if(!allowed)el.innerHTML='ENDLESS WAVE <small>CLEAR STAGE 30</small>';
-  el.setAttribute('aria-label',allowed?'선택한 캐릭터로 엔드리스 모드 시작':'기본모드 30 스테이지 클리어 필요');
+  el.textContent='ENDLESS';
+  el.title=allowed?'ENDLESS':'ENDLESS · 기본모드 30 스테이지 클리어 필요';
+  el.setAttribute('aria-label',el.title);
   el.onclick=allowed?()=>start('endless'):null;
  }else if(mode==='over'){
   el.disabled=false;el.setAttribute('data-mode-locked','false');
-  el.textContent='MAIN MENU';
+  el.textContent='MAIN MENU';el.title='';
   el.setAttribute('aria-label','캐릭터 선택 화면으로 돌아가기');
   el.onclick=backToSelection;
  }else el.onclick=null;

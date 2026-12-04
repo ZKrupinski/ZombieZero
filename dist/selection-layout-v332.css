@@ -4,7 +4,7 @@
    Only selection is changed: GAME OVER / PAUSED retain existing controls. */
 
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]{
-  /* 38px reserved for the two title lines, 39px for bottom citizens/copyright.
+  /* Leave space for safe areas and reserve a distinct lower tools row.
      Grid children share the actual stage height; nothing can scroll away. */
   display:grid!important;
   box-sizing:border-box!important;
@@ -20,14 +20,14 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
     minmax(0,28.5fr)
     minmax(0,30fr)
     minmax(0,8.5fr)
-    minmax(0,3.5fr)
+    minmax(0,2.5fr)
     minmax(0,16fr)
-    minmax(0,13.5fr)!important;
+    minmax(0,14.5fr)!important;
   gap:0!important;
   padding:
-    calc(38px * var(--ui-scale,1) + env(safe-area-inset-top,0px))
+    calc(32px * var(--ui-scale,1) + env(safe-area-inset-top,0px))
     calc(9px * var(--ui-scale,1))
-    calc(39px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))!important;
+    calc(17px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))!important;
   justify-content:stretch!important;
   justify-items:stretch!important;
   align-content:stretch!important;
@@ -45,12 +45,10 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
   display:none!important;
 }
 
-/* Keep the two small title lines in the header. They are decorative
-   absolutes only; all interactive sections below are real grid children. */
+/* Shared state headings remain available to GAME OVER and PAUSED only. */
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>.label,
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#title{
-  grid-column:1/-1!important;
-  pointer-events:none!important;
+  display:none!important;
 }
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>.overlay-logo{
   grid-column:1/-1!important;grid-row:1!important;
@@ -97,7 +95,7 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
   height:calc(100% - 3px)!important;min-height:0!important;
   flex:none!important;
   margin:0 auto!important;
-  /* Raise main START to give EXTRA MODE a more deliberate breathing gap. */
+  /* Keep the authored START artwork aligned to the character carousel. */
   transform:translateY(calc(-4px * var(--ui-scale,1)))!important;
   padding:1px calc(35px * var(--ui-scale,1)) calc(10px * var(--ui-scale,1))!important;
   border:2px solid #fff5ac!important;border-radius:9px!important;
@@ -114,14 +112,14 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
   cursor:pointer;touch-action:manipulation;
 }
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start::before{
-  content:"»";position:absolute;right:4%;top:43%;
+  content:none;position:absolute;right:4%;top:43%;
   transform:translateY(-50%);
   font:1000 calc(28px * var(--ui-scale,1))/1 system-ui,sans-serif;
   color:#fff7bc;text-shadow:2px 2px 0 #ab5e1c,-1px -1px 0 #7d451d;
   pointer-events:none;
 }
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start::after{
-  content:"BASIC MODE START";position:absolute;left:0;right:0;bottom:3%;
+  content:none;position:absolute;left:0;right:0;bottom:3%;
   font:900 clamp(7px,calc(9px * var(--ui-scale,1)),11px)/1 Arial,sans-serif;
   color:#543b1c;text-shadow:none;letter-spacing:.045em;text-align:center;
   pointer-events:none;
@@ -131,32 +129,7 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
   box-shadow:inset 0 2px 0 #fff6c7,0 2px 0 #6b3c13!important;
 }
 
-/* EXTRA MODE is a heading within the same stage grid, not a floating panel. */
-#overlay>.zz-mode-heading{display:none!important}
-html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>.zz-mode-heading{
-  grid-column:1/-1!important;grid-row:4!important;
-  position:static!important;display:flex!important;
-  justify-self:stretch!important;align-self:stretch!important;
-  align-items:flex-end!important;justify-content:center!important;gap:8px!important;
-  width:100%!important;max-width:none!important;
-  height:100%!important;min-height:0!important;
-  /* Label hugs the extra-mode icon row rather than the main START row. */
-  padding:0 0 calc(1px * var(--ui-scale,1))!important;margin:0!important;
-  transform:translateY(calc(2px * var(--ui-scale,1)))!important;
-  color:#d9ebec!important;
-  font:900 clamp(9px,calc(12px * var(--ui-scale,1)),13px)/1 Arial,sans-serif!important;
-  letter-spacing:.12em!important;text-align:center!important;
-  text-shadow:0 2px 3px #06121c!important;
-  pointer-events:none!important;
-}
-html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>.zz-mode-heading::before,
-html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>.zz-mode-heading::after{
-  content:"";display:block;flex:0 1 20%;
-  height:2px;background:linear-gradient(90deg,transparent,#eac96b);
-}
-html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>.zz-mode-heading::after{
-  transform:scaleX(-1);
-}
+/* Grid row 4 is intentionally empty: air below the main START control. */
 
 /* Approved 3-frame bitmap atlas, each button occupies a REAL grid cell.
    No absolute positioning, negative margins or transform-based offsets. */
@@ -172,6 +145,7 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
   max-width:100%!important;max-height:100%!important;
   flex:none!important;
   margin:calc(-2px * var(--ui-scale,1)) 0 0!important;padding:0!important;
+  container-type:inline-size;
   /* This remains a real grid item, not an absolute-position overlay. */
   transform:none!important;
   border:0!important;border-radius:0!important;
@@ -204,6 +178,31 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
   display:none!important;
 }
 
+/* Reuse the approved bitmap, replacing only its printed nameplate in this
+   screen. The color and beveled edges follow the existing cabinet badges. */
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>[data-mode-name]::after{
+  content:attr(data-mode-name)!important;
+  position:absolute!important;inset:61.4% 8.5% 11.2%!important;
+  display:grid!important;place-items:center!important;box-sizing:border-box!important;
+  border:1px solid var(--zz-badge-rim)!important;border-radius:5px!important;
+  background:linear-gradient(178deg,var(--zz-badge-top),var(--zz-badge-bottom) 84%)!important;
+  box-shadow:inset 0 1px 0 #ffffff33,inset 0 -2px 0 #0006,0 1px 2px #0009!important;
+  color:var(--zz-badge-text)!important;
+  font:italic 950 clamp(7px,15cqi,17px)/1 system-ui,sans-serif!important;
+  letter-spacing:.015em!important;
+  text-shadow:0 1px 2px #040711,1px 0 1px #040711,-1px 0 1px #040711!important;
+  pointer-events:none!important;
+}
+#overlay>#endless{
+  --zz-badge-rim:#a588d9;--zz-badge-top:#443365;--zz-badge-bottom:#2a1b49;--zz-badge-text:#fff1ff;
+}
+#overlay>#mini-horde{
+  --zz-badge-rim:#87bcde;--zz-badge-top:#2a536e;--zz-badge-bottom:#132e49;--zz-badge-text:#daffff;
+}
+#overlay>#fortress-horde{
+  --zz-badge-rim:#cdb885;--zz-badge-top:#5a514d;--zz-badge-bottom:#302b2b;--zz-badge-text:#fff1bc;
+}
+
 /* Garage / Radio / Upgrade remain the same approved raster buttons. Their
    previously absolute dock is now the SIXTH grid row below extra modes. */
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"] #main-dock{
@@ -215,16 +214,27 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
   justify-self:stretch!important;align-self:stretch!important;
   box-sizing:border-box!important;
   width:100%!important;max-width:100%!important;
-  height:100%!important;min-height:0!important;max-height:100%!important;
+  --zz-dock-gap:clamp(4px,calc(9px * var(--ui-scale,1)),10px);
+  height:calc(100% - var(--zz-dock-gap))!important;min-height:0!important;max-height:100%!important;
   flex:none!important;
-  margin:0!important;padding:0!important;
+  margin:var(--zz-dock-gap) 0 0!important;padding:0!important;
+  border-radius:7px!important;
+  background:linear-gradient(180deg,#10233642,#08131ecd)!important;
+  box-shadow:inset 0 1px #a6dbf21c,0 3px 9px #02091335!important;
   gap:0!important;
   align-items:stretch!important;justify-items:stretch!important;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"] #main-dock::before{
+  content:"";position:absolute;pointer-events:none;
+  inset:calc(-.65 * var(--zz-dock-gap)) 4% auto;
+  height:1px;background:linear-gradient(90deg,transparent,#8eafc55c 25%,#8eafc55c 75%,transparent);
 }
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"] #main-dock>button{
   width:100%!important;height:100%!important;
   min-height:0!important;max-height:100%!important;
-  padding:0 0 2px!important;margin:0!important;
+  padding:0 0 calc(3px * var(--ui-scale,1))!important;margin:0!important;
+  color:#fff4d8!important;
+  text-shadow:0 1px 2px #040811,0 1px 4px #020a14!important;
   font-size:clamp(9px,calc(12px * var(--ui-scale,1)),13px)!important;
   touch-action:manipulation;
 }
@@ -292,16 +302,6 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
  #pause-main-menu,#hint,#overlay-fullscreen){
   display:none!important;
 }
-html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>.selection-copyright{
-  position:absolute!important;
-  bottom:calc(4px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))!important;
-  left:3px!important;right:3px!important;
-  margin:0!important;padding:0!important;
-  font-size:clamp(7px,calc(9px * var(--ui-scale,1)),10px)!important;
-  line-height:1.1!important;
-  z-index:2!important;
-  pointer-events:none!important;
-}
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"] #heroes .reel-arrow{
   touch-action:manipulation!important;
 }
@@ -309,8 +309,8 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
 /* On short windows the SAME six rows shrink together, never scroll. */
 @media(max-height:650px){
  html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]{
-  padding-top:calc(34px * var(--ui-scale,1) + env(safe-area-inset-top,0px))!important;
-  padding-bottom:calc(32px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))!important;
+  padding-top:calc(27px * var(--ui-scale,1) + env(safe-area-inset-top,0px))!important;
+  padding-bottom:calc(14px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))!important;
   grid-template-rows:minmax(0,26fr) minmax(0,31fr) minmax(0,9fr)
    minmax(0,4fr) minmax(0,16fr) minmax(0,14fr)!important;
  }
@@ -323,8 +323,8 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
 }
 @media(max-height:490px){
  html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]{
-  padding-top:calc(30px * var(--ui-scale,1) + env(safe-area-inset-top,0px))!important;
-  padding-bottom:calc(27px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))!important;
+  padding-top:calc(24px * var(--ui-scale,1) + env(safe-area-inset-top,0px))!important;
+  padding-bottom:calc(12px * var(--ui-scale,1) + env(safe-area-inset-bottom,0px))!important;
   grid-template-rows:minmax(0,21fr) minmax(0,34fr) minmax(0,10fr)
    minmax(0,4fr) minmax(0,16fr) minmax(0,15fr)!important;
  }
