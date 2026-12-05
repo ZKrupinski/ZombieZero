@@ -1416,6 +1416,7 @@ function rack(){
  yukiReadyAt=-Infinity;yukiBoostUntil=-Infinity;
  if(typeof resetSlowEchoHistory==='function')resetSlowEchoHistory();
  clearWormParade();wormNextAt=clock+4+Math.random()*2.5;
+ resetSwarmMarchRipple();
  standRetreat.length=0;standDangerTime=0;resistFlash=0;
  if(window.ZZProgression){lastStandCount=0;lastStandUsed=false;lastStandLastAt=-1e9;}
  bossTrashShots.length=0;
@@ -2635,6 +2636,50 @@ function updateWormParade(dt){
   }
  }
 }
+// V617: a visual breath through the normal SWARM ranks. This is separate
+// from the physical parades, and never changes an enemy's collision pose,
+// movement, attack schedule, random sequence, or projectile anchors.
+const SWARM_RIPPLE_CROSS=1.06,SWARM_RIPPLE_ROW=.022,SWARM_RIPPLE_LOCAL=.88;
+const SWARM_RIPPLE_TIME=SWARM_RIPPLE_CROSS+7*SWARM_RIPPLE_ROW+SWARM_RIPPLE_LOCAL;
+let swarmRippleStart=-Infinity,swarmRippleNext=Infinity,swarmRippleDirection=1;
+function resetSwarmMarchRipple(){
+ swarmRippleStart=-Infinity;swarmRippleNext=clock+1.35;
+ swarmRippleDirection=wave%2?-1:1;
+}
+function swarmRippleMember(z){
+ return !z.boss&&!Number.isInteger(z.eliteKind)&&!z.wormParade&&
+  !z.moleHop&&!Number.isFinite(z.breakoutTime)&&!z.eliteMotion&&
+  !(z.knockTime>0)&&!(z.hitHold>0)&&!(z.recoil>.02)&&
+  !(z.trashStopUntil>clock)&&!Number.isFinite(z.arrivalTime)&&!(z.burn>0)&&
+  !(z.bankFlashUntil>clock)&&!(z.hitShakeUntil>clock)&&
+  Number.isInteger(z.row)&&z.row>=0&&Number.isInteger(z.col)&&z.col>=0&&z.hp>0;
+}
+function updateSwarmMarchRipple(){
+ if(runMode!=='mini'||mode!=='playing'||!balls.length||balls[0]?.held||
+    clock<swarmRippleNext||wormParade||wormNextAt-clock<SWARM_RIPPLE_TIME)return;
+ if(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ let count=0,lo=Infinity,hi=-Infinity;
+ for(const z of foes)if(swarmRippleMember(z)){
+  count++;lo=Math.min(lo,z.col);hi=Math.max(hi,z.col);
+ }
+ if(count<14||hi-lo<7){swarmRippleNext=clock+.85;return}
+ swarmRippleStart=clock;
+ swarmRippleDirection=-swarmRippleDirection;
+ // Alternate the direction and vary the rests without consuming gameplay RNG.
+ swarmRippleNext=clock+(swarmRippleDirection>0?9.8:12.4);
+}
+function swarmMarchRippleOffset(z){
+ const age=clock-swarmRippleStart;
+ if(runMode!=='mini'||(mode!=='playing'&&mode!=='paused')||age<0||age>=SWARM_RIPPLE_TIME||
+    wormParade||balls[0]?.held||!swarmRippleMember(z))return 0;
+ const column=clamp(z.col/17,0,1);
+ const across=swarmRippleDirection>0?column:1-column;
+ const t=(age-across*SWARM_RIPPLE_CROSS-Math.min(7,z.row)*SWARM_RIPPLE_ROW)/SWARM_RIPPLE_LOCAL;
+ if(t<=0||t>=1)return 0;
+ // Broad lifted crest, soft follow-through, and a zero-slope return.
+ const crest=Math.sin(Math.PI*t);
+ return -7.2*crest*crest*(.54+.46*Math.sin(Math.PI*t));
+}
 // V349: conservative broad phase, preserves original foe order.
 function makeFoeGrid(actors){
  const cell=48,buckets=new Map(),seen=new Set();
@@ -2680,6 +2725,7 @@ function march(dt){
  if((isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures()))&&fortress)for(const z of foes){z.fortressPreviousX=z.x;z.fortressPreviousY=z.y}
  updateWormParade(dt);
  tryStartBreakouts();
+ updateSwarmMarchRipple();
  const sorted=[...foes].sort((a,b)=>b.y-a.y),done=[];
  for(const z of sorted){
   // Parade members already moved via the swept, safe group path.
@@ -5395,7 +5441,14 @@ function drawStruckZombie(z){
  const active=localHit||deviceBossHit;
  if(!active){delete z.fortressContactCel;
   if(z.bankFlashUntil>clock){g.save();g.filter='brightness(1.35)';zombie(knockVisualPosition(z));g.restore()}
-  else zombie(knockVisualPosition(z));if(entering)g.restore();return}
+  else{
+   const lift=typeof swarmMarchRippleOffset==='function'?swarmMarchRippleOffset(z):0;
+   // Ground shadows and gameplay hitboxes stay at the planted point.
+   if(lift){g.save();g.translate(0,lift);}
+   zombie(knockVisualPosition(z));
+   if(lift)g.restore();
+  }
+  if(entering)g.restore();return}
  const t=localHit?clock-(z.hitShakeFrom||clock):Math.max(0,clock-(z.fortressBossFlashUntil-.19)),duration=localHit?Math.max(.001,(z.hitShakeUntil||clock)-(z.hitShakeFrom||clock)):.19;
  const phase=t/duration;
  g.save();
