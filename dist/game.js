@@ -2241,6 +2241,25 @@ function updateGalagaOrbit(dt){
 // not intact rows or original column homes. Every member has its own clock.
 const HORDE_MOTIFS=['snake','orbit','figure8','zigzag','fan','ripple'];
 let lastHordeMotif='';
+const SWARM_DIVE_PATHS=['hook','slalom','spiral','sweep','switchback','split'];
+const SWARM_MASS_PATHS=['swell','swing','undertow'];
+// Each bag guarantees a mix without cycling through one predictable order.
+let swarmStyleBag=[],swarmLastStyle='',swarmLastDive='',swarmLastMass='',swarmLastFeint='';
+const swarmPatternBags=new Map();
+function swarmStyle(){
+ if(!swarmStyleBag.length)
+  swarmStyleBag=['short','short','short','short','dive','dive','dive','mass','mass'];
+ const choices=swarmStyleBag.map((kind,i)=>kind===swarmLastStyle?-1:i).filter(i=>i>=0);
+ const i=choices.length?choices[Math.floor(Math.random()*choices.length)]:0;
+ return swarmStyleBag.splice(i,1)[0];
+}
+function swarmPattern(list,previous){
+ let bag=swarmPatternBags.get(list);
+ if(!bag?.length){bag=list.slice();swarmPatternBags.set(list,bag)}
+ const choices=bag.map((kind,i)=>kind===previous?-1:i).filter(i=>i>=0);
+ const i=choices.length?choices[Math.floor(Math.random()*choices.length)]:0;
+ return bag.splice(i,1)[0];
+}
 function looseHordeEligible(z){
  return z&&!z.boss&&!z.moleHop&&!Number.isInteger(z.eliteKind)&&z.hp>0&&
   z.y>=ENEMY_TOP_Y&&z.y+z.h<DEFENSE_Y-WORM_SAFE_MARGIN-8&&
@@ -2260,7 +2279,7 @@ function looseHordeRoom(z,dx,dy){
  }
  return room;
 }
-function startLooseHordeParade(){
+function startLooseHordeParade(style=runMode==='mini'?'dive':'short'){
  if(!isMiniHorde()||mode!=='playing'||!balls.length||balls[0]?.held||
     wormParade||clock<wormNextAt)return false;
  // Retry even in a fragmented late wave. No requirement for contiguous
@@ -2276,7 +2295,7 @@ function startLooseHordeParade(){
   if(!best)continue;
   const recent=clock-(z.lastHordeParadeAt??-100);
   const depth=Math.min(174,DEFENSE_Y-WORM_SAFE_MARGIN-z.y-z.h-3);
-  const dive=runMode==='mini'&&depth>=74&&
+  const dive=runMode==='mini'&&style==='dive'&&depth>=74&&
     directions.some(d=>d.dy===1&&d.room>=32);
   pool.push({z,dir:best,dive,depth,score:z.y+z.h+best.room*.45+
     Math.min(22,recent*2)+(best.dy===1?12:0)});
@@ -2305,26 +2324,27 @@ function startLooseHordeParade(){
   chain.push(pool.splice(bestIndex,1)[0]);
  }
  const motifs=HORDE_MOTIFS.filter(k=>k!==lastHordeMotif);
- const kind=motifs[Math.floor(Math.random()*motifs.length)];
- lastHordeMotif=kind;
+ const kind=dive?swarmPattern(SWARM_DIVE_PATHS,swarmLastDive):
+  runMode==='mini'?swarmPattern(HORDE_MOTIFS,swarmLastFeint):motifs[Math.floor(Math.random()*motifs.length)];
+ if(dive)swarmLastDive=kind;else if(runMode==='mini')swarmLastFeint=kind;else lastHordeMotif=kind;
  let delay=0;
  const side=Math.random()<.5?-1:1;
  const members=chain.map((p,index)=>{
   const z=p.z;
   const sideRoom=sign=>sign>0?zombieMaxX(z)-z.x:z.x-zombieMinX();
-  const wantedSide=kind==='fan'&&index%2?-side:side;
+  const wantedSide=(kind==='fan'||kind==='split')&&index%2?-side:side;
   const bank=sideRoom(wantedSide)>=105?wantedSide:-wantedSide;
   const m={z,index,baseX:z.x,baseY:z.y,delay,
-   dive,depth:p.depth,bank,bankWidth:Math.min(142,sideRoom(bank)-2),
-   diveTime:1.58+index%3*.06,
+   dive,feintTime:runMode==='mini'?(kind==='ripple'?2.5:kind==='orbit'?3.6:3.1):5.1,depth:p.depth,bank,bankWidth:Math.min(142,sideRoom(bank)-2),
+   diveTime:(kind==='spiral'?1.94:kind==='switchback'?1.36:1.60)+index%3*.06,
    dx:p.dir.dx,dy:p.dir.dy,room:p.dir.room,
    side:kind==='fan'&&index%2?-side:side,
    span:Math.min(50,Math.max(22,p.dir.room)),speed:.92+Math.random()*.16};
-  delay+=dive?.054+Math.random()*.027:.105+Math.random()*.075;
+  delay+=dive?.054+Math.random()*.027:runMode==='mini'?.083+Math.random()*.047:.105+Math.random()*.075;
   return m;
  });
- const duration=members[members.length-1].delay+(dive?1.96:5.85);
- wormParade={kind:'loose',motif:kind,members,elapsed:0,duration};
+ const duration=members[members.length-1].delay+(dive?2.13:runMode==='mini'?members[0].feintTime/.92+.24:5.85);
+ wormParade={kind:'loose',style:dive?'dive':'short',motif:kind,members,elapsed:0,duration};
  for(const m of members){
   m.z.wormParade=wormParade;
   m.z.lastHordeParadeAt=clock;
@@ -2336,7 +2356,7 @@ function startLooseHordeParade(){
 // takeoff/withdrawal; local clearance, not rigid formation, limits travel.
 function looseHordeOffset(m,kind,t){
  const ease=u=>{const q=clamp(u,0,1);return q*q*(3-2*q)};
- const u=clamp(t*m.speed/5.1,0,1),a=u*Math.PI*2;
+ const u=clamp(t*m.speed/(m.feintTime||5.1),0,1),a=u*Math.PI*2;
  const e=ease(u/.15)*(1-ease((u-.80)/.20));
  const span=m.span,side=m.side;
  let f=0,s=0;
@@ -2369,11 +2389,112 @@ function looseHordeOffset(m,kind,t){
 // bank leaves the packed front row before crossing the open field.
 function swarmDiveOffset(m,kind,t){
  const u=clamp(t/m.diveTime,0,1);
- const v=clamp((u-.13)/.87,0,1);
- const bank=Math.sin(Math.PI*v);
- const bend=kind==='figure8'||kind==='zigzag'?bank*Math.cos(v*Math.PI*.74):
-   kind==='snake'||kind==='ripple'?bank*(.84+.16*Math.cos(v*4*Math.PI)):bank;
- return {x:m.bank*m.bankWidth*bend,y:m.depth*Math.sin(Math.PI*u)};
+ const v=clamp((u-.13)/.87,0,1),bank=Math.sin(Math.PI*v),dip=Math.sin(Math.PI*u);
+ const turn=clamp((v-.22)/.78,0,1);
+ let x=bank,y=dip;
+ switch(kind){
+  case 'slalom':
+   x=.78*Math.sin(v*2*Math.PI);y=dip*(.82+.18*Math.cos(v*2*Math.PI));break;
+  case 'spiral':
+   x=.85*bank*Math.sin(v*3*Math.PI);y=dip*(.74+.26*Math.sin(v*2*Math.PI+.8));break;
+  case 'sweep':
+   x=Math.pow(bank,.48);y=.73*Math.pow(dip,1.65);break;
+  case 'switchback':
+   x=bank*(1-1.75*turn);y=dip*(.73+.27*Math.cos(v*Math.PI));break;
+  case 'split':
+   x=bank*(.42+.58*v);y=Math.pow(dip,.83);break;
+ }
+ return {x:m.bank*m.bankWidth*x,y:m.depth*y};
+}
+function swarmFormationClear(members,dx,dy,outsiders){
+ for(const {z,baseX,baseY} of members){
+  const x=baseX+dx,y=baseY+dy;
+  if(x<zombieMinX()||x>zombieMaxX(z)||y<ENEMY_TOP_Y||
+     y+z.h>DEFENSE_Y-WORM_SAFE_MARGIN)return false;
+  for(const o of outsiders)
+   if(x<o.x+o.w+.8&&x+z.w+.8>o.x&&y<o.y+o.h+.8&&y+z.h+.8>o.y)return false;
+ }
+ return true;
+}
+function startSwarmFormation(){
+ const rows=new Map();
+ for(const z of foes)if(looseHordeEligible(z)){
+  let row=rows.get(z.row);if(!row){row=new Map();rows.set(z.row,row)}
+  row.set(z.col,z);
+ }
+ const options=[],wide=Math.random()<.44?[3,2]:[2,3];
+ for(const count of wide)for(const [r,row] of rows){
+  const lines=[row];for(let i=1;i<count;i++)if(rows.has(r-i))lines.push(rows.get(r-i));
+  if(lines.length!==count)continue;
+  // Holes left by a KO or a special enemy should not disqualify an
+  // entire rank. Choose aligned open columns; swept checks still apply.
+  const cols=Array.from({length:foeColumns()},(_,i)=>i)
+   .filter(col=>lines.every(line=>line.has(col)));
+  const size=Math.min(count===3?12:13,cols.length);
+  if(size<(count===3?9:11))continue;
+  for(let start=0;start+size<=cols.length;start++){
+   const band=cols.slice(start,start+size);
+   const group=lines.flatMap(line=>band.map(col=>line.get(col)));
+   const depth=Math.min(108,DEFENSE_Y-WORM_SAFE_MARGIN-3-Math.max(...group.map(z=>z.y+z.h)));
+   if(depth<58)continue;
+   const left=Math.min(...group.map(z=>z.x-zombieMinX()));
+   const right=Math.min(...group.map(z=>zombieMaxX(z)-z.x));
+   const sign=left>right?-1:1,bank=Math.min(66,Math.max(left,right)-2);
+   if(bank<28)continue;
+   options.push({group,depth,bank,sign,front:Math.max(...group.map(z=>z.y+z.h)),count});
+  }
+ }
+ options.sort((a,b)=>wide.indexOf(a.count)-wide.indexOf(b.count)||b.front-a.front||b.bank-a.bank);
+ for(const option of options.slice(0,18)){
+  const selected=new Set(option.group);
+  const outsiders=foes.filter(z=>!selected.has(z));
+  const members=option.group.map(z=>({z,baseX:z.x,baseY:z.y}));
+  if(![6,15,25,38].every(d=>swarmFormationClear(members,0,d,outsiders)))continue;
+  const motif=swarmPattern(SWARM_MASS_PATHS,swarmLastMass);
+  swarmLastMass=motif;
+  wormParade={kind:'swarmFormation',style:'mass',motif,members,
+   elapsed:0,duration:motif==='undertow'?3.35:2.95,dx:0,dy:0,
+   depth:option.depth,bank:option.bank,sign:option.sign};
+  for(const m of members){
+   m.z.wormParade=wormParade;m.z.lastHordeParadeAt=clock;
+   clearShortStep(m.z,wormParade.duration+.25);
+  }
+  return true;
+ }
+ return false;
+}
+function updateSwarmFormation(dt){
+ const p=wormParade,step=Math.max(0,Math.min(.05,dt*enemySlowRate()));
+ if(!step)return;
+ p.elapsed=Math.min(p.duration,p.elapsed+step);
+ const group=p.members.filter(({z})=>z.wormParade===p&&foes.includes(z)&&z.hp>0&&
+   (z.knockTime||0)<=0&&(z.hitHold||0)<=0&&(z.recoil||0)<=.02&&
+   !Number.isFinite(z.breakoutTime)&&!z.eliteMotion&&(z.trashStopUntil||0)<=clock);
+ if(group.length<3){finishLooseHordeParade(p);return}
+ const live=new Set(group.map(m=>m.z));
+ for(const m of p.members)if(!live.has(m.z)&&m.z.wormParade===p)delete m.z.wormParade;
+ const outsiders=foes.filter(z=>!live.has(z));
+ const u=p.elapsed/p.duration,v=clamp((u-.22)/.66,0,1);
+ const side=Math.sin(Math.PI*v);
+ const dip=Math.sin(Math.PI*u);
+ const tx=p.sign*p.bank*side*(p.motif==='swing'?Math.cos(v*Math.PI*.72):p.motif==='swell'?.55:1);
+ const ty=p.depth*(p.motif==='undertow'?dip*(.80+.20*Math.cos(u*4*Math.PI)):dip);
+ const dx=tx-p.dx,dy=ty-p.dy,d=Math.hypot(dx,dy);
+ const f=d>.001?Math.min(1,235*step/d):0;
+ const slices=Math.max(1,Math.ceil(d*f/5)),sx=dx*f/slices,sy=dy*f/slices;
+ for(let i=0;i<slices;i++){
+  const x=p.dx+sx,y=p.dy+sy;
+  if(swarmFormationClear(group,x,y,outsiders)){p.dx=x;p.dy=y;}
+  else if(Math.abs(sx)>.01&&swarmFormationClear(group,x,p.dy,outsiders))p.dx=x;
+  else if(Math.abs(sy)>.01&&swarmFormationClear(group,p.dx,y,outsiders))p.dy=y;
+  else break;
+ }
+ for(const m of group){
+  const x=m.baseX+p.dx,y=m.baseY+p.dy;
+  updateLooseHordeFacing(m,x-m.z.x,y-m.z.y,step);
+  m.z.x=x;m.z.y=y;
+ }
+ if(p.elapsed>=p.duration)finishLooseHordeParade(p);
 }
 function finishLooseHordeParade(p){
  clearWormParade();
@@ -2453,7 +2574,16 @@ function updateLooseHordeParade(dt){
 }
 function updateWormParade(dt){
  if(!isMiniHorde()||mode!=='playing'){clearWormParade();return}
- if(!wormParade){startLooseHordeParade();return}
+ if(!wormParade){
+  if(runMode==='mini'&&mode==='playing'&&balls.length&&!balls[0]?.held&&clock>=wormNextAt){
+   const style=swarmStyle();
+   if(style!=='mass'||!startSwarmFormation())
+    startLooseHordeParade(style==='mass'?(swarmLastStyle==='short'?'dive':'short'):style);
+   if(wormParade)swarmLastStyle=wormParade.style;
+  }else if(runMode!=='mini')startLooseHordeParade();
+  return;
+ }
+ if(wormParade.kind==='swarmFormation'){updateSwarmFormation(dt);return}
  if(wormParade.kind==='loose'){updateLooseHordeParade(dt);return}
  if(wormParade.kind==='orbit'){updateGalagaOrbit(dt);return}
  const p=wormParade,step=Math.max(0,dt*enemySlowRate());

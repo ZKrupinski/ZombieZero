@@ -29,7 +29,7 @@ function make(n,k,runMode){
 const state=ctx=>vm.runInContext('wormParade',ctx);
 for(const mode of ['mini','fortress'])for(let k=0;k<6;k++){
  const ctx=make(7,k,mode);
- ctx.updateWormParade(1/60);
+ assert(ctx.startLooseHordeParade("short"));
  const p=state(ctx);assert(p&&p.kind==='loose');
  assert.equal(p.members.length,7);
  assert.equal(p.motif,['snake','orbit','figure8','zigzag','fan','ripple'][k]);
@@ -97,3 +97,43 @@ console.log('PASS v340: irregular groups, stagger, six motifs, collision safety 
 for(const key of ['index.html','sw.js'])
  assert(fs.readFileSync('dist/'+key,'utf8').includes('v615-swarm-dive'));
 console.log('PASS v615: SWARM snakes out of a dense row into fast, wide dives within real collider bounds.');
+// Real scheduler, reusing a fully packed board so every category has room.
+{
+ const ctx=make(0,0,'mini');let seed=539;
+ ctx.Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const refill=()=>{
+  ctx.foes.length=0;
+  for(let row=0;row<4;row++)for(let col=0;col<18;col++)ctx.foes.push({
+   x:44+col*20.2,y:70+row*26.5,row,col,w:16.5,h:22,hp:2,arrivalTime:0});
+ };
+ const seen={short:new Set,dive:new Set,mass:new Set},sizes=new Set,previous={};
+ for(let e=0;e<36;e++){
+  refill();ctx.clock+=6;
+  ctx.updateWormParade(1/60);
+  const p=state(ctx);assert(p,'scheduler starts a pattern');
+  assert.notEqual(p.motif,previous[p.style],'do not repeat a style’s last shape');
+  previous[p.style]=p.motif;seen[p.style].add(p.motif);
+  let moved=0,massX=0;
+  if(p.style==='mass')sizes.add(p.members.length);
+  for(let f=0;f<620&&state(ctx);f++){
+   ctx.clock+=1/60;ctx.updateWormParade(1/60);
+   const active=p.members.filter(m=>m.z.wormParade===p);
+   moved=Math.max(moved,active.filter(m=>m.z.y-m.baseY>48).length);
+   massX=Math.max(massX,...active.map(m=>Math.abs(m.z.x-m.baseX)));
+   for(const m of active){
+    const z=m.z;assert(z.y+z.h<=475+1e-6&&z.x>=42&&z.x+z.w<=408+1e-6);
+    assert(!ctx.foes.some(o=>o!==z&&z.x<o.x+o.w-1e-6&&z.x+z.w>o.x+1e-6&&z.y<o.y+o.h-1e-6&&z.y+z.h>o.y+1e-6));
+   }
+  }
+  if(p.style==='mass'){
+   assert(p.members.length>=26);assert.equal(moved,p.members.length,'whole cluster moves together');
+   assert(massX>=15,'cluster visibly banks, '+p.motif+' '+p.members.length+' reached '+massX);
+  }
+  assert.equal(state(ctx),null);
+ }
+ assert(seen.short.size===6&&seen.dive.size===6&&seen.mass.size===3);
+ assert(sizes.has(26)&&sizes.has(36));
+}
+for(const key of ['index.html','sw.js'])
+ assert(fs.readFileSync('dist/'+key,'utf8').includes('v616-swarm-variety'));
+console.log('PASS v616: shuffled small/fast/mass events, distinct shapes, 26/36 moving colliders, field boundaries and safe release.');
