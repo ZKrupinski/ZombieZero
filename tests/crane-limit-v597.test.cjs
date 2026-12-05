@@ -33,7 +33,7 @@ assert.equal(C.stockIds(['ruby'],[],34,()=>0,null,{ruby:1}).length,1);
 assert.equal(C.stockIds([],[],34,()=>.98,null,null,policy.returning).length,1,'return remains playable without any ordinary stock');
 assert.equal(C.resetCommand(d,roster).remaining.ruby,1);
 assert(C.resetCommand(d,roster).returning.includes('ace'));
-const gated={...d,best:{campaign:49}};
+const gated={...d,best:{campaign:9}};
 assert(!C.stockPolicy(gated,roster).returning.some(id=>['mechanic','zero','z_trash-bag'].includes(id)));
 const featured=G.blank();featured.best.campaign=50;featured.craneOwned=['ace','ruby','liam'];featured.craneCaughtCounts={ace:30};
 const fp=C.stockPolicy(featured,roster),f=collect(fp,()=>0);

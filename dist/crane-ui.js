@@ -485,17 +485,9 @@
   // Physical world poses: no row, lane or target-snap rendering.
   for(const d of stableDollLayers(bodies))doll(d,d,false);
   claw(c);
-  const preview=bodies.find(v=>v.preview);
-  if(!anim&&preview&&lastTime>=escapeNoticeUntil){
-   const px=Math.max(128,Math.min(432,preview.x)),py=Math.max(85,preview.y-C.dollSize(preview.id)*.52-12);
-   rect(px-57,py-13,114,23,6,'#132033ed');
-   g.fillStyle='#ffd884';g.font='900 13px Arial';g.textAlign='center';
-   g.fillText('NEXT TIER',px,py+3);
-  }
   if(lastTime<escapeNoticeUntil){
-   rect(W/2-155,94,310,58,8,'#111c2cef');
-   g.fillStyle='#ffdd87';g.font='900 23px Arial';g.textAlign='center';g.fillText('ESCAPED',W/2,119);
-   g.fillStyle='#f2f6ff';g.font='bold 14px Arial';g.fillText(C.stockPolicy(data(),HEROES).previewGate,W/2,140);
+   rect(W/2-98,96,196,39,8,'#111c2cef');
+   g.fillStyle='#ffdd87';g.font='900 23px Arial';g.textAlign='center';g.fillText('ESCAPED',W/2,123);
   }
   if(loaded(machine.cabinet)){
    // Only the low acrylic edge is drawn. The air above and the prize opening remain clear.

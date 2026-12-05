@@ -1,6 +1,6 @@
 'use strict';
 window.ZZCrane=(()=>{
- const RESET_COST=5;
+ const RESET_COST=5, RARE_CAMPAIGN_STAGE=10;
  const FREE_PLAY=false; // inserted coin credit required
  const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=7,PILE_TOP=190,DIVIDER_TOP=FLOOR-82,CHUTE_RIGHT=LEFT-4;
  const starters=['ace'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
@@ -436,7 +436,7 @@ window.ZZCrane=(()=>{
  // Only actual normal-campaign clears count; other modes never unlock rarity.
  function stockPolicy(d,roster){
   const ids=roster.map(h=>h.id),common=ids.filter(id=>tier(id)===0);
-  const cleared=Number(d?.best?.campaign)>=50,commonComplete=common.every(id=>owned(d,id));
+  const cleared=Number(d?.best?.campaign)>=RARE_CAMPAIGN_STAGE,commonComplete=common.every(id=>owned(d,id));
   let grade=0,featured=null;
   if(cleared&&commonComplete){
    for(let n=1;n<=3;n++){
@@ -451,8 +451,7 @@ window.ZZCrane=(()=>{
   const returning=[...eligibleHeroes,...eligibleZombies].filter(id=>id!==featured&&remainingStock(d,id)===0);
   const remaining=Object.fromEntries([...heroes,...zombies].filter(id=>Number.isFinite(catchLimit(id))).map(id=>[id,remainingStock(d,id)]));
   const preview=ids.find(id=>tier(id)===grade+1&&!owned(d,id))||null;
-  const previewGate=grade===0?(cleared?'COLLECT COMMON DOLLS':'CLEAR CAMPAIGN STAGE 50'):grade===1?'COMPLETE THE RARE SET':'COMPLETE THE EPIC SET';
-  return {grade,featured,heroes,zombies,remaining,returning,preview,previewGate};
+  return {grade,featured,heroes,zombies,remaining,returning,preview};
  }
  const hasStock=policy=>!!(policy.heroes.length||policy.zombies.length||policy.returning.length);
  function stockAllowed(board,policy){
