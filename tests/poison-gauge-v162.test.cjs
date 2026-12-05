@@ -12,7 +12,7 @@ const calls=[],g={
 };
 const state={g,Math,mode:'playing',clock:0,PY:584,car:225,selectedHero:0,poison:0,POISON_MAX:100,
  POISON_DECAY:5.5,poisonGrace:0,groggyTime:0,poisonFlash:0,poisonGaugeAlpha:0,growth(){return 0}};
-vm.createContext(state);vm.runInContext(updater+gauge,state);
+vm.createContext(state);vm.runInContext(isolate('function heroHordeArtScale(','function withHeroHordeArtScale(')+updater+gauge,state);
 const run=(s)=>vm.runInContext(s,state);
 run('drawPoisonGauge()');assert.equal(calls.length,0,'clean hero has no visible meter or backdrop');
 run('poison=55;updatePoisonStatus(.10);drawPoisonGauge()');

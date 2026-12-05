@@ -132,8 +132,12 @@ const HELD_BALL_OFFSETS=[{x:-21,y:-30},{x:-23,y:-31},{x:25,y:-30}];
 // and leave the other three survivors and all live-ball physics untouched.
 const wrenchServeOffsets=[{x:-34,y:-34},{x:-34,y:-36},{x:-34,y:-39},{x:-35,y:-42},
  {x:-35,y:-39},{x:-34,y:-36},{x:-34,y:-35},{x:-35,y:-35}];
-const heldBallOffset=()=>selectedHero===10?{x:-36,y:-34}:selectedHero===9?{x:-39,y:-34}:selectedHero===8?{x:-39,y:-34}:selectedHero===7?{x:-39,y:-34}:selectedHero===6?{x:-37,y:-40}:selectedHero===5?{x:-35,y:-27}:selectedHero===4?{x:-35,y:-27}:selectedHero===3?wrenchServeOffsets[Math.floor(clock*8)%8]:
+const baseHeldBallOffset=()=>selectedHero===10?{x:-36,y:-34}:selectedHero===9?{x:-39,y:-34}:selectedHero===8?{x:-39,y:-34}:selectedHero===7?{x:-39,y:-34}:selectedHero===6?{x:-37,y:-40}:selectedHero===5?{x:-35,y:-27}:selectedHero===4?{x:-35,y:-27}:selectedHero===3?wrenchServeOffsets[Math.floor(clock*8)%8]:
  HELD_BALL_OFFSETS[selectedHero]||HELD_BALL_OFFSETS[0];
+function heldBallOffset(){
+ const base=baseHeldBallOffset();
+ return heroHordeAttachmentOffset(base.x,base.y);
+}
 // Impact pose is cosmetic only; physics uses the unchanged 8/16px ball radius.
 function ballImpact(b,axis,dir=1,kind='wall'){
  if(b&&kind==='wall')b.bank=true;
@@ -425,6 +429,17 @@ function heroCarShadowFoot(){
 // Scale only the driver art around its existing wheel contact in both horde modes.
 function heroHordeArtScale(mode=typeof runMode==='string'?runMode:'campaign'){
  return (mode==='mini'||mode==='fortress') ? .60 : 1;
+}
+function heroHordePivotY(){
+ return selectedHero===3?625+VIEW_DELTA:heroCarShadowFoot();
+}
+// Follow the same wheel-contact pivot as the shrunken bitmap. Only map
+// coordinates; the ball radius and the gauge's readable pixel size stay fixed.
+function heroHordeAttachmentOffset(x,y){
+ const size=heroHordeArtScale();
+ if(size===1)return {x,y};
+ const foot=heroHordePivotY()-PY;
+ return {x:x*size,y:foot+(y-foot)*size};
 }
 function withHeroHordeArtScale(foot,paint){
  const size=heroHordeArtScale();
@@ -3911,8 +3926,7 @@ function drawHeroStrikePresentation(){
 function player(){
  if(typeof heroStrikeGhostPass==='undefined'||!heroStrikeGhostPass)drawTrashContact("hero");
  if(heroHordeArtScale()===1){playerSprite();return;}
- const foot=selectedHero===3?625+VIEW_DELTA:heroCarShadowFoot();
- withHeroHordeArtScale(foot,playerSprite);
+ withHeroHordeArtScale(heroHordePivotY(),playerSprite);
 }
 function playerSprite(){
  if(selectedHero===5||selectedHero===6||selectedHero===7||selectedHero===8||selectedHero===9||selectedHero===10){
@@ -6134,7 +6148,10 @@ function drawPoisonGauge(){
  // Compact status indicator placed beside each hero's rear/ear silhouette.
  // Ace and Ruby: right ear; Ria: left ear. Keep the face fully unobstructed.
  // The translucent plate and current fade curve remain unchanged.
- const x=Math.round(car+(selectedHero===2?-39:31)),y=Math.round(PY-43),w=8,h=20;
+ const w=8,h=20,left=selectedHero===2;
+ // Anchor the edge nearest the face and the vertical center to the sprite.
+ const anchor=heroHordeAttachmentOffset(left?-31:31,-43+h/2);
+ const x=Math.round(car+anchor.x-(left?w:0)),y=Math.round(PY+anchor.y-h/2);
  g.save();g.globalAlpha*=poisonGaugeAlpha;
  g.fillStyle='rgba(8,28,18,0.42)';g.fillRect(x-1,y-1,w+2,h+2);
  g.fillStyle='rgba(32,83,45,0.24)';g.fillRect(x+1,y+1,w-2,h-2);
