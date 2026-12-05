@@ -6648,18 +6648,34 @@ function updateBazooka(dt){
  p.shooting=1.15;p.aim=Math.atan2(ty-(p.y-16),tx-p.x);bazookaTimer=3-(typeof growth==='function'?growth('bazookaReload')*.08:0);
  rockets.push({sx:p.x,sy:p.y-16,tx,ty,radius:rollBazookaRadius()+(typeof growth==='function'?Math.round(growth('bazookaPower')*1.6):0),t:0,duration:.7});citizenCue(p,false,'한 방 간다!');sfx('launch');burst(p.x,p.y-16,'#ffd16c',6);
 }
+// Approved v618 bitmap art. The old procedural cels remain a load fallback
+// only; loaded art is drawn on the existing transforms and world extents.
+const supportBitmaps=typeof Image==='function'?['bazooka','projectile'].map(name=>{
+ const image=new Image();
+ image.src='assets/ip/support-v618/'+name+'.png';
+ return image;
+}):[];
+function drawSupportBitmap(index,x,y,w,h){
+ const image=supportBitmaps[index];
+ if(!image?.complete||!image.naturalWidth||!image.naturalHeight)return false;
+ g.drawImage(image,x,y,w,h);
+ return true;
+}
 function drawBazooka(){
  for(const p of citizens){
   if(!p.alive||!(p.shooting>0))continue;
   const elapsed=1.15-p.shooting,recoil=Math.max(0,1-elapsed/.2)*8;
   g.save();g.globalAlpha=Math.min(1,p.shooting/.2);g.translate(p.x,p.y-14);
   g.rotate(p.aim??-Math.PI/2);g.translate(-recoil,0);
-  rect(-23,-9,53,18,'#1a2936');rect(-20,-7,48,14,'#708e57');
-  rect(-18,-7,44,4,'#b9cd83');rect(-23,-11,10,22,'#415440');
-  rect(23,-11,11,22,'#d3dda0');rect(29,-8,6,16,'#263640');
-  rect(-5,-13,13,5,'#303d42');rect(-3,-14,5,2,'#ffdb81');
-  rect(5,-6,5,12,'#36473a');rect(-9,7,7,11,'#374936');
-  rect(13,7,6,9,'#374936');rect(-10,8,10,7,p.skin);rect(11,7,10,7,p.skin);
+  if(typeof drawSupportBitmap!=='function'||!drawSupportBitmap(0,-23,-14,58,32)){
+   rect(-23,-9,53,18,'#1a2936');rect(-20,-7,48,14,'#708e57');
+   rect(-18,-7,44,4,'#b9cd83');rect(-23,-11,10,22,'#415440');
+   rect(23,-11,11,22,'#d3dda0');rect(29,-8,6,16,'#263640');
+   rect(-5,-13,13,5,'#303d42');rect(-3,-14,5,2,'#ffdb81');
+   rect(5,-6,5,12,'#36473a');rect(-9,7,7,11,'#374936');
+   rect(13,7,6,9,'#374936');
+  }
+  rect(-10,8,10,7,p.skin);rect(11,7,10,7,p.skin);
   if(elapsed<.12)luminous(()=>{
    g.fillStyle='#fff6bc';g.fillRect(33,-7,15,14);
    g.fillStyle='#ffae43';g.fillRect(48,-4,12,8);
@@ -6682,10 +6698,13 @@ function drawBazooka(){
    g.fillStyle='#fff5b7';g.fillRect(-30,-3,14,6);
    g.fillStyle='#ffae4c';g.fillRect(-40,-7,12,4);g.fillRect(-42,4,15,4);
   });
-  rect(-16,-8,29,16,'#1e3440');rect(-14,-6,26,12,'#dceb9b');
-  rect(-10,-5,12,10,'#78995c');rect(2,-6,5,12,'#e69b54');
-  rect(12,-5,10,10,'#ffae79');rect(-17,-12,7,24,'#618476');
-  rect(-16,-11,5,3,'#dce8b4');g.restore();
+  if(typeof drawSupportBitmap!=='function'||!drawSupportBitmap(1,-17,-12,39,24)){
+   rect(-16,-8,29,16,'#1e3440');rect(-14,-6,26,12,'#dceb9b');
+   rect(-10,-5,12,10,'#78995c');rect(2,-6,5,12,'#e69b54');
+   rect(12,-5,10,10,'#ffae79');rect(-17,-12,7,24,'#618476');
+   rect(-16,-11,5,3,'#dce8b4');
+  }
+  g.restore();
  }
  if(bazookaBlasts.length)luminous(()=>{for(const b of bazookaBlasts){
   const t=clamp(b.t/.39,0,1);
