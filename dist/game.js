@@ -2275,10 +2275,18 @@ function startLooseHordeParade(){
   const best=directions.find(d=>d.room>=16);
   if(!best)continue;
   const recent=clock-(z.lastHordeParadeAt??-100);
-  pool.push({z,dir:best,score:z.y+z.h+best.room*.45+
+  const depth=Math.min(174,DEFENSE_Y-WORM_SAFE_MARGIN-z.y-z.h-3);
+  const dive=runMode==='mini'&&depth>=74&&
+    directions.some(d=>d.dy===1&&d.room>=32);
+  pool.push({z,dir:best,dive,depth,score:z.y+z.h+best.room*.45+
     Math.min(22,recent*2)+(best.dy===1?12:0)});
  }
  if(pool.length<3)return false;
+ // A packed wave launches from its open leading edge, not through its own
+ // rows. If there is no room for at least three, keep the existing feints.
+ const arcade=pool.filter(p=>p.dive);
+ const dive=arcade.length>=3;
+ if(dive)pool.splice(0,pool.length,...arcade);
  pool.sort((a,b)=>b.score-a.score);
  const roll=Math.random(),wanted=roll<.40?7:roll<.80?10:20;
  const size=[wanted,10,7].find(n=>n<=pool.length)??Math.min(6,pool.length);
@@ -2302,14 +2310,20 @@ function startLooseHordeParade(){
  let delay=0;
  const side=Math.random()<.5?-1:1;
  const members=chain.map((p,index)=>{
-  const z=p.z,m={z,index,baseX:z.x,baseY:z.y,delay,
+  const z=p.z;
+  const sideRoom=sign=>sign>0?zombieMaxX(z)-z.x:z.x-zombieMinX();
+  const wantedSide=kind==='fan'&&index%2?-side:side;
+  const bank=sideRoom(wantedSide)>=105?wantedSide:-wantedSide;
+  const m={z,index,baseX:z.x,baseY:z.y,delay,
+   dive,depth:p.depth,bank,bankWidth:Math.min(142,sideRoom(bank)-2),
+   diveTime:1.58+index%3*.06,
    dx:p.dir.dx,dy:p.dir.dy,room:p.dir.room,
    side:kind==='fan'&&index%2?-side:side,
    span:Math.min(50,Math.max(22,p.dir.room)),speed:.92+Math.random()*.16};
-  delay+=.105+Math.random()*.075;
+  delay+=dive?.054+Math.random()*.027:.105+Math.random()*.075;
   return m;
  });
- const duration=members[members.length-1].delay+5.85;
+ const duration=members[members.length-1].delay+(dive?1.96:5.85);
  wormParade={kind:'loose',motif:kind,members,elapsed:0,duration};
  for(const m of members){
   m.z.wormParade=wormParade;
@@ -2350,6 +2364,16 @@ function looseHordeOffset(m,kind,t){
  // snapping back into the old rigid formation.
  const retreat=12*ease((u-.76)/.24);
  return {x:m.dx*f+m.dy*s,y:m.dy*f-m.dx*s-retreat};
+}
+// SWARM only: a sharp takeoff, wide bank and climbing return. The late
+// bank leaves the packed front row before crossing the open field.
+function swarmDiveOffset(m,kind,t){
+ const u=clamp(t/m.diveTime,0,1);
+ const v=clamp((u-.13)/.87,0,1);
+ const bank=Math.sin(Math.PI*v);
+ const bend=kind==='figure8'||kind==='zigzag'?bank*Math.cos(v*Math.PI*.74):
+   kind==='snake'||kind==='ripple'?bank*(.84+.16*Math.cos(v*4*Math.PI)):bank;
+ return {x:m.bank*m.bankWidth*bend,y:m.depth*Math.sin(Math.PI*u)};
 }
 function finishLooseHordeParade(p){
  clearWormParade();
@@ -2406,18 +2430,23 @@ function updateLooseHordeParade(dt){
   alive++;
   const local=p.elapsed-m.delay;
   if(local<=0){updateLooseHordeFacing(m,0,0,step);continue}
-  const off=looseHordeOffset(m,p.motif,local);
+  const off=m.dive?swarmDiveOffset(m,p.motif,local):looseHordeOffset(m,p.motif,local);
   const gx=clamp(m.baseX+off.x,zombieMinX(),zombieMaxX(z));
   const gy=clamp(m.baseY+off.y,ENEMY_TOP_Y,DEFENSE_Y-z.h-WORM_SAFE_MARGIN);
   const vx=gx-z.x,vy=gy-z.y,d=Math.hypot(vx,vy);
   if(d<.015){updateLooseHordeFacing(m,0,0,step);continue}
-  const factor=Math.min(1,112*step/d);
-  const x=z.x+vx*factor,y=z.y+vy*factor,oldX=z.x,oldY=z.y;
-  // Never cancel an entire pack because one follower meets a wall or
-  // another zombie. Slide on a free axis, or wait at the safe position.
-  if(looseHordeSafe(z,x,y)){z.x=x;z.y=y}
-  else if(Math.abs(vy)>.015&&looseHordeSafe(z,z.x,y))z.y=y;
-  else if(Math.abs(vx)>.015&&looseHordeSafe(z,x,z.y))z.x=x;
+  const factor=Math.min(1,(m.dive?390:112)*step/d);
+  const oldX=z.x,oldY=z.y;
+  const slices=m.dive?Math.max(1,Math.ceil(d*factor/6)):1;
+  const dx=vx*factor/slices,dy=vy*factor/slices;
+  for(let i=0;i<slices;i++){
+   const x=z.x+dx,y=z.y+dy;
+   // Check each small step at the new speed, with the old axis fallback.
+   if(looseHordeSafe(z,x,y)){z.x=x;z.y=y}
+   else if(Math.abs(dy)>.015&&looseHordeSafe(z,z.x,y))z.y=y;
+   else if(Math.abs(dx)>.015&&looseHordeSafe(z,x,z.y))z.x=x;
+   else break;
+  }
   updateLooseHordeFacing(m,z.x-oldX,z.y-oldY,step);
  }
  if(alive<2||p.elapsed>=p.duration)finishLooseHordeParade(p);

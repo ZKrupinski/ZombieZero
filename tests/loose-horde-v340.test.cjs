@@ -53,7 +53,9 @@ for(const mode of ['mini','fortress'])for(let k=0;k<6;k++){
  assert(ctx.foes.every(z=>!z.wormParade));
 }
 for(const n of [3,10,20]){
- const ctx=make(n,0,'mini');assert(ctx.startLooseHordeParade());
+ // V615: use DEFENSE to exercise the legacy selection sizing; SWARM
+ // excludes blocked rows from its new, full-speed takeoff group.
+ const ctx=make(n,0,'fortress');assert(ctx.startLooseHordeParade());
  assert.equal(state(ctx).members.length,n);
 }
 for(const mode of ['campaign','endless']){
@@ -66,3 +68,32 @@ for(const mode of ['campaign','endless']){
 assert(fs.readFileSync('dist/index.html','utf8').includes('v340-staggered-loose-horde'));
 assert(fs.readFileSync('dist/sw.js','utf8').includes('v340-staggered-loose-horde'));
 console.log('PASS v340: irregular groups, stagger, six motifs, collision safety and hit release.');
+// A packed real-size first wave launches only from its open front. Verify
+// actual positions, not the requested trajectory of a blocked follower.
+{
+ const ctx=make(0,1,'mini');
+ for(let row=0;row<4;row++)for(let col=0;col<18;col++)
+  ctx.foes.push({x:45+col*20.2,y:70+row*26.5,row,col,w:16.5,h:22,hp:2,arrivalTime:0});
+ assert(ctx.startLooseHordeParade());const p=state(ctx);
+ assert.equal(p.members.length,7);
+ assert(p.members.every(m=>m.dive&&m.z.row===3));
+ assert(p.duration<2.8);
+ const metrics=p.members.map(m=>({x:0,y:0,speed:0,px:m.z.x,py:m.z.y}));
+ for(let f=0;f<220&&state(ctx);f++){
+  ctx.clock+=1/60;ctx.updateWormParade(1/60);
+  p.members.forEach((m,i)=>{
+   const z=m.z,r=metrics[i];
+   r.x=Math.max(r.x,Math.abs(z.x-m.baseX));
+   r.y=Math.max(r.y,z.y-m.baseY);
+   r.speed=Math.max(r.speed,60*Math.hypot(z.x-r.px,z.y-r.py));r.px=z.x;r.py=z.y;
+   assert(z.y+z.h<=475+1e-6&&z.x>=42&&z.x+z.w<=408+1e-6);
+   assert(!ctx.foes.some(o=>o!==z&&z.x<o.x+o.w&&z.x+z.w>o.x&&z.y<o.y+o.h&&z.y+z.h>o.y));
+  });
+ }
+ assert(metrics.filter(r=>r.x>=70&&r.y>=120&&r.speed>=250).length>=3,JSON.stringify(metrics));
+ assert.equal(state(ctx),null);
+ assert(ctx.foes.every(z=>!z.wormParade));
+}
+for(const key of ['index.html','sw.js'])
+ assert(fs.readFileSync('dist/'+key,'utf8').includes('v615-swarm-dive'));
+console.log('PASS v615: SWARM snakes out of a dense row into fast, wide dives within real collider bounds.');
