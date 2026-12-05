@@ -71,6 +71,7 @@
   return {flash,shake};
  }
  const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
+ let escapeNoticeUntil=0;
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
  function hasStock(){const p=C.stockPolicy(data(),HEROES);return !!(p.heroes.length||p.zombies.length||p.returning.length)}
  function init(){return ready()&&(!C.empty(board())||!hasStock())&&!C.needsStockRefresh(board(),data(),HEROES)||P.garageAction('crane-init',null,0)}
@@ -244,7 +245,7 @@
   if(action==='crane-kick'&&board().kicks<=0)return;
   if(action==='crane-grab'){
    if(!P.garageAction('crane-reserve',null,0)){creditDenied();return;}
-   clearStockReaction();craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'down',event:'begin'});nudgeAt=-Infinity;
+   clearStockReaction();escapeNoticeUntil=0;craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'down',event:'begin'});nudgeAt=-Infinity;
    try{navigator.vibrate?.(18)}catch{}
    try{window.ZZCraneAudioEvent?.('button')}catch{}
 
@@ -281,7 +282,7 @@
   boundsCache.set(id,result);return result;
  }
  function doll(d,p,top=false){
-  const {img,atlas,row}=art(d.id),s=C.dollSize(d.id);g.save();g.translate(p.x,p.y);g.rotate(d.a||0);
+  const {img,atlas,row}=art(d.id),s=C.dollSize(d.id);g.save();g.translate(p.x,p.y);g.rotate((d.a||0)+(d.wriggle||0)*.22);
   // One short, synchronized visual flinch on opening and after a confirmed prize.
   // Rigid render-only movement: never squash or stretch the original sprite.
   const reaction=!anim?stockReactionPose(d.serial,lastTime):null;
@@ -435,7 +436,7 @@
    if(phase!==prev.phase){if(phase==='down')event('downStart');else if(phase==='close')event('jawStart');else if(phase==='lift'&&!(c.slack>1))event('liftStart');}
    if(stalled&&!prev.stalled)event('stall');
    if(prev.slack>1&&!(c.slack>1)&&phase==='lift')event('tension');
-   if(c.dropped&&c.dropped!==prev.dropped)event('slip');
+   if(c.dropped&&c.dropped!==prev.dropped){event('slip',c.previewEscape?1.3:1);if(c.previewEscape)escapeNoticeUntil=now+2200;}
    if((prev.motion>.15&&motion<.05&&['idle','carry','lift','emptyReturn'].includes(prev.phase))||(prev.phase!==phase&&phase==='idle'&&prev.phase!=='idle'&&prev.motion>.10))event('brake');
    if(phase==='release'&&prev.phase!==phase)event('release');
    if(!c.missRecovery){let strength=0;
@@ -484,6 +485,18 @@
   // Physical world poses: no row, lane or target-snap rendering.
   for(const d of stableDollLayers(bodies))doll(d,d,false);
   claw(c);
+  const preview=bodies.find(v=>v.preview);
+  if(!anim&&preview&&lastTime>=escapeNoticeUntil){
+   const px=Math.max(128,Math.min(432,preview.x)),py=Math.max(85,preview.y-C.dollSize(preview.id)*.52-12);
+   rect(px-57,py-13,114,23,6,'#132033ed');
+   g.fillStyle='#ffd884';g.font='900 13px Arial';g.textAlign='center';
+   g.fillText('NEXT TIER',px,py+3);
+  }
+  if(lastTime<escapeNoticeUntil){
+   rect(W/2-155,94,310,58,8,'#111c2cef');
+   g.fillStyle='#ffdd87';g.font='900 23px Arial';g.textAlign='center';g.fillText('ESCAPED',W/2,119);
+   g.fillStyle='#f2f6ff';g.font='bold 14px Arial';g.fillText(C.stockPolicy(data(),HEROES).previewGate,W/2,140);
+  }
   if(loaded(machine.cabinet)){
    // Only the low acrylic edge is drawn. The air above and the prize opening remain clear.
    const im=machine.cabinet,iw=im.naturalWidth,ih=im.naturalHeight;
@@ -508,7 +521,7 @@
    settleAt=performance.now()+350;
    note.textContent=r?.kind==='reset'?(rewards.length?'LUCKY GET '+names:'READY'):r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
    if(!ok)note.textContent='SAVE ERROR';if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();}
-   if(ok&&['grab','reset'].includes(r?.kind)&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&C.empty(board())&&hasStock()){init();queueStockReaction(board());}hud();
+   if(ok&&['grab','reset'].includes(r?.kind)&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&hasStock()&&(C.empty(board())||['grab','reset'].includes(r?.kind)&&C.needsPreviewRefresh(board(),data(),HEROES))){init();queueStockReaction(board());}hud();
   }
  }
  function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+(hasAimCredit(data())?move:0)*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}

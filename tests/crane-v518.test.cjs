@@ -243,7 +243,7 @@ const oldBoard={version:1,round:3,lanes:[[{id:'scarlet'},{id:'ace'}],[],[],[],[]
 const migrated=C.makeBoard(roster,rng,4,oldBoard);assert.equal(migrated.bodies.length,2);assert.equal(migrated.attempts,4);
 const migration=G.blank();migration.crane={...common,version:2,kicks:0,bodies:common.bodies.map(v=>({...v,y:v.y-120}))};migration.tickets=5;
 assert.equal(G.modify(migration,'crane-init',null,0,0),0);
-assert.equal(migration.crane.bodies.length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
+assert.equal(migration.crane.bodies.length,2);assert.equal(migration.crane.bodies.filter(v=>v.preview&&v.id==='mechanic').length,1);assert.equal(migration.crane.kicks,3);assert.equal(migration.tickets,5);
 const game=fs.readFileSync('dist/game.js','utf8'),html=fs.readFileSync('dist/index.html','utf8'),ui=fs.readFileSync('dist/crane-ui.js','utf8');
 assert(game.includes('enableCrane?.()'));const craneUIVersion=html.match(/\bcrane-ui\.js\?v=(\d+)\b/);assert(craneUIVersion&&Number(craneUIVersion[1])>=538,'crane UI must use a versioned script at least v538');assert(ui.includes('id="claw-coin-slot"')&&!ui.includes('id="claw-kick"'));assert(ui.includes('gap:C.CLOSED_GAP'),'standby closed');assert(ui.includes('g.bezierCurveTo'),'curved rope');assert(ui.includes('sampleFrame(frames,')&&ui.includes('lerp(d.x,e.x)'),'interpolated physical poses');
 assert.equal(C.zombieNuts('z_green_zombie'),1);assert.equal(C.zombieNuts('z_trash-bag'),3);assert.equal(C.zombieNuts('z_water_jug'),5);assert.equal(C.zombieNuts('ace'),0);

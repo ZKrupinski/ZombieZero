@@ -62,13 +62,19 @@
  const skillJokes={dual:'공이 하나 더!',triple:'공이 세 개!',power:'한 방이 묵직!',fire:'좀비 구이!',slow:'좀비 느릿!',pierce:'줄줄이 뻥!',shield:'잠깐 무적!',bazooka:'바주카 오래!',rescue:'시민 후다닥!',citizenArmor:'한 번 더!',citizenCrit:'가끔 대박!',citizenPower:'투척 더 아프게!',bazookaPower:'더 세고 넓게!',bazookaReload:'장전 후딱!',lastStand:'아직 안 끝났어!',poisonResist:'침 맞아도 버텨!',detox:'독이 쏙쏙!',recover:'회복 재빨리!',mental:'그로기 짧게!',comboFocus:'콤보 끊지 마!',itemMagnet:'멀리서도 줍줍!',sweetSpot:'라켓 더 넓게!'};
 
  const map=Object.fromEntries(defs.map(d=>[d.id,d]));
- let state={version:1,chips:0,levels:{},claims:{},runSeq:0};
+ let state={version:1,chips:0,levels:{},claims:{},runSeq:0,legacyUnlockedModes:[]};
  function int(x,min,max){return Number.isFinite(Number(x))?Math.max(min,Math.min(max,Math.trunc(Number(x)))):min}
  function read(){
   try{
    const raw=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
    if(!raw||raw.version!==1)return;
    if(raw.garage)state.garage=raw.garage;
+   // Preserve unlocks earned under the former campaign 10/20/30 system.
+   // Every new-format save writes this array even when it's empty.
+   const legacyWave=int(raw.garage?.best?.campaign,0,100000);
+   state.legacyUnlockedModes=Array.isArray(raw.legacyUnlockedModes)
+    ?['mini','fortress','endless'].filter(mode=>raw.legacyUnlockedModes.includes(mode))
+    :['mini','fortress','endless'].filter((_,i)=>legacyWave>=(i+1)*10);
    state.chips=int(raw.chips,0,1e9);
    state.runSeq=int(raw.runSeq,0,1e9);
    for(const d of defs)state.levels[d.id]=int(raw.levels&&raw.levels[d.id],0,5);
@@ -120,10 +126,13 @@
   // Append only: preserve every existing slot and every saved reward.
   return window.ZZGarage.expandRoster(data);
  }
- const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:10,fortress:20,endless:30});
+ const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:10,fortress:10,endless:10});
+ const MODE_UNLOCK_FROM=Object.freeze({mini:'campaign',fortress:'mini',endless:'fortress'});
  function modeUnlocked(mode){
   if(!Object.prototype.hasOwnProperty.call(MODE_UNLOCK_STAGE,mode))return false;
-  return MODE_UNLOCK_STAGE[mode]===0||Number(garage().best?.campaign||0)>=MODE_UNLOCK_STAGE[mode];
+  if(mode==='campaign'||state.legacyUnlockedModes.includes(mode))return true;
+  const prerequisite=MODE_UNLOCK_FROM[mode];
+  return Number(garage().best?.[prerequisite]||0)>=MODE_UNLOCK_STAGE[mode];
  }
  function garageAction(action,id,hero){
   if(!window.ZZGarage.isOwned(hero,garage()))return false;

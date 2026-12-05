@@ -1031,29 +1031,58 @@ try{endlessUnlocked=localStorage.getItem('zb-endless-unlocked')==='1'}catch{}
 // Selection opens endless; results return to the character picker.
 // The full game always loads progression. Standalone combat harnesses without
 // that module can still exercise their isolated mode mechanics.
+const MODE_UNLOCK_GUIDE={
+ mini:{name:'SWARM',description:'Face a dense swarm of tiny zombies. Use angled returns to cut through the crowd.'},
+ fortress:{name:'DEFENSE',description:'Place barricades and devices before serving. Protect your line and hold off the horde.'},
+ endless:{name:'ENDLESS',description:'Survive an uninterrupted series of waves. Set a new survival-time record.'}
+};
+let stageUnlockPending=null,stageUnlockDialog=null;
 function canStartMode(id){return window.ZZProgression?.modeUnlocked?.(id)??true;}
+function showStageModeUnlock(id){
+ const guide=MODE_UNLOCK_GUIDE[id];
+ if(!guide||!document.body||typeof document.createElement!=='function')return false;
+ const dialog=document.createElement('dialog');
+ if(typeof dialog.showModal!=='function')return false;
+ dialog.id='mode-unlock-dialog';
+ dialog.setAttribute('aria-labelledby','mode-unlock-title');
+ dialog.setAttribute('aria-describedby','mode-unlock-description');
+ const tag=document.createElement('p'),title=document.createElement('h2'),description=document.createElement('p'),info=document.createElement('p'),ok=document.createElement('button');
+ tag.className='mode-unlock-tag';tag.textContent='NEW MODE UNLOCKED';
+ title.id='mode-unlock-title';title.textContent=guide.name;
+ description.id='mode-unlock-description';description.textContent=guide.description;
+ info.className='mode-unlock-info';info.textContent='Available from the main menu.';
+ ok.type='button';ok.textContent='OK';ok.autofocus=true;
+ ok.onclick=()=>dialog.close();
+ dialog.addEventListener('cancel',event=>event.preventDefault());
+ dialog.addEventListener('close',()=>{dialog.remove();if(stageUnlockDialog===dialog)stageUnlockDialog=null;releaseInput();keys={};},{once:true});
+ dialog.append(tag,title,description,info,ok);
+ (document.fullscreenElement||document.body).appendChild(dialog);
+ try{dialog.showModal();}catch{dialog.remove();return false;}
+ stageUnlockDialog=dialog;releaseInput();keys={};
+ return true;
+}
 function endlessUI(){
  const el=$('endless');
  const mini=$('mini-horde');
  const barricade=$('fortress-horde');
- const configure=(button,id,label,required,launch)=>{
+ const configure=(button,id,label,requirement,launch)=>{
   if(!button)return;
   const menu=mode==='menu',allowed=canStartMode(id);
   button.hidden=!menu;button.disabled=menu&&!allowed;
   button.setAttribute('data-mode-locked',String(menu&&!allowed));
   button.textContent=label;
-  const name=allowed?label:label+' · 기본모드 '+required+' 스테이지 클리어 필요';
+  const name=allowed?label:label+' · '+requirement;
   button.title=name;button.setAttribute('aria-label',name);
   button.onclick=menu&&allowed?launch:null;
  };
- configure(mini,'mini','SWARM',10,()=>start('mini'));
- configure(barricade,'fortress','DEFENSE',20,()=>start('fortress'));
+ configure(mini,'mini','SWARM','CLEAR CAMPAIGN STAGE 10',()=>start('mini'));
+ configure(barricade,'fortress','DEFENSE','CLEAR SWARM STAGE 10',()=>start('fortress'));
  el.hidden=mode!=='menu'&&mode!=='over';
  if(mode==='menu'){
   const allowed=canStartMode('endless');
   el.disabled=!allowed;el.setAttribute('data-mode-locked',String(!allowed));
   el.textContent='ENDLESS';
-  el.title=allowed?'ENDLESS':'ENDLESS · 기본모드 30 스테이지 클리어 필요';
+  el.title=allowed?'ENDLESS':'ENDLESS · CLEAR DEFENSE STAGE 10';
   el.setAttribute('aria-label',el.title);
   el.onclick=allowed?()=>start('endless'):null;
  }else if(mode==='over'){
@@ -2648,7 +2677,13 @@ function beginEndlessShift(){
 }
 function beginClear(){
  if(runMode==='endless'){beginEndlessShift();return}
- if(mode!=='playing')return;resetCitizenSpeech();window.ZZProgression?.grant?.('wave',wave,10,selectedHero);mode='clearing';clearTime=0;clearBurst=0;items=[];
+ if(mode!=='playing')return;
+ resetCitizenSpeech();
+ const progression=window.ZZProgression;
+ const locked=progression?.modeUnlocked?Object.keys(MODE_UNLOCK_GUIDE).filter(id=>!progression.modeUnlocked(id)):[];
+ const awarded=window.ZZProgression?.grant?.('wave',wave,10,selectedHero);
+ stageUnlockPending=awarded?locked.find(id=>progression.modeUnlocked(id))||null:null;
+ mode='clearing';clearTime=0;clearBurst=0;items=[];
  // Begin downloading only the next campaign background at STAGE CLEAR.
  // The 2.8s result celebration is the loading/decoding window.
  if(wave<50){window.ZZStageArt?.load?.(stageArtForWave(wave+1));prepareStageArt(wave+1)}
@@ -2847,6 +2882,7 @@ function startPrepared(selectedMode){window.ZZGarage?.load(selectedHero,window.Z
 // Random signed upward launch angle on every serve; retain original ball speed.
 function backToSelection(){
  if(mode!=='over'&&mode!=='paused')return;
+ stageUnlockPending=null;
  // Leaving from pause ends this run; keep previously earned records.
  if(mode==='paused'){
   best=Math.max(best,score);
@@ -2906,7 +2942,7 @@ function overlay(title,message,button,label){$('overlay').setAttribute('data-tit
   window.ZZRefreshHeroReel?.();
  }
  endlessUI()}
-function pause(){releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.','RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
+function pause(){if(stageUnlockDialog?.open)return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.','RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
 function end(reason,detail=null){
  if(mode==='over')return;
  bossTrashShots.length=0;
@@ -3580,7 +3616,7 @@ function advanceVisualQueue(queue,dt){
  return compactVisualQueue(queue,visualAlive);
 }
 function update(dt){
- if(mode==='stageComic'||mode==='stageNumber')return;
+ if(mode==='stageComic'||mode==='stageNumber'||stageUnlockDialog?.open)return;
  // Visual FX can finish even while a final-ball loss freezes the game scene.
  if(mode!=='paused'){
   for(const f of ballVanish)f.t+=dt;
@@ -3608,6 +3644,10 @@ if(mode==='clearing'){
  clearTime+=dt;clearBurst+=dt;car+=(225-car)*Math.min(1,dt*3);
  if(fxEnabled&&clearBurst>.22){clearBurst=0;burst(35+Math.random()*380,160+Math.random()*200,['#ffe97a','#8df3c8','#f9a2de'][Math.floor(Math.random()*3)],14)}
  if(clearTime>=2.8){
+  if(stageUnlockPending){
+   const id=stageUnlockPending;stageUnlockPending=null;
+   if(showStageModeUnlock(id))return;
+  }
   // Wait for the specifically requested scene, with a bounded fallback
   // to avoid softlock when the network stops responding.
   const loading=wave<50&&
@@ -6518,7 +6558,7 @@ function inputEnd(e){
  if(launch)serve();
 }
 document.addEventListener('pointerdown',inputDown,{passive:false});document.addEventListener('pointermove',inputMove,{passive:false});document.addEventListener('pointerup',inputEnd);document.addEventListener('pointercancel',inputEnd);c.addEventListener('lostpointercapture',inputEnd);
-window.addEventListener('keydown',e=>{if($('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');unlockAudio();setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');if(mode==='menu')start('campaign');},150);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)sfx('item')};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+s.name+'</b><small>'+s.desc+' · '+s.duration+'초</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
+window.addEventListener('keydown',e=>{if(stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');unlockAudio();setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');if(mode==='menu')start('campaign');},150);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)sfx('item')};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+s.name+'</b><small>'+s.desc+' · '+s.duration+'초</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
 
 // Confirm successful permanent upgrades with the existing approved pickup sound.
 window.ZZProgressionSound=()=>{unlockAudio();sfx('item');feedback('item')};
