@@ -1167,7 +1167,7 @@ function triggerLastStand(){if(wave<20||!standReady()||standDangerTime<STAND_DAN
   move.delay=STAND_WAVE_SECONDS*(front-move.edge)/Math.max(1,front-back);
  }
  sfx('bosskill');feedback('lastStand');return true}
-function finishCampaign(){$('result-stage-label').textContent='도달 스테이지';endlessUnlocked=true;try{localStorage.setItem('zb-endless-unlocked','1')}catch{}mode='over';best=Math.max(best,score);try{localStorage.setItem('zr-best',best)}catch{}$('result-stage').textContent='50 스테이지 완주';$('result-cleared').textContent='50개 스테이지 클리어';$('result-score').textContent=String(score);$('result-best').textContent=String(best);overlay('50 STAGES<br><em>CLEAR!</em>','도시를 지켜냈습니다! 메인 메뉴에서 다음 도전을 선택하세요.','PLAY AGAIN','VICTORY');endlessUI();sfx('wave');feedback('victory')}
+function finishCampaign(){$('result-stage-label').textContent='STAGE';endlessUnlocked=true;try{localStorage.setItem('zb-endless-unlocked','1')}catch{}mode='over';best=Math.max(best,score);try{localStorage.setItem('zr-best',best)}catch{}$('result-stage').textContent='50';$('result-cleared').textContent='50 CLEARED';$('result-score').textContent=String(score);$('result-best').textContent=String(best);overlay('VICTORY','All 50 stages cleared.','PLAY AGAIN','VICTORY');endlessUI();sfx('wave');feedback('victory')}
 function drawDanger(){if(standRetreat.length)return;if(mode!=='playing'||balls[0]?.held||!foes.length)return;const nearest=foes.reduce((a,b)=>a.y+a.h>b.y+b.h?a:b);if(nearest.y+nearest.h<DEFENSE_Y-70)return;if(standDangerTime>0){
   const urgency=Math.min(1,standDangerTime/STAND_DANGER_SECONDS);
   g.save();g.globalAlpha=.8+.2*Math.sin(clock*(8+urgency*4));
@@ -3155,13 +3155,19 @@ function serve(){unlockAudio();if(mode==='playing'&&balls[0]?.held){
 }}
 function overlay(title,message,button,label){$('overlay').setAttribute('data-title','false');$('overlay').setAttribute('data-screen',['GAME OVER','VICTORY'].includes(label)?'results':'pause');$('overlay').setAttribute('data-outcome',label);$('results').hidden=!['GAME OVER','VICTORY'].includes(label);$('heroes').hidden=!['GAME OVER','VICTORY'].includes(label);$('title').innerHTML=title;$('message').innerHTML=message;$('start').innerHTML=button+(['PAUSED','GAME OVER'].includes(label)?'':' <span>↗</span>');$('label').textContent=label;$('pause-main-menu').hidden=label!=='PAUSED';if(['GAME OVER','VICTORY'].includes(label)){const earned=Math.max(0,(window.ZZProgression?.chips?.()??menuRunChipsAtStart)-menuRunChipsAtStart);if($('result-earned-chip'))$('result-earned-chip').textContent='+'+String(earned);}$('overlay').hidden=false;
  if(['GAME OVER','VICTORY'].includes(label)){
-  // The result screen shares the same live five-card selector as the title.
-  // Repopulate from the latest owned roster AFTER the overlay is visible,
-  // so cards have measured width and the touch carousel can paint correctly.
+  $('label').textContent=MODE_UNLOCK_GUIDE[runMode]?.name||'CAMPAIGN';
+  $('result-options')?.setAttribute?.('aria-expanded','false');
+  // Keep quick driver changes available without crowding the summary.
   renderHeroes();
   window.ZZRefreshHeroReel?.();
  }
  endlessUI()}
+$('result-options')?.addEventListener?.('click',()=>{
+ const toggle=$('result-options');
+ const expanded=toggle.getAttribute('aria-expanded')!=='true';
+ toggle.setAttribute('aria-expanded',String(expanded));
+ if(expanded){window.ZZRefreshHeroReel?.();toggle.scrollIntoView?.({block:'nearest'});}
+});
 function pause(){if(stageUnlockDialog?.open)return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.','RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
 function end(reason,detail=null){
  if(mode==='over')return;
@@ -3171,13 +3177,13 @@ function end(reason,detail=null){
  if(runMode==='endless'){
   bestEndlessSurvival=Math.max(bestEndlessSurvival,endlessSurvival);
   try{localStorage.setItem('zz-endless-best-seconds',String(bestEndlessSurvival))}catch{}
-  $('result-stage-label').textContent='생존 시간';
+  $('result-stage-label').textContent='SURVIVED';
   $('result-stage').textContent=survivalClock(endlessSurvival);
-  $('result-cleared').textContent='최장 '+survivalClock(bestEndlessSurvival)+' · ∞ '+endlessWaveNumber()+' 웨이브';
+  $('result-cleared').textContent='BEST '+survivalClock(bestEndlessSurvival)+' · W'+endlessWaveNumber();
  }else{
-  $('result-stage-label').textContent=isFortress()?'방벽 호드 도달 스테이지':isMiniHorde()?'미니 호드 도달 스테이지':'도달 스테이지';
-  $('result-stage').textContent=wave+' 스테이지';
-  $('result-cleared').textContent=(wave-1)+'개 클리어';
+  $('result-stage-label').textContent='STAGE';
+  $('result-stage').textContent=String(wave).padStart(2,'0');
+  $('result-cleared').textContent=(wave-1)+' CLEARED';
  }
  $('result-score').textContent=String(score);
  $('result-best').textContent=String(best);
@@ -3913,7 +3919,7 @@ for(const z of [...foes]){if(z.burn>0){
   damage(z,FIRE_TICK_DAMAGE,true);
   if(mode!=='playing')return;
  }
-}if(foes.includes(z)&&z.y+z.h>=DEFENSE_Y){if(wave>=20&&standReady()){z.y=DEFENSE_Y-z.h-1;continue}end(z.boss?'보스가 방어선을 돌파했습니다. 하트와 관계없이 패배합니다.':'좀비가 방어선을 돌파했습니다. 하트와 관계없이 패배합니다.',{type:'breach',x:z.x+z.w/2,y:z.y+z.h/2});return}}
+}if(foes.includes(z)&&z.y+z.h>=DEFENSE_Y){if(wave>=20&&standReady()){z.y=DEFENSE_Y-z.h-1;continue}end(z.boss?'The boss breached the defense line.':'Zombies breached the defense line.',{type:'breach',x:z.x+z.w/2,y:z.y+z.h/2});return}}
 // Resolve real-time avoidance before the ball's existing substep collider tests.
 tryReactiveDodges(dt);
 let ballGrid=foes.length>=32&&typeof makeFoeGrid==='function'?makeFoeGrid(foes):null;
@@ -3964,7 +3970,7 @@ if(b.y>H+20){lastLostBall={x:clamp(b.x,28,422),y:H-11};retireBall(b,'lost');ball
   recordBallTrail(b,b.x,b.y,!!b._trailCorner);b._trailCorner=false;
  }
 }
-if(!balls.length){lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end('마지막 공이 떨어져 하트가 모두 소진되었습니다.',{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
+if(!balls.length){lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end('No hearts remaining.',{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
 updateStandDanger(dt);
 }
 function proceduralBackground(){// Readability-first road tones: brighter, largely neutral gray with a restrained
