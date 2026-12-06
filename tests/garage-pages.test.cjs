@@ -97,6 +97,7 @@ const equippedCount=()=> (listMarkup().match(/data-equipped="true"/g)||[]).lengt
 const badgeCount=()=> (listMarkup().match(/class="garage-equip-badge"/g)||[]).length;
 assert.equal(equippedCount(),3,'each occupied weapon/ball/vehicle slot has a marked equipped choice');
 assert.equal(badgeCount(),3,'only three equipped cards receive the permanent badge');
+assert.ok(listMarkup().includes('<small class="garage-equipped-line"><em class="garage-equip-badge" aria-hidden="true">✓ 장착</em><b class="garage-equipped-level">+4</b></small>'),'equipped badge sits inline with the level');
 assert.match(listMarkup(),/data-part="wide" data-equipped="true"/,'wide is actually equipped');
 assert.match(listMarkup(),/data-part="grip" data-equipped="false" aria-pressed="true"/,'inspected grip is NOT equipped');
 assert.match(listMarkup(),/data-part="heavy" data-equipped="true"/);

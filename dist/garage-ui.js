@@ -24,10 +24,10 @@
   // Inspecting a part (aria-pressed) is NOT the same as equipping it.
   // Keep the equipped indicator permanently visible while browsing the other part.
   const status=!owned?'미보유':'강화 +'+level;
-  const equipBadge=equipped?'<em class="garage-equip-badge" aria-hidden="true">✓ 장착</em>':'';
+  const equipLine=equipped?'<small class="garage-equipped-line"><em class="garage-equip-badge" aria-hidden="true">✓ 장착</em><b class="garage-equipped-level">+'+level+'</b></small>':'<small>'+status+'</small>';
   const stats={grip:'공격 · 수비',wide:'수비 · 공격 · 내성',cushion:'수비 · 내성',heavy:'공격 · 수비',steer:'속도 · 수비 · 공격',filter:'내성 · 속도'}[p.id]||'';
   return '<button data-part="'+p.id+'" data-equipped="'+String(equipped)+'" aria-pressed="'+(p===activePart)+'" aria-label="'+p.name+', '+(equipped?'장착 중, ':'')+status+', '+stats+'">'+
-   icon(p.id)+'<span>'+p.name+'<small>'+status+'</small><small class="garage-part-stat-tags">'+stats+'</small></span>'+equipBadge+'</button>';
+   icon(p.id)+'<span>'+p.name+equipLine+'<small class="garage-part-stat-tags">'+stats+'</small></span></button>';
  }
  function reelCard(h,data){
   const rank=system.mastery(data.xp[h]);
