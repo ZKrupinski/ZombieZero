@@ -187,7 +187,12 @@
    if(!['menu','over'].includes(mode))return;
    if(data().craneReserved&&!P.garageAction('crane-cancel',null,0))throw Error('Credit recovery failed');
    if(!init()||!ready())throw Error('Crane board initialization failed');
-   if(C.unsupported(board().bodies).length&&!P.garageAction('crane-settle',{kind:'settle',x:240},0))throw Error('Crane initial settling failed');
+   let arrivalRewards=[];
+   if(C.unsupported(board().bodies).length){
+    if(!P.garageAction('crane-settle',{kind:'settle',x:240},0))throw Error('Crane initial settling failed');
+    arrivalRewards=board().last?.rewards||[];
+    if(arrivalRewards.length&&hasStock()&&(C.empty(board())||C.needsPreviewRefresh(board(),data(),HEROES)))init();
+   }
   body.innerHTML='<div class="arcade-shell"><div class="arcade-marquee"><img class="crane-official-logo" src="assets/ip/zombie-zero-bi-v75.png" alt="ZOMBIE ZERO"></div><div class="claw-cabinet"><canvas id="claw-canvas" width="'+C.W+'" height="'+C.H+'" aria-label="Claw machine playfield"></canvas></div><div class="arcade-deck"><div class="crane-credit-panel"><span>CREDIT</span><div id="claw-tickets" role="status" aria-label="Inserted credit: 000"><i></i><i></i><i></i></div></div><button id="claw-coin-slot" class="arcade-slot" type="button" aria-label="Insert one coin"><span class="arcade-coin" aria-hidden="true"></span><img class="coin-guide" src="assets/ui/crane-v599/coin-hand.png" alt="" aria-hidden="true"></button><div class="crane-pocket" data-digits="1"><span id="claw-wallet-label">COINS</span><output id="claw-wallet" aria-label="Uninserted coins" aria-live="polite">0</output></div><div class="arcade-meter"><span>PRIZES</span><b id="claw-owned">00</b></div><div class="claw-control"><div id="claw-joystick" role="slider" tabindex="0" aria-label="Move claw left or right" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><img class="joy-base" src="assets/ui/crane-v549/joy_socket.png" alt=""><img class="joy-lever" src="assets/ui/crane-v549/joy_shaft.png" alt=""><img class="joy-front" src="assets/ui/crane-v549/joy_front.png" alt=""></div><button id="claw-drop" aria-label="Grab"><img class="grab-socket" src="'+buttonSocket+'" alt=""><img class="grab-cap" src="assets/ui/crane-v549/button_cap.png" alt=""><img class="grab-front" src="'+buttonSocket+'" alt="" aria-hidden="true"></button></div><input id="claw-depth" type="hidden" value="'+C.MAX_DEPTH+'"><button id="claw-refill" hidden>REFILL</button><button id="claw-reset" aria-label="Reset pile, costs 5 nuts"><span>RESET</span><small><b id="claw-nuts">0</b> / '+C.RESET_COST+' NUT</small></button></div><img class="crane-kick-foot" src="assets/ui/crane-v551/kick-foot.png" alt=""><div class="crane-reset-flash"></div><canvas class="crane-prize-pop" width="192" height="192" aria-hidden="true"></canvas></div>';
 
   // The kick overlay belongs to the gameplay-sized board, not the narrower clipped cabinet.
@@ -224,7 +229,7 @@
   dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;const ok=init();note.textContent=ok?'NEW PILE':'SAVE ERROR';if(ok){dollLayerOrder=[];idleSettleAvailable=true;queueStockReaction(board());}hud()};
   hud();draw();
   // The first complete canvas frame and all visible bitmap assets exist before opening.
-  dialog.showModal();window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
+  dialog.showModal();if(arrivalRewards.length){for(const reward of arrivalRewards)showPrize(reward.id);renderHeroes();}window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
   }catch(e){console.error('Crane opening failed:',e);note.textContent='LOAD ERROR';}
   finally{loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
@@ -237,7 +242,11 @@
  function interruptIdle(){
   if(!anim)return true;
   if(['grab','reset'].includes(anim.command.kind))return false;
-  if(anim.session.frames.length&&!saveAnimation(anim,true))return false;
+  if(anim.session.frames.length){
+   if(!saveAnimation(anim,true))return false;
+   const rewards=anim.result?.rewards||[];
+   if(rewards.length){for(const reward of rewards.slice(anim.shownPrizes||0))showPrize(reward.id);renderHeroes();}
+  }
   anim=null;return true;
  }
  function execute(action,command){
@@ -456,7 +465,7 @@
   resetFX();
   g.clearRect(0,0,C.W,C.H);
   const frames=anim?.session.frames||[],frame=sampleFrame(frames,(anim?.t||0)*40);
-  if(anim&&['grab','reset'].includes(anim.command.kind)&&frame?.prizes?.length>(anim.shownPrizes||0)){for(const id of frame.prizes.slice(anim.shownPrizes||0))showPrize(id);anim.shownPrizes=frame.prizes.length;}
+  if(anim&&frame?.prizes?.length>(anim.shownPrizes||0)){for(const id of frame.prizes.slice(anim.shownPrizes||0))showPrize(id);anim.shownPrizes=frame.prizes.length;}
   const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{...C.suspendedPose(swing),rail:x,gap:C.CLOSED_GAP};
   g.save();g.translate(frame?.shake||0,0);
   const W=C.W,H=C.H,F=C.FLOOR,R=C.RIGHT;
@@ -511,9 +520,9 @@
    if(ok&&r?.kind==='grab'&&!rewards.length){craneMusicResultUntil=performance.now()+1100;window.ZZCraneMusic?.({phase:'idle',event:'miss'});}
    const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +'+(v.nuts||1)+' NUT':v.newHero?' NEW':' +1')).join(' · ');
    settleAt=performance.now()+350;
-   note.textContent=r?.kind==='reset'?(rewards.length?'LUCKY GET '+names:'READY'):r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':rewards.length?'GET '+names:r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
+   note.textContent=rewards.length?(r?.kind==='reset'?'LUCKY GET ':'GET ')+names:r?.kind==='reset'||r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
    if(!ok)note.textContent='SAVE ERROR';if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();}
-   if(ok&&['grab','reset'].includes(r?.kind)&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&hasStock()&&(C.empty(board())||['grab','reset'].includes(r?.kind)&&C.needsPreviewRefresh(board(),data(),HEROES))){init();queueStockReaction(board());}hud();
+   if(ok&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&hasStock()&&(C.empty(board())||(rewards.length||['grab','reset'].includes(r?.kind))&&C.needsPreviewRefresh(board(),data(),HEROES))){init();queueStockReaction(board());}hud();
   }
  }
  function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+(hasAimCredit(data())?move:0)*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}

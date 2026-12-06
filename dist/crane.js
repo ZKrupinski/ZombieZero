@@ -358,15 +358,15 @@ window.ZZCrane=(()=>{
     // Suppress solver-generated rebound after both jaws acquire the doll, not while sliding.
    if(grip?.serial===b.serial&&c?.closing&&!b.acting){b.vx*=.65;b.vy*=.65;b.w*=.55;}
    if(Math.abs(b.vx)<.08)b.vx=0;if(Math.abs(b.w)<.005)b.w=0;
-   // Uncaught stock that slips into the open chute is returned by the right-side feeder.
-   // Only an actual captured/released doll is allowed to leave for a reward.
+   // Non-paying setup simulations recycle overflow. When a collector is
+   // present, the physical exit is final regardless of how the doll got there.
    const prize=grip?.serial===b.serial||c?.dropped===b.serial||(chute&&c?.released===b.serial);
-   if((b.preview||!collect&&!prize)&&b.x<LEFT&&b.y>(b.preview?FLOOR+32:FLOOR+50)){b.x=RIGHT-55;b.y=225;b.a=0;b.vx=-45;b.vy=145;b.w=0;}
+   if(!collect&&!prize&&b.x<LEFT&&b.y>FLOOR+50){b.x=RIGHT-55;b.y=225;b.a=0;b.vx=-45;b.vy=145;b.w=0;}
   }
   // Remove only after crossing the real chute exit; never award merely for jaw contact.
   if(collect)for(let i=0;i<bodies.length;){
    const v=bodies[i];
-   if(!v.preview&&((v.x<77&&v.y>FLOOR+35)||(v.x<LEFT&&v.y>FLOOR+50))){
+   if((v.x<77&&v.y>FLOOR+35)||(v.x<LEFT&&v.y>FLOOR+50)){
     bodies.splice(i,1);collect(v);
    }else i++;
   }
@@ -412,6 +412,18 @@ window.ZZCrane=(()=>{
  // Independent weighted draws with replacement: no guarantee of any individual doll.
  const HERO_STOCK_WEIGHTS=[78,17,4,1],ZOMBIE_STOCK_WEIGHTS=[82,15,3];
  const stockTier=id=>isZombie(id)?(zombieNuts(id)===5?2:zombieNuts(id)===3?1:0):tier(id);
+ // One stable roll per acquired grip; animation, committed outcome and
+ // replays share the same roll. Stock grade covers hero and zombie dolls.
+ const ESCAPE_RATE=[0,.15,.25,.35];
+ function rarityEscape(seed,v){
+  const chance=ESCAPE_RATE[stockTier(v.id)]||0;
+  if(!chance)return false;
+  let h=(2166136261^seed)>>>0;
+  for(const ch of String(v.serial))h=Math.imul(h^ch.charCodeAt(0),16777619);
+  h=Math.imul(h^(h>>>16),0x7feb352d);
+  h=Math.imul(h^(h>>>15),0x846ca68b);
+  return ((h^(h>>>16))>>>0)/4294967296<chance;
+ }
  // Lifetime capture totals are separate from combat XP and shared badges.
  const catchLimit=id=>[30,20,10,Infinity][stockTier(id)]??Infinity;
  const catchCount=(d,id)=>Math.max(0,Math.floor(Number(d?.craneCaughtCounts?.[id])||0));
@@ -568,10 +580,11 @@ window.ZZCrane=(()=>{
  const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*ease(t);
  function* simulateSteps(board,command,trace=false,onState=null){
   const b=copy(board),frames=[],caught=[],startX=clamp(Number(command.x)||240,40,MAX_X),depth=clamp(Number(command.depth)||MAX_DEPTH,100,MAX_DEPTH);
-  if(onState)onState(b,frames);
-  const gripPreview=(c,v)=>v.preview&&c.heldId===v.id?(c.previewWriggle||0):0;
+  if(onState)onState(b,frames,caught);
+  const collectLoose=v=>caught.push(v.id);
+  const gripPreview=(c,v)=>c.heldId===v.id?(c.previewWriggle||0):0;
   const push=(i,c,k=0)=>{if(trace&&i%3===0)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting,preview:!!v.preview,wriggle:gripPreview(c,v)})),claw:{...c},shake:k,prizes:caught.slice()})};
-  if(command.kind==='settle'){yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}));return {board:b,frames,caught};}
+  if(command.kind==='settle'){yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught};}
   const seed=(b.attempts||0)*17+(b.round||1)*31+(b.stirs||0)*13;
   if(command.kind==='reset'){
    // Deterministic fresh stock: old dolls are replaced, not re-awarded.
@@ -604,8 +617,8 @@ window.ZZCrane=(()=>{
    b.stirs=(b.stirs||0)+1;
    for(let i=0;i<150;i++){
     if(i===0||i===22){const dir=seed%2?1:-1;v.vx+=dir*(i===0?230:-115);v.vy-=i===0?315:180;v.w+=dir*5;}
-    if(i===12||i===34)for(const [j,o] of others.entries()){o.vx+=(j?1:-1)*95;o.vy-=130;o.w+=(j?1:-1)*2;}v.acting=i<55;for(const o of others)o.acting=i>=12&&i<65;step(b.bodies);push(i,{x:startX,y:56,gap:CLOSED_GAP});yield;
-   }delete v.acting;for(const o of others)delete o.acting;yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}));return {board:b,frames,caught};
+    if(i===12||i===34)for(const [j,o] of others.entries()){o.vx+=(j?1:-1)*95;o.vy-=130;o.w+=(j?1:-1)*2;}v.acting=i<55;for(const o of others)o.acting=i>=12&&i<65;step(b.bodies,null,false,0,null,collectLoose);push(i,{x:startX,y:56,gap:CLOSED_GAP});yield;
+   }delete v.acting;for(const o of others)delete o.acting;yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught};
   }
   if(command.kind==='kick'){
    const sign=command.dir===-1?-1:1;b.kicks--;
@@ -614,9 +627,9 @@ window.ZZCrane=(()=>{
    for(let i=0;i<300;i++){
     const a=i<18?sign*3500*Math.sin(i/18*Math.PI):i<42?-sign*1900*Math.sin((i-18)/24*Math.PI):0;
     if(i===36)for(const v of b.bodies){v.vy-=440*(.35+.65*(v.y/FLOOR));v.vx-=sign*160;}
-    step(b.bodies,null,false,a);push(i,{x:startX,y:57,gap:CLOSED_GAP},i<48?Math.sin(i*.75)*(1-i/48)*14:0);yield;
+    step(b.bodies,null,false,a,null,collectLoose);push(i,{x:startX,y:57,gap:CLOSED_GAP},i<48?Math.sin(i*.75)*(1-i/48)*14:0);yield;
    }
-   yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}));return {board:b,frames,caught};
+   yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught};
   }
   const rail=clamp(Number.isFinite(command.rail)?command.rail:startX,40,MAX_X),initialV=clamp(Number(command.swingV)||0,-320,320),initialTilt=clamp(Number(command.tilt)||0,-.58,.58),initialW=clamp(Number(command.swingW)||0,-6,6),initialPivot=Number.isFinite(command.pivotX)?clamp(command.pivotX,40,MAX_X):startX+ROPE_PIVOT*Math.sin(initialTilt);
   // Each player-initiated grab starts with a single synchronized toy shuffle.
@@ -633,7 +646,7 @@ window.ZZCrane=(()=>{
    let quiet=0;
    for(let i=1;i<=150;i++){
     pendulum(headMotion,rail,DT);
-    step(b.bodies);
+    step(b.bodies,null,false,0,null,collectLoose);
     if(i===30)for(const v of b.bodies)delete v.acting;
     push(i,standby());yield;
     if(i>=60&&i%15===0){
@@ -724,8 +737,8 @@ window.ZZCrane=(()=>{
    }else if(phase==='lift'){
     const t=clamp((phaseT-takeup)/liftTime,0,1);c.slack=takeup?liftSlack*(1-ease(phaseT/takeup)):0;c.y=mix(contactY,56,t);const jerkAge=phaseT-takeup,jerk=takeup&&jerkAge>0&&jerkAge<.20?Math.sin(jerkAge/.20*Math.PI*2)*(1-jerkAge/.20)*.018:0;c.tilt=mix(seatTilt,0,t)+jerk;c.x=mix(seatX,rail,t);
     const v=grip&&b.bodies.find(v=>v.serial===grip.serial);
-    if(v?.preview&&t>=.38){
-     // Locked stock wriggles in the jaws, then breaks free well before the rail moves to the chute.
+    if(v&&grip.escape&&t>=.38){
+     // A rarity roll can make the held doll wriggle free before carry.
      const u=clamp((t-.38)/.25,0,1),shake=Math.sin(u*Math.PI*6)*Math.sin(Math.PI*u);
      c.tilt+=shake*.085;grip.angle+=shake*.021;c.previewWriggle=shake;
      if(u>=1){
@@ -757,10 +770,10 @@ window.ZZCrane=(()=>{
    if(phase!=='down')step(b.bodies,c,phase==='release'||phase==='fall',0,grip,collect);
    if(phase==='close'&&!grip&&!heldSerial&&!c.dropped){
     const v=b.bodies.find(v=>v.serial===c.target),kind=gripKind(c,v);
-    if(kind){gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:(v.x-c.x)*Math.cos(c.tilt)+(v.y-c.y)*Math.sin(c.tilt),dy:-(v.x-c.x)*Math.sin(c.tilt)+(v.y-c.y)*Math.cos(c.tilt),angle:v.a-c.tilt,gap:c.gap,kind,lost:0};heldSerial=v.serial;gripMode=kind;
-      // Occasional deterministic struggle, biased to rare figures. Replays and saves agree.
+    if(kind){gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:(v.x-c.x)*Math.cos(c.tilt)+(v.y-c.y)*Math.sin(c.tilt),dy:-(v.x-c.x)*Math.sin(c.tilt)+(v.y-c.y)*Math.cos(c.tilt),angle:v.a-c.tilt,gap:c.gap,kind,lost:0,escape:rarityEscape(seed,v)};heldSerial=v.serial;gripMode=kind;
+      // Keep the existing occasional physical tug on common dolls only.
       const roll=((seed+String(v.serial).split('').reduce((s,k)=>s+k.charCodeAt(0),0))%19);
-      if(!v.preview&&roll<3+tier(v.id)*2)struggleAt=i+28+roll*3;}}
+      if(stockTier(v.id)===0&&roll<3)struggleAt=i+28+roll*3;}}
     else gripFrames=0;
    }
    if(grip){
@@ -791,8 +804,8 @@ window.ZZCrane=(()=>{
  const prepared=new WeakMap();
  function simulate(board,command,trace=false){const it=simulateSteps(board,command,trace);let r;do{r=it.next()}while(!r.done);return r.value;}
  function startSimulation(board,command){
-  const initial=JSON.stringify(board);let live=null,frames=[],result=null,done=false;
-  const it=simulateSteps(board,command,true,(b,f)=>{live=b;frames=f});
+  const initial=JSON.stringify(board);let live=null,frames=[],prizes=[],result=null,done=false;
+  const it=simulateSteps(board,command,true,(b,f,caught)=>{live=b;frames=f;prizes=caught});
   function advance(maxSteps=6,budget=7){
    const until=performance.now()+budget;let n=0;
    while(!done&&n++<maxSteps){const r=it.next();if(r.done){result=r.value;done=true;break;}if(performance.now()>=until)break;}
@@ -801,7 +814,7 @@ window.ZZCrane=(()=>{
   function prepare(interrupt=false){
    if(interrupt&&!done&&(command.kind==='wiggle'||command.kind==='settle')&&live){
     const b=copy(live);for(const v of b.bodies)delete v.acting;
-    result={board:b,caught:[],gripMode:null,struggled:false};done=true;it.return();
+    result={board:b,caught:prizes.slice(),gripMode:null,struggled:false};done=true;it.return();
    }
    if(!done||!result)return false;
    prepared.set(command,{initial,result});return true;
@@ -810,10 +823,10 @@ window.ZZCrane=(()=>{
  }
  function awardCaught(d,caught,roster){
   if(!caught.length)return [];
-  const policy=stockPolicy(d,roster),rewards=[],returning=new Set(policy.returning);
-  const eligible=new Set([...policy.heroes,...policy.zombies,...returning]);
-  let rewardedReturn=false;
-  for(const id of caught){if(!eligible.has(id))continue;if(remainingStock(d,id)===0){if(rewardedReturn||!returning.has(id))continue;rewardedReturn=true;}d.craneCaughtCounts[id]=Math.min(1e9,catchCount(d,id)+1);if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
+  // Rarity and lifetime limits govern restocking, not a prize already through
+  // the chute. The simulator removes each physical body before recording it.
+  const rewards=[],knownHeroes=new Set(roster.map(h=>h.id));
+  for(const id of caught){if(!knownHeroes.has(id)&&!isZombie(id))continue;d.craneCaughtCounts[id]=Math.min(1e9,catchCount(d,id)+1);if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   return rewards;
  }
  function modify(d,action,arg,roster,rng=Math.random){

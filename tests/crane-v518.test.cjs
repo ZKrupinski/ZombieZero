@@ -71,7 +71,7 @@ assert(descending.length>5);for(const f of descending)assert.equal(JSON.stringif
 const two={...common,bodies:[{...common.bodies[0],id:'ace',serial:'wanted'},{id:'ruby',serial:'other',x:312,y:499,a:0,vx:0,vy:0,w:0}]};
 const aimed=C.aimTarget(two,240,520);assert.equal(aimed.serial,'wanted');
 const twoResult=C.simulate(two,cmd,true);
-assert(twoResult.caught.every(id=>id==='ace')&&twoResult.board.bodies.some(b=>b.serial==='other'),'never award a displaced non-target');
+assert(twoResult.caught.every(id=>id==='ace')&&twoResult.board.bodies.some(b=>b.serial==='other'),'a neighbor that did not cross the chute stays in the pile');
 const kicked=C.simulate(d.crane,{kind:'kick',x:240,dir:1});
 assert(kicked.board.bodies.some((b,i)=>Math.hypot(b.x-d.crane.bodies[i].x,b.y-d.crane.bodies[i].y)>10),'meaningful kick displacement');
 // Distal contact geometry is shared with the UI. Long tapered fingers
@@ -86,7 +86,7 @@ const off=C.simulate(common,{kind:'grab',x:300,depth:520},true);
 assert.equal(off.caught.length,0);
 assert(C.jaws({x:240,y:100,gap:35,active:true}).some(p=>p.tip));
 const escapeCandidates=[225,230,240,250,260].map(x=>C.simulate({...common,attempts:3,bodies:[{...common.bodies[0],id:'scarlet',a:.65,y:489}]},{kind:'grab',x,depth:520},true));
-assert(escapeCandidates.some(r=>r.struggled&&r.frames.some(f=>f.bodies.some(v=>v.acting))),'struggle plays physically');
+assert(escapeCandidates.some(r=>r.struggled&&r.frames.some(f=>f.bodies.some(v=>Math.abs(v.wriggle||0)>.25))),'rarity escape plays visibly in the held doll');
 const idleBefore=JSON.stringify(d.crane.bodies),coins=d.tickets,kicks=d.crane.kicks;
 assert.equal(G.modify(d,'crane-wiggle',{kind:'wiggle',x:240},0,0),0);
 assert.notEqual(JSON.stringify(d.crane.bodies),idleBefore);assert.equal(d.tickets,coins);assert.equal(d.crane.kicks,kicks);
@@ -100,7 +100,7 @@ assert.equal(hit.frames.at(-1).claw.rightGap,C.CLOSED_GAP);
 assert(hit.frames.some(f=>!f.claw.active&&f.claw.y>100&&f.claw.leftGap===42&&f.claw.rightGap===42),'claw opens wider during descent');
 const obstructed={...common,bodies:[...common.bodies,{id:'ruby',serial:'neighbor',x:165,y:475,a:0,vx:0,vy:0,w:0}]};
 const blocked=C.simulate(obstructed,cmd,true);
-assert(blocked.caught.every(id=>id==='ace')&&blocked.board.bodies.some(v=>v.serial==='neighbor'),'obstacle cannot be awarded even when head finds a path');
+assert(blocked.caught.every(id=>id==='ace')&&blocked.board.bodies.some(v=>v.serial==='neighbor'),'an obstacle still in the pile cannot be awarded');
 assert(blocked.frames.some(f=>!f.claw.active&&f.claw.pileTouched),'physical contact before closing');
 const edge=C.simulate(common,{...cmd,x:C.MAX_X,rail:C.MAX_X,pivotX:C.MAX_X,tilt:-.35},true);
 const edgeDown=edge.frames.slice(0,edge.frames.findIndex(f=>f.claw.active));
