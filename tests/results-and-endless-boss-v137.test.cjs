@@ -62,7 +62,8 @@ run("start('campaign');wave=60;rack();foes=foes.filter(z=>z.boss);foes[0].y=DEFE
 assert.equal(run('foes[0].mercyUsed'),undefined,'campaign boss unaffected');
 run("start('campaign');wave=50;mode='playing';foes=[];beginClear();advanceStage()");
 assert.equal(run('mode'),'over');
-assert.equal(el('label').textContent,'VICTORY');
+assert.equal(el('title').innerHTML,'VICTORY');
+assert.equal(el('label').textContent,'CAMPAIGN');
 assert.equal(el('endless').textContent,'MAIN MENU');
 el('endless').onclick();
 assert.equal(run('mode'),'menu');
