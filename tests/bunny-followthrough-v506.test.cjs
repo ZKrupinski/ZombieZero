@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const s=fs.readFileSync('dist/game.js','utf8');
+const fn=new Function('const HERO_ATTACK_DURATION=.42;'+s.slice(s.indexOf('function bunnyStrikeFrame('),s.indexOf('function drawHeroStrikePresentation(){'))+';return bunnyStrikeFrame')();
+assert.equal(fn(4,.1,-.01),4);
+assert.equal(fn(5,.2,.109),5);
+assert.equal(fn(6,.25,.11),6);
+assert.equal(fn(6,.28,.1375),7);
+assert.equal(fn(7,.35,.165),-1);
+assert.equal(fn(5,.30,null),5);
+assert.equal(fn(6,.32,null),6);
+assert.equal(fn(7,.35,null),7);
+assert.equal(fn(7,.38,null),-1);
+console.log('PASS Bunny short final two frames; original impact and other hero timing retained');

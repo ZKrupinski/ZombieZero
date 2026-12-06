@@ -1,0 +1,19 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const app=fs.readFileSync('dist/app.js','utf8');
+const section=app.slice(app.indexOf('const desktopBrowser='),app.indexOf('// Position the retry control'));
+function harness({query='',touch=0,ua='Desktop Chrome',fine=true,blocked=false}={}){
+ const opened=[],sizes=[],vars={},popup={closed:false,focus(){this.focused=true}};
+ const window={innerWidth:1200,innerHeight:900,outerWidth:1216,outerHeight:980,location:{search:query,href:'https://example.test/game/'+query},screen:{availWidth:1920,availHeight:1080},matchMedia:q=>({matches:fine&&q==='(pointer: fine)'}),open(...args){opened.push(args);return blocked?null:popup},resizeTo(...a){sizes.push(a)}};
+ const document={fullscreenElement:null},root={classList:{toggle(){}},style:{setProperty(k,v){vars[k]=v}}};
+ const ctx=vm.createContext({window,document,root,navigator:{maxTouchPoints:touch,userAgent:ua},URL,Math,Number,console,standalone:()=>false,resizeCanvas(){},placeOverlayFullscreen(){},clearTimeout,setTimeout});
+ vm.runInContext(section,ctx);
+ return {window,document,opened,sizes,vars,run:s=>vm.runInContext(s,ctx)};
+}
+const desktop=harness();assert.equal(desktop.run('openDesktopGame()'),true);assert.equal(desktop.opened.length,1);assert.match(desktop.opened[0][0],/zzGameWindow=1/);assert.match(desktop.opened[0][2],/width=450,height=710/);assert.match(desktop.opened[0][2],/resizable=no/);assert.equal(desktop.run('openDesktopGame()'),true);assert.equal(desktop.opened.length,1);
+const child=harness({query:'?zzGameWindow=1'});assert.equal(child.run('openDesktopGame()'),false);child.run('fit()');assert.equal(child.vars['--board-width'],'450px');assert.equal(child.vars['--board-height'],'710px');child.run('restoreDesktopWindow()');assert.deepEqual(child.sizes[0],[466,790]);for(let i=0;i<20;i++){child.window.innerWidth=449+i%2;child.window.innerHeight=709+i%2;child.run('restoreDesktopWindow()');}assert.equal(child.sizes.length,1,'DPI oscillation cannot issue repeated resizeTo');child.window.innerWidth=1200;child.window.innerHeight=900;child.document.fullscreenElement={};child.run('fit()');assert(Math.abs(parseFloat(child.vars['--board-height'])-900)<1e-6);child.run('restoreDesktopWindow()');assert.equal(child.sizes.length,1);child.document.fullscreenElement=null;child.run('fit()');assert.equal(child.vars['--board-height'],'710px');
+const phone=harness({ua:'Android Chrome',touch:1,fine:false});assert.equal(phone.run('openDesktopGame()'),false);assert.equal(phone.opened.length,0);phone.run('fit()');assert(Math.abs(parseFloat(phone.vars['--board-height'])-900)<1e-6);
+const blocked=harness({blocked:true});assert.equal(blocked.run('openDesktopGame()'),false);assert.equal(blocked.vars['--board-width'],'450px');
+assert(!app.includes('scheduleDesktopRestore')&&app.includes("window.addEventListener('resize',fit)"),'resize never requests another OS window resize');
+assert(app.includes('if(openDesktopGame())return;')&&app.includes("window.addEventListener('load',begin,{once:true})"),'popup automatically enters existing loading gate');
+console.log('PASS v566: desktop popup, fixed native board, fullscreen return, mobile and blocked-popup fallback');

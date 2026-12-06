@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx={window:{},Math};vm.createContext(ctx);
+for(const f of ['crane','garage'])vm.runInContext(fs.readFileSync('dist/'+f+'.js','utf8'),ctx);
+const C=ctx.window.ZZCrane,G=ctx.window.ZZGarage,roster=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach'].map(id=>({id}));
+G.configureRoster(roster);G.enableCrane();
+const d=G.blank(),policy=()=>C.stockPolicy(d,roster),same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
+same(d.craneOwned,['ace']);assert(G.isOwned(0,d));assert(!G.isOwned(1,d)&&!G.isOwned(2,d));
+same(policy().heroes,['ace','ruby','liam']);assert.equal(policy().featured,null);
+d.best.endless=500;d.best.mini=50;d.best.campaign=9;d.craneOwned.push('ruby','liam');assert.equal(policy().grade,0);
+d.best.campaign=10;assert.equal(policy().featured,'mechanic');assert.equal(policy().grade,1);
+assert(!policy().heroes.includes('scarlet')&&!policy().heroes.includes('zero'));
+let seed=19;const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+for(let i=0;i<50;i++){const p=policy(),ids=C.stockIds(p.heroes,p.zombies,26,rng,p.featured);assert.equal(ids.filter(id=>id===p.featured).length,1);assert(ids.every(id=>p.heroes.includes(id)||p.zombies.includes(id)));}
+d.craneOwned.push('mechanic');assert.equal(policy().featured,'luna');d.craneOwned.push('luna','bunny');assert.equal(policy().featured,'zero');d.craneOwned.push('zero','riot','yuki','peach');assert.equal(policy().featured,'scarlet');
+d.craneOwned.push('scarlet');assert.equal(policy().featured,null);
+const fresh=G.blank();fresh.best.campaign=10;assert.equal(C.stockPolicy(fresh,roster).grade,0,'common collection also required');
+const ui=fs.readFileSync('dist/crane-ui.js','utf8');
+assert(!ui.includes('NEXT TIER')&&ui.includes('if(lastTime<escapeNoticeUntil)')&&!ui.includes('previewGate')&&ui.includes("g.fillText('ESCAPED'"));
+const app=fs.readFileSync('dist/app.js','utf8'),html=fs.readFileSync('dist/index.html','utf8');
+assert(html.includes('id="reset-game-records"'));
+assert(app.includes("window.confirm('모든 게임 기록")&&app.includes("['zz-growth-v1','zr-best','zz-endless-best-seconds','zb-endless-unlocked']")&&app.includes('window.location.reload()'));
+console.log('PASS Ace-only fresh save, normal stage 10 gate, one featured hero per tier, confirmed full reset');
