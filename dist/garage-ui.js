@@ -126,7 +126,7 @@
    '<p class="garage-stat-explainer">♥ 체력은 최대 하트 수입니다. 공 낙하 시 1개 소모 · 장착 강화로 최대치 증가</p></section>';
   const banner='<section class="garage-driver" aria-label="보유 캐릭터 회전 선택" data-selected-hero="'+h+'" tabindex="0">'+
    '<div class="garage-reel-stage">'+roster.map(i=>reelCard(i,data)).join('')+'</div>'+
-   reelArrow(-1)+reelArrow(1)+'</section>';
+   (roster.length>1?reelArrow(-1)+reelArrow(1):'')+'</section>';
   const wallet='<div class="garage-wallet">'+(tab==='signal'?currency('ticket','무전권',data.tickets):currency('coin','Z코인',progress.chips()))+currency('nut','너트',data.badges)+'</div>';
   if(tab==='signal'){
    body.innerHTML=radioView(data,wallet);
@@ -149,11 +149,16 @@
   const stage=part.id==='cushion'?1:system.parts.indexOf(part)+1;
   const actions=owned?btn('equip',gear[part.slot]===part.id?'장착 중':'장착',gear[part.slot]===part.id)+btn('upgrade',price?icon('coin')+'강화 '+price:'최대 강화',price===undefined||price>progress.chips()):btn('craft',icon('nut')+'너트 2개로 제작',data.badges<2);
   const detail='<section class="garage-detail"><div class="part-inspect">'+icon(part.id)+'<div><strong>'+part.name+'</strong><p>'+effect+'</p></div></div><div class="part-actions">'+(owned?'':'<small>스테이지 '+stage+' 또는 웨이브 '+stage+' 첫 클리어 보상</small>')+actions+'</div></section>';
-  // Preserve scroll during part selection, equip and upgrades. Redrawing
-  // the garage replaces the shell and otherwise jumps users to the top.
-  const previousScroll=body.scrollTop;
+  // Keep keyboard focus through the cabinet redraw.
+  const focused=typeof document==='undefined'?null:document.activeElement;
+  const keepFocus=focused?.matches?.(':focus-visible')&&body.contains(focused);
+  const focusKey=keepFocus&&Object.keys(focused.dataset).find(k=>['part','action','step','selectedHero'].includes(k));
   body.innerHTML='<div class="garage-shell">'+banner+wallet+statPanel+'<div class="garage-part-grid">'+list+'</div>'+detail+'</div>';
-  body.scrollTop=previousScroll;
+  if(focusKey){
+   const selector='[data-'+focusKey.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']';
+   const replacement=Array.from(body.querySelectorAll(selector)).find(node=>focusKey==='selectedHero'||node.dataset[focusKey]===focused.dataset[focusKey]);
+   (replacement&&!replacement.disabled?replacement:body.querySelector('[data-part][aria-pressed="true"]'))?.focus({preventScroll:true});
+  }
   refreshGarageReel();
  }
  function handleAction(e){
