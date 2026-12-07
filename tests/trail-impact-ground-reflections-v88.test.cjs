@@ -9,7 +9,7 @@ assert(sw.includes('zombie-zero-shell-v93-multiball-light-cache'),'new offline c
 assert(code.includes("has('power')?12:8"),'power ball game size unchanged');
 const render=code.slice(code.indexOf('function draw(){'),code.indexOf('function frame('));
 assert(render.includes('drawImpactFlashes()'),'hit flashes remain independent');
-assert(render.includes('fxRenderer.composite(g);drawEffectLightSpills()'),
+assert(/fxRenderer\.composite\(g(?:,[^;]+)?\);\s*drawEffectLightSpills\(\)/.test(render),
  'reflections are composited after bitmap FX before interface');
 assert(code.includes('drawTrailGroundReflections(b,radius,getBallRenderTrailPath(b,radius))'),
  'per-ball projected wake integrated in the existing light pass');

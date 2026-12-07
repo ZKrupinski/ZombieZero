@@ -973,10 +973,13 @@ function drawEffects(labels=false){
  }
 }
 // Shared self-contained square-particle pattern, deterministic within each impact.
+// Under a six-ball impact barrage, each square still draws into the scene
+// and shared bloom. Avoid a separate blurred shadow for every tiny square.
+let sharedParticleGlow=false;
 function drawPixelBurst(x,y,t,radius,count,seed,palette,heading=0,particleScale=1,motionPower=.56,fadePower=1.3,glowScale=1){
  if(t>=1)return;
  const fade=Math.pow(1-t,fadePower),travel=Math.pow(t,motionPower);
- g.save();g.translate(x,y);g.shadowColor=palette[1]||'#fff';g.shadowBlur=11*fade*glowScale;
+ g.save();g.translate(x,y);g.shadowColor=palette[1]||'#fff';g.shadowBlur=sharedParticleGlow?0:11*fade*glowScale;
  for(let i=0;i<count;i++){
   const angle=i*2.39996323+seed,cos=Math.cos(angle),sin=Math.sin(angle);
   const jitter=.65+.43*(.5+.5*Math.sin(i*19.17+seed*7.3));
@@ -5573,7 +5576,12 @@ function stackedBallGlow(){
  for(const key of ITEM_ICON_KEYS)if(has(key)&&++skills>=2)return true;
  return false;
 }
-function draw(){recordSlowEchoHistory();trailRenderFrame++;if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
+function useSharedParticleGlow(){
+ return fxEnabled&&balls.length>=6&&(particles.length>=32||hitFlashes.length>=4||fx.length>=5);
+}
+function draw(){recordSlowEchoHistory();trailRenderFrame++;
+ sharedParticleGlow=useSharedParticleGlow();
+ if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
  const buildingStructures=mode==='building'||mode==='paused'&&resumeMode==='building';
  const structureGlow=fxEnabled?paint=>{paint(g);captureBloom(()=>paint(g))}:null;
  const depthSorted=structureMode&&!buildingStructures&&typeof fortress?.drawDepth==='function';
@@ -5632,7 +5640,7 @@ drawKillCombo();drawBarrelBlasts();
    const fade=clamp(p.t/(p.life||.25),0,1);
    const size=Math.max(2,Math.round(p.size*(.6+.4*fade)));
    g.globalAlpha=fade;
-   g.fillStyle=p.color;g.shadowColor=p.color;g.shadowBlur=6*fade;
+   g.fillStyle=p.color;g.shadowColor=p.color;g.shadowBlur=sharedParticleGlow?0:6*fade;
    g.fillRect(Math.round(p.x-size/2),Math.round(p.y-size/2),size,size);
    if(fade>.65){g.fillStyle='#fffce7';g.fillRect(Math.round(p.x),Math.round(p.y),Math.max(1,size*.35),Math.max(1,size*.35));}
   }

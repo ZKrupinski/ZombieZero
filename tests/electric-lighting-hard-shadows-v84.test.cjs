@@ -25,7 +25,7 @@ assert(render.includes('drawHeroStrikePresentation();')&&
  heroRender.lastIndexOf('drawCarGroundShadow();')<heroRender.lastIndexOf('player();')&&
  heroRender.lastIndexOf('player();')<heroRender.lastIndexOf('drawPoisonGauge();'),
  'car shadow uses measured wheel contact before body render');
-assert(render.includes('fxRenderer.composite(g);drawEffectLightSpills()'),
+assert(/fxRenderer\.composite\(g(?:,[^;]+)?\);\s*drawEffectLightSpills\(\)/.test(render),
  'smooth light spill renders after sprite/effect composite, below the HUD');
 assert(render.includes('drawSimpleSkillTrailAccent(b,r,trailPath)'),'simplified electricity follows path');
 assert(!render.includes('drawPierceBallLightning('),'no ball lightning ornament');
