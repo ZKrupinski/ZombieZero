@@ -40,25 +40,29 @@ for(const variant of ['modern','legacy','fallback']){
   }
  }
 }
-// Full board: 18 foreground citizens and 11 render-only seats with
+// Full board: 18 foreground citizens and 19 render-only seats with
 // varied art in the back. Blank the crowd after all citizens are gone.
 env.citizens=Array.from({length:18},(_,i)=>({...p,x:48+i*(354/17),y:682+(i%2)*5,
  identity:i,phase:i*.9,alive:true,returning:0}));
 env.window={ZZCitizenCast18:{ready:true,sheets:env.citizens.map(()=>img),cell:128}};
 const snapshot=JSON.stringify(env.citizens);
-for(const [mode,count,w] of [['campaign',18,52],['mini',29,39],['fortress',29,39],['endless',18,52]]){
+for(const [mode,count,w] of [['campaign',18,52],['mini',37,39],['fortress',37,39],['endless',18,52]]){
  env.runMode=mode;paints.length=0;env.drawCrowd();
  assert.equal(paints.length,count);
  assert(paints.every(a=>a[2]===w&&a[3]===w));
- if(count===29){
+ if(count===37){
   const centers=paints.map(a=>a[0]+a[2]*.5);
   assert(Math.min(...centers)<35&&Math.max(...centers)>415,'back row spans the outside seats');
+  for(let i=0;i<17;i++){
+   const a=env.citizens[i],b=env.citizens[i+1];
+   assert(Math.abs(centers[i+1]-(a.x+b.x)*.5)<1e-6,'every foreground gap has a back seat');
+  }
  }
  assert.equal(JSON.stringify(env.citizens),snapshot,'rendering never changes the collision roster');
 }
 env.runMode='mini';env.citizens.forEach(c=>{c.alive=false;c.dying=0});paints.length=0;
 env.drawCrowd();assert.equal(paints.length,0,'no phantom crowd persists after all citizens are gone');
 assert(source.includes('const box={x:p.x-10,y:p.y-13,w:20,h:34};'),'gameplay guard hitbox unchanged');
-assert(fs.readFileSync('dist/index.html','utf8').includes('v627-citizen-scale'));
-assert(fs.readFileSync('dist/sw.js','utf8').includes('v627-citizen-scale'));
+assert(fs.readFileSync('dist/index.html','utf8').includes('v629-packed-stands'));
+assert(fs.readFileSync('dist/sw.js','utf8').includes('v629-packed-stands'));
 console.log('PASS: SWARM and DEFENSE 75% citizen art and filled visual crowd, unchanged gameplay roster and other modes.');

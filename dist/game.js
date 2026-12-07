@@ -6668,12 +6668,13 @@ const hordeSeatView={alive:true,dying:0,supportTime:0,shooting:0};
 function drawHordeBackRow(scale){
  const n=citizens.length;
  if(n<2)return;
- for(let slot=0;slot<=Math.floor(n/2)+1;slot++){
-  const i=slot===0?-1:slot>Math.floor(n/2)?n-1:(slot-1)*2;
+ // Fill every gap as well as the two end seats. The raised back row
+ // keeps its faces distinct from the foreground without changing scale.
+ for(let i=-1;i<n;i++){
   const left=citizens[Math.max(0,i)],right=citizens[Math.min(n-1,i+1)];
   // End seats flank the first/last citizen; middle seats are offset gaps.
   const x=i<0?left.x-15:i===n-1?right.x+15:(left.x+right.x)*.5;
-  const y=(left.y+right.y)*.5-10;
+  const y=(left.y+right.y)*.5-15;
   const visible=Math.max(left.alive?1:left.dying/.8,right.alive?1:right.dying/.8);
   if(!(visible>0))continue;
   const look=citizens[(i+6)%n],p=hordeSeatView;
