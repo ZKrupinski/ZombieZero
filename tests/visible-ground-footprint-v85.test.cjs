@@ -14,7 +14,7 @@ assert(!src.includes('g.ellipse('),'non-ball shadows are faceted');
 assert(!src.includes('g.filter='),'no shadow blur filtering');
 assert(src.includes('g.shadowBlur=0'),'physical shadows always hard-edge');
 assert(src.includes('z.y+z.h-3'),'zombie shadow intentionally hugs feet 5px higher');
-assert(game.includes('drawHardGroundShadow(p.x,p.y+21,25,6,true,.28)'),
+assert(game.includes('drawHardGroundShadow(p.x,p.y+21,25*scale,6*scale,true,.28)'),
  'citizens have visible contact and directional silhouettes');
 assert(game.includes('drawHardGroundShadow(item.x+2,item.y+FALLING_ITEM_SIZE*.48,30,6,true,.27)'),
  'items have visible projected polygon shadows');
