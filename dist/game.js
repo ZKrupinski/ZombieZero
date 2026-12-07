@@ -5576,6 +5576,11 @@ function stackedBallGlow(){
  for(const key of ITEM_ICON_KEYS)if(has(key)&&++skills>=2)return true;
  return false;
 }
+// Cosmetic particles can pile up by the hundreds on the same frame when
+// six piercing balls sweep a horde. Keep a bounded representative sample.
+function rallyParticlePaintCount(count,shared){
+ return shared?Math.min(count,96):count;
+}
 function useSharedParticleGlow(){
  return fxEnabled&&balls.length>=6&&(particles.length>=32||hitFlashes.length>=4||fx.length>=5);
 }
@@ -5634,7 +5639,11 @@ drawKillCombo();drawBarrelBlasts();
  drawBallVanish();
   if(particles.length)luminous(()=>{
   g.save();
-  for(const p of particles){
+  const n=particles.length, visibleCount=rallyParticlePaintCount(n,sharedParticleGlow);
+  for(let j=0;j<visibleCount;j++){
+   // Stable stride across the queue: keep both new and older bursts represented.
+   // The physics/effect queues are untouched and both render passes use the same subset.
+   const p=particles[Math.floor(j*n/visibleCount)];
    // Cull only completely offscreen pixels, including the maximum glow fringe.
    if(p.x<-32||p.x>W+32||p.y<-32||p.y>H+32)continue;
    const fade=clamp(p.t/(p.life||.25),0,1);

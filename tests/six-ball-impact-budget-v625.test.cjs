@@ -6,7 +6,7 @@ const env={has:k=>env.active.has(k),active:new Set(['fire','pierce','power','tri
  fxEnabled:true,particles:[],fx:[],hitFlashes:[],balls:[],Math};
 vm.createContext(env);
 vm.runInContext(slice('function multiCount(){','function syncMulti(')+
- slice('let sharedParticleGlow=false;','function icon(')+slice('function useSharedParticleGlow(){','function draw(){'),env);
+ slice('let sharedParticleGlow=false;','function icon(')+slice('function rallyParticlePaintCount(','function draw(){'),env);
 assert.equal(env.multiCount(),6,'dual and triple stack into six live balls');
 env.balls=Array.from({length:env.multiCount()},()=>({held:false}));
 assert.equal(env.useSharedParticleGlow(),false);
@@ -27,6 +27,10 @@ const normal=paint(false),shared=paint(true);
 assert(normal.every(c=>c.blur>0));
 assert.deepEqual(normal.map(c=>({...c,blur:0})),shared,'all particle geometry, colors and timing remain in shared glow');
 assert(game.includes('sharedParticleGlow=useSharedParticleGlow();'));
+assert.equal(env.rallyParticlePaintCount(920,true),96,'bounded decorative particle paint work');
+assert.equal(env.rallyParticlePaintCount(60,true),60,'ordinary particle density stays intact');
+assert.equal(env.rallyParticlePaintCount(920,false),920,'ordinary game keeps full density');
+assert(game.includes('particles[Math.floor(j*n/visibleCount)]'),'sampling spans the whole queue');
 assert(game.includes('g.shadowBlur=sharedParticleGlow?0:6*fade;'));
 assert(game.includes('captureBloom(bloomDraw);'));
 console.log('PASS: six-ball impact burst keeps every visible sprite square while shifting shadows to shared bloom.');
