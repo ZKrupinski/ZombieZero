@@ -6651,7 +6651,15 @@ function drawCitizenBitmap(p,x,y,cheering){
 // clear of civilian heads. The same Y is used for the ball rebound and
 // its hit sparkle; the bounce rule and skill duration do not change.
 const SHIELD_LINE_Y=H-58;
-function drawCrowd(){rect(20,H-51,410,4,'#7189a2');rect(20,H-47,410,3,'#182d40');for(const p of citizens){if(!p.alive&&p.dying<=0)continue;g.save();drawHardGroundShadow(p.x,p.y+21,25,6,true,.28);drawTrashContact(p);if(p.returning>0){const t=1-p.returning/1.1;g.globalAlpha=Math.min(1,t*5);if(fxEnabled){g.strokeStyle='#91f4d0';g.lineWidth=3;g.beginPath();g.ellipse(p.x,p.y+12,12+t*24,5+t*8,0,0,Math.PI*2);g.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2+t*4;rect(p.x+Math.cos(a)*25,p.y-15+Math.sin(a)*23,4,4,'#ffed9b')}}g.translate(0,-Math.sin(t*Math.PI)*22)}if(!p.alive&&!window.ZZCitizenCast18?.ready){const t=1-p.dying/.8;g.globalAlpha=Math.min(1,p.dying/.35);g.translate(p.x,p.y);g.rotate(Math.sin(t*13)*.22);g.scale(1+t*.15,1-t*.15);g.translate(-p.x,-p.y-30*Math.sin(t*Math.PI/2))}let cheer=mode==='clearing'||cheerTime>0||Math.sin(clock*1.5+p.phase)>.82,bob=cheer?Math.abs(Math.sin(clock*7+p.phase))*3:0,x=p.x,y=p.y-bob;if(drawCitizenBitmap(p,x,y,cheer)){g.restore();continue}rect(x-9,y+4,18,17,p.shirt);rect(x-8,y-10,16,16,p.skin);rect(x-9,y-13,18,5,p.hair);if(p.style===0){rect(x-11,y-15,22,4,p.shirt);rect(x-7,y-20,15,6,p.shirt)}if(p.style===1){rect(x-10,y-8,4,17,p.hair);rect(x+7,y-8,4,17,p.hair)}if(p.style===2){rect(x-8,y-7,16,2,'#263441');rect(x-7,y-5,5,4,'#d3ece1');rect(x+3,y-5,5,4,'#d3ece1')}else{rect(x-5,y-5,2,3,'#394149');rect(x+3,y-5,2,3,'#394149')}rect(x-3,y+1,6,2,'#984f4d');if(p.style===3){rect(x-6,y+12,13,3,'#f0e9c9');rect(x-2,y+4,4,14,'#f0e9c9')}if(p.style===4)rect(x-7,y,14,4,'#d3d4c0');if(cheer){rect(x-13,y-4,5,14,p.skin);rect(x+10,y-8,5,17,p.skin);rect(x-14,y-7,6,5,p.skin);rect(x+9,y-11,6,5,p.skin)}else{rect(x-12,y+7,4,12,p.skin);rect(x+9,y+7,4,12,p.skin)}g.restore()}}
+// Scale only the crowd presentation; guard/collision geometry uses the
+// original citizen coordinates. Ground contact and row spacing stay fixed.
+function citizenArtScale(){return isMiniHorde()?.5:1}
+function scaleCitizenArt(p,scale){
+ if(scale===1)return;
+ const foot=p.y+21;
+ g.translate(p.x,foot);g.scale(scale,scale);g.translate(-p.x,-foot);
+}
+function drawCrowd(){rect(20,H-51,410,4,'#7189a2');rect(20,H-47,410,3,'#182d40');const scale=citizenArtScale();for(const p of citizens){if(!p.alive&&p.dying<=0)continue;g.save();drawHardGroundShadow(p.x,p.y+21,25*scale,6*scale,true,.28);drawTrashContact(p);scaleCitizenArt(p,scale);if(p.returning>0){const t=1-p.returning/1.1;g.globalAlpha=Math.min(1,t*5);if(fxEnabled){g.strokeStyle='#91f4d0';g.lineWidth=3;g.beginPath();g.ellipse(p.x,p.y+12,12+t*24,5+t*8,0,0,Math.PI*2);g.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2+t*4;rect(p.x+Math.cos(a)*25,p.y-15+Math.sin(a)*23,4,4,'#ffed9b')}}g.translate(0,-Math.sin(t*Math.PI)*22)}if(!p.alive&&!window.ZZCitizenCast18?.ready){const t=1-p.dying/.8;g.globalAlpha=Math.min(1,p.dying/.35);g.translate(p.x,p.y);g.rotate(Math.sin(t*13)*.22);g.scale(1+t*.15,1-t*.15);g.translate(-p.x,-p.y-30*Math.sin(t*Math.PI/2))}let cheer=mode==='clearing'||cheerTime>0||Math.sin(clock*1.5+p.phase)>.82,bob=cheer?Math.abs(Math.sin(clock*7+p.phase))*3:0,x=p.x,y=p.y-bob;if(drawCitizenBitmap(p,x,y,cheer)){g.restore();continue}rect(x-9,y+4,18,17,p.shirt);rect(x-8,y-10,16,16,p.skin);rect(x-9,y-13,18,5,p.hair);if(p.style===0){rect(x-11,y-15,22,4,p.shirt);rect(x-7,y-20,15,6,p.shirt)}if(p.style===1){rect(x-10,y-8,4,17,p.hair);rect(x+7,y-8,4,17,p.hair)}if(p.style===2){rect(x-8,y-7,16,2,'#263441');rect(x-7,y-5,5,4,'#d3ece1');rect(x+3,y-5,5,4,'#d3ece1')}else{rect(x-5,y-5,2,3,'#394149');rect(x+3,y-5,2,3,'#394149')}rect(x-3,y+1,6,2,'#984f4d');if(p.style===3){rect(x-6,y+12,13,3,'#f0e9c9');rect(x-2,y+4,4,14,'#f0e9c9')}if(p.style===4)rect(x-7,y,14,4,'#d3d4c0');if(cheer){rect(x-13,y-4,5,14,p.skin);rect(x+10,y-8,5,17,p.skin);rect(x-14,y-7,6,5,p.skin);rect(x+9,y-11,6,5,p.skin)}else{rect(x-12,y+7,4,12,p.skin);rect(x+9,y+7,4,12,p.skin)}g.restore()}}
 // Citizen support uses its own projectiles; tennis ball physics stays unchanged.
 // V151: each support rocket rolls one actual radius at launch.
 // 48..88px replaces the former fixed 120px blast. The same value drives
@@ -6697,7 +6705,9 @@ function drawBazooka(){
  for(const p of citizens){
   if(!p.alive||!(p.shooting>0))continue;
   const elapsed=1.15-p.shooting,recoil=Math.max(0,1-elapsed/.2)*8;
-  g.save();g.globalAlpha=Math.min(1,p.shooting/.2);g.translate(p.x,p.y-14);
+  g.save();g.globalAlpha=Math.min(1,p.shooting/.2);
+  if(typeof scaleCitizenArt==='function')scaleCitizenArt(p,citizenArtScale());
+  g.translate(p.x,p.y-14);
   g.rotate(p.aim??-Math.PI/2);g.translate(-recoil,0);
   if(typeof drawSupportBitmap!=='function'||!drawSupportBitmap(0,-23,-14,58,32)){
    rect(-23,-9,53,18,'#1a2936');rect(-20,-7,48,14,'#708e57');
@@ -6716,9 +6726,10 @@ function drawBazooka(){
   g.restore();
  }
  for(const r of rockets){
-  const t=clamp(r.t/r.duration,0,1),x=r.sx+(r.tx-r.sx)*t,y=r.sy+(r.ty-r.sy)*t,travel=Math.hypot(x-r.sx,y-r.sy);
+  const sy=r.sy+37*(1-(typeof citizenArtScale==='function'?citizenArtScale():1));
+  const t=clamp(r.t/r.duration,0,1),x=r.sx+(r.tx-r.sx)*t,y=sy+(r.ty-sy)*t,travel=Math.hypot(x-r.sx,y-sy);
   const trail=Math.min(115,travel);
-  g.save();g.translate(x,y);g.rotate(Math.atan2(r.ty-r.sy,r.tx-r.sx));
+  g.save();g.translate(x,y);g.rotate(Math.atan2(r.ty-sy,r.tx-r.sx));
   luminous(()=>{
    for(let i=10;i>=1;i--){
     const d=trail*i/10,fade=1-i/11;
@@ -6752,7 +6763,7 @@ function drawBazooka(){
 function drawJunk(){for(const j of junk){
  const t=clamp(j.t/j.duration,0,1),
   x=j.sx+(j.tx-j.sx)*t,
-  y=j.sy+(j.ty-j.sy)*t-Math.sin(Math.PI*t)*85;
+  y=j.sy+(j.ty-j.sy)*t+36*(1-(typeof citizenArtScale==='function'?citizenArtScale():1))*(1-t)-Math.sin(Math.PI*t)*85;
  drawThrowable(j.kind,x,y,24+4*Math.sin(Math.PI*t),t*8);
 }}
 function drawStageIntro(){
