@@ -6653,13 +6653,41 @@ function drawCitizenBitmap(p,x,y,cheering){
 const SHIELD_LINE_Y=H-58;
 // Scale only the crowd presentation; guard/collision geometry uses the
 // original citizen coordinates. Ground contact and row spacing stay fixed.
-function citizenArtScale(){return isMiniHorde()?.5:1}
+function citizenArtScale(){return isMiniHorde()?.75:1}
 function scaleCitizenArt(p,scale){
  if(scale===1)return;
  const foot=p.y+21;
  g.translate(p.x,foot);g.scale(scale,scale);g.translate(-p.x,-foot);
 }
-function drawCrowd(){rect(20,H-51,410,4,'#7189a2');rect(20,H-47,410,3,'#182d40');const scale=citizenArtScale();for(const p of citizens){if(!p.alive&&p.dying<=0)continue;g.save();drawHardGroundShadow(p.x,p.y+21,25*scale,6*scale,true,.28);drawTrashContact(p);scaleCitizenArt(p,scale);if(p.returning>0){const t=1-p.returning/1.1;g.globalAlpha=Math.min(1,t*5);if(fxEnabled){g.strokeStyle='#91f4d0';g.lineWidth=3;g.beginPath();g.ellipse(p.x,p.y+12,12+t*24,5+t*8,0,0,Math.PI*2);g.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2+t*4;rect(p.x+Math.cos(a)*25,p.y-15+Math.sin(a)*23,4,4,'#ffed9b')}}g.translate(0,-Math.sin(t*Math.PI)*22)}if(!p.alive&&!window.ZZCitizenCast18?.ready){const t=1-p.dying/.8;g.globalAlpha=Math.min(1,p.dying/.35);g.translate(p.x,p.y);g.rotate(Math.sin(t*13)*.22);g.scale(1+t*.15,1-t*.15);g.translate(-p.x,-p.y-30*Math.sin(t*Math.PI/2))}let cheer=mode==='clearing'||cheerTime>0||Math.sin(clock*1.5+p.phase)>.82,bob=cheer?Math.abs(Math.sin(clock*7+p.phase))*3:0,x=p.x,y=p.y-bob;if(drawCitizenBitmap(p,x,y,cheer)){g.restore();continue}rect(x-9,y+4,18,17,p.shirt);rect(x-8,y-10,16,16,p.skin);rect(x-9,y-13,18,5,p.hair);if(p.style===0){rect(x-11,y-15,22,4,p.shirt);rect(x-7,y-20,15,6,p.shirt)}if(p.style===1){rect(x-10,y-8,4,17,p.hair);rect(x+7,y-8,4,17,p.hair)}if(p.style===2){rect(x-8,y-7,16,2,'#263441');rect(x-7,y-5,5,4,'#d3ece1');rect(x+3,y-5,5,4,'#d3ece1')}else{rect(x-5,y-5,2,3,'#394149');rect(x+3,y-5,2,3,'#394149')}rect(x-3,y+1,6,2,'#984f4d');if(p.style===3){rect(x-6,y+12,13,3,'#f0e9c9');rect(x-2,y+4,4,14,'#f0e9c9')}if(p.style===4)rect(x-7,y,14,4,'#d3d4c0');if(cheer){rect(x-13,y-4,5,14,p.skin);rect(x+10,y-8,5,17,p.skin);rect(x-14,y-7,6,5,p.skin);rect(x+9,y-11,6,5,p.skin)}else{rect(x-12,y+7,4,12,p.skin);rect(x+9,y+7,4,12,p.skin)}g.restore()}}
+function drawCitizenFallback(p,x,y,cheer){
+ rect(x-9,y+4,18,17,p.shirt);rect(x-8,y-10,16,16,p.skin);rect(x-9,y-13,18,5,p.hair);if(p.style===0){rect(x-11,y-15,22,4,p.shirt);rect(x-7,y-20,15,6,p.shirt)}if(p.style===1){rect(x-10,y-8,4,17,p.hair);rect(x+7,y-8,4,17,p.hair)}if(p.style===2){rect(x-8,y-7,16,2,'#263441');rect(x-7,y-5,5,4,'#d3ece1');rect(x+3,y-5,5,4,'#d3ece1')}else{rect(x-5,y-5,2,3,'#394149');rect(x+3,y-5,2,3,'#394149')}rect(x-3,y+1,6,2,'#984f4d');if(p.style===3){rect(x-6,y+12,13,3,'#f0e9c9');rect(x-2,y+4,4,14,'#f0e9c9')}if(p.style===4)rect(x-7,y,14,4,'#d3d4c0');if(cheer){rect(x-13,y-4,5,14,p.skin);rect(x+10,y-8,5,17,p.skin);rect(x-14,y-7,6,5,p.skin);rect(x+9,y-11,6,5,p.skin)}else{rect(x-12,y+7,4,12,p.skin);rect(x+9,y+7,4,12,p.skin)}
+}
+// Render-only seats behind the active row: keep the arena full without
+// adding guards, changing targeting, or moving any gameplay citizen.
+const hordeSeatView={alive:true,dying:0,supportTime:0,shooting:0};
+function drawHordeBackRow(scale){
+ const n=citizens.length;
+ if(n<2)return;
+ for(let slot=0;slot<=Math.floor(n/2)+1;slot++){
+  const i=slot===0?-1:slot>Math.floor(n/2)?n-1:(slot-1)*2;
+  const left=citizens[Math.max(0,i)],right=citizens[Math.min(n-1,i+1)];
+  // End seats flank the first/last citizen; middle seats are offset gaps.
+  const x=i<0?left.x-15:i===n-1?right.x+15:(left.x+right.x)*.5;
+  const y=(left.y+right.y)*.5-10;
+  const visible=Math.max(left.alive?1:left.dying/.8,right.alive?1:right.dying/.8);
+  if(!(visible>0))continue;
+  const look=citizens[(i+6)%n],p=hordeSeatView;
+  p.x=x;p.y=y;p.identity=look.identity;p.style=look.style;p.phase=look.phase+1.7;
+  p.skin=look.skin;p.shirt=look.shirt;p.hair=look.hair;
+  const cheer=mode==='clearing'||cheerTime>0||Math.sin(clock*1.5+p.phase)>.82;
+  const lift=cheer?Math.abs(Math.sin(clock*7+p.phase))*3:0;
+  g.save();g.globalAlpha*=visible;
+  scaleCitizenArt(p,scale);
+  if(!drawCitizenBitmap(p,x,y-lift,cheer))drawCitizenFallback(p,x,y-lift,cheer);
+  g.restore();
+ }
+}
+function drawCrowd(){rect(20,H-51,410,4,'#7189a2');rect(20,H-47,410,3,'#182d40');const scale=citizenArtScale();if(scale<1)drawHordeBackRow(scale);for(const p of citizens){if(!p.alive&&p.dying<=0)continue;g.save();drawHardGroundShadow(p.x,p.y+21,25*scale,6*scale,true,.28);drawTrashContact(p);scaleCitizenArt(p,scale);if(p.returning>0){const t=1-p.returning/1.1;g.globalAlpha=Math.min(1,t*5);if(fxEnabled){g.strokeStyle='#91f4d0';g.lineWidth=3;g.beginPath();g.ellipse(p.x,p.y+12,12+t*24,5+t*8,0,0,Math.PI*2);g.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2+t*4;rect(p.x+Math.cos(a)*25,p.y-15+Math.sin(a)*23,4,4,'#ffed9b')}}g.translate(0,-Math.sin(t*Math.PI)*22)}if(!p.alive&&!window.ZZCitizenCast18?.ready){const t=1-p.dying/.8;g.globalAlpha=Math.min(1,p.dying/.35);g.translate(p.x,p.y);g.rotate(Math.sin(t*13)*.22);g.scale(1+t*.15,1-t*.15);g.translate(-p.x,-p.y-30*Math.sin(t*Math.PI/2))}let cheer=mode==='clearing'||cheerTime>0||Math.sin(clock*1.5+p.phase)>.82,bob=cheer?Math.abs(Math.sin(clock*7+p.phase))*3:0,x=p.x,y=p.y-bob;if(drawCitizenBitmap(p,x,y,cheer)){g.restore();continue}drawCitizenFallback(p,x,y,cheer);g.restore()}}
 // Citizen support uses its own projectiles; tennis ball physics stays unchanged.
 // V151: each support rocket rolls one actual radius at launch.
 // 48..88px replaces the former fixed 120px blast. The same value drives

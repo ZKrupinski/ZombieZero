@@ -27,7 +27,7 @@ for(const variant of ['modern','legacy','fallback']){
   const original=(paints.length?paints:rects.slice(2)).map(a=>a.slice()),shadow=shadows[0];
   for(const mode of ['endless','mini','fortress']){
    env.runMode=mode;frame();
-   const scale=mode==='endless'?1:.5,foot=p.y+21;
+   const scale=mode==='endless'?1:.75,foot=p.y+21;
    assert.deepEqual(shadows[0].slice(0,4),[p.x,foot,shadow[2]*scale,shadow[3]*scale]);
    assert.deepEqual(rects.slice(0,2),[[20,659,410,4],[20,663,410,3]],'railing unchanged');
    const actual=paints.length?paints:rects.slice(2);
@@ -40,7 +40,25 @@ for(const variant of ['modern','legacy','fallback']){
   }
  }
 }
+// Full board: 18 foreground citizens and 11 render-only seats with
+// varied art in the back. Blank the crowd after all citizens are gone.
+env.citizens=Array.from({length:18},(_,i)=>({...p,x:48+i*(354/17),y:682+(i%2)*5,
+ identity:i,phase:i*.9,alive:true,returning:0}));
+env.window={ZZCitizenCast18:{ready:true,sheets:env.citizens.map(()=>img),cell:128}};
+const snapshot=JSON.stringify(env.citizens);
+for(const [mode,count,w] of [['campaign',18,52],['mini',29,39],['fortress',29,39],['endless',18,52]]){
+ env.runMode=mode;paints.length=0;env.drawCrowd();
+ assert.equal(paints.length,count);
+ assert(paints.every(a=>a[2]===w&&a[3]===w));
+ if(count===29){
+  const centers=paints.map(a=>a[0]+a[2]*.5);
+  assert(Math.min(...centers)<35&&Math.max(...centers)>415,'back row spans the outside seats');
+ }
+ assert.equal(JSON.stringify(env.citizens),snapshot,'rendering never changes the collision roster');
+}
+env.runMode='mini';env.citizens.forEach(c=>{c.alive=false;c.dying=0});paints.length=0;
+env.drawCrowd();assert.equal(paints.length,0,'no phantom crowd persists after all citizens are gone');
 assert(source.includes('const box={x:p.x-10,y:p.y-13,w:20,h:34};'),'gameplay guard hitbox unchanged');
 assert(fs.readFileSync('dist/index.html','utf8').includes('v627-citizen-scale'));
 assert(fs.readFileSync('dist/sw.js','utf8').includes('v627-citizen-scale'));
-console.log('PASS: SWARM and DEFENSE halve citizen art about its feet; normal and ENDLESS are unchanged.');
+console.log('PASS: SWARM and DEFENSE 75% citizen art and filled visual crowd, unchanged gameplay roster and other modes.');
