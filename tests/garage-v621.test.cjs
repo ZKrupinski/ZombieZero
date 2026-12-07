@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=path=>fs.readFileSync(path,'utf8');
 const html=read('dist/index.html'),css=read('dist/garage-v621.css'),sw=read('dist/sw.js'),logic=read('dist/garage-ui.js');
-assert.match(html,/href="garage-v621\.css\?v=621"/);
+assert.match(html,/href="garage-v621\.css\?v=621(?:-v631)?"/);
 assert.match(html,/id="garage-heading" aria-label="GARAGE"/);
 assert.match(css,/grid-template:"driver".*"wallet".*"stats".*"parts".*"detail"/);
 assert.match(css,/grid-template:"driver wallet".*"driver parts".*"stats parts".*"stats detail"/);
@@ -19,3 +19,13 @@ for(const name of ['marquee','steel']){
 }
 assert.match(sw,/v621-garage-board/);
 console.log('PASS v621: single cabinet, compact landscape, bitmap assets, accessible part navigation');
+const portraits='assets/ui/garage-v621/portraits-v631.webp';
+const atlas=fs.readFileSync('dist/'+portraits);
+assert.equal(atlas.toString('ascii',8,12),'WEBP');
+assert.equal(atlas.toString('ascii',12,16),'VP8X');
+assert.equal(atlas.readUIntLE(24,3)+1,4*192);
+assert.equal(atlas.readUIntLE(27,3)+1,3*192);
+assert.ok(atlas[20]&16,'portrait atlas preserves transparency');
+assert.ok(css.includes(portraits)&&sw.includes('./'+portraits));
+assert.match(css,/\.garage-aligned-portrait\{\s*display:block;align-self:end;justify-self:center;/);
+assert.match(logic,/garagePortraitIds=\['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach'\]/);

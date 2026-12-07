@@ -206,3 +206,13 @@
  #garage-dialog .garage-part-grid .garage-slot button[data-part]>.garage-icon{width:21px!important;height:21px!important}
 }
 }
+
+/* Garage-only portraits use tightly packed art and a shared wheel baseline. */
+#garage-dialog .garage-shell .garage-aligned-portrait{
+ display:block;align-self:end;justify-self:center;
+ width:min(100cqw,100cqh);height:min(100cqw,100cqh);
+ background-image:url('assets/ui/garage-v621/portraits-v631.webp');
+ background-repeat:no-repeat;background-size:400% 300%;
+ background-position:calc(var(--cell-col) * 100% / 3) calc(var(--cell-row) * 50%);
+ pointer-events:none;filter:drop-shadow(0 3px 2px #04111885);
+}

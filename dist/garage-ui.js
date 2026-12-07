@@ -29,9 +29,12 @@
   return '<button data-part="'+p.id+'" data-equipped="'+String(equipped)+'" aria-pressed="'+(p===activePart)+'" aria-label="'+p.name+', '+(equipped?'장착 중, ':'')+status+', '+stats+'">'+
    icon(p.id)+'<span>'+p.name+equipLine+'<small class="garage-part-stat-tags">'+stats+'</small></span></button>';
  }
+ // Garage-only bitmap cells; original title, radio and combat art are untouched.
+ const garagePortraitIds=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach'];
  function reelCard(h,data){
   const rank=system.mastery(data.xp[h]);
-  const portrait=HEROES[h].art?.portrait?'<img class="tow-preview" src="'+HEROES[h].art.portrait+'" alt="">':h===3
+  const cell=garagePortraitIds.indexOf(HEROES[h].id);
+  const portrait=cell>=0?'<span class="garage-aligned-portrait" aria-hidden="true" style="--cell-col:'+cell%4+';--cell-row:'+Math.floor(cell/4)+'"></span>':HEROES[h].art?.portrait?'<img class="tow-preview" src="'+HEROES[h].art.portrait+'" alt="">':h===3
    ?'<img class="tow-preview" src="assets/ip/wrench-mid-v261.webp?v=263" alt="">'
    :h===5?'<img class="tow-preview" src="assets/ip/luna-portrait.webp" alt="">':h===4?'<img class="tow-preview scarlet-preview" src="assets/ip/scarlet-portrait-v277.webp" alt="">'
    :'<span class="garage-portrait" style="--row:'+h+'"></span>';
