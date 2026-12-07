@@ -44,9 +44,36 @@ class FXRenderer {
     this.ctx.save();this.ctx.setTransform(t.a/sx,t.b/sy,t.c/sx,t.d/sy,t.e/sx,t.f/sy);this.ctx.globalAlpha=target.globalAlpha;
     try{draw(this.ctx)}finally{this.ctx.restore()}
   }
-  composite(target){
+  // Same two soft lobes as the shader, at the same half-size output.
+  // Keep them on one 2D surface during stacked-skill rallies: this avoids
+  // uploading the full FX source and synchronizing WebGL with Canvas twice.
+  compositeStackedGlow(target){
+    if(this.stackedGlow===undefined){
+      const canvas=document.createElement('canvas');
+      canvas.width=this.output.width;canvas.height=this.output.height;
+      const ctx=canvas.getContext('2d');
+      this.stackedGlow=ctx&&typeof ctx.filter==='string'?{canvas,ctx}:null;
+    }
+    if(!this.stackedGlow)return false;
+    const {canvas,ctx}=this.stackedGlow,w=canvas.width,h=canvas.height;
+    // The original five-tap kernel has a sigma of ~half its nominal radius.
+    const sigma=this.settings.radius*.5*w/this.width;
+    ctx.clearRect(0,0,w,h);
+    ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=.65;
+    ctx.filter='blur('+sigma+'px)';
+    ctx.drawImage(this.source,0,0,w,h);
+    ctx.globalAlpha=.75;
+    ctx.filter='blur('+(sigma*2)+'px)';
+    ctx.drawImage(this.source,0,0,w,h);
+    target.globalAlpha=this.settings.bloom;
+    target.drawImage(canvas,0,0,this.width,this.height);
+    return true;
+  }
+  composite(target,stacked=false){
     if(!this.dirty)return;
     target.save();target.setTransform(target.canvas.width/this.width,0,0,target.canvas.height/this.height,0,0);target.globalCompositeOperation='lighter';target.globalAlpha=this.settings.add;target.drawImage(this.source,0,0);
+    if(stacked&&this.settings.bloom>0&&this.compositeStackedGlow(target)){target.restore();return;}
     const gl=this.gl;
     if(gl&&!gl.isContextLost()){
       try {
