@@ -13,9 +13,12 @@ window.ZZGarage = (() => {
  // Standalone legacy roster for early save initialization and isolated tests.
  // game.js registers the complete live roster before the player can interact.
  let roster=['ace','ruby','liam','mechanic','scarlet','luna'].map(id=>({id}));
- let craneMode=false;
- const enableCrane=()=>{craneMode=!!window.ZZCrane};
+ let craneMode=false,craneOwnership=false;
+ // The shipped game requires ownership even if downloading the crane script fails.
+ // Keep the standalone legacy radio API separate from the live selection rule.
+ const enableCrane=()=>{craneOwnership=true;craneMode=typeof window.ZZCrane?.owned==='function'};
  const craneEnabled=()=>craneMode;
+ const requiresCraneOwnership=()=>craneOwnership;
  function configureRoster(heroes){
   if(!Array.isArray(heroes)||!heroes.length||heroes.some(h=>!h?.id)||new Set(heroes.map(h=>h.id)).size!==heroes.length)throw Error('Invalid hero roster');
   // Saved loadout and mastery slots are append-only; never reorder old IDs.
@@ -23,7 +26,13 @@ window.ZZGarage = (() => {
  }
  const rosterCount=()=>roster.length;
  const radioPool=()=>roster.flatMap((h,i)=>h.radioEligible===false||h.id==='scarlet'&&h.radioEligible!==true?[]:[i]);
- const isOwned=(i,data)=>Number.isInteger(i)&&i>=0&&i<roster.length&&(craneMode?window.ZZCrane.owned(data,roster[i].id):(roster[i].id!=='mechanic'||!!data?.mechanic));
+ const isOwned=(i,data)=>{
+  if(!Number.isInteger(i)||i<0||i>=roster.length)return false;
+  const id=roster[i].id;
+  if(craneMode)return window.ZZCrane.owned(data,id);
+  if(craneOwnership)return id==='ace'||(Array.isArray(data?.craneOwned)&&data.craneOwned.includes(id))||(id==='mechanic'&&!!data?.mechanic);
+  return id!=='mechanic'||!!data?.mechanic;
+ };
  const CRANE_STARTER_COINS=10;
  function migrateCraneStarter(data){
   const has=key=>Object.prototype.hasOwnProperty.call(data,key);
@@ -47,7 +56,7 @@ window.ZZGarage = (() => {
   if(craneMode){migrateCraneStarter(data);window.ZZCrane.migrate(data,roster);}
   return data;
  }
- const blank=()=>expandRoster({mechanic:false,tickets:craneMode?CRANE_STARTER_COINS:0,badges:0,best:{},levels:{},loads:[],xp:[],...(craneMode?{craneStarterGrant:CRANE_STARTER_COINS}:{})});
+ const blank=()=>expandRoster({mechanic:false,tickets:craneOwnership?CRANE_STARTER_COINS:0,badges:0,best:{},levels:{},loads:[],xp:[],...(craneOwnership?{craneStarterGrant:CRANE_STARTER_COINS,craneCredits:0,craneReserved:false}:{})});
  let equipped={},activeData,activeHero;
  const masteryStep=5,masteryCap=10;
  function mastery(xp){return Math.min(masteryCap,Math.floor((xp||0)/masteryStep))}
@@ -104,15 +113,16 @@ window.ZZGarage = (() => {
   // In the active crane economy, every completed stage pays one coin,
   // even when replaying an earlier stage in a new run. Legacy radio tests
   // retain their original first-clear economy when crane mode is absent.
-  if(craneMode)data.tickets=Math.min(1e9,(data.tickets||0)+1);
+  if(craneOwnership)data.tickets=Math.min(1e9,(data.tickets||0)+1);
   if(stage<=(data.best[mode]||0))return;
   data.best[mode]=stage;
-  if(!craneMode)data.tickets++;
+  if(!craneOwnership)data.tickets++;
   for(const [index,p] of parts.entries())if(stage>=index+1 && !(p.id in data.levels))data.levels[p.id]=0;
   if(stage===1 && !('cushion' in data.levels))data.levels.cushion=0;
  }
  function modify(data,action,id,hero,chips){
-  if(craneMode){if(action==='crane-init'||action==='crane-grab'||action==='crane-kick'||action==='crane-wiggle'||action==='crane-settle'||action==='crane-reset'||action==='crane-insert'||action==='crane-reserve'||action==='crane-cancel')return window.ZZCrane.modify(data,action,id,roster);if(action==='radio'||action==='batch')return undefined;}
+  if(craneMode){if(action==='crane-init'||action==='crane-grab'||action==='crane-kick'||action==='crane-wiggle'||action==='crane-settle'||action==='crane-reset'||action==='crane-insert'||action==='crane-reserve'||action==='crane-cancel')return window.ZZCrane.modify(data,action,id,roster);}
+  if(craneOwnership&&(action==='radio'||action==='batch'))return undefined;
   const p=byId[id];
   if(action==='batch' || action==='radio'){
    const count=action==='batch'?10:1;
@@ -249,5 +259,5 @@ window.ZZGarage = (() => {
      '" aria-label="'+label+'">'+label+'</span>';
    }).join('')+'</div></div>';
  }
- return {configureRoster,enableCrane,craneEnabled,rosterCount,radioPool,isOwned,expandRoster,mastery,masteryDefense,masteryStep,masteryCap,parts,prices,blank,load,value,reward,modify,strike,contact,bonus:id=>equipped[id]||0,combatStats,statBoosts,partBenefits,heroStats,heroGearStats,heroStatMarkup};
+ return {configureRoster,enableCrane,craneEnabled,requiresCraneOwnership,rosterCount,radioPool,isOwned,expandRoster,mastery,masteryDefense,masteryStep,masteryCap,parts,prices,blank,load,value,reward,modify,strike,contact,bonus:id=>equipped[id]||0,combatStats,statBoosts,partBenefits,heroStats,heroGearStats,heroStatMarkup};
 })();

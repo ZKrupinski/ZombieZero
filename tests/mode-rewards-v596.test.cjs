@@ -10,7 +10,7 @@ for(const mode of ['mini','fortress','endless'])assert(!P.modeUnlocked(mode));
 P.startRun('campaign');
 for(let i=1;i<=30;i++){
  assert(P.grant('wave',i,10,0));assert(!P.grant('wave',i,10,0));
- assert.equal(P.modeUnlocked('mini'),i>=10);assert(!P.modeUnlocked('fortress'));assert(!P.modeUnlocked('endless'));
+ assert.equal(P.modeUnlocked('mini'),i>=5);assert(!P.modeUnlocked('fortress'));assert(!P.modeUnlocked('endless'));
 }
 assert.equal(data.tickets,40);
 for(const mode of ['campaign','mini','fortress','endless']){
@@ -21,8 +21,8 @@ assert.equal(data.tickets,44);
 assert.equal(JSON.parse(store.get('zz-growth-v1')).garage.tickets,44);
 assert.equal(data.best.campaign,30);
 assert.deepEqual(JSON.parse(store.get('zz-growth-v1')).legacyUnlockedModes,[]);
-P.startRun('mini');assert(P.grant('wave',9,10,0));assert(!P.modeUnlocked('fortress'));assert(P.grant('wave',10,10,0));assert(P.modeUnlocked('fortress'));assert(!P.modeUnlocked('endless'));
-P.startRun('fortress');assert(P.grant('wave',9,10,0));assert(!P.modeUnlocked('endless'));assert(P.grant('wave',10,10,0));assert(P.modeUnlocked('endless'));
+P.startRun('mini');assert(P.grant('wave',4,10,0));assert(!P.modeUnlocked('fortress'));assert(P.grant('wave',5,10,0));assert(P.modeUnlocked('fortress'));assert(!P.modeUnlocked('endless'));
+P.startRun('fortress');assert(P.grant('wave',4,10,0));assert(!P.modeUnlocked('endless'));assert(P.grant('wave',5,10,0));assert(P.modeUnlocked('endless'));
 for(const mode of ['mini','fortress','endless']){assert(P.modeUnlocked(mode));}
 function reload(saved){
  const x={window:{},document:{getElementById:()=>null},localStorage:{getItem:()=>JSON.stringify(saved),setItem(){}}};
@@ -32,9 +32,9 @@ function reload(saved){
 }
 const persisted=JSON.parse(store.get('zz-growth-v1'));
 assert(reload(persisted).modeUnlocked('endless'));
-for(const campaign of [0,10,20,30]){
+for(const campaign of [0,4,5,10,20,30]){
  const old=reload({version:1,garage:{best:{campaign}}});
- assert.equal(old.modeUnlocked('mini'),campaign>=10);
+ assert.equal(old.modeUnlocked('mini'),campaign>=5);
  assert.equal(old.modeUnlocked('fortress'),campaign>=20);
  assert.equal(old.modeUnlocked('endless'),campaign>=30);
 }
@@ -49,4 +49,20 @@ for(const id of ['mini-horde','fortress-horde','endless']){assert(els[id].disabl
 unlocked=true;vm.runInContext('endlessUI()',harness);for(const id of ['mini-horde','fortress-horde','endless']){assert(!els[id].disabled);els[id].onclick();}assert.deepEqual(launched,['mini','fortress','endless']);
 harness.mode='over';vm.runInContext('endlessUI()',harness);assert(!els.endless.disabled);assert.equal(els.endless.textContent,'MAIN MENU');
 assert(game.includes('waitingForStart||!canStartMode(selectedMode)'));
-console.log('PASS 10 starter coins, sequential ten-stage unlocks and legacy compatibility, every mode per-stage coin, duplicate prevention');
+console.log('PASS 10 starter coins, sequential five-stage unlocks and legacy compatibility, every mode per-stage coin, duplicate prevention');
+
+// Losing the crane script must never reveal every character or revive the old radio.
+{
+ const x={window:{}};vm.createContext(x);vm.runInContext(fs.readFileSync('dist/garage.js','utf8'),x);
+ const g=x.window.ZZGarage;
+ g.configureRoster(['ace','ruby','liam','mechanic','luna','scarlet'].map(id=>({id})));g.enableCrane();
+ assert(!g.craneEnabled());assert(g.requiresCraneOwnership());
+ const fresh=g.blank();
+ assert.deepEqual(Array.from({length:6},(_,i)=>g.isOwned(i,fresh)),[true,false,false,false,false,false]);
+ assert.equal(fresh.tickets,10);
+ assert.equal(g.modify(fresh,'radio',null,0,100),undefined);
+ g.reward(fresh,'campaign',1,0);g.reward(fresh,'campaign',1,0);assert.equal(fresh.tickets,12);
+ const existing={craneOwned:['ace','luna'],mechanic:true};
+ assert.deepEqual(Array.from({length:6},(_,i)=>g.isOwned(i,existing)),[true,false,false,true,true,false]);
+ assert.deepEqual(existing,{craneOwned:['ace','luna'],mechanic:true});
+}

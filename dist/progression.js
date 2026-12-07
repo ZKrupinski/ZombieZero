@@ -126,7 +126,7 @@
   // Append only: preserve every existing slot and every saved reward.
   return window.ZZGarage.expandRoster(data);
  }
- const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:10,fortress:10,endless:10});
+ const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:5,fortress:5,endless:5});
  const MODE_UNLOCK_FROM=Object.freeze({mini:'campaign',fortress:'mini',endless:'fortress'});
  function modeUnlocked(mode){
   if(!Object.prototype.hasOwnProperty.call(MODE_UNLOCK_STAGE,mode))return false;

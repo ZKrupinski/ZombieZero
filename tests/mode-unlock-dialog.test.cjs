@@ -28,13 +28,13 @@ function unlock(m,n,label){
  run('pause();update(5)');assert.equal(run('wave'),n,'hold stage until OK');assert.equal(run('mode'),'clearing');
  d.children[4].onclick();assert(!dialog());run('update(.01)');assert.equal(run('wave'),n+1,'resume normal next-stage flow');
 }
-unlock('campaign',10,'SWARM');
+unlock('campaign',5,'SWARM');
 // Campaign art/comic starts normally on returning to the stage flow.
 run('campaignComicSession?.panel.remove();campaignComicSession=null');
 clear('campaign',20);run('update(2.81)');assert(!dialog(),'campaign stage 20 cannot skip SWARM');
 run('campaignComicSession?.panel.remove();campaignComicSession=null');
-unlock('mini',10,'DEFENSE');
-clear('mini',10);run('update(2.81)');assert(!dialog(),'repeat clear cannot repeat notice');
-unlock('fortress',10,'ENDLESS');
+unlock('mini',5,'DEFENSE');
+clear('mini',5);run('update(2.81)');assert(!dialog(),'repeat clear cannot repeat notice');
+unlock('fortress',5,'ENDLESS');
 clear('endless',60);run('update(.35);update(1.45)');assert(!dialog(),'Endless is terminal, no subsequent unlock');
 console.log('PASS clear celebration waits for OK on first unlock, true sequential thresholds, repeats and terminal endless');

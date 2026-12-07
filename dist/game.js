@@ -1083,24 +1083,25 @@ function endlessUI(){
  const el=$('endless');
  const mini=$('mini-horde');
  const barricade=$('fortress-horde');
- const configure=(button,id,label,requirement,launch)=>{
+ const requirement=(id,previous)=>'CLEAR '+previous+' STAGE '+(window.ZZProgression?.MODE_UNLOCK_STAGE?.[id]??5);
+ const configure=(button,id,label,previous,launch)=>{
   if(!button)return;
   const menu=mode==='menu',allowed=canStartMode(id);
   button.hidden=!menu;button.disabled=menu&&!allowed;
   button.setAttribute('data-mode-locked',String(menu&&!allowed));
   button.textContent=label;
-  const name=allowed?label:label+' · '+requirement;
+  const name=allowed?label:label+' · '+requirement(id,previous);
   button.title=name;button.setAttribute('aria-label',name);
   button.onclick=menu&&allowed?launch:null;
  };
- configure(mini,'mini','SWARM','CLEAR CAMPAIGN STAGE 10',()=>start('mini'));
- configure(barricade,'fortress','DEFENSE','CLEAR SWARM STAGE 10',()=>start('fortress'));
+ configure(mini,'mini','SWARM','CAMPAIGN',()=>start('mini'));
+ configure(barricade,'fortress','DEFENSE','SWARM',()=>start('fortress'));
  el.hidden=mode!=='menu'&&mode!=='over';
  if(mode==='menu'){
   const allowed=canStartMode('endless');
   el.disabled=!allowed;el.setAttribute('data-mode-locked',String(!allowed));
   el.textContent='ENDLESS';
-  el.title=allowed?'ENDLESS':'ENDLESS · CLEAR DEFENSE STAGE 10';
+  el.title=allowed?'ENDLESS':'ENDLESS · '+requirement('endless','DEFENSE');
   el.setAttribute('aria-label',el.title);
   el.onclick=allowed?()=>start('endless'):null;
  }else if(mode==='over'){
@@ -3068,7 +3069,7 @@ let menuRunChipsAtStart=0;
 let waitingForStart=false;
 function start(selectedMode='campaign'){
  if(campaignComicSession||waitingForStart||!canStartMode(selectedMode))return;
- if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression&&!window.ZZGarage.isOwned(selectedHero,window.ZZProgression.garage())){selectedHero=0;renderHeroes();}
+ if(!canUseHero(selectedHero)){selectedHero=0;renderHeroes();}
  const artId=HEROES[selectedHero]?.id;
  if(window.ZZHeroArtReady&&window.ZZEnsureHeroArt&&!window.ZZHeroArtReady(artId)){
   waitingForStart=true;unlockAudio();
@@ -5724,7 +5725,31 @@ function portrait(h){
 function heroMiniStats(h){
  return window.ZZGarage?.heroStatMarkup?.(h,window.ZZProgression?.garage?.(),window.ZZProgression,HEROES.indexOf(h))||'';
 }
-function renderHeroes(){if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression&&!window.ZZGarage.isOwned(selectedHero,window.ZZProgression.garage()))selectedHero=0;for(let i=0;i<HEROES.length;i++){let h=HEROES[i],el=$('hero-'+i);if(!el){const host=$('heroes')?.querySelector?.('.hero-options');if(!host||!document.createElement)continue;el=document.createElement('button');el.id='hero-'+i;el.type='button';el.className='hero-card';host.insertBefore(el,host.querySelector('.reel-arrow[data-step="1"]'));}el.hidden=h.id==='mechanic'&&!window.ZZProgression?.garage().mechanic;if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression)el.hidden=!window.ZZGarage.isOwned(i,window.ZZProgression.garage());el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>';if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h);el.setAttribute('aria-pressed',String(i===selectedHero));el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;if(window.ZZGarage?.craneEnabled?.()&&window.ZZProgression&&!window.ZZGarage.isOwned(i,window.ZZProgression.garage()))return;selectedHero=i;renderHeroes();draw()}}$('hero-stats').textContent=hero().stats;if(mode==='menu')$('start').textContent='GAME START';window.ZZRefreshHeroReel?.()}
+function canUseHero(i,data=window.ZZProgression?.garage?.()){
+ if(window.ZZGarage?.requiresCraneOwnership?.()||window.ZZGarage?.craneEnabled?.())return window.ZZGarage.isOwned(i,data);
+ return !!HEROES[i]&&(HEROES[i].id!=='mechanic'||!!data?.mechanic);
+}
+function renderHeroes(){
+ const data=window.ZZProgression?.garage?.();
+ if(!canUseHero(selectedHero,data))selectedHero=0;
+ for(let i=0;i<HEROES.length;i++){
+  let h=HEROES[i],el=$('hero-'+i);
+  if(!el){
+   const host=$('heroes')?.querySelector?.('.hero-options');
+   if(!host||!document.createElement)continue;
+   el=document.createElement('button');el.id='hero-'+i;el.type='button';el.className='hero-card';
+   host.insertBefore(el,host.querySelector('.reel-arrow[data-step="1"]'));
+  }
+  el.hidden=!canUseHero(i,data);
+  el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>';
+  if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h);
+  el.setAttribute('aria-pressed',String(i===selectedHero));
+  el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;if(!canUseHero(i))return;selectedHero=i;renderHeroes();draw()};
+ }
+ $('hero-stats').textContent=hero().stats;
+ if(mode==='menu')$('start').textContent='GAME START';
+ window.ZZRefreshHeroReel?.();
+}
 
 // Kill streak is independent of the rally hit counter and uses active play time.
 let killCombo=0,killTimer=0,comboPop=0,comboDisplayTime=0;
