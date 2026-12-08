@@ -28,6 +28,7 @@ const SLOW_TINT_PIXEL_LIMIT=3500000,SLOW_TINT_COLOR='rgba(65,166,246,0.44)';
 const SKILLS={bazooka:{name:'시민 바주카',duration:12,color:'#ffd16c',desc:'시민이 3초마다 희귀 광역 로켓 · 피해 8',icon:'<path d="m5 21 15-15 7 7-15 15zM18 8l6 6M6 22l-2 6 6-2M19 3l2-2M28 10l3-1M26 3l3-3"/>'},dual:{name:'더블볼',duration:16,color:'#aee8ff',desc:'공 2개',icon:'<circle cx="9" cy="12" r="5"/><circle cx="23" cy="20" r="5"/>'},triple:{name:'트리플볼',duration:16,color:'#c0a5ff',desc:'공 3개',icon:'<circle cx="16" cy="7" r="4"/><circle cx="7" cy="23" r="4"/><circle cx="25" cy="23" r="4"/>'},power:{name:'파워볼',duration:14,color:'#f5d470',desc:'크기·공격력 ×2',icon:'<circle cx="16" cy="16" r="12"/><path d="m17 6-7 12h6l-1 8 8-13h-6z"/>'},fire:{name:'화염볼',duration:10,color:'#ff9763',desc:'강화할수록 점화·전염 범위 및 연소 대상 증가',icon:'<path d="M17 3c4 9-4 9 2 14l5-6c9 12 1 19-8 18S3 21 8 13l3 5c4-4 0-8 6-15Z"/>'},slow:{name:'슬로우',duration:14,color:'#86f2e0',desc:'좀비와 적 투사체는 질질~ 공은 쌩쌩!',icon:'<circle cx="16" cy="17" r="11"/><path d="M16 10v8l6 3M12 2h8M16 2v4"/>'},pierce:{name:'관통샷',duration:10,color:'#ffe88a',desc:'10초간 적을 관통 · 충돌당 크리티컬 피해 ×2',icon:'<circle cx="7" cy="16" r="4"/><path d="M12 16h17M22 8l7 8-7 8M17 11h7"/>'},shield:{name:'보호막',duration:18,color:'#b9f684',desc:'바닥에서 공 반사',icon:'<path d="m16 3 11 4v10c0 6-11 12-11 12S5 23 5 17V7Z"/><path d="m10 16 4 4 8-9"/>'}};
 let mode='menu',score=0,wave=1,lives=3,best=0,car=225,target=225,balls=[],foes=[],items=[],particles=[],keys={},swing=0,combo=0,ballVanish=[],criticalPopups=[],itemPickupFX=[],clock=0,last=0,active={},sound=true,toastTimer,stageDelay=0,audio,master,musicBus,nextBeat=0,beat=0,lastSkillMarkup='';
 try{best=+(localStorage.getItem('zr-best')||0)}catch{}
+const zzTranslate=(key,original,...args)=>window.ZZLocale?.t(key,original,...args)??original.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m);
 const HEROES=[
  {id:'ace',name:'에이스',role:'GUARDIAN',className:'철벽 수비',trait:'와이드 커버',accent:'#99e49c',color:'#ed684c',hair:'#503627',skin:'#ffd4a0',speed:480,paddle:82,damage:1,lives:3,duration:1,desc:'넓은 라켓 · 코너 커버 · 안정적인 정타',stats:'GUARDIAN · 최대 수비 범위 · 정교한 코너 컨트롤'},
  {id:'ruby',name:'루비',role:'SPEEDSTER',className:'초고속 기동',trait:'센터 스매시',accent:'#78e4f6',color:'#5ecba7',hair:'#e7843c',skin:'#ffe0ba',speed:720,paddle:46,damage:1,lives:3,duration:1.35,desc:'스피드 720 · 정타 강타 · 스킬 +35%',stats:'SPEEDSTER · 중심 타격 넉백 · 스킬 +35%'},
@@ -41,6 +42,9 @@ if(window.ZZGarage)HEROES.push({id:'zero',name:'제로',role:'EXECUTIONER',class
 if(window.ZZGarage)HEROES.push({id:'riot',name:'라이엇',role:'ROCK STRIKER',className:'광역 넉백 특화',trait:'BASS IMPACT',accent:'#ff9b37',color:'#f57719',hair:'#ef3039',skin:'#ffcfb8',speed:570,paddle:54,damage:1.45,lives:3,duration:1,desc:'V자 기타 · 적 5회 타격마다 베이스 충격파로 주변 좀비 넉백',stats:'BASS IMPACT · 5회 타격마다 주변 좀비 밀어내기',art:{portrait:'assets/ip/riot-portrait-v512.webp',atlas:true},loot:{dual:18,triple:18,power:20,fire:16,slow:12,pierce:10,shield:6,support:1,pity:3}});
 if(window.ZZGarage)HEROES.push({id:'yuki',name:'유키',role:'SNOW RACER',className:'회피 기동 특화',trait:'NINJA PANIC',accent:'#51dfff',color:'#168be5',hair:'#e5e4f4',skin:'#ffcfb8',speed:740,paddle:48,damage:1.05,lives:3,duration:1.05,desc:'하키 스틱 · 적 투사체 접근 시 0.8초 속도 +35% · 재발동 4초',stats:'NINJA PANIC · 근접 투사체 회피 가속 · 질질볼 특화',art:{portrait:'assets/ip/yuki-portrait-v513.webp',atlas:true},loot:{dual:12,triple:12,power:10,fire:8,slow:39,pierce:10,shield:8,support:1,pity:3}});
 if(window.ZZGarage)HEROES.push({id:'peach',name:'피치',role:'BURGER CHEF',className:'감속·화염 특화',trait:'ALL YOU CAN EAT',accent:'#ffcc49',color:'#ffad35',hair:'#f59492',skin:'#ffdbc3',speed:460,paddle:66,damage:1.30,lives:4,duration:1.10,desc:'프라이팬 · 타격한 적 2초간 감속 30% · 화염 전염 반경 +20%',stats:'ALL YOU CAN EAT · 적 감속 · 화염 전염 범위 증가',art:{portrait:'assets/ip/peach-portrait-v516.webp',atlas:true},loot:{dual:10,triple:10,power:9,fire:35,slow:23,pierce:6,shield:7,support:1,pity:3}});
+const originalHeroNames=HEROES.map(h=>h.name);
+function updateHeroNames(){HEROES.forEach((h,i)=>h.name=window.ZZLocale?.t(h.id,originalHeroNames[i])??originalHeroNames[i]);}
+updateHeroNames();
 // Register the live roster once. Append new heroes; stable IDs and slots are save contracts.
 window.ZZGarage?.configureRoster?.(HEROES);
 window.ZZGarage?.enableCrane?.();
@@ -1050,9 +1054,9 @@ try{endlessUnlocked=localStorage.getItem('zb-endless-unlocked')==='1'}catch{}
 // The full game always loads progression. Standalone combat harnesses without
 // that module can still exercise their isolated mode mechanics.
 const MODE_UNLOCK_GUIDE={
- mini:{name:'SWARM',description:'Face a dense swarm of tiny zombies. Use angled returns to cut through the crowd.'},
- fortress:{name:'DEFENSE',description:'Place barricades and devices before serving. Protect your line and hold off the horde.'},
- endless:{name:'ENDLESS',description:'Survive an uninterrupted series of waves. Set a new survival-time record.'}
+ mini:{name:'SWARM',get description(){return zzTranslate('guideSwarm','Face a dense swarm of tiny zombies. Use angled returns to cut through the crowd.')}},
+ fortress:{name:'DEFENSE',get description(){return zzTranslate('guideDefense','Place barricades and devices before serving. Protect your line and hold off the horde.')}},
+ endless:{name:'ENDLESS',get description(){return zzTranslate('guideEndless','Survive an uninterrupted series of waves. Set a new survival-time record.')}}
 };
 let stageUnlockPending=null,stageUnlockDialog=null;
 function canStartMode(id){return window.ZZProgression?.modeUnlocked?.(id)??true;}
@@ -1065,10 +1069,10 @@ function showStageModeUnlock(id){
  dialog.setAttribute('aria-labelledby','mode-unlock-title');
  dialog.setAttribute('aria-describedby','mode-unlock-description');
  const tag=document.createElement('p'),title=document.createElement('h2'),description=document.createElement('p'),info=document.createElement('p'),ok=document.createElement('button');
- tag.className='mode-unlock-tag';tag.textContent='NEW MODE UNLOCKED';
+ tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','NEW MODE UNLOCKED');
  title.id='mode-unlock-title';title.textContent=guide.name;
  description.id='mode-unlock-description';description.textContent=guide.description;
- info.className='mode-unlock-info';info.textContent='Available from the main menu.';
+ info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','Available from the main menu.');
  ok.type='button';ok.textContent='OK';ok.autofocus=true;
  ok.onclick=()=>dialog.close();
  dialog.addEventListener('cancel',event=>event.preventDefault());
@@ -1083,7 +1087,7 @@ function endlessUI(){
  const el=$('endless');
  const mini=$('mini-horde');
  const barricade=$('fortress-horde');
- const requirement=(id,previous)=>'CLEAR '+previous+' STAGE '+(window.ZZProgression?.MODE_UNLOCK_STAGE?.[id]??5);
+ const requirement=(id,previous)=>{const stage=window.ZZProgression?.MODE_UNLOCK_STAGE?.[id]??5;return window.ZZLocale?.t('modeRequirement','CLEAR {0} STAGE {1}',previous,stage)??('CLEAR '+previous+' STAGE '+stage);};
  const configure=(button,id,label,previous,launch)=>{
   if(!button)return;
   const menu=mode==='menu',allowed=canStartMode(id);
@@ -1171,17 +1175,17 @@ function triggerLastStand(){if(wave<20||!standReady()||standDangerTime<STAND_DAN
   move.delay=STAND_WAVE_SECONDS*(front-move.edge)/Math.max(1,front-back);
  }
  sfx('bosskill');feedback('lastStand');return true}
-function finishCampaign(){$('result-stage-label').textContent='STAGE';endlessUnlocked=true;try{localStorage.setItem('zb-endless-unlocked','1')}catch{}mode='over';best=Math.max(best,score);try{localStorage.setItem('zr-best',best)}catch{}$('result-stage').textContent='50';$('result-cleared').textContent='50 CLEARED';$('result-score').textContent=String(score);$('result-best').textContent=String(best);overlay('VICTORY','All 50 stages cleared.','PLAY AGAIN','VICTORY');endlessUI();sfx('wave');feedback('victory')}
+function finishCampaign(){$('result-stage-label').textContent='STAGE';endlessUnlocked=true;try{localStorage.setItem('zb-endless-unlocked','1')}catch{}mode='over';best=Math.max(best,score);try{localStorage.setItem('zr-best',best)}catch{}$('result-stage').textContent='50';$('result-cleared').textContent='50 CLEARED';$('result-score').textContent=String(score);$('result-best').textContent=String(best);overlay('VICTORY',()=>zzTranslate('win','All 50 stages cleared.'),'PLAY AGAIN','VICTORY');endlessUI();sfx('wave');feedback('victory')}
 function drawDanger(){if(standRetreat.length)return;if(mode!=='playing'||balls[0]?.held||!foes.length)return;const nearest=foes.reduce((a,b)=>a.y+a.h>b.y+b.h?a:b);if(nearest.y+nearest.h<DEFENSE_Y-70)return;if(standDangerTime>0){
   const urgency=Math.min(1,standDangerTime/STAND_DANGER_SECONDS);
   g.save();g.globalAlpha=.8+.2*Math.sin(clock*(8+urgency*4));
   rect(20,DEFENSE_Y-3,410,6,'#ff425e');
   rect(W/2-104,DEFENSE_Y+5,208,23,'#30131cec');
   g.fillStyle='#fff0c9';g.textAlign='center';g.font='bold 15px Arial,sans-serif';
-  g.fillText('방어선 위기! 좀비를 밀어내세요',W/2,DEFENSE_Y+22);
+  g.fillText(zzTranslate('danger','방어선 위기! 좀비를 밀어내세요'),W/2,DEFENSE_Y+22);
   g.restore();return;
  }
- g.save();g.globalAlpha=.55+.25*Math.sin(clock*9);rect(20,DEFENSE_Y-2,410,4,'#ff6278');g.fillStyle='#ffe5ba';g.textAlign='center';g.font='bold 13px Arial, sans-serif';g.fillText('위험! 좀비가 방어선에 접근 중',225,DEFENSE_Y-12);g.restore()}
+ g.save();g.globalAlpha=.55+.25*Math.sin(clock*9);rect(20,DEFENSE_Y-2,410,4,'#ff6278');g.fillStyle='#ffe5ba';g.textAlign='center';g.font='bold 13px Arial, sans-serif';g.fillText(zzTranslate('approaching','위험! 좀비가 방어선에 접근 중'),225,DEFENSE_Y-12);g.restore()}
 function drawOutcome(){if(resistFlash>0){
  const elapsed=STAND_BANNER_SECONDS-resistFlash;
  const pulse=.5+.5*Math.cos(elapsed*12);
@@ -1200,28 +1204,28 @@ function drawOutcome(){if(resistFlash>0){
  g.textAlign='center';g.fillStyle='#e3fff5';g.font='400 19px "Press Start 2P",monospace';
  arcadeGlowText('LAST STAND!',W/2,y,4+pulse*3);
  g.fillStyle='#9affd6';g.font='bold 17px Arial,sans-serif';
- g.fillText('방어선 사수!',W/2,y+24);g.restore();
+ g.fillText(zzTranslate('heldLine','방어선 사수!'),W/2,y+24);g.restore();
  }
  if(!failureScene)return;const f=failureScene;g.save();rect(20,16,410,H-20,'#160d2444');g.strokeStyle='#ff6278';g.lineWidth=4;
- if(f.type==='breach'){rect(20,DEFENSE_Y-3,410,6,'#ff546c');g.beginPath();g.arc(f.x,f.y,42+Math.sin(f.t*15)*4,0,Math.PI*2);g.stroke();g.fillStyle='#ffd8ce';g.font='bold 14px Arial, sans-serif';g.textAlign='center';g.fillText('이 적이 방어선을 돌파했습니다',225,DEFENSE_Y+26)}else{g.beginPath();g.moveTo(f.x,H-95);g.lineTo(f.x,H-11);g.stroke();poly([[f.x-12,H-28],[f.x,H-8],[f.x+12,H-28]],'#ff7182');g.textAlign='center';g.font='bold 25px Arial, sans-serif';g.fillStyle='#ff9b9b';g.fillText('♡  0',225,H-55)}
- rect(38,264,374,142,'#251827ed');g.fillStyle='#ffad9f';g.font='bold 25px Arial, sans-serif';g.textAlign='center';g.fillText(f.type==='breach'?'방어선 돌파!':'마지막 공을 놓쳤습니다!',225,299);g.font='bold 14px Arial, sans-serif';g.fillStyle='#fff0d4';g.fillText(f.type==='breach'?'하트가 남아 있어도':'남은 하트가 0이 되어',225,329);g.fillText(f.type==='breach'?'방어선이 뚫리면 패배합니다.':'게임이 종료됩니다.',225,350);g.fillText((runMode==='endless'?'생존 '+survivalClock(endlessSurvival):'STAGE '+wave)+' · SCORE '+String(score),225,382);g.restore()}
+ if(f.type==='breach'){rect(20,DEFENSE_Y-3,410,6,'#ff546c');g.beginPath();g.arc(f.x,f.y,42+Math.sin(f.t*15)*4,0,Math.PI*2);g.stroke();g.fillStyle='#ffd8ce';g.font='bold 14px Arial, sans-serif';g.textAlign='center';g.fillText(zzTranslate('breachMarker','이 적이 방어선을 돌파했습니다'),225,DEFENSE_Y+26)}else{g.beginPath();g.moveTo(f.x,H-95);g.lineTo(f.x,H-11);g.stroke();poly([[f.x-12,H-28],[f.x,H-8],[f.x+12,H-28]],'#ff7182');g.textAlign='center';g.font='bold 25px Arial, sans-serif';g.fillStyle='#ff9b9b';g.fillText('♡  0',225,H-55)}
+ rect(38,264,374,142,'#251827ed');g.fillStyle='#ffad9f';g.font='bold 25px Arial, sans-serif';g.textAlign='center';g.fillText(f.type==='breach'?zzTranslate('breach','방어선 돌파!'):zzTranslate('missedLast','마지막 공을 놓쳤습니다!'),225,299);g.font='bold 14px Arial, sans-serif';g.fillStyle='#fff0d4';g.fillText(f.type==='breach'?zzTranslate('breachLine1','하트가 남아 있어도'):zzTranslate('missLine1','남은 하트가 0이 되어'),225,329);g.fillText(f.type==='breach'?zzTranslate('breachLine2','방어선이 뚫리면 패배합니다.'):zzTranslate('missLine2','게임이 종료됩니다.'),225,350);g.fillText((runMode==='endless'?zzTranslate('survival','생존 {0}',survivalClock(endlessSurvival)):'STAGE '+wave)+' · SCORE '+String(score),225,382);g.restore()}
 let frameUpdating=false,hudDirty=false;
 function hud(){
  if(typeof frameUpdating!=='undefined'&&frameUpdating){hudDirty=true;return}
  document.documentElement?.classList?.toggle?.('zz-endless-hud',runMode==='endless');
  $('survival-metric').hidden=runMode!=='endless';
  {const el=$('survival-time'),value=survivalClock(endlessSurvival);if(el.textContent!==value)el.textContent=value;}
- {const el=$('wave-label'),value=runMode==='endless'?'WAVE':isFortress()?'BARRICADE':isMiniHorde()?'MINI HORDE':'현재 스테이지';if(el.textContent!==value)el.textContent=value;}
+ {const el=$('wave-label'),value=runMode==='endless'?'WAVE':isFortress()?'BARRICADE':isMiniHorde()?'MINI HORDE':zzTranslate('currentStage','현재 스테이지');if(el.textContent!==value)el.textContent=value;}
  {const el=$('score'),value=String(score);if(el.textContent!==value)el.textContent=value;}
   // Long scores scale gently within their fixed HUD column, never ellipsize.
   $('score').style?.setProperty?.('--zz-score-shrink',String(Math.min(1,6/Math.max(6,score.toString().length))));
  {const el=$('wave-number'),value=runMode==='endless'?String(wave-50):String(wave).padStart(2,'0');if(el.textContent!==value)el.textContent=value;}
- {const el=$('progress'),value=runMode==='endless'?'':(wave-1)+'/50 스테이지 클리어';if(el.textContent!==value)el.textContent=value;}
+ {const el=$('progress'),value=runMode==='endless'?'':zzTranslate('progress','{0}/50 스테이지 클리어',wave-1);if(el.textContent!==value)el.textContent=value;}
  // Only one prominent 3D voxel heart in the upper-left; a high-contrast
  // number tells the player exactly how many lives remain.
  const heart=$('hud-hearts');
  {const el=$('hud-heart-count'),value='×'+Math.max(0,lives);if(el.textContent!==value)el.textContent=value;}
- heart.setAttribute('aria-label','남은 생명 '+Math.max(0,lives)+'개');
+ heart.setAttribute('aria-label',zzTranslate('hearts','남은 생명 {0}개',Math.max(0,lives)));
  heart.style.opacity=lives>0?'1':'.42';
  // Keep the historical node for script/test compatibility, but it is hidden
  // so lives never render twice in the footer.
@@ -2942,13 +2946,14 @@ function showCampaignComic(){
  panel.tabIndex=0;
  img.style.cssText='display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;visibility:hidden';
  img.alt='STAGE '+String(stage).padStart(2,'0');
- panel.appendChild(img);
+ const layered=window.ZZComicLayer?.mount(panel,img,stage);
+ if(!layered)panel.appendChild(img);
  const session={panel,readyAt:Infinity,timer:0,numberTimer:0};
  campaignComicSession=session;mode='stageComic';releaseInput();keys={};
  function finish(){
   if(campaignComicSession!==session)return;
   clearTimeout(session.timer);clearTimeout(session.numberTimer);
-  panel.remove();campaignComicSession=null;
+  layered?.destroy();panel.remove();campaignComicSession=null;
   if(mode==='stageComic'||mode==='stageNumber'){keys={};releaseInput();mode='playing';hud()}
  }
  function continueStage(e){
@@ -2959,7 +2964,7 @@ function showCampaignComic(){
   setStageBackground(true);
   cameraKick=0;screenShake.until=0;screenShake.zoom=0;screenShake.power=0;
   draw();
-  panel.remove();
+  layered?.destroy();panel.remove();
   session.numberTimer=setTimeout(finish,1000);
  }
  panel.addEventListener('pointerdown',e=>{e.stopPropagation()});
@@ -2968,18 +2973,22 @@ function showCampaignComic(){
  img.onload=()=>{
   if(campaignComicSession!==session)return;
   clearTimeout(session.timer);
-  img.style.visibility='visible';
+  layered?.ready();img.style.visibility='visible';
   // Begin the three-second lock only after the image has been displayed.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(campaignComicSession===session)session.readyAt=performance.now()+3000;
   }));
  };
- img.onerror=finish;
+ const legacyArt='assets/stages/comics/stage-'+String(stage).padStart(2,'0')+(stage===10||stage===11?'.png':'.jpg')+(stage===12?'?v=359':'');
+ img.onerror=()=>{
+  if(layered?.art&&!img.src.endsWith(legacyArt)){img.src=legacyArt;return;}
+  finish();
+ };
  // A missing/broken asset must not prevent a run from starting.
  session.timer=setTimeout(finish,5000);
  document.body.appendChild(panel);
  try{panel.focus({preventScroll:true})}catch{}
- img.src='assets/stages/comics/stage-'+String(stage).padStart(2,'0')+(stage===10||stage===11?'.png':'.jpg')+(stage===12?'?v=359':'');
+ img.src=layered?.art||legacyArt;
 }
 
 function advanceStage(){
@@ -3102,7 +3111,7 @@ function start(selectedMode='campaign'){
  }
  startPrepared(selectedMode);
 }
-function startPrepared(selectedMode){window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y);resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'BARRICADE HORDE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
+function startPrepared(selectedMode){window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y);resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
 // Random signed upward launch angle on every serve; retain original ball speed.
 function backToSelection(){
  if(mode!=='over'&&mode!=='paused')return;
@@ -3157,7 +3166,8 @@ function serve(){unlockAudio();if(mode==='playing'&&balls[0]?.held){
  if(typeof triggerHeroStrike==='function')triggerHeroStrike(balls[0].x,false);
  syncMulti();sfx('serve');feedback('serve');hud();
 }}
-function overlay(title,message,button,label){$('overlay').setAttribute('data-title','false');$('overlay').setAttribute('data-screen',['GAME OVER','VICTORY'].includes(label)?'results':'pause');$('overlay').setAttribute('data-outcome',label);$('results').hidden=!['GAME OVER','VICTORY'].includes(label);$('heroes').hidden=!['GAME OVER','VICTORY'].includes(label);$('title').innerHTML=title;$('message').innerHTML=message;$('start').innerHTML=button+(['PAUSED','GAME OVER'].includes(label)?'':' <span>↗</span>');$('label').textContent=label;$('pause-main-menu').hidden=label!=='PAUSED';if(['GAME OVER','VICTORY'].includes(label)){const earned=Math.max(0,(window.ZZProgression?.chips?.()??menuRunChipsAtStart)-menuRunChipsAtStart);if($('result-earned-chip'))$('result-earned-chip').textContent='+'+String(earned);}$('overlay').hidden=false;
+let displayedOverlayMessage=null;
+function overlay(title,message,button,label){displayedOverlayMessage=message;$('overlay').setAttribute('data-title','false');$('overlay').setAttribute('data-screen',['GAME OVER','VICTORY'].includes(label)?'results':'pause');$('overlay').setAttribute('data-outcome',label);$('results').hidden=!['GAME OVER','VICTORY'].includes(label);$('heroes').hidden=!['GAME OVER','VICTORY'].includes(label);$('title').innerHTML=title;$('message').innerHTML=typeof message==='function'?message():message;$('start').innerHTML=button+(['PAUSED','GAME OVER'].includes(label)?'':' <span>↗</span>');$('label').textContent=label;$('pause-main-menu').hidden=label!=='PAUSED';if(['GAME OVER','VICTORY'].includes(label)){const earned=Math.max(0,(window.ZZProgression?.chips?.()??menuRunChipsAtStart)-menuRunChipsAtStart);if($('result-earned-chip'))$('result-earned-chip').textContent='+'+String(earned);}$('overlay').hidden=false;
  if(['GAME OVER','VICTORY'].includes(label)){
   $('label').textContent=MODE_UNLOCK_GUIDE[runMode]?.name||'CAMPAIGN';
   $('result-options')?.setAttribute?.('aria-expanded','false');
@@ -3172,7 +3182,7 @@ $('result-options')?.addEventListener?.('click',()=>{
  toggle.setAttribute('aria-expanded',String(expanded));
  if(expanded){window.ZZRefreshHeroReel?.();toggle.scrollIntoView?.({block:'nearest'});}
 });
-function pause(){if(stageUnlockDialog?.open)return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.','RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
+function pause(){if(stageUnlockDialog?.open)return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED',()=>zzTranslate('paused','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.'),'RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
 function end(reason,detail=null){
  if(mode==='over')return;
  bossTrashShots.length=0;
@@ -3923,7 +3933,7 @@ for(const z of [...foes]){if(z.burn>0){
   damage(z,FIRE_TICK_DAMAGE,true);
   if(mode!=='playing')return;
  }
-}if(foes.includes(z)&&z.y+z.h>=DEFENSE_Y){if(wave>=20&&standReady()){z.y=DEFENSE_Y-z.h-1;continue}end(z.boss?'The boss breached the defense line.':'Zombies breached the defense line.',{type:'breach',x:z.x+z.w/2,y:z.y+z.h/2});return}}
+}if(foes.includes(z)&&z.y+z.h>=DEFENSE_Y){if(wave>=20&&standReady()){z.y=DEFENSE_Y-z.h-1;continue}end(()=>z.boss?zzTranslate('lostBoss','The boss breached the defense line.'):zzTranslate('lostHorde','Zombies breached the defense line.'),{type:'breach',x:z.x+z.w/2,y:z.y+z.h/2});return}}
 // Resolve real-time avoidance before the ball's existing substep collider tests.
 tryReactiveDodges(dt);
 let ballGrid=foes.length>=32&&typeof makeFoeGrid==='function'?makeFoeGrid(foes):null;
@@ -3974,7 +3984,7 @@ if(b.y>H+20){lastLostBall={x:clamp(b.x,28,422),y:H-11};retireBall(b,'lost');ball
   recordBallTrail(b,b.x,b.y,!!b._trailCorner);b._trailCorner=false;
  }
 }
-if(!balls.length){lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end('No hearts remaining.',{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
+if(!balls.length){lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end(()=>zzTranslate('lostLives','No hearts remaining.'),{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
 updateStandDanger(dt);
 }
 function proceduralBackground(){// Readability-first road tones: brighter, largely neutral gray with a restrained
@@ -6905,6 +6915,10 @@ function inputEnd(e){
 document.addEventListener('pointerdown',inputDown,{passive:false});document.addEventListener('pointermove',inputMove,{passive:false});document.addEventListener('pointerup',inputEnd);document.addEventListener('pointercancel',inputEnd);c.addEventListener('lostpointercapture',inputEnd);
 window.addEventListener('keydown',e=>{if(stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');unlockAudio();setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');if(mode==='menu')start('campaign');},150);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)sfx('item')};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+s.name+'</b><small>'+s.desc+' · '+s.duration+'초</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
 
+document.addEventListener('zz-language-change',()=>{
+ updateHeroNames();renderHeroes();hud();endlessUI();
+ if((mode==='paused'||mode==='over')&&typeof displayedOverlayMessage==='function')$('message').innerHTML=displayedOverlayMessage();
+});
 // Confirm successful permanent upgrades with the existing approved pickup sound.
 window.ZZProgressionSound=()=>{unlockAudio();sfx('item');feedback('item')};
 // Distinct mechanical voices; all share the game's master mute.

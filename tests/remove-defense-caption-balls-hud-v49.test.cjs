@@ -9,7 +9,7 @@ for(const body of [section('function proceduralBackground(){','const STAGE_ART_C
  assert(!body.includes('DEFENSE LINE / 넘기면 끝!'),'defense caption removed from both background types');
 }
 assert(source.includes('z.y+z.h>=DEFENSE_Y'),'breach collision check preserved');
-assert(source.includes("f.type==='breach'?'방어선 돌파!'"),'failure explanation still exists');
+assert(source.includes("f.type==='breach'?zzTranslate('breach','방어선 돌파!')"),'failure explanation still exists');
 assert(!source.includes("'BALLS '+balls.length"),'no count text in the footer');
 assert(html.includes('id="hud-heart-count"'),'heart count still has its HUD node');
 assert(html.includes('game.js?v=93-multiball-light-cache'),'fresh game asset URL');

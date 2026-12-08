@@ -19,5 +19,5 @@ const ui=fs.readFileSync('dist/crane-ui.js','utf8');
 assert(!ui.includes('NEXT TIER')&&ui.includes('if(lastTime<escapeNoticeUntil)')&&!ui.includes('previewGate')&&ui.includes("g.fillText('ESCAPED'"));
 const app=fs.readFileSync('dist/app.js','utf8'),html=fs.readFileSync('dist/index.html','utf8');
 assert(html.includes('id="reset-game-records"'));
-assert(app.includes("window.confirm('모든 게임 기록")&&app.includes("['zz-growth-v1','zr-best','zz-endless-best-seconds','zb-endless-unlocked']")&&app.includes('window.location.reload()'));
+assert(app.includes("window.confirm(window.ZZLocale?.t('resetConfirm','모든 게임 기록")&&app.includes("['zz-growth-v1','zr-best','zz-endless-best-seconds','zb-endless-unlocked']")&&app.includes('window.location.reload()'));
 console.log('PASS Ace-only fresh save, normal stage 10 gate, one featured hero per tier, confirmed full reset');

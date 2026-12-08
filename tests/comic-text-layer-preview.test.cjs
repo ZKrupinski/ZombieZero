@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx={window:{}};vm.createContext(ctx);
+for(const n of ['comic-layout','comic-copy'])vm.runInContext(fs.readFileSync('dist/'+n+'.js','utf8'),ctx);
+const {ZZComicCopy:copy,ZZComicLayout:layout}=ctx.window;
+assert.deepEqual(Object.keys(layout),Array.from({length:50},(_,i)=>String(i+1)));
+let rows=0,fx=0;
+for(const [stage,p] of Object.entries(layout)){
+ const known=new Set();
+ for(const line of p.regions){
+  assert(line.id.startsWith('comic.'+stage.padStart(2,'0')+'.'));
+  assert(!known.has(line.id));known.add(line.id);rows++;if(line.kind==='fx')fx++;
+  for(const b of [line.box,line.textBox]){
+   const [x,y,w,h]=b;assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=p.width&&y+h<=p.height,JSON.stringify(b));
+  }
+  assert(copy[stage][line.id].ko.trim());
+  for(const lang of ['ja','en'])if(Number(stage)<=10)assert(copy[stage][line.id][lang].trim());else assert.equal(copy[stage][line.id][lang],'');
+ }
+ assert.equal(known.size,Object.keys(copy[stage]).length);
+}
+assert.equal(rows,210);assert.equal(fx,22);
+console.log('PASS separated comic geometry and three-language copy: 210 layers across stages 1–50; Korean fallback remains until professional translation');

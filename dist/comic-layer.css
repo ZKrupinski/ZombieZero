@@ -1,0 +1,20 @@
+.zz-comic-sheet{position:relative;isolation:isolate;container-type:inline-size;flex:none}
+.zz-comic-sheet>img,.zz-comic-masks,.zz-comic-letters{position:absolute;inset:0;width:100%;height:100%}
+.zz-comic-masks,.zz-comic-letters{pointer-events:none}
+.zz-comic-mask,.zz-comic-letter{position:absolute;box-sizing:border-box}
+.zz-comic-mask.speech{background:#fff7d9}
+.zz-comic-mask.fx{background:#23192a;border-radius:7% 19% 14% 17%}
+.zz-comic-mask.sub{background:#9f150c;border:1px solid #2c1111;border-radius:5px}
+.zz-comic-letter{display:flex;align-items:center;justify-content:center;line-height:1.09;text-align:center;
+ font-family:system-ui,'Noto Sans JP','Hiragino Sans','Noto Sans KR',sans-serif;font-weight:900;color:#161410;
+ overflow:hidden;white-space:normal;line-break:strict;overflow-wrap:anywhere}
+.zz-comic-letter>span{display:block;max-width:86%;text-wrap:balance}
+.zz-comic-letter.speech>span{max-width:94%}
+.zz-comic-letter.fx{color:#ffe543;text-shadow:1px 1px #41190d}
+.zz-comic-letter.sub{color:#fff3cc;text-shadow:1px 1px #351818}
+
+.zz-comic-letter.fx>span{white-space:nowrap;max-width:100%}
+.zz-comic-mask.has-skin{background:none;border:0}
+.zz-comic-mask.has-skin>img{width:100%;height:100%;display:block;object-fit:fill}
+
+.zz-comic-letter>span:lang(ko){word-break:keep-all}

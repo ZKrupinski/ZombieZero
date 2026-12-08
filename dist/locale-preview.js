@@ -1,0 +1,124 @@
+'use strict';
+// Preview locale, independent of gameplay saves and without a reload.
+(()=>{
+ const storageKey='zz-language-v1';
+ const base=value=>String(value||'').toLowerCase().split(/[-_]/)[0];
+ const supported=value=>value==='ko'||value==='ja'||value==='en';
+ const preview=new URLSearchParams(location.search).get('lang');
+ const explicit=base(preview);
+ let initial='auto';
+ try{const stored=localStorage.getItem(storageKey);if(supported(stored))initial=stored;}catch{}
+ const device=()=>[...(navigator.languages||[]),navigator.language].map(base).find(supported)||'en';
+ let choice=initial,language=supported(explicit)?explicit:(choice==='auto'?device():choice),temporary=supported(explicit);
+ const catalog={
+  currentStage:['ステージ','STAGE'], progress:['{0}/50 クリア','{0}/50 CLEARED'],
+  hearts:['残りライフ：{0}','Lives remaining: {0}'],
+  modeUnlock:['新モード解放','NEW MODE UNLOCKED'],
+  modeAvailable:['メインメニューからプレイできます。','Available from the main menu.'],
+  modeRequirement:['{0}のステージ{1}をクリア','CLEAR {0} STAGE {1}'],
+  guideSwarm:['小さなゾンビの大群が襲来！ 角度をつけてボールを打ち返し、群れを切り抜けよう。','Face a swarm of tiny zombies. Angle your returns to cut through the crowd.'],
+  guideDefense:['サーブの前にバリケードや装置を設置。防衛ラインを守り抜こう。','Set up barricades and gadgets before serving. Hold the line against the horde.'],
+  guideEndless:['終わりのないウェーブに挑戦。生存時間のベスト記録を更新しよう。','Survive wave after wave and beat your best survival time.'],
+  paused:['ゾンビもひと休み。<br>ゲームとスキルの残り時間は停止中です。','Even zombies need a breather.<br>Gameplay and skill timers are paused.'],
+  win:['全50ステージクリア。','All 50 stages cleared.'],
+  lostBoss:['ボスに防衛ラインを突破されました。','The boss broke through the defense line.'],
+  lostHorde:['ゾンビに防衛ラインを突破されました。','Zombies broke through the defense line.'],
+  lostLives:['ライフがなくなりました。','No lives remaining.'],
+  danger:['防衛ラインが危ない！ ゾンビを押し返せ','Hold the line! Push the zombies back'],
+  approaching:['危険！ ゾンビが防衛ラインに接近中','Warning! Zombies are closing in'],
+  heldLine:['防衛ラインを守った！','Defense line held!'],
+  breachMarker:['この敵が防衛ラインを突破しました','This enemy broke through the line'],
+  breach:['防衛ライン突破！','DEFENSE BREACHED!'],
+  missedLast:['最後のボールを落とした！','LAST BALL LOST!'],
+  breachLine1:['ライフが残っていても','Even with lives remaining,'],
+  breachLine2:['防衛ラインを突破されると敗北です。','a breach ends the run.'],
+  missLine1:['残りライフが0になりました。','No lives remaining.'],
+  missLine2:['ゲーム終了です。','The run is over.'],
+  survival:['生存 {0}','SURVIVED {0}'],
+  loading:['画像を読み込み中 {0}/{1}（{2}%）','Loading artwork {0}/{1} ({2}%)'],
+  loadError:['読み込みに失敗しました。もう一度お試しください。','Could not load the game. Please try again.'],
+  uiSound:['サウンド','Sound'],uiMusic:['BGM','Music'],uiFx:['画面効果','Visual effects'],uiHaptics:['振動','Vibration'],
+  uiFullscreen:['全画面','Fullscreen'],uiInstall:['インストール','Install app'],uiShare:['シェア','Share'],
+  shareDesc:['ゲームのリンクを送る','Share the game link'],
+  soundRetry:['タップして再生','Tap to play'],off:['オフ','Off'],on:['オン','On'],
+  vibrationOff:['振動なし','No vibration'],vibrationFull:['すべて','All feedback'],vibrationPlayer:['プレイヤー中心','Player only'],
+  fxLight:['軽量モード','Reduced effects'],fxFull:['すべて','All effects'],
+  fullscreenApp:['アプリ表示を維持','Keep app view'],fullscreenBack:['通常表示へ','Exit fullscreen'],fullscreenEnter:['画面いっぱいに表示','Fill the screen'],
+  installed:['インストール済み','Installed'],installHome:['ホーム画面に追加','Add to home screen'],
+  resetConfirm:['すべてのプレイ記録を削除し、エースだけの初期状態に戻しますか？ この操作は取り消せません。','Delete all progress and start over with Ace only? This cannot be undone.'],
+  language:['言語変更','Language'],autoLanguage:['端末の言語','Device language'],
+  ace:['エース','Ace'],ruby:['ルビー','Ruby'],liam:['リア','Lia'],mechanic:['レンチ','Wrench'],
+  scarlet:['スカーレット','Scarlet'],luna:['ルナ','Luna'],bunny:['バニー','Bunny'],zero:['ゼロ','Zero'],
+  riot:['ライオット','Riot'],yuki:['ユキ','Yuki'],peach:['ピーチ','Peach']
+ };
+ function t(key,fallback,...args){
+  const value=language==='ko'?fallback:(catalog[key]?.[language==='ja'?0:1]??fallback);
+  return args.length?value.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m):value;
+ }
+ const originals=new WeakMap();
+ function apply(){
+  document.documentElement.lang=language;
+  const n=language==='ja'?0:1;
+  const text={
+   '.score-compact small':['スコア','SCORE'],'#survival-metric small':['生存','SURVIVAL'],
+   '#garage-open':['GARAGE','GARAGE'],'#boot-load-status':['読み込み準備中','Getting ready'],
+   '#options-dialog h2':['設定','Settings'],'#reset-game-records small':['テスト用：すべての記録を初期化','Test only: reset all progress'],
+   '.options-hint':['振動：なし → プレイヤー中心 → すべて。設定を閉じるとゲームに戻ります。','Vibration cycles from Off to Player Only to All. Close settings to resume.']
+  };
+  const aria={
+   '#game':['ドラッグまたは矢印キーで操作するゾンビアーケード','Zombie arcade game. Drag or use the arrow keys.'],
+   '#pause':['一時停止','Pause'],'#options-toggle':['設定を開く','Open settings'],
+   '#options-dialog':['設定','Settings'],'#options-close':['設定を閉じる','Close settings'],
+   '.hero-options':['キャラクター選択','Character selection'],
+   '.hero-options [data-step="-1"]':['前のキャラクター','Previous character'],
+   '.hero-options [data-step="1"]':['次のキャラクター','Next character'],
+   '#garage-close':['ガレージを閉じる','Close garage'],'#radio-close':['クレーンゲームを閉じる','Close claw machine'],
+   '#upgrade-close':['アップグレード画面を閉じる','Close upgrades'],
+   '#pause-main-menu':['メインメニューに戻る','Return to the main menu'],
+   '#boot-scene':['ZOMBIE ZERO タイトル','ZOMBIE ZERO title'],
+   '#boot-screen':['ZOMBIE ZERO ゲーム開始','Start ZOMBIE ZERO']
+  };
+  const set=(key,translations,attr)=>{
+   const el=document.querySelector(key);if(!el)return;
+   const data=originals.get(el)||{};
+   if(!(attr in data))data[attr]=attr==='text'?el.textContent:el.getAttribute(attr);
+   originals.set(el,data);
+   const value=language==='ko'?data[attr]:translations[n];
+   if(attr==='text'){if(el.textContent!==value)el.textContent=value;}
+   else if(value===null)el.removeAttribute(attr);
+   else el.setAttribute(attr,value);
+  };
+  for(const [k,v] of Object.entries(text))set(k,v,'text');
+  for(const [k,v] of Object.entries(aria))set(k,v,'aria-label');
+  const select=document.getElementById('zz-language-select');
+  if(select){
+   select.value=temporary?language:choice;
+   document.getElementById('zz-language-label').textContent=t('language','언어 변경');
+   select.options[0].textContent=t('autoLanguage','기기 언어');
+   const state=document.getElementById('zz-language-state');
+   const selected=select.selectedOptions[0];
+   state.textContent=selected.textContent;
+   state.lang=selected.lang||language;
+  }
+ }
+ function refresh(next){
+  language=next;
+  apply();
+  document.dispatchEvent(new CustomEvent('zz-language-change',{detail:{language}}));
+ }
+ function setChoice(value){
+  if(value!=='auto'&&!supported(value))return;
+  choice=value;temporary=false;
+  try{if(choice==='auto')localStorage.removeItem(storageKey);else localStorage.setItem(storageKey,choice)}catch{}
+  if(preview!==null)try{const uri=new URL(location.href);uri.searchParams.delete('lang');history.replaceState(history.state,'',uri)}catch{}
+  refresh(choice==='auto'?device():choice);
+ }
+ document.documentElement.lang=language;
+ window.ZZLocale=Object.freeze({get language(){return language},t,setChoice});
+ document.addEventListener('DOMContentLoaded',()=>{
+  apply();
+  const select=document.getElementById('zz-language-select');
+  select?.addEventListener('change',()=>setChoice(select.value));
+ },{once:true});
+ window.addEventListener('languagechange',()=>{if(!temporary&&choice==='auto')refresh(device())});
+})();

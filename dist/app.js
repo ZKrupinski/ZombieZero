@@ -8,7 +8,7 @@ function inform(title,message){if(mode==='playing'||mode==='clearing')pause();bu
 const options=button('options-dialog'),optionsActions=button('options-actions');
 // No bottom app bar or independent sound/FX row during play.
 // Retain their real controls (and keyboard handlers) inside the options dialog.
-for(const id of ['sound','bgm','fx','haptics-toggle','fullscreen','install','share','help','share-url']){
+for(const id of ['sound','bgm','fx','haptics-toggle','fullscreen','install','share','zz-language-option','share-url']){
  const item=button(id);
  if(item)optionsActions.appendChild(item);
 }
@@ -22,32 +22,38 @@ if(typeof MutationObserver!=='undefined'&&optionsActions.querySelector){
   fullscreen:'M8 3H3v5 M16 3h5v5 M21 16v5h-5 M8 21H3v-5',
   install:'M12 3v12 m-5-5 5 5 5-5 M4 16v5h16v-5',
   share:'M8 12 16 7 M8 12l8 5 M8 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0 M22 5a3 3 0 1 0-6 0 3 3 0 0 0 6 0 M22 19a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
-  help:'M9 8a3 3 0 0 1 6 0c0 2-3 2-3 5 M12 17h.01 M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0',
   'haptics-toggle':'M5 9v6h4l5 4V5L9 9H5z M17 9a5 5 0 0 1 0 6 M20 6a9 9 0 0 1 0 12'
  };
- const names={sound:'전체 소리',bgm:'배경음악',fx:'화면 효과','haptics-toggle':'기기 진동',fullscreen:'전체화면',install:'앱 설치',share:'공유하기',help:'도움말'};
- const descriptions={share:'게임 링크 보내기',help:'조작 · 스킬 안내'};
- function decorate(){
-  for(const id of Object.keys(names)){
-   const el=button(id);if(!el||el.querySelector('.option-copy'))continue;
-   const raw=el.textContent,off=/OFF|LIGHT/.test(raw),retry=raw.includes('재생');
-   let state=descriptions[id]||'';
-   if(id==='sound'||id==='bgm')state=retry?'눌러서 재생':off?'꺼짐':'켜짐';
-   if(id==='haptics-toggle')state=el.dataset?.mode==='off'?'진동 없음':
-     el.dataset?.mode==='full'?'풀 진동':'플레이어 중심';
-   if(id==='fx')state=off?'가벼운 효과':'전체 효과';
-   if(id==='fullscreen')state=raw.includes('앱 화면')?'설치형 화면 유지':raw.includes('복귀')?'기본 화면으로':'화면 가득 보기';
-   if(id==='install')state=/설치됨|실행 중/.test(raw)?'설치 완료':'홈 화면에 추가';
+ const opt=(key,original)=>window.ZZLocale?.t(key,original)??original;
+ const names=()=>({sound:opt('uiSound','전체 소리'),bgm:opt('uiMusic','배경음악'),fx:opt('uiFx','화면 효과'),'haptics-toggle':opt('uiHaptics','기기 진동'),fullscreen:opt('uiFullscreen','전체화면'),install:opt('uiInstall','앱 설치'),share:opt('uiShare','공유하기')});
+ const descriptions=()=>({share:opt('shareDesc','게임 링크 보내기')});
+ const rawLabels=new WeakMap();
+ function decorate(refresh=false){
+  const labels=names(),detail=descriptions();
+  for(const id of Object.keys(labels)){
+   const el=button(id);if(!el)continue;
+   const decorated=el.querySelector('.option-copy');if(decorated&&refresh!==true)continue;
+   const raw=decorated?(rawLabels.get(el)||''):el.textContent;
+   rawLabels.set(el,raw);
+   const off=/OFF|LIGHT/.test(raw),retry=raw.includes('재생');
+   let state=detail[id]||'';
+   if(id==='sound'||id==='bgm')state=retry?opt('soundRetry','눌러서 재생'):off?opt('off','꺼짐'):opt('on','켜짐');
+   if(id==='haptics-toggle')state=el.dataset?.mode==='off'?opt('vibrationOff','진동 없음'):
+     el.dataset?.mode==='full'?opt('vibrationFull','풀 진동'):opt('vibrationPlayer','플레이어 중심');
+   if(id==='fx')state=off?opt('fxLight','가벼운 효과'):opt('fxFull','전체 효과');
+   if(id==='fullscreen')state=raw.includes('앱 화면')?opt('fullscreenApp','설치형 화면 유지'):raw.includes('복귀')?opt('fullscreenBack','기본 화면으로'):opt('fullscreenEnter','화면 가득 보기');
+   if(id==='install')state=/설치됨|실행 중/.test(raw)?opt('installed','설치 완료'):opt('installHome','홈 화면에 추가');
    el.classList.add('option-tile');
    el.dataset.state=id==='haptics-toggle'?(el.dataset.mode==='off'?'off':'on'):
      (id==='sound'||id==='bgm'||id==='fx')?(retry?'retry':off?'off':'on'):'action';
-   el.setAttribute('aria-label',names[id]+' · '+state);
+   el.setAttribute('aria-label',labels[id]+' · '+state);
    if(id==='sound'||id==='haptics-toggle')
     el.setAttribute('aria-pressed',String(id==='haptics-toggle'?el.dataset.mode!=='off':!off));
-   el.innerHTML='<span class="option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[id]+'"/></svg></span><span class="option-copy"><span class="option-name">'+names[id]+'</span><span class="option-status">'+state+'</span></span>';
+   el.innerHTML='<span class="option-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[id]+'"/></svg></span><span class="option-copy"><span class="option-name">'+labels[id]+'</span><span class="option-status">'+state+'</span></span>';
   }
  }
- const observer=new MutationObserver(decorate);
+ document.addEventListener('zz-language-change',()=>decorate(true));
+ const observer=new MutationObserver(()=>decorate());
  observer.observe(optionsActions,{childList:true,subtree:true});
  decorate();
 }
@@ -237,7 +243,7 @@ function updateLabels(){
   let loaded=0;
   const progress=()=>{
    const percent=assets.length?Math.round(100*loaded/assets.length):100;
-   if(bootStatus)bootStatus.textContent='이미지 준비 중 '+loaded+' / '+assets.length+' ('+percent+'%)';
+   if(bootStatus)bootStatus.textContent=window.ZZLocale?.t('loading','이미지 준비 중 {0} / {1} ({2}%)',loaded,assets.length,percent)??('이미지 준비 중 '+loaded+' / '+assets.length+' ('+percent+'%)');
    if(bootFill)bootFill.style.width=percent+'%';
   };
   progress();
@@ -309,7 +315,7 @@ function updateLabels(){
     root.classList.add('zz-scene-selection','zz-boot-complete');
     updateLabels();fit();
    }catch(err){
-    if(bootStatus)bootStatus.textContent='리소스 준비 실패 · '+(err?.message||'알 수 없는 오류')+' · 다시 시도하세요.';
+    if(bootStatus)bootStatus.textContent=window.ZZLocale?.language!=='ko'&&window.ZZLocale?window.ZZLocale.t('loadError',''):'리소스 준비 실패 · '+(err?.message||'알 수 없는 오류')+' · 다시 시도하세요.';
     root.classList.remove('zz-scene-loading');
     root.classList.add('zz-scene-title');
     bootStart.disabled=false;
@@ -360,7 +366,7 @@ button('options-close').onclick=()=>options.close();
  // do not clear unrelated sites' storage or the user's device preferences.
  const resetRecords=button('reset-game-records');
  if(resetRecords)resetRecords.onclick=()=>{
-  if(typeof window.confirm!=='function'||!window.confirm('모든 게임 기록을 삭제하고 에이스만 있는 처음 상태로 돌아갈까요? 복구할 수 없습니다.'))return;
+  if(typeof window.confirm!=='function'||!window.confirm(window.ZZLocale?.t('resetConfirm','모든 게임 기록을 삭제하고 에이스만 있는 처음 상태로 돌아갈까요? 복구할 수 없습니다.')??'모든 게임 기록을 삭제하고 에이스만 있는 처음 상태로 돌아갈까요? 복구할 수 없습니다.'))return;
   try{
    for(const key of ['zz-growth-v1','zr-best','zz-endless-best-seconds','zb-endless-unlocked'])localStorage.removeItem(key);
    window.location.reload();

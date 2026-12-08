@@ -22,9 +22,11 @@ for(const [width,height] of [[390,800],[360,640],[412,915],[660,720],[720,720],[
  assert.equal(classes.has('landscape-game'),height<width,'landscape preserves sprite aspect');
 }
 const actions=el('options-actions').children;
-for(const id of ['sound','bgm','fx','fullscreen','install','share','help','share-url']){
+for(const id of ['sound','bgm','fx','fullscreen','install','share','zz-language-option','share-url']){
  assert(actions.includes(el(id)),id+' moved into options');
 }
+assert(!actions.includes(el("help")),"Help no longer appears in options");
+assert.equal(actions.indexOf(el("zz-language-option")),actions.indexOf(el("share"))+1,"Language occupies the former Help slot");
 // All core buttons still function from the options menu.
 s.mode='playing';el('options-toggle').onclick();
 assert.equal(s.mode,'paused');assert(el('options-dialog').open);
