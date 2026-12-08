@@ -1,6 +1,9 @@
 'use strict';
 (()=>{
  const system=window.ZZGarage,progress=window.ZZProgression;
+ const L=(value,...args)=>window.ZZWorkshopLocale?.t(value,...args)??value.replace(/\{(\d+)\}/g,(token,i)=>args[i]??token);
+ const role=h=>L(HEROES[h].role||'SURVIVOR');
+ const closeLabel=()=>{const close=$('garage-close'),label=L('차고 닫기');close?.setAttribute?.('aria-label',label);if(close)close.textContent=L('닫기 ×');};
  let panel,body,note,garageHero;
  const slots=['무기','공','차량'];
  const styles=['가장 넓은 수비 판정과 정교한 코너 컨트롤. 안정적으로 방어합니다.','최고 이동 속도와 긴 스킬 시간. 중심에 맞히면 적을 강하게 밀어냅니다.','기본 화력 2.2. 두 번째 리턴마다 주변 적에게 충격이 전이됩니다.','가벼운 조작에도 크게 꺾이는 트릭샷. 벽 반사 후 첫 적을 강타하고 주변 2명까지 타격.','명품백으로 받아치고 3번째 리턴마다 보석빛 강타. 스킬 지속시간 +12%.','공 스킬 중첩당 공격 +8%, 최대 +32%. 아이템 획득 시 다른 활성 공 스킬 +1초.'];
@@ -23,11 +26,11 @@
   const level=data.levels[p.id],owned=Number.isInteger(level),equipped=owned&&gear[p.slot]===p.id;
   // Inspecting a part (aria-pressed) is NOT the same as equipping it.
   // Keep the equipped indicator permanently visible while browsing the other part.
-  const status=!owned?'미보유':'강화 +'+level;
-  const equipLine=equipped?'<small class="garage-equipped-line"><em class="garage-equip-badge" aria-hidden="true">✓ 장착</em><b class="garage-equipped-level">+'+level+'</b></small>':'<small>'+status+'</small>';
-  const stats={grip:'공격 · 수비',wide:'수비 · 공격 · 내성',cushion:'수비 · 내성',heavy:'공격 · 수비',steer:'속도 · 수비 · 공격',filter:'내성 · 속도'}[p.id]||'';
-  return '<button data-part="'+p.id+'" data-equipped="'+String(equipped)+'" aria-pressed="'+(p===activePart)+'" aria-label="'+p.name+', '+(equipped?'장착 중, ':'')+status+', '+stats+'">'+
-   icon(p.id)+'<span>'+p.name+equipLine+'<small class="garage-part-stat-tags">'+stats+'</small></span></button>';
+  const status=!owned?L('미보유'):L('강화 +{0}',level);
+  const equipLine=equipped?'<small class="garage-equipped-line"><em class="garage-equip-badge" aria-hidden="true">'+L('✓ 장착')+'</em><b class="garage-equipped-level">+'+level+'</b></small>':'<small>'+status+'</small>';
+  const stats=L({grip:'공격 · 수비',wide:'수비 · 공격 · 내성',cushion:'수비 · 내성',heavy:'공격 · 수비',steer:'속도 · 수비 · 공격',filter:'내성 · 속도'}[p.id]||'');
+  return '<button data-part="'+p.id+'" data-equipped="'+String(equipped)+'" aria-pressed="'+(p===activePart)+'" aria-label="'+L(p.name)+', '+(equipped?L('장착 중, '):'')+status+', '+stats+'">'+
+   icon(p.id)+'<span>'+L(p.name)+equipLine+'<small class="garage-part-stat-tags">'+stats+'</small></span></button>';
  }
  // Garage-only bitmap cells; original title, radio and combat art are untouched.
  const garagePortraitIds=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach'];
@@ -40,11 +43,11 @@
    :'<span class="garage-portrait" style="--row:'+h+'"></span>';
   return '<div class="garage-reel-card" data-reel-hero="'+h+'">'+
    '<div class="garage-reel-figure">'+portrait+'</div>'+
-   '<div class="garage-reel-copy"><span class="garage-reel-count">OWNED</span>'+
+   '<div class="garage-reel-copy"><span class="garage-reel-count">'+L('보유')+'</span>'+
    '<h3>'+HEROES[h].name+'</h3>'+
-   '<span class="garage-class-label" style="--hero-accent:'+(HEROES[h].accent||'#c2e88e')+'">'+(HEROES[h].role||'SURVIVOR')+' · '+(HEROES[h].className||'생존자')+'</span>'+
-   '<p>'+(styles[h]||HEROES[h].desc||'')+'</p>'+
-   '<small>숙련 Lv.'+rank+' · 수비 +'+rank+'px</small></div></div>';
+   '<span class="garage-class-label" style="--hero-accent:'+(HEROES[h].accent||'#c2e88e')+'">'+role(h)+' · '+L(HEROES[h].className||'생존자')+'</span>'+
+   '<p>'+L(styles[h]||HEROES[h].desc||'')+'</p>'+
+   '<small>'+L('숙련 Lv.{0} · 수비 +{1}px',rank,rank)+'</small></div></div>';
  }
  let refreshGarageReel=()=>{};
  let receipt=null,receiving=false,receiveTimer;
@@ -121,37 +124,37 @@
   const level=data.levels[part.id],owned=level!==undefined;
   const gear=data.loads[h],price=system.prices[level],xp=data.xp[h]||0;
   const rank=system.mastery(xp);
-  const next=rank===system.masteryCap?'최고 단계':('다음 단계까지 '+(system.masteryStep-xp%system.masteryStep)+'점');
-  const statPanel='<section class="garage-stat-panel" aria-label="현재 캐릭터 기본 능력치와 강화분">'+
-   '<div class="garage-stat-heading"><b>'+(HEROES[h].role||'SURVIVOR')+' · 현재 능력치</b><small><i class="stat-legend-base"></i>기본 <i class="stat-legend-boost"></i>강화 증가</small></div>'+
+  const next=rank===system.masteryCap?L('최고 단계'):L('다음 단계까지 {0}점',system.masteryStep-xp%system.masteryStep);
+  const statPanel='<section class="garage-stat-panel" aria-label="'+L('현재 캐릭터 기본 능력치와 강화분')+'">'+
+   '<div class="garage-stat-heading"><b>'+role(h)+' · '+L('현재 능력치')+'</b><small><i class="stat-legend-base"></i>'+L('기본')+' <i class="stat-legend-boost"></i>'+L('강화 증가')+'</small></div>'+
    (system.heroStatMarkup?.(HEROES[h],data,progress,h)||'')+
-   '<p class="garage-stat-footnote">숙련 '+xp+'점 · '+next+' · 숙련 Lv당 수비 +1px</p>'+
-   '<p class="garage-stat-explainer">♥ 체력은 최대 하트 수입니다. 공 낙하 시 1개 소모 · 장착 강화로 최대치 증가</p></section>';
-  const banner='<section class="garage-driver" aria-label="보유 캐릭터 회전 선택" data-selected-hero="'+h+'" tabindex="0">'+
+   '<p class="garage-stat-footnote">'+L('숙련 {0}점 · {1} · 숙련 Lv당 수비 +1px',xp,next)+'</p>'+
+   '<p class="garage-stat-explainer">'+L('♥ 체력은 최대 하트 수입니다. 공 낙하 시 1개 소모 · 장착 강화로 최대치 증가')+'</p></section>';
+  const banner='<section class="garage-driver" aria-label="'+L('보유 캐릭터 회전 선택')+'" data-selected-hero="'+h+'" tabindex="0">'+
    '<div class="garage-reel-stage">'+roster.map(i=>reelCard(i,data)).join('')+'</div>'+
    (roster.length>1?reelArrow(-1)+reelArrow(1):'')+'</section>';
-  const wallet='<div class="garage-wallet">'+(tab==='signal'?currency('ticket','무전권',data.tickets):currency('coin','Z코인',progress.chips()))+currency('nut','너트',data.badges)+'</div>';
+  const wallet='<div class="garage-wallet">'+(tab==='signal'?currency('ticket',L('무전권'),data.tickets):currency('coin',L('Z코인'),progress.chips()))+currency('nut',L('너트'),data.badges)+'</div>';
   if(tab==='signal'){
    body.innerHTML=radioView(data,wallet);
    return;
   }
   const list=slots.map((slot,i)=>{
    const equippedPart=system.parts.find(p=>p.slot===i&&gear[i]===p.id&&Number.isInteger(data.levels[p.id]));
-   const current=equippedPart?'<span class="garage-slot-current" title="'+equippedPart.name+' 장착 중">✓ 장착 중</span>':
-    '<span class="garage-slot-empty">미장착</span>';
-   return '<section class="garage-slot" data-slot="'+i+'"><small>'+slot+current+'</small><div>'+
+   const current=equippedPart?'<span class="garage-slot-current" title="'+L('{0} 장착 중',L(equippedPart.name))+'">'+L('✓ 장착 중')+'</span>':
+    '<span class="garage-slot-empty">'+L('미장착')+'</span>';
+   return '<section class="garage-slot" data-slot="'+i+'"><small>'+L(slot)+current+'</small><div>'+
     system.parts.filter(p=>p.slot===i).map(p=>card(p,data,gear)).join('')+'</div></section>';
   }).join('');
-  const details=system.partBenefits?.(part,level||0)||{stat:'',unique:part.label};
+  const details=system.partBenefits?.(part,level||0)||{stat:'',unique:L(part.label)};
   const nextBenefit=owned&&level<5?system.partBenefits?.(part,level+1):null;
   // Separate the short semantic label from the actual benefit copy.
   // This keeps "스탯 / 고유 / 다음" visually scannable at narrow mobile sizes.
-  const effect='<span class="garage-effect-stat"><b class="garage-effect-label" aria-label="기본 능력치">스탯</b><span class="garage-effect-body">'+details.stat+'</span></span>'+
-   '<span class="garage-effect-unique"><b class="garage-effect-label" aria-label="고유 효과">고유</b><span class="garage-effect-body">'+details.unique+'</span></span>'+
-   (nextBenefit?'<small class="garage-effect-next"><b class="garage-effect-label" aria-label="다음 강화 단계">다음</b><span class="garage-effect-body">'+nextBenefit.stat+'</span></small>':'');
+  const effect='<span class="garage-effect-stat"><b class="garage-effect-label" aria-label="'+L('기본 능력치')+'">'+L('스탯')+'</b><span class="garage-effect-body">'+details.stat+'</span></span>'+
+   '<span class="garage-effect-unique"><b class="garage-effect-label" aria-label="'+L('고유 효과')+'">'+L('고유')+'</b><span class="garage-effect-body">'+details.unique+'</span></span>'+
+   (nextBenefit?'<small class="garage-effect-next"><b class="garage-effect-label" aria-label="'+L('다음 강화 단계')+'">'+L('다음')+'</b><span class="garage-effect-body">'+nextBenefit.stat+'</span></small>':'');
   const stage=part.id==='cushion'?1:system.parts.indexOf(part)+1;
-  const actions=owned?btn('equip',gear[part.slot]===part.id?'장착 중':'장착',gear[part.slot]===part.id)+btn('upgrade',price?icon('coin')+'강화 '+price:'최대 강화',price===undefined||price>progress.chips()):btn('craft',icon('nut')+'너트 2개로 제작',data.badges<2);
-  const detail='<section class="garage-detail"><div class="part-inspect">'+icon(part.id)+'<div><strong>'+part.name+'</strong><p>'+effect+'</p></div></div><div class="part-actions">'+(owned?'':'<small>스테이지 '+stage+' 또는 웨이브 '+stage+' 첫 클리어 보상</small>')+actions+'</div></section>';
+  const actions=owned?btn('equip',gear[part.slot]===part.id?L('장착 중'):L('장착'),gear[part.slot]===part.id)+btn('upgrade',price?icon('coin')+L('강화 {0}',price):L('최대 강화'),price===undefined||price>progress.chips()):btn('craft',icon('nut')+L('너트 2개로 제작'),data.badges<2);
+  const detail='<section class="garage-detail"><div class="part-inspect">'+icon(part.id)+'<div><strong>'+L(part.name)+'</strong><p>'+effect+'</p></div></div><div class="part-actions">'+(owned?'':'<small>'+L('스테이지 {0} 또는 웨이브 {1} 첫 클리어 보상',stage,stage)+'</small>')+actions+'</div></section>';
   // Keep keyboard focus through the cabinet redraw.
   const focused=typeof document==='undefined'?null:document.activeElement;
   const keepFocus=focused?.matches?.(':focus-visible')&&body.contains(focused);
@@ -176,12 +179,12 @@
   if(action==='parts'||action==='signal')tab=action;
   else{
    const oldLevel=progress.garage().levels[activePart.id];
-   if(!progress.garageAction(action,activePart.id,tab==='parts'?garageHero:selectedHero)){note.textContent='저장 상태와 보유 재화를 확인하세요.';return}
-   note.textContent=({equip:'장착했습니다.',upgrade:'강화 성공!',craft:'제작 완료!'})[action];
+   if(!progress.garageAction(action,activePart.id,tab==='parts'?garageHero:selectedHero)){note.textContent=L('저장 상태와 보유 재화를 확인하세요.');return}
+   note.textContent=({equip:L('장착했습니다.'),upgrade:L('강화 성공!'),craft:L('제작 완료!')})[action];
    if(action==='upgrade'){
     const item=activePart,data=progress.garage();
-    note.textContent=item.name+' 강화! '+item.label+' '+system.value(item,oldLevel)+item.unit+' → '+system.value(item,data.levels[item.id])+item.unit+
-     (data.loads[garageHero][item.slot]===item.id?' · 적용 중':' · 장착 시 적용');
+    note.textContent=L('{0} 강화! {1} {2} → {3}',L(item.name),L(item.label),system.value(item,oldLevel)+item.unit,system.value(item,data.levels[item.id])+item.unit)+
+     (data.loads[garageHero][item.slot]===item.id?L(' · 적용 중'):L(' · 장착 시 적용'));
    }
    window.ZZProgressionSound?.();
   }
@@ -191,7 +194,7 @@
   if(typeof renderHeroes==='function'&&['equip','upgrade','craft'].includes(action))renderHeroes();
  }
  function reelArrow(dir){
-  return '<button type="button" class="reel-arrow" data-step="'+dir+'" aria-label="'+(dir<0?'이전':'다음')+' 캐릭터">'+(dir<0?'‹':'›')+'</button>';
+  return '<button type="button" class="reel-arrow" data-step="'+dir+'" aria-label="'+L(dir<0?'이전 캐릭터':'다음 캐릭터')+'">'+(dir<0?'‹':'›')+'</button>';
  }
  // All visible reel cards stay mounted throughout a gesture. Only their
  // transforms change on pointermove; inventory and gear rerender ONCE at snap.
@@ -222,7 +225,7 @@
     node.dataset.reelOffset=String(offset);
     node.setAttribute('role','button');
     node.tabIndex=offset===0?0:-1;
-    node.setAttribute('aria-label','캐릭터 선택');
+    node.setAttribute('aria-label',L('캐릭터 선택'));
     stage.appendChild(node);proxies.push(node);
    }
    root.dataset.fiveReel='true';
@@ -256,7 +259,7 @@
      node.innerHTML=markup;
      node.dataset.reelHero=String(hero);
     }
-    node.setAttribute('aria-label',source.textContent?.trim()||('캐릭터 '+(hero+1)));
+    node.setAttribute('aria-label',source.textContent?.trim()||L('캐릭터 {0}',hero+1));
     node.setAttribute('aria-current',offset===0?'true':'false');
     node.tabIndex=offset===0?0:-1;
    }
@@ -455,4 +458,6 @@
    if(panel===dialog)cancelAnimationFrame(frame);
   });
  }
+ if(typeof document!=='undefined')document.addEventListener?.('zz-language-change',()=>{closeLabel();if(panel?.open)render();});
+ closeLabel();
 })();

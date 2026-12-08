@@ -12,3 +12,12 @@
 #options-dialog .zz-language-option:has(select:focus-visible){
  outline:2px solid #c4f88b;outline-offset:3px;
 }
+
+/* Game-state labels that are drawn by CSS rather than DOM text. */
+html[lang="ja"] #overlay[data-screen="selection"] .hero-card[aria-pressed="true"]::after{content:"✓ 選択中"!important}
+html[lang="ja"] #options-dialog #haptics-toggle[data-mode="off"]::after{content:"オフ"}
+html[lang="ja"] #overlay[data-screen] > #upgrade-open[data-upgrade-load]::after{content:"読み込み中…"!important}
+html[lang="ja"] #overlay[data-screen] > #upgrade-open[data-upgrade-load="error"]::after{content:"読み込めません · 再試行"!important}
+html[lang="ja"] #main-dock [data-upgrade-load=error]::after{content:"再試行"!important}
+html[lang="en"] #main-dock [data-upgrade-load=error]::after{content:"Retry"!important}
+html[lang="ja"] #overlay[data-screen="results"][data-outcome="GAME OVER"] > #title::before{content:"ゲームオーバー"}

@@ -2,6 +2,7 @@
    Load before game.js. No gameplay changes until a skill is purchased. */
 'use strict';
 (function(){
+ const L=(value,...args)=>window.ZZWorkshopLocale?.t(value,...args)??value.replace(/\{(\d+)\}/g,(token,i)=>args[i]??token);
  const STORE_KEY='zz-growth-v1';
  const MAX_LEVEL=5;
  const PRICES=[15,30,55,90,145];
@@ -179,23 +180,23 @@
  function pickupWidth(){return 65+level('itemMagnet')*4}
  function paddleBonus(){return level('sweetSpot')*2}
  function example(id,l){
-  if(id==='fire'){const f=fireProfile(l);return (10*(1+l*.06)).toFixed(1).replace(/\.0$/,'')+'초 · 반경 '+f.directRadius+'px · 최대 '+f.maxActive+'마리'}
-  if(baseDuration[id]!==undefined)return (baseDuration[id]*(1+l*.06)).toFixed(1).replace(/\.0$/,'')+'초 지속';
+  if(id==='fire'){const f=fireProfile(l);return L('{0}초 · 반경 {1}px · 최대 {2}마리',(10*(1+l*.06)).toFixed(1).replace(/\.0$/,''),f.directRadius,f.maxActive)}
+  if(baseDuration[id]!==undefined)return L('{0}초 지속',(baseDuration[id]*(1+l*.06)).toFixed(1).replace(/\.0$/,''));
   switch(id){
-   case 'rescue':return (l>=3?4:5)+'킬 복귀 · 대기 '+(8-l*.5).toFixed(1)+'초';
-   case 'citizenArmor':return l===0?'기본 1회 피격 희생':Math.round(l*20)+'% 확률로 첫 피격 방어';
-   case 'citizenCrit':return '크리티컬 '+l*3+'% · 피해 3배';
-   case 'citizenPower':return '시민 투척 피해 '+(.25+l*.05).toFixed(2);
-   case 'bazookaPower':return '바주카 피해 '+(8+l*.4).toFixed(1)+' · 반경 +'+Math.round(l*1.6)+'px';
-   case 'bazookaReload':return '발사 간격 '+(3-l*.08).toFixed(2)+'초';
-   case 'lastStand':return '밀어내기 '+standDistances[l]+'px · '+(l>=5?3:l>=3?2:1)+'회/웨이브';
-   case 'poisonResist':return '중독 누적량 -'+l*6+'%';
-   case 'detox':return '해독 '+(5.5*(1+l*.12)).toFixed(2)+'/초';
-   case 'recover':return '회복 대기 '+(2.35-l*.22).toFixed(2)+'초';
-   case 'mental':return '그로기 '+(1.85-l*.1).toFixed(2)+'초';
-   case 'comboFocus':return '콤보 유지 '+(6+l*.24).toFixed(2)+'초';
-   case 'itemMagnet':return '아이템 판정 +'+(l*4)+'px';
-   case 'sweetSpot':return '반사 폭 +'+(l*4)+'px';
+   case 'rescue':return L('{0}킬 복귀 · 대기 {1}초',l>=3?4:5,(8-l*.5).toFixed(1));
+   case 'citizenArmor':return l===0?L('기본 1회 피격 희생'):L('{0}% 확률로 첫 피격 방어',Math.round(l*20));
+   case 'citizenCrit':return L('크리티컬 {0}% · 피해 3배',l*3);
+   case 'citizenPower':return L('시민 투척 피해 {0}',(.25+l*.05).toFixed(2));
+   case 'bazookaPower':return L('바주카 피해 {0} · 반경 +{1}px',(8+l*.4).toFixed(1),Math.round(l*1.6));
+   case 'bazookaReload':return L('발사 간격 {0}초',(3-l*.08).toFixed(2));
+   case 'lastStand':return L('밀어내기 {0}px · {1}회/웨이브',standDistances[l],l>=5?3:l>=3?2:1);
+   case 'poisonResist':return L('중독 누적량 -{0}%',l*6);
+   case 'detox':return L('해독 {0}/초',(5.5*(1+l*.12)).toFixed(2));
+   case 'recover':return L('회복 대기 {0}초',(2.35-l*.22).toFixed(2));
+   case 'mental':return L('그로기 {0}초',(1.85-l*.1).toFixed(2));
+   case 'comboFocus':return L('콤보 유지 {0}초',(6+l*.24).toFixed(2));
+   case 'itemMagnet':return L('아이템 판정 +{0}px',l*4);
+   case 'sweetSpot':return L('반사 폭 +{0}px',l*4);
   }
   return '';
  }
@@ -217,18 +218,18 @@
   const current=$('upgrade-detail-current'),next=$('upgrade-detail-next'),buy=$('upgrade-detail-buy');
   const icon=$('upgrade-detail-icon'),flavor=$('upgrade-detail-joke');
   if(icon)icon.innerHTML=iconHTML(d);
-  if(title)title.textContent=funnyNames[d.id]||d.name;
-   if(flavor)flavor.textContent=detailJokes[d.id]||skillJokes[d.id]||'';
+  if(title)title.textContent=L(funnyNames[d.id]||d.name);
+   if(flavor)flavor.textContent=L(detailJokes[d.id]||skillJokes[d.id]||'');
   const preview=Math.min(n+1,MAX_LEVEL);
   if(rank)rank.textContent=max?'MAX 5/5':'LV'+preview+'/5';
   const meter=$('upgrade-preview-pips');
   if(meter)meter.innerHTML=Array.from({length:MAX_LEVEL},(_,i)=>'<i class="'+(i<n?'filled':i<preview?'preview':'')+'"></i>').join('');
   if(current)current.textContent=example(d.id,n);
-  if(next)next.textContent=max?'성장 완료':example(d.id,n+1);
+  if(next)next.textContent=max?L('성장 완료'):example(d.id,n+1);
   if(buy){
    buy.disabled=max||!affordable;
-   buy.textContent=max?'MAX LEVEL':'강화 · '+c+' Z';
-   buy.setAttribute('aria-label',d.name+(max?' 최고 레벨':' 강화 '+c+' Z-CHIP'));
+   buy.textContent=max?L('MAX LEVEL'):L('강화 · {0} Z',c);
+   buy.setAttribute('aria-label',L(d.name)+(max?L(' 최고 레벨'):L(' 강화 {0} Z-CHIP',c)));
   }
  }
  function renderList(){
@@ -240,13 +241,13 @@
     const pips=Array.from({length:5},(_,i)=>'<i'+(i<n?' class="filled"':'')+'></i>').join('');
     return '<button type="button" class="zz-upgrade-card'+(selected?' selected':'')+
      '" data-select="'+d.id+'" aria-pressed="'+String(selected)+'"'+
-     ' aria-label="'+d.name+', 레벨 '+n+'/5, '+(max?'최대 강화':'다음 강화 '+cost(d.id)+' Z-CHIP')+'">'+
-     iconHTML(d)+'<span class="zz-upgrade-compact-copy"><b>'+(funnyNames[d.id]||d.name)+'</b>'+ '<small class="zz-upgrade-joke">'+(skillJokes[d.id]||'')+'</small>'+
+     ' aria-label="'+L(d.name)+L(', 레벨 {0}/5, ',n)+(max?L('최대 강화'):L('다음 강화 {0} Z-CHIP',cost(d.id)))+'">'+
+     iconHTML(d)+'<span class="zz-upgrade-compact-copy"><b>'+L(funnyNames[d.id]||d.name)+'</b>'+ '<small class="zz-upgrade-joke">'+L(skillJokes[d.id]||'')+'</small>'+
      '<span class="zz-upgrade-mini-level">LV'+n+'<span class="zz-upgrade-pips">'+pips+
      '</span></span></span></button>';
    }).join('');
-   return '<section class="zz-upgrade-column zz-group-'+group.id+'" aria-label="'+group.subtitle+'">'+
-    '<h3><span>'+group.name+'</span><small>'+group.subtitle+'</small></h3>'+entries+'</section>';
+   return '<section class="zz-upgrade-column zz-group-'+group.id+'" aria-label="'+L(group.subtitle)+'">'+
+    '<h3><span>'+L(group.name)+'</span><small>'+L(group.subtitle)+'</small></h3>'+entries+'</section>';
   }).join('');
   renderDetail();
  }
@@ -387,6 +388,7 @@
     button.classList.add('bought');
    };
   });
+  document.addEventListener?.('zz-language-change',()=>{if(dialog.open)renderList();});
   refresh();
  }
  if(typeof document!=='undefined')initUI();

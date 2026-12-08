@@ -83,9 +83,23 @@
    insert:!blocked&&!reserved&&coins>0&&credits<999,
    guide:!blocked&&!reserved&&!empty&&credits===0&&coins>0};
  }
+ const craneText=(source,...args)=>window.ZZShellLocale?.t(source,...args)??source.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m);
+ let craneNoteSource=null,craneNoteArgs=[];
+ function setCraneNote(source,...args){craneNoteSource=source;craneNoteArgs=args;note.textContent=craneText(source,...args)}
+ function localizeCabinet(){
+  for(const [selector,source] of [['.crane-credit-panel>span','CREDIT'],['#claw-wallet-label','COINS'],['.arcade-meter>span','PRIZES'],['#claw-refill','REFILL'],['#claw-reset>span','RESET']]){
+   const el=body.querySelector(selector);if(el)el.textContent=craneText(source);
+  }
+  for(const [selector,source] of [['#claw-canvas','Claw machine playfield'],['#claw-wallet','Uninserted coins'],['#claw-joystick','Move claw left or right'],['#claw-drop','Grab'],['#claw-reset','Reset pile, costs {0} nuts']]){
+   const el=body.querySelector(selector);if(el)el.setAttribute('aria-label',craneText(source,C.RESET_COST));
+  }
+  const nuts=body.querySelector('#claw-nuts');
+  if(nuts?.nextSibling)nuts.nextSibling.nodeValue=' / '+C.RESET_COST+' '+craneText('NUT');
+ }
+ if(typeof document!=='undefined')document.addEventListener?.('zz-language-change',()=>{if(!dialog.open||!g)return;localizeCabinet();hud();if(craneNoteSource)setCraneNote(craneNoteSource,...craneNoteArgs)});
  function hud(){
   const d=data(),credits=Number(d.craneCredits)||0,coins=Number(d.tickets)||0,credit=String(credits).padStart(3,'0');
-  tickets.setAttribute('aria-label','Inserted credit: '+credit);
+  tickets.setAttribute('aria-label',craneText('Inserted credit: {0}',credit));
   for(let i=0;i<3;i++)tickets.children[i].style.backgroundPosition=(Number(credit[i])*100/9)+'% 50%';
   const pockets=String(coins);
   if(wallet.value!==pockets)wallet.value=pockets;
@@ -94,7 +108,7 @@
   const valid=ready(),empty=!valid||C.empty(board()),stock=hasStock(),kind=anim?.command.kind;
   const pose=controlsPose(credits,coins,kind,d.craneReserved,empty);
   coinSlot.disabled=!valid||!pose.insert||(!stock&&empty);
-  coinSlot.setAttribute('aria-label','Insert one coin · '+coins+' '+(coins===1?'coin':'coins')+' available');
+  coinSlot.setAttribute('aria-label',craneText('Insert one coin · {0} available',coins));
   coinSlot.dataset.guide=String(pose.guide);
   dropBtn.dataset.lamp=pose.button;
   dropBtn.disabled=!pose.aimEnabled;
@@ -197,12 +211,13 @@
 
   // The kick overlay belongs to the gameplay-sized board, not the narrower clipped cabinet.
   body.appendChild(body.querySelector('.crane-kick-foot'));
+  localizeCabinet();
   for(const img of body.querySelectorAll('img'))img.draggable=false;
   await Promise.all(Array.from(body.querySelectorAll('img'),decodeRequired));
   if(!['menu','over'].includes(mode))return;
   canvas=$('claw-canvas');g=canvas.getContext('2d');dropBtn=$('claw-drop');refillBtn=$('claw-refill');tickets=$('claw-tickets');collection=$('claw-owned');depthInput=$('claw-depth');resetBtn=$('claw-reset');nutCount=$('claw-nuts');resetBtn.onclick=resetPile;coinSlot=$('claw-coin-slot');wallet=$('claw-wallet');coinSlot.onclick=insertCoin;
   x=aim=240;swing={x:240,v:0,tilt:0,w:0};move=0;anim=null;craneAiming=false;craneMusicResultUntil=0;lastTime=0;nudgeAt=-Infinity;settleAt=performance.now()+350;dollLayerOrder=[];idleSettleAvailable=true;
-  note.setAttribute('role','status');note.setAttribute('aria-live','polite');note.textContent=ready()?'READY':'SAVE ERROR';
+  note.setAttribute('role','status');note.setAttribute('aria-live','polite');setCraneNote(ready()?'READY':'SAVE ERROR');
   for(const h of HEROES)art(h.id);
   joy=$('claw-joystick');
   const lever=joy.querySelector('.joy-lever');
@@ -226,17 +241,17 @@
   joy.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!hasAimCredit(data())||!interruptIdle())return;move=e.code==='ArrowLeft'?-1:1;if(!craneAiming){craneAiming=true;window.ZZCraneMusic?.({phase:'aim',event:'begin'});}joy.setAttribute('aria-valuenow',String(move));lever.style.transform='rotate('+move*23+'deg)'}});
   joy.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();releaseJoystick()}});
   joy.addEventListener('blur',()=>releaseJoystick());
-  dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;const ok=init();note.textContent=ok?'NEW PILE':'SAVE ERROR';if(ok){dollLayerOrder=[];idleSettleAvailable=true;queueStockReaction(board());}hud()};
+  dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;const ok=init();setCraneNote(ok?'NEW PILE':'SAVE ERROR');if(ok){dollLayerOrder=[];idleSettleAvailable=true;queueStockReaction(board());}hud()};
   hud();draw();
   // The first complete canvas frame and all visible bitmap assets exist before opening.
   dialog.showModal();if(arrivalRewards.length){for(const reward of arrivalRewards)showPrize(reward.id);renderHeroes();}window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
-  }catch(e){console.error('Crane opening failed:',e);note.textContent='LOAD ERROR';}
+  }catch(e){console.error('Crane opening failed:',e);setCraneNote('LOAD ERROR');}
   finally{loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
  }
  function saveAnimation(a,interrupt=false){
   if(!a.session.prepare(interrupt))return false;
-  if(!P.garageAction(a.action,a.command,0)){if(a.action==='crane-grab')P.garageAction('crane-cancel',null,0);note.textContent='SAVE ERROR';return false;}
+  if(!P.garageAction(a.action,a.command,0)){if(a.action==='crane-grab')P.garageAction('crane-cancel',null,0);setCraneNote('SAVE ERROR');return false;}
   a.result=board().last;return true;
  }
  function interruptIdle(){
@@ -261,18 +276,18 @@
   }
   // Return to the browser immediately. Never calculate a full attempt on input.
   const session=C.startSimulation(board(),command);
-  anim={t:0,session,command,action,result:null};move=0;note.textContent=command.kind==='settle'?'SETTLING...':command.kind==='wiggle'?'ALIVE!':command.kind==='kick'?'SHAKE!':'GRABBING...';hud();
+  anim={t:0,session,command,action,result:null};move=0;setCraneNote(command.kind==='settle'?'SETTLING...':command.kind==='wiggle'?'ALIVE!':command.kind==='kick'?'SHAKE!':'GRABBING...');hud();
  }
- function resetPile(){if(!ready()||!hasStock()||data().craneNuts<C.RESET_COST||!interruptIdle())return;craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'reset',event:'begin'});clearStockReaction();nudgeAt=-Infinity;move=0;const command=C.resetCommand(data(),HEROES,43);anim={t:0,session:C.startSimulation(board(),command),command,action:'crane-reset',result:null,impact:false};note.textContent='RESET';hud();}
+ function resetPile(){if(!ready()||!hasStock()||data().craneNuts<C.RESET_COST||!interruptIdle())return;craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMusic?.({phase:'reset',event:'begin'});clearStockReaction();nudgeAt=-Infinity;move=0;const command=C.resetCommand(data(),HEROES,43);anim={t:0,session:C.startSimulation(board(),command),command,action:'crane-reset',result:null,impact:false};setCraneNote('RESET');hud();}
  function creditDenied(){
   const panel=body.querySelector('.crane-credit-panel');panel.classList.remove('credit-denied');void panel.offsetWidth;panel.classList.add('credit-denied');
-  window.ZZCraneAudioEvent?.('noCredit');note.textContent='INSERT COIN';
+  window.ZZCraneAudioEvent?.('noCredit');setCraneNote('INSERT COIN');
  }
  function insertCoin(){
   if(!ready()||!interruptIdle()||!P.garageAction('crane-insert',null,0)){creditDenied();return;}
   coinSlot.classList.remove('coin-drop');void coinSlot.offsetWidth;coinSlot.classList.add('coin-drop');
   clearTimeout(coinTimer);coinTimer=setTimeout(()=>coinSlot.classList.remove('coin-drop'),650);
-  window.ZZCraneAudioEvent?.('coin');note.textContent='CREDIT +1';hud();
+  window.ZZCraneAudioEvent?.('coin');setCraneNote('CREDIT +1');hud();
  }
  function drop(){if(!hasAimCredit(data())||!ready()||C.empty(board())||!interruptIdle())return;const p=C.suspendedPose(swing);execute('crane-grab',{kind:'grab',x:p.x,rail:x,pivotX:swing.x,swingV:swing.v,swingW:swing.w,tilt:swing.tilt,depth:Number(depthInput.value)})}
  function rect(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill()}
@@ -487,7 +502,7 @@
   rect(89,F,R-89,14,3,'#698da6');rect(89,F+2,R-89,3,1,'#e2f8ff');
   rect(7,F+17,W-14,H-F-24,6,'#142d46');
   rect(13,F+23,69,31,5,'#08121f');g.strokeStyle='#90dbef';g.lineWidth=2;g.strokeRect(15,F+25,65,27);
-  g.fillStyle='#d1efff';g.font='900 10px Arial';g.textAlign='center';g.fillText('PRIZE',47,F+43);
+  g.fillStyle='#d1efff';g.font='900 10px Arial';g.textAlign='center';g.fillText(craneText('PRIZE'),47,F+43);
   rect(102,F+25,W-118,4,2,'#44e8e6');
   }
   updateStockReaction(lastTime,!!anim);
@@ -496,7 +511,7 @@
   claw(c);
   if(lastTime<escapeNoticeUntil){
    rect(W/2-98,96,196,39,8,'#111c2cef');
-   g.fillStyle='#ffdd87';g.font='900 23px Arial';g.textAlign='center';g.fillText('ESCAPED',W/2,123);
+   g.fillStyle='#ffdd87';g.font='900 23px Arial';g.textAlign='center';g.fillText(craneText('ESCAPED'),W/2,123);
   }
   if(loaded(machine.cabinet)){
    // Only the low acrylic edge is drawn. The air above and the prize opening remain clear.
@@ -518,10 +533,10 @@
    if(ok&&['grab','reset','wiggle','kick'].includes(r?.kind))idleSettleAvailable=true;
    const rewards=r?.rewards||[];
    if(ok&&r?.kind==='grab'&&!rewards.length){craneMusicResultUntil=performance.now()+1100;window.ZZCraneMusic?.({phase:'idle',event:'miss'});}
-   const names=rewards.map(v=>(v.zombie?'ZOMBIE':HEROES.find(h=>h.id===v.id)?.name||v.id)+(v.zombie?' +'+(v.nuts||1)+' NUT':v.newHero?' NEW':' +1')).join(' · ');
+   const names=rewards.map(v=>(v.zombie?craneText('ZOMBIE'):(window.ZZLocale?.t(v.id,HEROES.find(h=>h.id===v.id)?.name||v.id)??(HEROES.find(h=>h.id===v.id)?.name||v.id)))+(v.zombie?craneText(' +{0} NUT',v.nuts||1):v.newHero?craneText(' NEW'):' +1')).join(' · ');
    settleAt=performance.now()+350;
-   note.textContent=rewards.length?(r?.kind==='reset'?'LUCKY GET ':'GET ')+names:r?.kind==='reset'||r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS';
-   if(!ok)note.textContent='SAVE ERROR';if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();}
+   if(rewards.length)setCraneNote(r?.kind==='reset'?'LUCKY GET {0}':'GET {0}',names);else setCraneNote(r?.kind==='reset'||r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS');
+   if(!ok)setCraneNote('SAVE ERROR');if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();}
    if(ok&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&hasStock()&&(C.empty(board())||(rewards.length||['grab','reset'].includes(r?.kind))&&C.needsPreviewRefresh(board(),data(),HEROES))){init();queueStockReaction(board());}hud();
   }
  }

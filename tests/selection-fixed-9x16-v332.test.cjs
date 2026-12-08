@@ -22,7 +22,7 @@ assert(logo<heroes&&heroes<start&&start<endless&&endless<mini&&mini<fortress&&fo
  'logo, reel, CTA, modes and dock form one document flow');
 assert(html.includes('id="hero-0"')&&html.includes('id="hero-4"'),
  'keep existing five-character reel art and navigation');
-assert(game.includes("if(mode==='menu')$('start').textContent='GAME START';"),
+assert(game.includes("if(mode==='menu')$('start').textContent=zzGameText('GAME START');"),
  'changing selected character must not overwrite main CTA');
 assert(game.includes("start(mode==='over'?runMode:'campaign')"),
  'primary CTA continues launching basic campaign');

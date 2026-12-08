@@ -44,9 +44,10 @@
   if(!options||document.getElementById('native-perf-toggle'))return;
   const button=document.createElement('button');
   button.id='native-perf-toggle';button.type='button';button.className='option-tile';
-  const label=()=>{button.textContent=show?'FPS 진단 ON':'FPS 진단 OFF';button.setAttribute('aria-pressed',String(show))};
+  const label=()=>{const source=show?'FPS 진단 ON':'FPS 진단 OFF';button.textContent=root.ZZShellLocale?.t(source)??source;button.setAttribute('aria-pressed',String(show))};
   button.addEventListener('click',()=>{show=!show;if(tag)tag.hidden=!show;lastUI=-Infinity;label()});
   label();options.appendChild(button);
+  document.addEventListener('zz-language-change',label);
  }
  root.ZZNativePerf={backingSize,observe,takeResize,get tier(){return tier}};
  if(typeof document!=='undefined'){

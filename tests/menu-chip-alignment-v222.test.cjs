@@ -6,7 +6,7 @@ const game=fs.readFileSync('dist/game.js','utf8');
 const css=fs.readFileSync('dist/menu-zombie-palette-v211.css','utf8');
 const sw=fs.readFileSync('dist/sw.js','utf8');
 assert.match(html,/<button id="start">GAME START<\/button>/,'initial basic mode button has GAME START and no extra DOM arrow');
-assert.match(game,/if\(mode==='menu'\)\$\('start'\)\.textContent='GAME START'/,'selected hero changes do not overwrite fixed basic mode GAME START label');
+assert.match(game,/if\(mode==='menu'\)\$\('start'\)\.textContent=zzGameText\('GAME START'\)/,'selected hero changes do not overwrite fixed basic mode GAME START label');
 assert.match(html,/<button id="upgrade-open"[^>]*>UPGRADE <span class="zz-chip-amount"><span class="zz-chip-mark">Z<\/span><strong id="upgrade-chip-count">0<\/strong><\/span><\/button>/,'upgrade has no triangle and coin/count grouped');
 assert(!html.includes('▲ UPGRADE'),'no triangle remains before upgrade');
 assert(css.includes("width:clamp(25px,calc(30px * var(--ui-scale,1)),34px)!important"),'coin enlarged');

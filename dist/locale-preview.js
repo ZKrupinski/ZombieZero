@@ -61,8 +61,17 @@
   const n=language==='ja'?0:1;
   const text={
    '.score-compact small':['スコア','SCORE'],'#survival-metric small':['生存','SURVIVAL'],
-   '#garage-open':['GARAGE','GARAGE'],'#boot-load-status':['読み込み準備中','Getting ready'],
+   '#garage-open':['ガレージ','GARAGE'],'#boot-load-status':['読み込み準備中','Getting ready'],
    '#options-dialog h2':['設定','Settings'],'#reset-game-records small':['テスト用：すべての記録を初期化','Test only: reset all progress'],
+   '#options-dialog .options-eyebrow':['設定','SETTINGS'],
+   '#garage-heading':['ガレージ','GARAGE'],'#garage-close':['閉じる ×','Close ×'],
+   '#radio-heading':['クレーンゲーム','CLAW MACHINE'],'#radio-open':['クレーン','CLAW'],'#app-close':['閉じる ✕','Close ✕'],
+   '#result-options':['キャラと装備','DRIVER & TOOLS'],
+   '.result-feature small':['スコア','SCORE'],'.result-record small':['最高スコア','BEST SCORE'],'.zz-results-chip small':['Zチップ','Z-CHIPS'],
+   '#pause-settings':['設定','SETTINGS'],'#pause-main-menu':['メインメニュー','MAIN MENU'],
+   '#fortress-ready>span':['防衛開始','START DEFENSE'],
+   '#build-pick-wall>span':['バリケード','Barricade'],'#build-pick-bollard>span':['モグラバリア','Mole Bumper'],
+   '#build-pick-ice>span':['氷結トラップ','Freeze Trap'],'#build-pick-lure>span':['アヒルデコイ','Duck Decoy'],'#build-pick-saw>span':['回転ノコギリ','Spin Saw'],
    '.options-hint':['振動：なし → プレイヤー中心 → すべて。設定を閉じるとゲームに戻ります。','Vibration cycles from Off to Player Only to All. Close settings to resume.']
   };
   const aria={
@@ -73,7 +82,14 @@
    '.hero-options [data-step="-1"]':['前のキャラクター','Previous character'],
    '.hero-options [data-step="1"]':['次のキャラクター','Next character'],
    '#garage-close':['ガレージを閉じる','Close garage'],'#radio-close':['クレーンゲームを閉じる','Close claw machine'],
-   '#upgrade-close':['アップグレード画面を閉じる','Close upgrades'],
+   '#upgrade-close':['強化画面を閉じる','Close upgrades'],
+   '#upgrade-open':['強化','Upgrades'],'#garage-open':['ガレージ','Garage'],'#radio-open':['クレーンゲーム','Claw machine'],
+   '#garage-heading':['ガレージ','Garage'],
+   '#pause-settings':['設定を開く','Open settings'],
+   '#overlay-fullscreen':['全画面表示に切り替える','Switch to fullscreen'],
+   '#endless':['エンドレスを始める','Start Endless'],'#mini-horde':['スウォームを始める','Start Swarm'],'#fortress-horde':['ディフェンスを始める','Start Defense'],
+   '#fortress-ready':['防衛開始','Start defense'],'#fortress-builder':['防衛設備の設置','Build defenses'],'#fortress-material':['使用資材 / 総資材','Materials used / total'],'#combo-overlay':['連続撃破コンボ','Kill combo'],
+   '#results':['プレイ結果','Run summary'],'#share-url':['共有用ゲームリンク','Game link to share'],
    '#pause-main-menu':['メインメニューに戻る','Return to the main menu'],
    '#boot-scene':['ZOMBIE ZERO タイトル','ZOMBIE ZERO title'],
    '#boot-screen':['ZOMBIE ZERO ゲーム開始','Start ZOMBIE ZERO']
@@ -90,6 +106,13 @@
   };
   for(const [k,v] of Object.entries(text))set(k,v,'text');
   for(const [k,v] of Object.entries(aria))set(k,v,'aria-label');
+  // The button carries a nested wallet. Translate only its leading text node.
+  const upgradeButton=document.getElementById('upgrade-open');
+  const upgradeLabel=upgradeButton?.firstChild;
+  if(upgradeLabel?.nodeType===3){
+   if(!originals.has(upgradeLabel))originals.set(upgradeLabel,{text:upgradeLabel.nodeValue});
+   upgradeLabel.nodeValue=language==='ja'?'強化 ':originals.get(upgradeLabel).text;
+  }
   const select=document.getElementById('zz-language-select');
   if(select){
    select.value=temporary?language:choice;

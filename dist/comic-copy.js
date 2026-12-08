@@ -248,906 +248,906 @@ window.ZZComicCopy={
  "11": {
   "comic.11.p1.dialogue.01": {
    "ko": "어? 까만 봉투랑 하얀 봉투가 같이 왔어?!",
-   "ja": "",
-   "en": ""
+   "ja": "えっ、黒い袋も白い袋も来た！？",
+   "en": "Huh? Black and white bags, together?!"
   },
   "comic.11.p2.dialogue.01": {
    "ko": "까만 봉투는 빠르고!",
-   "ja": "",
-   "en": ""
+   "ja": "黒いのは素早い！",
+   "en": "Black bags are fast!"
   },
   "comic.11.p2.dialogue.02": {
    "ko": "하얀 봉투는 질겨!",
-   "ja": "",
-   "en": ""
+   "ja": "白いのはしぶとい！",
+   "en": "White bags are tough!"
   },
   "comic.11.p3.dialogue.01": {
    "ko": "좋아! 차이만 알면 둘 다 문제없어!",
-   "ja": "",
-   "en": ""
+   "ja": "よし！違いがわかれば余裕だ！",
+   "en": "Got it! We can take both!"
   },
   "comic.11.p0.subtitle.01": {
    "ko": "검은 봉투와 하얀 봉투!",
-   "ja": "",
-   "en": ""
+   "ja": "黒い袋と白い袋！",
+   "en": "Black Bag, White Bag!"
   }
  },
  "12": {
   "comic.12.p1.dialogue.01": {
    "ko": "말도 안 돼… 저게 쓰레기봉투?!",
-   "ja": "",
-   "en": ""
+   "ja": "うそだろ…あれがゴミ袋！？",
+   "en": "No way… that's a trash bag?!"
   },
   "comic.12.p2.dialogue.01": {
    "ko": "이번엔 진짜 커졌다!",
-   "ja": "",
-   "en": ""
+   "ja": "今度は本当にデカい！",
+   "en": "That one's huge!"
   },
   "comic.12.p3.dialogue.01": {
    "ko": "이게 진짜 마지막이야! 막아내자!",
-   "ja": "",
-   "en": ""
+   "ja": "これで本当に最後だ！止めるぞ！",
+   "en": "This is it! Hold the line!"
   },
   "comic.12.p0.subtitle.01": {
    "ko": "거대 쓰레기봉투의 습격!",
-   "ja": "",
-   "en": ""
+   "ja": "巨大ゴミ袋の襲撃！",
+   "en": "Attack of the Giant Trash Bag!"
   }
  },
  "13": {
   "comic.13.p1.dialogue.01": {
    "ko": "쓰레기 버리러 왔어요.",
-   "ja": "",
-   "en": ""
+   "ja": "ゴミを捨てに来ました。",
+   "en": "I'm here to take out the trash."
   },
   "comic.13.p2.dialogue.01": {
    "ko": "저도요!",
-   "ja": "",
-   "en": ""
+   "ja": "僕もです！",
+   "en": "Me too!"
   },
   "comic.13.p3.dialogue.01": {
    "ko": "한 분씩 버려지실게요.",
-   "ja": "",
-   "en": ""
+   "ja": "お一人ずつ捨てますね。",
+   "en": "We'll throw you out one at a time."
   },
   "comic.13.p0.subtitle.01": {
    "ko": "분리수거 대소동",
-   "ja": "",
-   "en": ""
+   "ja": "ゴミ出し大騒動",
+   "en": "Trash Day Trouble"
   }
  },
  "14": {
   "comic.14.p1.dialogue.01": {
    "ko": "늘 하던 대로요.",
-   "ja": "",
-   "en": ""
+   "ja": "いつもので。",
+   "en": "The usual, please."
   },
   "comic.14.p2.sfx.01": {
    "ko": "달칵",
-   "ja": "",
-   "en": ""
+   "ja": "カチッ",
+   "en": "CLICK"
   },
   "comic.14.p3.dialogue.01": {
    "ko": "끝나면 문자 주세요.",
-   "ja": "",
-   "en": ""
+   "ja": "終わったら連絡ください。",
+   "en": "Text me when it's done."
   },
   "comic.14.p0.subtitle.01": {
    "ko": "단골손님",
-   "ja": "",
-   "en": ""
+   "ja": "常連さん",
+   "en": "The Regular"
   }
  },
  "15": {
   "comic.15.p1.dialogue.01": {
    "ko": "활짝 웃어 보세요!",
-   "ja": "",
-   "en": ""
+   "ja": "にっこり笑って！",
+   "en": "Big smile!"
   },
   "comic.15.p2.sfx.01": {
    "ko": "찰칵",
-   "ja": "",
-   "en": ""
+   "ja": "カシャッ",
+   "en": "CLICK"
   },
   "comic.15.p3.dialogue.01": {
    "ko": "너무 환하게 웃었나?",
-   "ja": "",
-   "en": ""
+   "ja": "笑いすぎたかな？",
+   "en": "Was that too big a smile?"
   },
   "comic.15.p0.subtitle.01": {
    "ko": "증명사진",
-   "ja": "",
-   "en": ""
+   "ja": "証明写真",
+   "en": "ID Photo"
   }
  },
  "16": {
   "comic.16.p1.dialogue.01": {
    "ko": "막내야, 여기 봐!",
-   "ja": "",
-   "en": ""
+   "ja": "末っ子ちゃん、こっち見て！",
+   "en": "Little one, look here!"
   },
   "comic.16.p2.dialogue.01": {
    "ko": "까꿍!",
-   "ja": "",
-   "en": ""
+   "ja": "いないいない、ばあ！",
+   "en": "Peekaboo!"
   },
   "comic.16.p3.dialogue.01": {
    "ko": "…광각 렌즈 가져올게요.",
-   "ja": "",
-   "en": ""
+   "ja": "…広角レンズを取ってきます。",
+   "en": "…I'll get the wide-angle lens."
   },
   "comic.16.p0.subtitle.01": {
    "ko": "가족사진",
-   "ja": "",
-   "en": ""
+   "ja": "家族写真",
+   "en": "Family Photo"
   }
  },
  "17": {
   "comic.17.p1.dialogue.01": {
    "ko": "여기 버스 줄이죠?",
-   "ja": "",
-   "en": ""
+   "ja": "バスの列ですよね？",
+   "en": "Is this the line for the bus?"
   },
   "comic.17.p2.dialogue.01": {
    "ko": "저 신발 묶는데요.",
-   "ja": "",
-   "en": ""
+   "ja": "靴ひも結んでるだけです。",
+   "en": "I'm just tying my shoe."
   },
   "comic.17.p0.subtitle.01": {
    "ko": "한 줄 서기",
-   "ja": "",
-   "en": ""
+   "ja": "一列に並んで",
+   "en": "Single File"
   }
  },
  "18": {
   "comic.18.p1.dialogue.01": {
    "ko": "한 칸만 옆으로 가 주실래요?",
-   "ja": "",
-   "en": ""
+   "ja": "一つ詰めてもらえます？",
+   "en": "Could you move over one seat?"
   },
   "comic.18.p2.dialogue.01": {
    "ko": "그럼요.",
-   "ja": "",
-   "en": ""
+   "ja": "いいですよ。",
+   "en": "Sure."
   },
   "comic.18.p3.dialogue.01": {
    "ko": "통로에 앉으시면 안 돼요.",
-   "ja": "",
-   "en": ""
+   "ja": "通路に座らないでください。",
+   "en": "No sitting in the aisle."
   },
   "comic.18.p0.subtitle.01": {
    "ko": "한 칸씩",
-   "ja": "",
-   "en": ""
+   "ja": "一つずつお詰めください",
+   "en": "Move Over"
   }
  },
  "19": {
   "comic.19.p1.dialogue.01": {
    "ko": "머리에 딱 맞는 베개예요.",
-   "ja": "",
-   "en": ""
+   "ja": "頭にぴったりの枕です。",
+   "en": "A pillow that fits your head perfectly."
   },
   "comic.19.p3.dialogue.01": {
    "ko": "포장은 얼마예요?",
-   "ja": "",
-   "en": ""
+   "ja": "持ち帰り用の包装はおいくら？",
+   "en": "How much to wrap it up?"
   },
   "comic.19.p0.subtitle.01": {
    "ko": "침대는 과학",
-   "ja": "",
-   "en": ""
+   "ja": "ベッドは科学",
+   "en": "The Science of Sleep"
   }
  },
  "20": {
   "comic.20.p1.dialogue.01": {
    "ko": "잘 봐.",
-   "ja": "",
-   "en": ""
+   "ja": "よく見てろ。",
+   "en": "Watch this."
   },
   "comic.20.p3.dialogue.01": {
    "ko": "야, 눈치 챙겨. 누워.",
-   "ja": "",
-   "en": ""
+   "ja": "おい、空気読め。倒れろ。",
+   "en": "Read the room. Fall over."
   },
   "comic.20.p0.subtitle.01": {
    "ko": "스트라이크",
-   "ja": "",
-   "en": ""
+   "ja": "ストライク",
+   "en": "Strike"
   }
  },
  "21": {
   "comic.21.p1.dialogue.01": {
    "ko": "봉투 필요하세요?",
-   "ja": "",
-   "en": ""
+   "ja": "袋はご入用ですか？",
+   "en": "Do you need a bag?"
   },
   "comic.21.p2.dialogue.01": {
    "ko": "제가요?",
-   "ja": "",
-   "en": ""
+   "ja": "私がですか？",
+   "en": "Me?"
   },
   "comic.21.p0.subtitle.01": {
    "ko": "봉투 필요하세요?",
-   "ja": "",
-   "en": ""
+   "ja": "袋はご入用ですか？",
+   "en": "Do You Need a Bag?"
   }
  },
  "22": {
   "comic.22.p1.dialogue.01": {
    "ko": "어서 오세요!",
-   "ja": "",
-   "en": ""
+   "ja": "いらっしゃいませ！",
+   "en": "Welcome!"
   },
   "comic.22.p2.sfx.01": {
    "ko": "땡동",
-   "ja": "",
-   "en": ""
+   "ja": "ピンポーン",
+   "en": "DING DONG"
   },
   "comic.22.p3.dialogue.01": {
    "ko": "다음 분, 두피 코스요.",
-   "ja": "",
-   "en": ""
+   "ja": "次の方、頭皮ケアですね。",
+   "en": "Next up: scalp treatment."
   },
   "comic.22.p0.subtitle.01": {
    "ko": "자동문",
-   "ja": "",
-   "en": ""
+   "ja": "自動ドア",
+   "en": "Automatic Door"
   }
  },
  "23": {
   "comic.23.p1.dialogue.01": {
    "ko": "오늘도 만 보 간다.",
-   "ja": "",
-   "en": ""
+   "ja": "今日も一万歩いくぞ。",
+   "en": "Ten thousand steps again today."
   },
   "comic.23.p2.dialogue.01": {
    "ko": "벌써 만 보야?",
-   "ja": "",
-   "en": ""
+   "ja": "もう一万歩？",
+   "en": "Ten thousand already?"
   },
   "comic.23.p3.dialogue.01": {
    "ko": "우리 집에서 제일 건강해.",
-   "ja": "",
-   "en": ""
+   "ja": "うちで一番健康だな。",
+   "en": "The healthiest one in our house."
   },
   "comic.23.p0.subtitle.01": {
    "ko": "매일 걷는 편",
-   "ja": "",
-   "en": ""
+   "ja": "毎日お散歩",
+   "en": "Daily Walk"
   }
  },
  "24": {
   "comic.24.p1.dialogue.01": {
    "ko": "머리뚜껑을 잃어버렸어요.",
-   "ja": "",
-   "en": ""
+   "ja": "頭のフタをなくしたんです。",
+   "en": "I lost the lid to my head."
   },
   "comic.24.p2.dialogue.01": {
    "ko": "어떻게 생겼죠?",
-   "ja": "",
-   "en": ""
+   "ja": "どんな形ですか？",
+   "en": "What does it look like?"
   },
   "comic.24.p2.dialogue.02": {
    "ko": "검고 네모나요.",
-   "ja": "",
-   "en": ""
+   "ja": "黒くて四角いです。",
+   "en": "Black and square."
   },
   "comic.24.p3.dialogue.01": {
    "ko": "그건 품목명이고요.",
-   "ja": "",
-   "en": ""
+   "ja": "それは品名ですよ。",
+   "en": "That's the item name."
   },
   "comic.24.p0.subtitle.01": {
    "ko": "분실물 센터",
-   "ja": "",
-   "en": ""
+   "ja": "忘れ物センター",
+   "en": "Lost and Found"
   }
  },
  "25": {
   "comic.25.p1.dialogue.01": {
    "ko": "사과 하나요.",
-   "ja": "",
-   "en": ""
+   "ja": "リンゴひとつ。",
+   "en": "One apple, please."
   },
   "comic.25.p2.sfx.01": {
    "ko": "삑!",
-   "ja": "",
-   "en": ""
+   "ja": "ピッ！",
+   "en": "BEEP!"
   },
   "comic.25.p3.dialogue.01": {
    "ko": "저는 일행인데요.",
-   "ja": "",
-   "en": ""
+   "ja": "私、連れなんですけど。",
+   "en": "I'm with them, you know."
   },
   "comic.25.p0.subtitle.01": {
    "ko": "셀프 계산대",
-   "ja": "",
-   "en": ""
+   "ja": "セルフレジ",
+   "en": "Self-Checkout"
   }
  },
  "26": {
   "comic.26.p1.dialogue.01": {
    "ko": "진동으로 할게요.",
-   "ja": "",
-   "en": ""
+   "ja": "マナーモードにします。",
+   "en": "I'll put it on vibrate."
   },
   "comic.26.p3.dialogue.01": {
    "ko": "머리도 무음으로요.",
-   "ja": "",
-   "en": ""
+   "ja": "頭もサイレントで。",
+   "en": "Mute your head, too."
   },
   "comic.26.p3.sfx.01": {
    "ko": "달달달달",
-   "ja": "",
-   "en": ""
+   "ja": "ブルブルブル",
+   "en": "BRRRR"
   },
   "comic.26.p0.subtitle.01": {
    "ko": "무음 모드",
-   "ja": "",
-   "en": ""
+   "ja": "サイレントモード",
+   "en": "Silent Mode"
   }
  },
  "27": {
   "comic.27.p1.dialogue.01": {
    "ko": "오늘은 내가 일등이네.",
-   "ja": "",
-   "en": ""
+   "ja": "今日は一番乗りだな。",
+   "en": "I'm first today."
   },
   "comic.27.p2.sfx.01": {
    "ko": "삑!",
-   "ja": "",
-   "en": ""
+   "ja": "ピッ！",
+   "en": "BEEP!"
   },
   "comic.27.p3.dialogue.01": {
    "ko": "그럼 다음 역에서 내려.",
-   "ja": "",
-   "en": ""
+   "ja": "じゃあ次の駅で降りろ。",
+   "en": "Then get off at the next stop."
   },
   "comic.27.p0.subtitle.01": {
    "ko": "얼굴 인식",
-   "ja": "",
-   "en": ""
+   "ja": "顔認証",
+   "en": "Face Recognition"
   }
  },
  "28": {
   "comic.28.p1.dialogue.01": {
    "ko": "전원 참석이죠? 커피는 인원수대로요.",
-   "ja": "",
-   "en": ""
+   "ja": "全員いますね？ コーヒーは人数分で。",
+   "en": "Everyone here? Coffee for each of us."
   },
   "comic.28.p2.sfx.01": {
    "ko": "달그락",
-   "ja": "",
-   "en": ""
+   "ja": "カチャカチャ",
+   "en": "CLINK"
   },
   "comic.28.p3.dialogue.01": {
    "ko": "못 오신 분은 손 드세요.",
-   "ja": "",
-   "en": ""
+   "ja": "来てない人は手を挙げて。",
+   "en": "Raise your hand if you're absent."
   },
   "comic.28.p0.subtitle.01": {
    "ko": "전원 참석",
-   "ja": "",
-   "en": ""
+   "ja": "全員出席",
+   "en": "Perfect Attendance"
   }
  },
  "29": {
   "comic.29.p1.dialogue.01": {
    "ko": "열! 찾는다!",
-   "ja": "",
-   "en": ""
+   "ja": "十！探しにいくよ！",
+   "en": "Ten! Here I come!"
   },
   "comic.29.p2.dialogue.01": {
    "ko": "완벽해.",
-   "ja": "",
-   "en": ""
+   "ja": "完璧だ。",
+   "en": "Perfect."
   },
   "comic.29.p3.dialogue.01": {
    "ko": "오늘 생일이잖아.",
-   "ja": "",
-   "en": ""
+   "ja": "今日、誕生日でしょ。",
+   "en": "It's your birthday, remember?"
   },
   "comic.29.p0.subtitle.01": {
    "ko": "숨바꼭질",
-   "ja": "",
-   "en": ""
+   "ja": "かくれんぼ",
+   "en": "Hide-and-Seek"
   }
  },
  "30": {
   "comic.30.p1.dialogue.01": {
    "ko": "한 입밖에 안 되겠지만…",
-   "ja": "",
-   "en": ""
+   "ja": "ひと口分しかないけど…",
+   "en": "It's only one bite, but…"
   },
   "comic.30.p2.dialogue.01": {
    "ko": "딱 세 몫이네.",
-   "ja": "",
-   "en": ""
+   "ja": "ちょうど三人分だ。",
+   "en": "That's exactly three shares."
   },
   "comic.30.p3.dialogue.01": {
    "ko": "난 바삭한 쪽.",
-   "ja": "",
-   "en": ""
+   "ja": "カリカリのとこ、もらう。",
+   "en": "I call the crunchy bit."
   },
   "comic.30.p3.sfx.01": {
    "ko": "바삭",
-   "ja": "",
-   "en": ""
+   "ja": "カリッ",
+   "en": "CRUNCH"
   },
   "comic.30.p0.subtitle.01": {
    "ko": "한 입만",
-   "ja": "",
-   "en": ""
+   "ja": "ひと口だけ",
+   "en": "Just One Bite"
   }
  },
  "31": {
   "comic.31.p1.dialogue.01": {
    "ko": "어제 그 컵케이크 열 개요.",
-   "ja": "",
-   "en": ""
+   "ja": "昨日のカップケーキを十個。",
+   "en": "Ten of yesterday's cupcakes, please."
   },
   "comic.31.p2.dialogue.01": {
    "ko": "빵은 빼 주세요.",
-   "ja": "",
-   "en": ""
+   "ja": "生地は抜いてください。",
+   "en": "Hold the cake."
   },
   "comic.31.p2.dialogue.02": {
    "ko": "초도 드릴까요?",
-   "ja": "",
-   "en": ""
+   "ja": "ろうそくもいりますか？",
+   "en": "Want candles, too?"
   },
   "comic.31.p3.dialogue.01": {
    "ko": "어디서 겉만 파는 집을 찾았어?",
-   "ja": "",
-   "en": ""
+   "ja": "外側だけ売る店、どこで見つけたの？",
+   "en": "Where'd you find a place that sells just the outsides?"
   },
   "comic.31.p0.subtitle.01": {
    "ko": "포장해 주세요",
-   "ja": "",
-   "en": ""
+   "ja": "お持ち帰りで",
+   "en": "To Go, Please"
   }
  },
  "32": {
   "comic.32.p1.thought.01": {
    "ko": "껍데기만 팔리고 열 개나 남았네…",
-   "ja": "",
-   "en": ""
+   "ja": "外側だけ売れて、十個も余った…",
+   "en": "Sold the wrappers. Ten cupcakes left…"
   },
   "comic.32.p2.dialogue.01": {
    "ko": "여기 속만 판다면서요?",
-   "ja": "",
-   "en": ""
+   "ja": "中身だけ売ってるって本当？",
+   "en": "Heard you sell just the insides?"
   },
   "comic.32.p3.dialogue.01": {
    "ko": "포장은 제가 할게요.",
-   "ja": "",
-   "en": ""
+   "ja": "包むのは僕がやるよ。",
+   "en": "I'll wrap them myself."
   },
   "comic.32.p0.subtitle.01": {
    "ko": "오늘의 추천",
-   "ja": "",
-   "en": ""
+   "ja": "本日のおすすめ",
+   "en": "Today's Special"
   }
  },
  "33": {
   "comic.33.p1.dialogue.01": {
    "ko": "각자 보이는 대로 그리세요.",
-   "ja": "",
-   "en": ""
+   "ja": "見えたままに描いてください。",
+   "en": "Draw what you see."
   },
   "comic.33.p2.sfx.01": {
    "ko": "슥슥",
-   "ja": "",
-   "en": ""
+   "ja": "サッサッ",
+   "en": "SCRITCH"
   },
   "comic.33.p3.dialogue.01": {
    "ko": "셋 다 나네.",
-   "ja": "",
-   "en": ""
+   "ja": "三枚とも私だ。",
+   "en": "All three are me."
   },
   "comic.33.p0.subtitle.01": {
    "ko": "그림 모델",
-   "ja": "",
-   "en": ""
+   "ja": "絵のモデル",
+   "en": "The Art Model"
   }
  },
  "34": {
   "comic.34.p1.dialogue.01": {
    "ko": "각자 자기 그림에 서명할까?",
-   "ja": "",
-   "en": ""
+   "ja": "自分の絵にサインする？",
+   "en": "Shall we sign our drawings?"
   },
   "comic.34.p3.dialogue.01": {
    "ko": "선생님 것도 하나 그려 드릴까요?",
-   "ja": "",
-   "en": ""
+   "ja": "先生の分も描きましょうか？",
+   "en": "Want us to draw one for you, too?"
   },
   "comic.34.p0.subtitle.01": {
    "ko": "작가의 서명",
-   "ja": "",
-   "en": ""
+   "ja": "画家のサイン",
+   "en": "The Artist's Signature"
   }
  },
  "35": {
   "comic.35.p1.dialogue.01": {
    "ko": "내 특징을 잘 살려 보렴.",
-   "ja": "",
-   "en": ""
+   "ja": "私の特徴をよく出してね。",
+   "en": "Make sure to capture my features."
   },
   "comic.35.p3.dialogue.01": {
    "ko": "얼굴은 별도니?",
-   "ja": "",
-   "en": ""
+   "ja": "顔は別売りなの？",
+   "en": "Is the face sold separately?"
   },
   "comic.35.p0.subtitle.01": {
    "ko": "선생님 초상화",
-   "ja": "",
-   "en": ""
+   "ja": "先生の肖像画",
+   "en": "The Teacher's Portrait"
   }
  },
  "36": {
   "comic.36.p1.dialogue.01": {
    "ko": "이 네모, 살게요.",
-   "ja": "",
-   "en": ""
+   "ja": "この四角、買います。",
+   "en": "I'll take this rectangle."
   },
   "comic.36.p3.dialogue.01": {
    "ko": "그림은 빼 주셔도 돼요.",
-   "ja": "",
-   "en": ""
+   "ja": "絵は外していいですよ。",
+   "en": "You can take the picture out."
   },
   "comic.36.p0.subtitle.01": {
    "ko": "액자 값",
-   "ja": "",
-   "en": ""
+   "ja": "額縁のお値段",
+   "en": "The Price of the Frame"
   }
  },
  "37": {
   "comic.37.p1.dialogue.01": {
    "ko": "이번엔 진짜야.",
-   "ja": "",
-   "en": ""
+   "ja": "今度こそ本気だ。",
+   "en": "This time, for real."
   },
   "comic.37.p2.sfx.01": {
    "ko": "허탕",
-   "ja": "",
-   "en": ""
+   "ja": "スカッ",
+   "en": "MISS"
   },
   "comic.37.p3.dialogue.01": {
    "ko": "그냥 내가 잡을게.",
-   "ja": "",
-   "en": ""
+   "ja": "もう私が取るよ。",
+   "en": "I'll just grab it myself."
   },
   "comic.37.p0.subtitle.01": {
    "ko": "인형 뽑기",
-   "ja": "",
-   "en": ""
+   "ja": "クレーンゲーム",
+   "en": "Claw Machine"
   }
  },
  "38": {
   "comic.38.p1.dialogue.01": {
    "ko": "드디어 뽑았다!",
-   "ja": "",
-   "en": ""
+   "ja": "やっと取れた！",
+   "en": "Finally got one!"
   },
   "comic.38.p2.dialogue.01": {
    "ko": "교대 감사합니다.",
-   "ja": "",
-   "en": ""
+   "ja": "交代、ありがとうございます。",
+   "en": "Thanks for covering my shift."
   },
   "comic.38.p0.subtitle.01": {
    "ko": "교대 시간",
-   "ja": "",
-   "en": ""
+   "ja": "交代の時間",
+   "en": "Shift Change"
   }
  },
  "39": {
   "comic.39.p1.dialogue.01": {
    "ko": "잠시 쉬다 올게요!",
-   "ja": "",
-   "en": ""
+   "ja": "ちょっと休憩してきます！",
+   "en": "I'm taking a quick break!"
   },
   "comic.39.p2.sfx.01": {
    "ko": "덥석",
-   "ja": "",
-   "en": ""
+   "ja": "ガシッ",
+   "en": "GRAB"
   },
   "comic.39.p3.dialogue.01": {
    "ko": "언제 돌아오세요?",
-   "ja": "",
-   "en": ""
+   "ja": "いつ戻ってきます？",
+   "en": "When are you coming back?"
   },
   "comic.39.p0.subtitle.01": {
    "ko": "자리 비움",
-   "ja": "",
-   "en": ""
+   "ja": "ただいま離席中",
+   "en": "Away for a Moment"
   }
  },
  "40": {
   "comic.40.p1.dialogue.01": {
    "ko": "마흔 번째 손님이세요!",
-   "ja": "",
-   "en": ""
+   "ja": "40人目のお客様です！",
+   "en": "You're our 40th customer!"
   },
   "comic.40.p3.dialogue.01": {
    "ko": "교대 언제 와요?",
-   "ja": "",
-   "en": ""
+   "ja": "交代、いつ来るの？",
+   "en": "When's my relief coming?"
   },
   "comic.40.p0.subtitle.01": {
    "ko": "기념 경품",
-   "ja": "",
-   "en": ""
+   "ja": "記念景品",
+   "en": "Milestone Prize"
   }
  },
  "41": {
   "comic.41.p1.dialogue.01": {
    "ko": "머리를 무릎에 대세요.",
-   "ja": "",
-   "en": ""
+   "ja": "頭をひざにつけてください。",
+   "en": "Touch your head to your knees."
   },
   "comic.41.p3.dialogue.01": {
    "ko": "다음 동작이요?",
-   "ja": "",
-   "en": ""
+   "ja": "次のポーズは？",
+   "en": "What's the next pose?"
   },
   "comic.41.p0.subtitle.01": {
    "ko": "스트레칭",
-   "ja": "",
-   "en": ""
+   "ja": "ストレッチ",
+   "en": "Stretching"
   }
  },
  "42": {
   "comic.42.p1.dialogue.01": {
    "ko": "생각을 잠시 내려놓으세요.",
-   "ja": "",
-   "en": ""
+   "ja": "考え事はひとまず手放して。",
+   "en": "Let your thoughts go for now."
   },
   "comic.42.p3.dialogue.01": {
    "ko": "라면 생각도 내려놓고요.",
-   "ja": "",
-   "en": ""
+   "ja": "ラーメンのことも忘れて。",
+   "en": "That includes the ramen."
   },
   "comic.42.p0.subtitle.01": {
    "ko": "아무 생각 없이",
-   "ja": "",
-   "en": ""
+   "ja": "無心で",
+   "en": "Clear Your Mind"
   }
  },
  "43": {
   "comic.43.p1.dialogue.01": {
    "ko": "한 젓가락만 먹어도 돼요?",
-   "ja": "",
-   "en": ""
+   "ja": "一口だけ食べていいですか？",
+   "en": "Can I have just one bite?"
   },
   "comic.43.p2.sfx.01": {
    "ko": "돌돌돌",
-   "ja": "",
-   "en": ""
+   "ja": "くるくるくる",
+   "en": "TWIRL"
   },
   "comic.43.p3.dialogue.01": {
    "ko": "선생님, 손목도 요가 해요?",
-   "ja": "",
-   "en": ""
+   "ja": "先生、手首もヨガします？",
+   "en": "Do wrists do yoga, too?"
   },
   "comic.43.p0.subtitle.01": {
    "ko": "한 젓가락만",
-   "ja": "",
-   "en": ""
+   "ja": "一口だけ",
+   "en": "Just One Bite"
   }
  },
  "44": {
   "comic.44.p1.dialogue.01": {
    "ko": "같이 쓰고 가자!",
-   "ja": "",
-   "en": ""
+   "ja": "一緒に入っていこう！",
+   "en": "Let's share the umbrella!"
   },
   "comic.44.p2.sfx.01": {
    "ko": "뿅",
-   "ja": "",
-   "en": ""
+   "ja": "ポンッ",
+   "en": "POP"
   },
   "comic.44.p3.dialogue.01": {
    "ko": "커피는 뽀송하네.",
-   "ja": "",
-   "en": ""
+   "ja": "コーヒーは濡れてないね。",
+   "en": "At least the coffee stayed dry."
   },
   "comic.44.p0.subtitle.01": {
    "ko": "같이 쓰자",
-   "ja": "",
-   "en": ""
+   "ja": "相合い傘",
+   "en": "Share the Umbrella"
   }
  },
  "45": {
   "comic.45.p1.dialogue.01": {
    "ko": "이번엔 눈 감지 마!",
-   "ja": "",
-   "en": ""
+   "ja": "今度は目を閉じないで！",
+   "en": "Don't close your eyes this time!"
   },
   "comic.45.p2.dialogue.01": {
    "ko": "안 감았어!",
-   "ja": "",
-   "en": ""
+   "ja": "閉じてない！",
+   "en": "I didn't!"
   },
   "comic.45.p3.dialogue.01": {
    "ko": "컵은 잘 나왔네.",
-   "ja": "",
-   "en": ""
+   "ja": "カップはよく撮れてるね。",
+   "en": "The cup came out great."
   },
   "comic.45.p0.subtitle.01": {
    "ko": "인생네컷",
-   "ja": "",
-   "en": ""
+   "ja": "フォトブースの4コマ",
+   "en": "Photo Booth Four"
   }
  },
  "46": {
   "comic.46.p1.dialogue.01": {
    "ko": "큰 거 뽑아 줄게!",
-   "ja": "",
-   "en": ""
+   "ja": "大きいの取ってあげる！",
+   "en": "I'll win you a big one!"
   },
   "comic.46.p2.sfx.01": {
    "ko": "덥석",
-   "ja": "",
-   "en": ""
+   "ja": "ガシッ",
+   "en": "GRAB"
   },
   "comic.46.p3.dialogue.01": {
    "ko": "저 오늘 출근했는데요.",
-   "ja": "",
-   "en": ""
+   "ja": "今日、出勤してるんですけど。",
+   "en": "Uh, I'm working today."
   },
   "comic.46.p0.subtitle.01": {
    "ko": "대형 경품",
-   "ja": "",
-   "en": ""
+   "ja": "特大景品",
+   "en": "Jumbo Prize"
   }
  },
  "47": {
   "comic.47.p1.dialogue.01": {
    "ko": "인형이 하나 더 있는데?",
-   "ja": "",
-   "en": ""
+   "ja": "ぬいぐるみが一つ多くない？",
+   "en": "Is that an extra plush?"
   },
   "comic.47.p1.dialogue.02": {
    "ko": "제가 같이 확인할게요!",
-   "ja": "",
-   "en": ""
+   "ja": "私も確認します！",
+   "en": "I'll help you check!"
   },
   "comic.47.p2.sfx.01": {
    "ko": "착",
-   "ja": "",
-   "en": ""
+   "ja": "ピタッ",
+   "en": "SNAP"
   },
   "comic.47.p3.dialogue.01": {
    "ko": "직원 할인까지 된 거예요?",
-   "ja": "",
-   "en": ""
+   "ja": "社員割引も効いたんですか？",
+   "en": "Did you get the staff discount, too?"
   },
   "comic.47.p0.subtitle.01": {
    "ko": "직원 할인",
-   "ja": "",
-   "en": ""
+   "ja": "社員割引",
+   "en": "Staff Discount"
   }
  },
  "48": {
   "comic.48.p1.dialogue.01": {
    "ko": "이번엔 어디서 좋은 쓰레기 구할까?",
-   "ja": "",
-   "en": ""
+   "ja": "今度はどこでいいゴミを探そう？",
+   "en": "Where can we find some good trash this time?"
   },
   "comic.48.p1.dialogue.02": {
    "ko": "스테이지 48엔 엄청난 보물이 있다던데~?",
-   "ja": "",
-   "en": ""
+   "ja": "ステージ48にお宝があるんだって～？",
+   "en": "I heard Stage 48 has some amazing loot!"
   },
   "comic.48.p2.dialogue.01": {
    "ko": "와!! 진짜 보물이다!!",
-   "ja": "",
-   "en": ""
+   "ja": "わあ！本物のお宝だ！！",
+   "en": "Whoa! Real treasure!"
   },
   "comic.48.p3.dialogue.01": {
    "ko": "내 거야!!",
-   "ja": "",
-   "en": ""
+   "ja": "私のだ！！",
+   "en": "Mine!"
   },
   "comic.48.p3.dialogue.02": {
    "ko": "아이~ 내가 먼저 찾았어!!",
-   "ja": "",
-   "en": ""
+   "ja": "も～、私が先に見つけたの！",
+   "en": "Hey! I found it first!"
   },
   "comic.48.p3.dialogue.03": {
    "ko": "싹 다 나눠 쓰자!",
-   "ja": "",
-   "en": ""
+   "ja": "全部みんなで分けよう！",
+   "en": "Let's share it all!"
   },
   "comic.48.p3.dialogue.04": {
    "ko": "절대 안 돼!!",
-   "ja": "",
-   "en": ""
+   "ja": "絶対ダメ！！",
+   "en": "No way!"
   },
   "comic.48.p4.dialogue.01": {
    "ko": "…결국 다 쓰고 말았네…",
-   "ja": "",
-   "en": ""
+   "ja": "…結局、全部使っちゃったね…",
+   "en": "…We used it all up in the end…"
   },
   "comic.48.p4.dialogue.02": {
    "ko": "역시 인간의 문명은 대단해…♥",
-   "ja": "",
-   "en": ""
+   "ja": "やっぱり人間の文明ってすごい…♥",
+   "en": "Human civilization really is amazing… ♥"
   }
  },
  "49": {
   "comic.49.p1.dialogue.01": {
    "ko": "와~!! 새로운 가챠머신 발견!!",
-   "ja": "",
-   "en": ""
+   "ja": "わあ！新しいガチャ発見！！",
+   "en": "Whoa! A new capsule machine!"
   },
   "comic.49.p1.dialogue.02": {
    "ko": "이번엔 꼭 좋은 아이템이 나올 거야!",
-   "ja": "",
-   "en": ""
+   "ja": "今度こそいいのが出るぞ！",
+   "en": "This time we're getting something good!"
   },
   "comic.49.p2.sfx.01": {
    "ko": "빙글빙글~!!",
-   "ja": "",
-   "en": ""
+   "ja": "ぐるぐる～！！",
+   "en": "WHIRR!"
   },
   "comic.49.p3.dialogue.01": {
    "ko": "꽝!! 또 쓰레기통?!",
-   "ja": "",
-   "en": ""
+   "ja": "ハズレ！！またゴミ箱！？",
+   "en": "A dud! Another trash can?!"
   },
   "comic.49.p4.dialogue.01": {
    "ko": "그래도… 나쁘지 않은데? 패션 아이템 완성~!!",
-   "ja": "",
-   "en": ""
+   "ja": "でも…悪くないぞ？ これでコーデ完成！",
+   "en": "Wait… not bad. My outfit's complete!"
   },
   "comic.49.p4.dialogue.02": {
    "ko": "…진짜 그걸 좋아한다고?!",
-   "ja": "",
-   "en": ""
+   "ja": "…それ、本気で気に入ったの！？",
+   "en": "…You actually like that?!"
   }
  },
  "50": {
   "comic.50.p1.dialogue.01": {
    "ko": "오늘은 특별 요리! 쓰레기 스튜다!",
-   "ja": "",
-   "en": ""
+   "ja": "今日は特別メニュー！ ゴミシチューだ！",
+   "en": "Today's special: trash stew!"
   },
   "comic.50.p1.dialogue.02": {
    "ko": "와~!! 그럼 이번엔 뭘 넣을 거야?",
-   "ja": "",
-   "en": ""
+   "ja": "わあ！今日は何を入れるの？",
+   "en": "Ooh! What's going in this time?"
   },
   "comic.50.p2.dialogue.01": {
    "ko": "오늘의 메인 재료! 신선한 통조림, 낡은 운동화, …그리고! …",
-   "ja": "",
-   "en": ""
+   "ja": "本日の主役！ 新鮮な缶詰、ボロ靴…それに！",
+   "en": "Today's stars: fresh canned food, old sneakers… and!"
   },
   "comic.50.p3.dialogue.01": {
    "ko": "크으~!! 역시 쓰레기는 끓일수록 맛있어~!!",
-   "ja": "",
-   "en": ""
+   "ja": "くぅ～！ 煮込むほどゴミはうまい！",
+   "en": "Oh yeah! The longer trash simmers, the better!"
   },
   "comic.50.p3.sfx.01": {
    "ko": "쿠~웅~!",
-   "ja": "",
-   "en": ""
+   "ja": "ドォ～ン！",
+   "en": "BOOOOM!"
   },
   "comic.50.p3.dialogue.02": {
    "ko": "이게 바로 좀비 특제 쓰레기 스튜!!",
-   "ja": "",
-   "en": ""
+   "ja": "これがゾンビ特製ゴミシチューだ！！",
+   "en": "That's our zombie-special trash stew!"
   },
   "comic.50.p4.dialogue.01": {
    "ko": "…좀비도 식중독 걸릴 수 있구나…",
-   "ja": "",
-   "en": ""
+   "ja": "…ゾンビも食中毒になるんだ…",
+   "en": "…So even zombies can get food poisoning…"
   },
   "comic.50.p4.dialogue.02": {
    "ko": "다음엔… 제발… 싱싱한 걸로…",
-   "ja": "",
-   "en": ""
+   "ja": "次は…お願い…新鮮なものを…",
+   "en": "Next time… please… use fresh stuff…"
   }
  }
 };

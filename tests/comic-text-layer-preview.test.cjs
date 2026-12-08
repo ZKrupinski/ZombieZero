@@ -14,9 +14,9 @@ for(const [stage,p] of Object.entries(layout)){
    const [x,y,w,h]=b;assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=p.width&&y+h<=p.height,JSON.stringify(b));
   }
   assert(copy[stage][line.id].ko.trim());
-  for(const lang of ['ja','en'])if(Number(stage)<=10)assert(copy[stage][line.id][lang].trim());else assert.equal(copy[stage][line.id][lang],'');
+  for(const lang of ['ja','en'])assert(copy[stage][line.id][lang].trim(),line.id+' missing '+lang);
  }
  assert.equal(known.size,Object.keys(copy[stage]).length);
 }
 assert.equal(rows,210);assert.equal(fx,22);
-console.log('PASS separated comic geometry and three-language copy: 210 layers across stages 1–50; Korean fallback remains until professional translation');
+console.log('PASS separated comic geometry and three-language copy: 210 layers across stages 1–50');

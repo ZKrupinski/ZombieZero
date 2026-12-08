@@ -43,7 +43,7 @@ const other=system.heroStats(h,data,progression,1);
 assert.equal(other[0].bonus,0,'garage character selection uses individual gear loadouts');
 assert(files.ui.includes('system.heroStatMarkup?.(HEROES[h],data,progress,h)'),'garage readout uses exactly the same stat renderer');
 assert(files.ui.includes("['equip','upgrade','craft'].includes(action))renderHeroes()"),'garage actions refresh main stats');
-assert(files.ui.includes("숙련 Lv.'+rank"),'proficiency no longer promises an inappropriate character recolor');
+assert(files.ui.includes("L('숙련 Lv.{0} · 수비 +{1}px',rank,rank)"),'proficiency no longer promises an inappropriate character recolor');
 assert(files.css.includes('order:-5!important')&&files.css.includes('order:-4!important')&&files.css.includes('order:-3!important'),
  'eyebrow and compact slogan sit above enlarged original bitmap logo');
 assert(files.css.includes('flex:0 0 30%!important')&&files.css.includes('height:30%!important'),

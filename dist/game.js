@@ -29,6 +29,7 @@ const SKILLS={bazooka:{name:'시민 바주카',duration:12,color:'#ffd16c',desc:
 let mode='menu',score=0,wave=1,lives=3,best=0,car=225,target=225,balls=[],foes=[],items=[],particles=[],keys={},swing=0,combo=0,ballVanish=[],criticalPopups=[],itemPickupFX=[],clock=0,last=0,active={},sound=true,toastTimer,stageDelay=0,audio,master,musicBus,nextBeat=0,beat=0,lastSkillMarkup='';
 try{best=+(localStorage.getItem('zr-best')||0)}catch{}
 const zzTranslate=(key,original,...args)=>window.ZZLocale?.t(key,original,...args)??original.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m);
+const zzGameText=(original,...args)=>window.ZZGameLocale?.text(original,...args)??(args.length?original.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m):original);
 const HEROES=[
  {id:'ace',name:'에이스',role:'GUARDIAN',className:'철벽 수비',trait:'와이드 커버',accent:'#99e49c',color:'#ed684c',hair:'#503627',skin:'#ffd4a0',speed:480,paddle:82,damage:1,lives:3,duration:1,desc:'넓은 라켓 · 코너 커버 · 안정적인 정타',stats:'GUARDIAN · 최대 수비 범위 · 정교한 코너 컨트롤'},
  {id:'ruby',name:'루비',role:'SPEEDSTER',className:'초고속 기동',trait:'센터 스매시',accent:'#78e4f6',color:'#5ecba7',hair:'#e7843c',skin:'#ffe0ba',speed:720,paddle:46,damage:1,lives:3,duration:1.35,desc:'스피드 720 · 정타 강타 · 스킬 +35%',stats:'SPEEDSTER · 중심 타격 넉백 · 스킬 +35%'},
@@ -1070,7 +1071,7 @@ function showStageModeUnlock(id){
  dialog.setAttribute('aria-describedby','mode-unlock-description');
  const tag=document.createElement('p'),title=document.createElement('h2'),description=document.createElement('p'),info=document.createElement('p'),ok=document.createElement('button');
  tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','NEW MODE UNLOCKED');
- title.id='mode-unlock-title';title.textContent=guide.name;
+ title.id='mode-unlock-title';title.textContent=zzGameText(guide.name);
  description.id='mode-unlock-description';description.textContent=guide.description;
  info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','Available from the main menu.');
  ok.type='button';ok.textContent='OK';ok.autofocus=true;
@@ -1084,6 +1085,7 @@ function showStageModeUnlock(id){
  return true;
 }
 function endlessUI(){
+ const localeText=original=>window.ZZGameLocale?.text(original)??original;
  const el=$('endless');
  const mini=$('mini-horde');
  const barricade=$('fortress-horde');
@@ -1093,8 +1095,9 @@ function endlessUI(){
   const menu=mode==='menu',allowed=canStartMode(id);
   button.hidden=!menu;button.disabled=menu&&!allowed;
   button.setAttribute('data-mode-locked',String(menu&&!allowed));
-  button.textContent=label;
-  const name=allowed?label:label+' · '+requirement(id,previous);
+  const visibleLabel=localeText(label);
+  button.textContent=visibleLabel;
+  const name=allowed?visibleLabel:visibleLabel+' · '+requirement(id,localeText(previous));
   button.title=name;button.setAttribute('aria-label',name);
   button.onclick=menu&&allowed?launch:null;
  };
@@ -1104,14 +1107,14 @@ function endlessUI(){
  if(mode==='menu'){
   const allowed=canStartMode('endless');
   el.disabled=!allowed;el.setAttribute('data-mode-locked',String(!allowed));
-  el.textContent='ENDLESS';
-  el.title=allowed?'ENDLESS':'ENDLESS · '+requirement('endless','DEFENSE');
+  el.textContent=localeText('ENDLESS');
+  el.title=allowed?el.textContent:el.textContent+' · '+requirement('endless',localeText('DEFENSE'));
   el.setAttribute('aria-label',el.title);
   el.onclick=allowed?()=>start('endless'):null;
  }else if(mode==='over'){
   el.disabled=false;el.setAttribute('data-mode-locked','false');
-  el.textContent='MAIN MENU';el.title='';
-  el.setAttribute('aria-label','캐릭터 선택 화면으로 돌아가기');
+  el.textContent=localeText('MAIN MENU');el.title='';
+  el.setAttribute('aria-label',localeText('캐릭터 선택 화면으로 돌아가기'));
   el.onclick=backToSelection;
  }else el.onclick=null;
 }
@@ -1175,7 +1178,7 @@ function triggerLastStand(){if(wave<20||!standReady()||standDangerTime<STAND_DAN
   move.delay=STAND_WAVE_SECONDS*(front-move.edge)/Math.max(1,front-back);
  }
  sfx('bosskill');feedback('lastStand');return true}
-function finishCampaign(){$('result-stage-label').textContent='STAGE';endlessUnlocked=true;try{localStorage.setItem('zb-endless-unlocked','1')}catch{}mode='over';best=Math.max(best,score);try{localStorage.setItem('zr-best',best)}catch{}$('result-stage').textContent='50';$('result-cleared').textContent='50 CLEARED';$('result-score').textContent=String(score);$('result-best').textContent=String(best);overlay('VICTORY',()=>zzTranslate('win','All 50 stages cleared.'),'PLAY AGAIN','VICTORY');endlessUI();sfx('wave');feedback('victory')}
+function finishCampaign(){$('result-stage-label').textContent=zzGameText('STAGE');endlessUnlocked=true;try{localStorage.setItem('zb-endless-unlocked','1')}catch{}mode='over';best=Math.max(best,score);try{localStorage.setItem('zr-best',best)}catch{}$('result-stage').textContent='50';$('result-cleared').textContent=zzGameText('{0} CLEARED',50);$('result-score').textContent=String(score);$('result-best').textContent=String(best);overlay('VICTORY',()=>zzTranslate('win','All 50 stages cleared.'),'PLAY AGAIN','VICTORY');endlessUI();sfx('wave');feedback('victory')}
 function drawDanger(){if(standRetreat.length)return;if(mode!=='playing'||balls[0]?.held||!foes.length)return;const nearest=foes.reduce((a,b)=>a.y+a.h>b.y+b.h?a:b);if(nearest.y+nearest.h<DEFENSE_Y-70)return;if(standDangerTime>0){
   const urgency=Math.min(1,standDangerTime/STAND_DANGER_SECONDS);
   g.save();g.globalAlpha=.8+.2*Math.sin(clock*(8+urgency*4));
@@ -1202,7 +1205,7 @@ function drawOutcome(){if(resistFlash>0){
  rect(W/2-112,y-21,224,55,'rgba(8,32,36,.90)');
  rect(W/2-112,y-21,224,2,'#84ffdb');
  g.textAlign='center';g.fillStyle='#e3fff5';g.font='400 19px "Press Start 2P",monospace';
- arcadeGlowText('LAST STAND!',W/2,y,4+pulse*3);
+ arcadeGlowText(zzGameText('LAST STAND!'),W/2,y,4+pulse*3);
  g.fillStyle='#9affd6';g.font='bold 17px Arial,sans-serif';
  g.fillText(zzTranslate('heldLine','방어선 사수!'),W/2,y+24);g.restore();
  }
@@ -1215,7 +1218,7 @@ function hud(){
  document.documentElement?.classList?.toggle?.('zz-endless-hud',runMode==='endless');
  $('survival-metric').hidden=runMode!=='endless';
  {const el=$('survival-time'),value=survivalClock(endlessSurvival);if(el.textContent!==value)el.textContent=value;}
- {const el=$('wave-label'),value=runMode==='endless'?'WAVE':isFortress()?'BARRICADE':isMiniHorde()?'MINI HORDE':zzTranslate('currentStage','현재 스테이지');if(el.textContent!==value)el.textContent=value;}
+ {const el=$('wave-label'),value=runMode==='endless'?zzGameText('WAVE'):isFortress()?zzGameText('DEFENSE'):isMiniHorde()?zzGameText('SWARM'):zzTranslate('currentStage','현재 스테이지');if(el.textContent!==value)el.textContent=value;}
  {const el=$('score'),value=String(score);if(el.textContent!==value)el.textContent=value;}
   // Long scores scale gently within their fixed HUD column, never ellipsize.
   $('score').style?.setProperty?.('--zz-score-shrink',String(Math.min(1,6/Math.max(6,score.toString().length))));
@@ -1309,11 +1312,11 @@ function stageFeaturedForm(stage){
  return best;
 }
 function stageRosterLabel(stage){
- if((runMode==='campaign'||isMiniHorde())&&stage<=2)return '그린 좀비 · 드럼통 · 포장 박스';
+ if((runMode==='campaign'||isMiniHorde())&&stage<=2)return zzGameText('그린 좀비 · 드럼통 · 포장 박스');
  const latest=stageFeaturedForm(stage);
  return stage>1&&ZOMBIE_FORMS[latest].unlock===stage
-  ? 'NEW · '+ZOMBIE_FORMS[latest].name
-  : '그린 좀비 중심 대열';
+  ? zzGameText('NEW')+' · '+zzGameText(ZOMBIE_FORMS[latest].name)
+  : zzGameText('그린 좀비 중심 대열');
 }
 // Character durability is independent from palette/tier; green survives
 // several normal hits and featured variants endure longer without boss HP.
@@ -1496,7 +1499,7 @@ function rack(){
  window.ZZLargeBossSprites?.retain?.(plan.boss);
  $('encounter').textContent=(runMode==='endless'?'ENDLESS '+endlessWaveNumber():isFortress()?'BARRICADE '+wave:isMiniHorde()?'MINI HORDE '+wave:'STAGE '+wave)
   +' · '+(bossStage?'BOSS WAVE':stageRosterLabel(stage))
-  +' / 진군 속도 '+(marchBase()*enemyDisplacementScale()).toFixed(1);
+  +' / '+zzGameText('진군 속도')+' '+(marchBase()*enemyDisplacementScale()).toFixed(1);
  waveInitialRegulars=foes.filter(z=>!z.boss).length;
  breakoutNextCheck=clock+.85;
 }
@@ -2942,7 +2945,7 @@ function showCampaignComic(){
  const stage=wave;
  const panel=document.createElement('div'),img=document.createElement('img');
  panel.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#000;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;overflow:hidden';
- panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Stage '+stage+' introduction');
+ panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',zzGameText('Stage {0} introduction',stage));
  panel.tabIndex=0;
  img.style.cssText='display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;visibility:hidden';
  img.alt='STAGE '+String(stage).padStart(2,'0');
@@ -3083,13 +3086,13 @@ function start(selectedMode='campaign'){
  if(window.ZZHeroArtReady&&window.ZZEnsureHeroArt&&!window.ZZHeroArtReady(artId)){
   waitingForStart=true;unlockAudio();
   const button=$(selectedMode==='endless'?'endless':selectedMode==='mini'?'mini-horde':selectedMode==='fortress'?'fortress-horde':'start');
-  const original=button?.innerHTML;if(button)button.textContent='캐릭터 준비 중…';
+  const original=button?.innerHTML;if(button)button.textContent=zzGameText('캐릭터 준비 중…');
   window.ZZEnsureHeroArt(artId).then(()=>{
    waitingForStart=false;if(button)button.innerHTML=original;
    if(HEROES[selectedHero]?.id===artId)start(selectedMode);
   }).catch(error=>{
    waitingForStart=false;if(button)button.innerHTML=original;
-   $('message').textContent='캐릭터 리소스 준비 실패 · '+(error?.message||artId)+' · 다시 시작하세요.';
+   $('message').textContent=zzGameText('캐릭터 리소스 준비 실패')+' · '+(error?.message||artId)+' · '+zzGameText('다시 시작하세요.');
    console.warn('Selected hero art:',error);
   });return;
  }
@@ -3101,7 +3104,7 @@ function start(selectedMode='campaign'){
  if(citizenArtLoading()||(window.ZZObjectSprite?.loading&&(preparedArtLoading(plan)||window.ZZStageArt?.loading?.[bg]))){
   waitingForStart=true;unlockAudio();
   const button=$(selectedMode==='endless'?'endless':selectedMode==='mini'?'mini-horde':selectedMode==='fortress'?'fortress-horde':'start');
-  const original=button?.innerHTML;if(button)button.textContent='스테이지 준비 중…';
+  const original=button?.innerHTML;if(button)button.textContent=zzGameText('스테이지 준비 중…');
   const deadline=Date.now()+8000;
   function wait(){
    if(Date.now()<deadline&&(citizenArtLoading()||preparedArtLoading(plan)||window.ZZStageArt?.loading?.[bg])){requestAnimationFrame(wait);return}
@@ -3138,7 +3141,7 @@ function backToSelection(){
  $('overlay').setAttribute('data-screen','selection');
  $('label').textContent='NOVALIGHT ARCADE 001 / ZOMBIE SURVIVAL';
  $('title').textContent='From HERO to ZERO';
- $('message').textContent='출전할 생존자를 선택하세요.';
+ $('message').textContent=zzGameText('출전할 생존자를 선택하세요.');
  $('results').hidden=true;$('heroes').hidden=false;
  renderHeroes();endlessUI();$('overlay').hidden=false;
 }
@@ -3167,9 +3170,10 @@ function serve(){unlockAudio();if(mode==='playing'&&balls[0]?.held){
  syncMulti();sfx('serve');feedback('serve');hud();
 }}
 let displayedOverlayMessage=null;
-function overlay(title,message,button,label){displayedOverlayMessage=message;$('overlay').setAttribute('data-title','false');$('overlay').setAttribute('data-screen',['GAME OVER','VICTORY'].includes(label)?'results':'pause');$('overlay').setAttribute('data-outcome',label);$('results').hidden=!['GAME OVER','VICTORY'].includes(label);$('heroes').hidden=!['GAME OVER','VICTORY'].includes(label);$('title').innerHTML=title;$('message').innerHTML=typeof message==='function'?message():message;$('start').innerHTML=button+(['PAUSED','GAME OVER'].includes(label)?'':' <span>↗</span>');$('label').textContent=label;$('pause-main-menu').hidden=label!=='PAUSED';if(['GAME OVER','VICTORY'].includes(label)){const earned=Math.max(0,(window.ZZProgression?.chips?.()??menuRunChipsAtStart)-menuRunChipsAtStart);if($('result-earned-chip'))$('result-earned-chip').textContent='+'+String(earned);}$('overlay').hidden=false;
+function overlay(title,message,button,label){displayedOverlayMessage=message;$('overlay').setAttribute('data-title','false');$('overlay').setAttribute('data-screen',['GAME OVER','VICTORY'].includes(label)?'results':'pause');$('overlay').setAttribute('data-outcome',label);$('results').hidden=!['GAME OVER','VICTORY'].includes(label);$('heroes').hidden=!['GAME OVER','VICTORY'].includes(label);$('title').innerHTML=(typeof zzGameText==='function'?zzGameText(title):title);$('message').innerHTML=typeof message==='function'?message():message;$('start').innerHTML=(typeof zzGameText==='function'?zzGameText(button):button)+(['PAUSED','GAME OVER'].includes(label)?'':' <span>↗</span>');$('label').textContent=(typeof zzGameText==='function'?zzGameText(label):label);$('pause-main-menu').hidden=label!=='PAUSED';if(['GAME OVER','VICTORY'].includes(label)){const earned=Math.max(0,(window.ZZProgression?.chips?.()??menuRunChipsAtStart)-menuRunChipsAtStart);if($('result-earned-chip'))$('result-earned-chip').textContent='+'+String(earned);}$('overlay').hidden=false;
  if(['GAME OVER','VICTORY'].includes(label)){
-  $('label').textContent=MODE_UNLOCK_GUIDE[runMode]?.name||'CAMPAIGN';
+  const modeLabel=MODE_UNLOCK_GUIDE[runMode]?.name||'CAMPAIGN';
+  $('label').textContent=typeof zzGameText==='function'?zzGameText(modeLabel):modeLabel;
   $('result-options')?.setAttribute?.('aria-expanded','false');
   // Keep quick driver changes available without crowding the summary.
   renderHeroes();
@@ -3191,13 +3195,13 @@ function end(reason,detail=null){
  if(runMode==='endless'){
   bestEndlessSurvival=Math.max(bestEndlessSurvival,endlessSurvival);
   try{localStorage.setItem('zz-endless-best-seconds',String(bestEndlessSurvival))}catch{}
-  $('result-stage-label').textContent='SURVIVED';
+  $('result-stage-label').textContent=zzGameText('SURVIVED');
   $('result-stage').textContent=survivalClock(endlessSurvival);
-  $('result-cleared').textContent='BEST '+survivalClock(bestEndlessSurvival)+' · W'+endlessWaveNumber();
+  $('result-cleared').textContent=zzGameText('BEST')+' '+survivalClock(bestEndlessSurvival)+' · W'+endlessWaveNumber();
  }else{
-  $('result-stage-label').textContent='STAGE';
+  $('result-stage-label').textContent=zzGameText('STAGE');
   $('result-stage').textContent=String(wave).padStart(2,'0');
-  $('result-cleared').textContent=(wave-1)+' CLEARED';
+  $('result-cleared').textContent=zzGameText('{0} CLEARED',wave-1);
  }
  $('result-score').textContent=String(score);
  $('result-best').textContent=String(best);
@@ -5727,9 +5731,9 @@ function portrait(h){
  // 192px transparent car/hero art, sampled sharply for the narrow selection UI.
  // Public hero names: Ace / Ruby / Ria. The Liam sprite ID remains stable.
  if(h.art?.portrait)return '<img class="hero-portrait hero-vehicle-portrait" style="object-fit:contain;background:none!important" src="'+h.art.portrait+'" alt="'+h.name+'" draggable="false">';
- if(i===5)return '<img class="hero-portrait hero-vehicle-portrait row-5" style="object-fit:contain;background:none!important" src="assets/ip/luna-portrait.webp" alt="루나 · 초승달 호버카와 별봉" draggable="false">';
- if(i===4)return '<img class="hero-portrait hero-vehicle-portrait hero-vehicle-scarlet row-4" src="assets/ip/scarlet-portrait-v277.webp" alt="'+h.name+' · 스포츠카와 명품백" draggable="false">';
- return '<span class="hero-portrait hero-vehicle-portrait row-'+i+'" role="img" aria-label="'+h.name+' · 차량과 전용 무기"></span>';
+ if(i===5)return '<img class="hero-portrait hero-vehicle-portrait row-5" style="object-fit:contain;background:none!important" src="assets/ip/luna-portrait.webp" alt="'+zzGameText('루나 · 초승달 호버카와 별봉')+'" draggable="false">';
+ if(i===4)return '<img class="hero-portrait hero-vehicle-portrait hero-vehicle-scarlet row-4" src="assets/ip/scarlet-portrait-v277.webp" alt="'+h.name+' · '+zzGameText('스포츠카와 명품백')+'" draggable="false">';
+ return '<span class="hero-portrait hero-vehicle-portrait row-'+i+'" role="img" aria-label="'+h.name+' · '+zzGameText('차량과 전용 무기')+'"></span>';
 }
 // Menu-only character stat gauges; native hero portraits and gameplay values stay unchanged.
 function heroMiniStats(h){
@@ -5751,13 +5755,13 @@ function renderHeroes(){
    host.insertBefore(el,host.querySelector('.reel-arrow[data-step="1"]'));
   }
   el.hidden=!canUseHero(i,data);
-  el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>';
+  el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+zzGameText(h.role)+'</small><span>'+zzGameText(h.desc)+'</span>';
   if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h);
   el.setAttribute('aria-pressed',String(i===selectedHero));
   el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;if(!canUseHero(i))return;selectedHero=i;renderHeroes();draw()};
  }
- $('hero-stats').textContent=hero().stats;
- if(mode==='menu')$('start').textContent='GAME START';
+ $('hero-stats').textContent=zzGameText(hero().stats);
+ if(mode==='menu')$('start').textContent=zzGameText('GAME START');
  window.ZZRefreshHeroReel?.();
 }
 
@@ -5797,7 +5801,7 @@ function drawKillCombo(){
   $('combo-praise').textContent=COMBO_STEPS[tier].word;
   if(!el.dataset)el.dataset={};
   el.dataset.tier=String(tier);
-  el.setAttribute?.('aria-label',count+' 연속 처치 · '+COMBO_STEPS[tier].word);
+  el.setAttribute?.('aria-label',count+' '+zzGameText('연속 처치')+' · '+COMBO_STEPS[tier].word);
   // A short pixel burst on each kill; never restart it on every 60fps frame.
   if(el.classList?.remove&&el.classList?.add){
    el.classList.remove('zz-combo-hit');
@@ -6119,6 +6123,7 @@ function citizenCollision(b,r){if(b.vy<=0)return false;for(const p of citizens){
 // A measured approximation avoids per-frame canvas text measurement.
 let lastCitizenLine='';
 function citizenBubbleWidth(text,event=false){
+ text=typeof zzGameText==='function'?zzGameText(text):text;
  const len=Array.from(text).reduce((sum,c)=>sum+(c.codePointAt(0)>255?15:9),0);
  return clamp(Math.ceil(len+22),event?112:80,event?166:152);
 }
@@ -6223,9 +6228,9 @@ function citizenBubblePointer(q,place){
  return {baseX,tipX:baseX+clamp(q.citizen.x-baseX,-8,8),
          tipY:place.y+place.h+16};
 }
-function drawBubbles(){for(const q of bubbles){const a=Math.min(1,q.t/.12,(q.life-q.t)/.3);
+function drawBubbles(){for(const bubble of bubbles){const localized=typeof zzGameText==='function'?zzGameText(bubble.text):bubble.text;const q=localized===bubble.text?bubble:{...bubble,text:localized};const a=Math.min(1,q.t/.12,(q.life-q.t)/.3);
  const place=citizenBubbleLayout(q),x=place.x,y=place.y-(q.event?Math.sin(Math.min(1,q.t/.3)*Math.PI)*5:0),w=place.w,h=place.h;
- const tail=citizenBubblePointer(q,{x,y,w,h});g.save();g.globalAlpha=Math.max(0,a);g.fillStyle=q.event==='return'?'rgba(197,255,229,.68)':q.event?'rgba(255,226,174,.68)':'rgba(255,246,216,.68)';g.strokeStyle=q.event==='return'?'#287760':q.event?'#974c35':'#28374b';g.lineWidth=q.event?3:2;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.lineTo(x+w,y+h);g.lineTo(tail.baseX+6,y+h);g.lineTo(tail.tipX,tail.tipY);g.lineTo(tail.baseX-6,y+h);g.lineTo(x,y+h);g.closePath();g.fill();g.stroke();g.fillStyle='#263449';g.font='bold 15px Arial, sans-serif';g.textAlign='center';g.fillText(q.text,x+w/2,y+20);if(q.event){g.font='bold 11px Arial, sans-serif';g.fillText(q.event==='return'?'시민 +1 복귀!':q.event==='bazooka'?'광역 지원 사격!':'공을 지켜냈다!',x+w/2,y+37)}g.restore()}}
+ const tail=citizenBubblePointer(q,{x,y,w,h});g.save();g.globalAlpha=Math.max(0,a);g.fillStyle=q.event==='return'?'rgba(197,255,229,.68)':q.event?'rgba(255,226,174,.68)':'rgba(255,246,216,.68)';g.strokeStyle=q.event==='return'?'#287760':q.event?'#974c35':'#28374b';g.lineWidth=q.event?3:2;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.lineTo(x+w,y+h);g.lineTo(tail.baseX+6,y+h);g.lineTo(tail.tipX,tail.tipY);g.lineTo(tail.baseX-6,y+h);g.lineTo(x,y+h);g.closePath();g.fill();g.stroke();g.fillStyle='#263449';g.font='bold 15px Arial, sans-serif';g.textAlign='center';g.fillText(q.text,x+w/2,y+20,w-16);if(q.event){g.font='bold 11px Arial, sans-serif';const caption=q.event==='return'?'시민 +1 복귀!':q.event==='bazooka'?'광역 지원 사격!':'공을 지켜냈다!';g.fillText(typeof zzGameText==='function'?zzGameText(caption):caption,x+w/2,y+37,w-12)}g.restore()}}
 // V159: One approved 6x6 transparent bitmap sheet for BOTH throwers.
 // Draw only the needed frame: no per-projectile bitmap or gradient allocation.
 const trashThrowersInOrder=[];
@@ -6845,15 +6850,16 @@ function drawStageIntro(){
   const number=endlessWaveNumber()+(shifting&&!endlessShiftSpawned?1:0);
   g.font='400 19px "Press Start 2P",monospace';g.fillStyle='#e9ffbd';
   g.shadowColor='#132926';g.shadowBlur=8;
-  arcadeGlowText('WAVE '+String(number).padStart(2,'0'),W/2,315,9);
+  arcadeGlowText(zzGameText('WAVE')+' '+String(number).padStart(2,'0'),W/2,315,9);
   subtitleY=338;
  }else{
-  drawStageAnnouncement('STAGE '+String(wave).padStart(2,'0'),'#ffffff',32);
+  if(window.ZZLocale?.language==='ja')drawStageAnnouncement(zzGameText('STAGE')+' '+String(wave).padStart(2,'0'),'#ffffff',32);
+  else drawStageAnnouncement('STAGE '+String(wave).padStart(2,'0'),'#ffffff',32);
   subtitleY=H/2+34;
  }
  g.font='bold 12px Arial, sans-serif';g.fillStyle='#d7e9e0';
  g.shadowColor='#132926';g.shadowBlur=8;
- g.fillText(waveQuip,W/2,subtitleY,W-48);
+ g.fillText(zzGameText(waveQuip),W/2,subtitleY,W-48);
  g.restore();
 }
 // Screen-space announcement: crisp black outline, bright face and a soft local bloom.
@@ -6894,7 +6900,7 @@ function drawStageAnnouncement(word,color,size){
  }
  g.restore();
 }
-function drawClear(){if(enemyDeaths.some(d=>!d.done))return;drawStageAnnouncement('STAGE CLEAR !','#ffe32b',28)}
+function drawClear(){if(enemyDeaths.some(d=>!d.done))return;drawStageAnnouncement(typeof zzGameText==='function'?zzGameText('STAGE CLEAR !'):'STAGE CLEAR !','#ffe32b',28)}
 let inputPointer=null,inputX=0,armedServeBall=null;
 function releaseInput(){inputPointer=null;armedServeBall=null}
 function blocksInput(e){return !!e.target?.closest?.('button,a,input,select,textarea,summary,[role="button"],.overlay,.guide')}
@@ -6913,11 +6919,23 @@ function inputEnd(e){
  if(launch)serve();
 }
 document.addEventListener('pointerdown',inputDown,{passive:false});document.addEventListener('pointermove',inputMove,{passive:false});document.addEventListener('pointerup',inputEnd);document.addEventListener('pointercancel',inputEnd);c.addEventListener('lostpointercapture',inputEnd);
-window.addEventListener('keydown',e=>{if(stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');unlockAudio();setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');if(mode==='menu')start('campaign');},150);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)sfx('item')};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+s.name+'</b><small>'+s.desc+' · '+s.duration+'초</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
+window.addEventListener('keydown',e=>{if(stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');unlockAudio();setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');if(mode==='menu')start('campaign');},150);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)sfx('item')};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+zzGameText(s.name)+'</b><small>'+zzGameText(s.desc)+' · '+zzGameText('{0}초',s.duration)+'</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
 
 document.addEventListener('zz-language-change',()=>{
  updateHeroNames();renderHeroes();hud();endlessUI();
+ const outcome=$('overlay').getAttribute?.('data-outcome');
+ if(mode==='menu')$('message').textContent=zzGameText('출전할 생존자를 선택하세요.');
  if((mode==='paused'||mode==='over')&&typeof displayedOverlayMessage==='function')$('message').innerHTML=displayedOverlayMessage();
+ if(mode==='paused'){
+  $('title').textContent=zzGameText('PAUSED');$('start').textContent=zzGameText('RESUME');$('label').textContent=zzGameText('PAUSED');
+ }else if(mode==='over'){
+  const victory=outcome==='VICTORY',endless=runMode==='endless';
+  $('title').textContent=zzGameText(victory?'VICTORY':'GAME OVER');
+  $('start').textContent=zzGameText(victory?'PLAY AGAIN':'TRY AGAIN');
+  $('label').textContent=zzGameText(MODE_UNLOCK_GUIDE[runMode]?.name||'CAMPAIGN');
+  $('result-stage-label').textContent=zzGameText(endless?'SURVIVED':'STAGE');
+  $('result-cleared').textContent=endless?zzGameText('BEST')+' '+survivalClock(bestEndlessSurvival)+' · W'+endlessWaveNumber():zzGameText('{0} CLEARED',victory?50:wave-1);
+ }
 });
 // Confirm successful permanent upgrades with the existing approved pickup sound.
 window.ZZProgressionSound=()=>{unlockAudio();sfx('item');feedback('item')};
@@ -7172,7 +7190,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCraneS
 window.addEventListener('pagehide',()=>{stopCraneScore();stopCraneMotor();});
 $('bgm').onclick=()=>{musicEnabled=!musicEnabled;unlockAudio();$('bgm').textContent=musicEnabled?'BGM ON':'BGM OFF';$('bgm').setAttribute('aria-pressed',String(musicEnabled));nextBeat=0};
 $('fx').onclick=()=>{fxEnabled=!fxEnabled;$('fx').textContent=fxEnabled?'FX FULL':'FX LIGHT';$('fx').setAttribute('aria-pressed',String(fxEnabled));if(!fxEnabled){fx=[]}};
-$('share').onclick=async()=>{const url=new URL('./',location.href).href;try{if(navigator.share){await navigator.share({title:'ZOMBIE ZERO',text:'테니스공으로 좀비를 물리쳐 보세요!',url});return}await navigator.clipboard.writeText(url);$('share').textContent='링크 복사 완료!'}catch(e){if(e.name==='AbortError')return;$('share-url').hidden=false;$('share-url').value=url;$('share-url').select()}};
+$('share').onclick=async()=>{const url=new URL('./',location.href).href;try{if(navigator.share){await navigator.share({title:'ZOMBIE ZERO',text:zzGameText('테니스공으로 좀비를 물리쳐 보세요!'),url});return}await navigator.clipboard.writeText(url);$('share').textContent='링크 복사 완료!'}catch(e){if(e.name==='AbortError')return;$('share-url').hidden=false;$('share-url').value=url;$('share-url').select()}};
 // Keep the pixel-art shapes but render geometry and text at native display density.
 // Mobile portrait world expands vertically instead of scaling 450×710 shapes
 // into a distorted rectangle. Actual world collisions use the same coordinate

@@ -8,11 +8,19 @@ const sw=fs.readFileSync('dist/sw.js','utf8');
 assert(game.includes('function heroMiniStats(h)'), 'hero stat meter renderer exists');
 assert(game.includes('window.ZZGarage?.heroStatMarkup?.(h,'),'both menus use shared real upgrade data');
 const garage=fs.readFileSync('dist/garage.js','utf8');
-for(const phrase of ['name:\'속도\'','name:\'공격\'','name:\'체력\'','name:\'수비\'','gear(\'steer\')','gear(\'heavy\')','gear(\'wide\')','sweetSpot']){
- assert(garage.includes(phrase),'true game stat and equipment formula: '+phrase);
+const context={window:{}};
+require('node:vm').runInNewContext(garage,context);
+const base=context.window.ZZGarage.blank();
+const statRows=context.window.ZZGarage.heroStats({speed:480,paddle:82,damage:1,lives:3},base,null,0);
+for(const [id,source,expected] of [['speed','속도',480],['attack','공격',1],['hp','체력',3],['guard','수비',82]]){
+ const stat=statRows.find(row=>row.id===id);
+ assert(stat&&stat.name===source&&stat.base===expected,'true Korean game stat renders: '+id);
+}
+for(const phrase of ["gear('steer')","gear('heavy')","gear('wide')",'sweetSpot']){
+ assert(garage.includes(phrase),'true equipment formula: '+phrase);
 }
 assert(game.includes("if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h)"),'compact meters on both selection and game-over retry screens');
-assert(game.includes("el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>'"),
+assert(game.includes("el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+zzGameText(h.role)+'</small><span>'+zzGameText(h.desc)+'</span>'"),
  'original art, hero names and result text retained');
 assert(css.includes('v241 — full-height character spotlight on main selection ONLY'),'selection-specific styling');
 assert(css.includes('flex:1 1 auto!important'),'character reel consumes remaining vertical space');

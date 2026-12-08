@@ -72,7 +72,7 @@ assert(s.includes('const foePitch=()=>isFortress()')&&!s.includes('foePitch()*en
  'mini lateral lane widths already sized once');
 assert(s.includes('BOSS_SWEEP_MIN=84,BOSS_SWEEP_MAX=190,BOSS_SWEEP_SPEED=118,BOSS_DEPTH_SWAY=18;'),
  'ordinary boss dimensions and movement defaults remain unchanged');
-assert(s.includes(" / 진군 속도 '+(marchBase()*enemyDisplacementScale()).toFixed(1)"),
+assert(s.includes(" / '+zzGameText('진군 속도')+' '+(marchBase()*enemyDisplacementScale()).toFixed(1)"),
  'on-screen movement pace reflects the scaled speed');
 assert(html.includes('game.js?v=')&&html.includes('-v331-mini-fortress-motion-scale'),
  'mobile clients must load the updated motion code');

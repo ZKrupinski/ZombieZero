@@ -1,0 +1,28 @@
+/* Localized badges sit in the original bitmap marquees. The bitmap files and
+   cabinet art stay intact, and no extra row is added to either dialog. */
+html[lang="ja"] #garage-dialog #garage-heading[data-workshop-title],
+html[lang="ja"] #upgrade-dialog .zz-upgrade-heading[data-workshop-title]{
+ display:grid!important;place-items:center!important;
+}
+html[lang="ja"] #garage-dialog #garage-heading[data-workshop-title]::after,
+html[lang="ja"] #upgrade-dialog .zz-upgrade-heading[data-workshop-title]::after{
+ content:attr(data-workshop-title);display:block;min-width:70%;max-width:100%;
+ padding:3px 8px;border:1px solid #edc87d;border-radius:4px;
+ background:linear-gradient(180deg,#483955,#181a31);
+ color:#fff2cb;font:900 clamp(13px,5cqw,25px)/1.1 system-ui,sans-serif;
+ text-align:center;letter-spacing:.08em;white-space:nowrap;
+ text-shadow:0 2px #0d1225;box-shadow:0 2px 5px #070817b3;
+}
+html[lang="ja"] #upgrade-dialog .zz-upgrade-heading[data-workshop-title]::after{
+ min-width:87%;font-size:clamp(12px,4.6cqw,22px);
+}
+html:is([lang="ja"],[lang="en"]) #garage-dialog .garage-part-grid .garage-slot button[data-part]>span:not(.garage-icon){
+ min-width:0;overflow-wrap:anywhere;
+}
+html:is([lang="ja"],[lang="en"]) #garage-dialog .garage-detail :is(.garage-effect-label,.garage-effect-body){
+ overflow-wrap:anywhere;
+}
+html:is([lang="ja"],[lang="en"]) #upgrade-dialog .zz-upgrade-overview .zz-upgrade-compact-copy>b{
+ white-space:normal!important;overflow-wrap:anywhere;word-break:normal;
+ font-size:8.2cqw!important;
+}

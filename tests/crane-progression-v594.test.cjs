@@ -16,7 +16,7 @@ d.craneOwned.push('mechanic');assert.equal(policy().featured,'luna');d.craneOwne
 d.craneOwned.push('scarlet');assert.equal(policy().featured,null);
 const fresh=G.blank();fresh.best.campaign=10;assert.equal(C.stockPolicy(fresh,roster).grade,0,'common collection also required');
 const ui=fs.readFileSync('dist/crane-ui.js','utf8');
-assert(!ui.includes('NEXT TIER')&&ui.includes('if(lastTime<escapeNoticeUntil)')&&!ui.includes('previewGate')&&ui.includes("g.fillText('ESCAPED'"));
+assert(!ui.includes('NEXT TIER')&&ui.includes('if(lastTime<escapeNoticeUntil)')&&!ui.includes('previewGate')&&ui.includes("g.fillText(craneText('ESCAPED')"));
 const app=fs.readFileSync('dist/app.js','utf8'),html=fs.readFileSync('dist/index.html','utf8');
 assert(html.includes('id="reset-game-records"'));
 assert(app.includes("window.confirm(window.ZZLocale?.t('resetConfirm','모든 게임 기록")&&app.includes("['zz-growth-v1','zr-best','zz-endless-best-seconds','zb-endless-unlocked']")&&app.includes('window.location.reload()'));

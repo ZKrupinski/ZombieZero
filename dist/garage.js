@@ -87,26 +87,27 @@ window.ZZGarage = (() => {
  }
  function combatStats(){return statBoosts(id=>equipped[id]||0)}
  // The same formula powers detail descriptions, stat bars, and battle.
+ const L=(value,...args)=>window.ZZWorkshopLocale?.t(value,...args)??value.replace(/\{(\d+)\}/g,(token,i)=>args[i]??token);
  function partBenefits(part,level){
   if(!part)return {stat:'',unique:''};
   const n=value(part,level),b=statBoosts(id=>id===part.id?n:0);
   const fmt=x=>String(Math.round(x*10)/10),stats=[];
-  if(b.attack)stats.push('공격 +'+fmt(b.attack)+'%');
-  if(b.guard||(part.id==='wide'&&n))stats.push('수비 +'+(b.guard+(part.id==='wide'?n:0))+'px');
-  if(b.speed)stats.push('속도 +'+fmt(b.speed)+'%');
-  if(b.resist)stats.push('내성 +'+b.resist+'%');
-  if(b.lives)stats.push('체력 +'+b.lives+'♥');
+  if(b.attack)stats.push(L('공격 +{0}%',fmt(b.attack)));
+  if(b.guard||(part.id==='wide'&&n))stats.push(L('수비 +{0}px',b.guard+(part.id==='wide'?n:0)));
+  if(b.speed)stats.push(L('속도 +{0}%',fmt(b.speed)));
+  if(b.resist)stats.push(L('내성 +{0}%',b.resist));
+  if(b.lives)stats.push(L('체력 +{0}♥',b.lives));
   const uniques={
-   grip:'정타 판정 +'+n+'% · 정타 추가 타격',
-   wide:'양쪽 방어 +'+n+'px · 코너 정타 보정',
-   cushion:'벽 반사 넉백 +'+n+'%',
-   heavy:'첫 충돌 위력 +'+n+'%',
-   steer:'차량 반응 속도 +'+n+'%',
-   filter:'8초마다 독침 중독 -'+n+'%'
+   grip:L('정타 판정 +{0}% · 정타 추가 타격',n),
+   wide:L('양쪽 방어 +{0}px · 코너 정타 보정',n),
+   cushion:L('벽 반사 넉백 +{0}%',n),
+   heavy:L('첫 충돌 위력 +{0}%',n),
+   steer:L('차량 반응 속도 +{0}%',n),
+   filter:L('8초마다 독침 중독 -{0}%',n)
   };
   const unlock={wide:3,cushion:3,heavy:4,filter:3}[part.id];
-  const nextHeart=unlock!==undefined&&level<unlock?' · Lv.'+unlock+'부터 최대 하트 +1':'';
-  return {stat:stats.join(' · '),unique:(uniques[part.id]||part.label)+nextHeart};
+  const nextHeart=unlock!==undefined&&level<unlock?L(' · Lv.{0}부터 최대 하트 +1',unlock):'';
+  return {stat:stats.join(' · '),unique:(uniques[part.id]||L(part.label))+nextHeart};
  }
  function reward(data,mode,stage,hero){
   data.xp[hero]=(data.xp[hero]||0)+1;
@@ -210,11 +211,11 @@ window.ZZGarage = (() => {
   const baseLives=Number(hero?.lives)||3;
   const basePaddle=Number(hero?.paddle)||60;
   return [
-   {id:'speed',icon:'⚡',name:'속도',base:baseSpeed,bonus:Math.round(baseSpeed*boosted.speed/100),cap:950,unit:''},
-   {id:'attack',icon:'✦',name:'공격',base:baseDamage,bonus:baseDamage*boosted.attack/100,cap:3.4,unit:'',precision:2},
-   {id:'hp',icon:'♥',name:'체력',base:baseLives,bonus:boosted.lives,cap:Math.max(8,baseLives+boosted.lives),unit:''},
-   {id:'guard',icon:'↔',name:'수비',base:basePaddle,bonus:gear('wide')+boosted.guard+extraSweet+mastery(data?.xp?.[index]),cap:120,unit:'px'},
-   {id:'resist',icon:'✚',name:'내성',base:0,bonus:boosted.resist,cap:50,unit:'%'}
+   {id:'speed',icon:'⚡',name:L('속도'),base:baseSpeed,bonus:Math.round(baseSpeed*boosted.speed/100),cap:950,unit:''},
+   {id:'attack',icon:'✦',name:L('공격'),base:baseDamage,bonus:baseDamage*boosted.attack/100,cap:3.4,unit:'',precision:2},
+   {id:'hp',icon:'♥',name:L('체력'),base:baseLives,bonus:boosted.lives,cap:Math.max(8,baseLives+boosted.lives),unit:''},
+   {id:'guard',icon:'↔',name:L('수비'),base:basePaddle,bonus:gear('wide')+boosted.guard+extraSweet+mastery(data?.xp?.[index]),cap:120,unit:'px'},
+   {id:'resist',icon:'✚',name:L('내성'),base:0,bonus:boosted.resist,cap:50,unit:'%'}
   ];
  }
  // Secondary effects are conditional in combat and must not be misrepresented
@@ -225,20 +226,20 @@ window.ZZGarage = (() => {
   return slotLabels.map((slot,idx)=>{
    const part=byId[loads[idx]],active=!!part&&Number.isInteger(levels[part.id]);
    const label=active?({grip:'정타',wide:'확장',cushion:'반사',heavy:'첫타',steer:'조향',filter:'방독'}[part.id]):slot;
-   return {id:active?part.id:'slot'+idx,name:label,
+   return {id:active?part.id:'slot'+idx,name:L(label),
     bonus:active?value(part,levels[part.id]):0,unit:active?part.unit:'',
-    description:active?part.label+' · 추가 기본 스탯 강화 적용':'장착한 장비 없음'};
+    description:active?L(part.label)+L(' · 추가 기본 스탯 강화 적용'):L('장착한 장비 없음')};
   });
  }
  function heroStatMarkup(hero,data,progression,index){
   const rows=heroStats(hero,data,progression,index),segments=12;
-  return '<div class="hero-mini-stats" aria-label="기본 능력치와 장비 강화분">'+rows.map(row=>{
+  return '<div class="hero-mini-stats" aria-label="'+L('기본 능력치와 장비 강화분')+'">'+rows.map(row=>{
    const rounded=n=>row.precision?n.toFixed(row.precision):String(Math.round(n));
    const baseSegments=Math.min(segments,Math.round(row.base/row.cap*segments));
    const bonusSegments=row.bonus>0?Math.max(1,Math.ceil(row.bonus/row.cap*segments)):0;
    const maxBonus=Math.min(segments-baseSegments,bonusSegments);
    const suffix=row.id==='resist'?'%':'';
-   const desc=(row.id==='hp'?'체력(최대 하트)':row.name)+' 기본 '+rounded(row.base)+suffix+(row.bonus>0?' 강화 +'+rounded(row.bonus)+(row.id==='hp'?'♥':suffix):'');
+   const desc=(row.id==='hp'?L('체력(최대 하트)'):row.name)+L(' 기본 {0}',rounded(row.base)+suffix)+(row.bonus>0?L(' 강화 +{0}',rounded(row.bonus)+(row.id==='hp'?'♥':suffix)):'');
    const blocks=Array.from({length:segments},(_,n)=>{
     const kind=n<baseSegments?'base':n<baseSegments+maxBonus?'boost':'empty';
     return '<i class="hero-stat-cell '+kind+'"></i>';
@@ -250,12 +251,12 @@ window.ZZGarage = (() => {
     '<span class="hero-mini-value'+(row.bonus>0?' boosted':'')+'" aria-hidden="true">'+rounded(row.base+row.bonus)+suffix+'</span>'+
     '<span class="hero-mini-bonus'+(row.bonus>0?' active':'')+'" aria-hidden="true">'+(row.bonus>0?'+'+rounded(row.bonus)+suffix:'·')+'</span></div>';
   }).join('')+
-   '<div class="hero-gear-traits" aria-label="캐릭터 장착 장비의 특수 효과">'+
+   '<div class="hero-gear-traits" aria-label="'+L('캐릭터 장착 장비의 특수 효과')+'">'+
    heroGearStats(data,index).map(row=>{
     const active=row.bonus>0;
     const label=row.name+' '+(active?'+'+row.bonus+row.unit:'—');
     return '<span class="hero-gear-trait'+(active?' active':'')+'" title="'+row.description+
-     (active?' · 현재 +'+row.bonus+row.unit:' · 장비 미장착')+
+     (active?L(' · 현재 +{0}',row.bonus+row.unit):L(' · 장비 미장착'))+
      '" aria-label="'+label+'">'+label+'</span>';
    }).join('')+'</div></div>';
  }

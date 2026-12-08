@@ -79,6 +79,7 @@ function totals(){
  const countAfter=walls.size-removes+builds;
  return {builds,removes,cost,refund,balance,valid:balance>=0&&countAfter<=MAX_WALLS};
 }
+const buildText=(source,...args)=>window.ZZShellLocale?.t(source,...args)??source.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m);
 function refresh(){
  if(!ui)return;
  ui.hidden=!active;
@@ -101,17 +102,18 @@ function refresh(){
   if(materialLabel.dataset)materialLabel.dataset.empty=String(summary.balance===0);
  }
  if(previewLabel)previewLabel.textContent=
-  '설치 +'+summary.builds+' (자재 -'+summary.cost+') · 철거 -'+summary.removes+' (환급 +'+summary.refund+')'+
-  (!summary.valid?' · 자재/공간 부족':'');
+  buildText('설치 +{0} (자재 -{1}) · 철거 -{2} (환급 +{3})',summary.builds,summary.cost,summary.removes,summary.refund)+
+  (!summary.valid?buildText(' · 자재/공간 부족'):'');
  for(const {kind,el} of buildButtons)if(el){
   el.setAttribute?.('aria-pressed',String(kind===selectedBuild));
   el.disabled=hasPreview||dragging||starting;
   if(el.dataset)el.dataset.affordable=String(stock>=BUILD_TYPES[kind].cost);
  }
- if(helpLabel)helpLabel.textContent=hasPreview?'놓으면 즉시 적용 · 전장 밖으로 놓으면 아이콘 설치 취소'
-  :placementTip?placementTip:stock?(selectedBuild==='bollard'?'1.5×1칸 · ':selectedBuild==='wall'?'1칸 · ':'2×2칸 · ')+BUILD_TYPES[selectedBuild].desc+' · 아이콘 직접 드래그 · 기존 구조물 터치: 철거'
-  :'기존 구조물 철거로 자재 확보 가능';
+ if(helpLabel)helpLabel.textContent=hasPreview?buildText('놓으면 즉시 적용 · 전장 밖으로 놓으면 아이콘 설치 취소')
+  :placementTip?buildText(placementTip):stock?buildText('{0}칸 · {1} · 아이콘 직접 드래그 · 기존 구조물 터치: 철거',selectedBuild==='bollard'?'1.5×1':selectedBuild==='wall'?'1':'2×2',buildText(BUILD_TYPES[selectedBuild].desc))
+  :buildText('기존 구조물 철거로 자재 확보 가능');
 }
+document.addEventListener?.('zz-language-change',()=>{if(active)refresh()});
 function canPlace(t,kind){
  if(t.col<0||t.row<0||t.col+span({kind})>COLS||t.row+rowSpan({kind})>ROWS)return false;
  let blocked=false;

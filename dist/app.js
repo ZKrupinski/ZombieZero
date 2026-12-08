@@ -4,7 +4,8 @@ const root=document.documentElement,main=document.querySelector('main'),machine=
 let installPrompt=null;
 const immersivePWA=()=>window.matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement;
 const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||immersivePWA()||navigator.standalone===true;
-function inform(title,message){if(mode==='playing'||mode==='clearing')pause();button('app-title').textContent=title;button('app-message').textContent=message;button('app-dialog').showModal()}
+const shellText=(message,...args)=>window.ZZShellLocale?.t(message,...args)??message;
+function inform(title,message){if(mode==='playing'||mode==='clearing')pause();button('app-title').textContent=shellText(title);button('app-message').textContent=shellText(message);button('app-dialog').showModal()}
 const options=button('options-dialog'),optionsActions=button('options-actions');
 // No bottom app bar or independent sound/FX row during play.
 // Retain their real controls (and keyboard handlers) inside the options dialog.
@@ -282,7 +283,7 @@ function updateLabels(){
    }catch{return false}
   };
   const bootArtReady=prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true');
-  bootArtReady.then(ok=>{if(bootArt&&!ok&&bootStatus){bootStatus.hidden=false;bootStatus.textContent='시작 이미지 로딩 실패 · 새로고침하여 다시 시도하세요.';}});
+  bootArtReady.then(ok=>{if(bootArt&&!ok&&bootStatus){bootStatus.hidden=false;bootStatus.textContent=shellText('시작 이미지 로딩 실패 · 새로고침하여 다시 시도하세요.');}});
   const selectionStartArt=typeof Image==='function'?new Image():null;
   if(selectionStartArt)selectionStartArt.src='assets/ui/start-v567/idle.png';
   const readySelection=()=>prepareStartArt(selectionStartArt,()=>{root.style.setProperty('--zz-selection-start-art','url('+JSON.stringify(selectionStartArt.src)+')');root.classList.add('zz-selection-start-art-ready');});

@@ -57,9 +57,9 @@ assert(styles.includes('@media(prefers-reduced-motion:reduce)'),
  'animated select frames have a reduced-motion fallback');
 assert(css.includes("background-image:url('assets/ip/hero-idle-v55.png?v=55-approved-cast')!important"),
  'same approved transparent RGBAs rather than new sprites');
-assert(game.includes("el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+h.role+'</small><span>'+h.desc+'</span>'"),
+assert(game.includes("el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+zzGameText(h.role)+'</small><span>'+zzGameText(h.desc)+'</span>'"),
  'original character labels, roles and descriptions still populate the buttons');
-assert(game.includes("$('hero-stats').textContent=hero().stats"),
+assert(game.includes("$('hero-stats').textContent=zzGameText(hero().stats)"),
  'selected hero stats continue to update');
 assert(game.includes("el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;if(!canUseHero(i))return;selectedHero=i;renderHeroes();draw()}"),
  'three original hero button interactions unchanged');
