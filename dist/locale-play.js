@@ -1,67 +1,67 @@
 'use strict';
 // Runtime stage quips, citizen lines, round labels and the survivor roster.
 (()=>{
- const rows=new Map([["신입 좀비 “앞줄이 명당이라면서요?”",["新人ゾンビ「最前列が特等席って聞いたんですけど？」","Rookie zombie: “You said front row was the best seat!”"]],
-["빅좀비 “내 등 뒤에서 단체 사진 찍지 마.”",["ビッグゾンビ「オレの背中で集合写真を撮るな」","Big Zombie: “Quit taking group photos behind my back.”"]],
-["흰 봉투 “50L요. 자꾸 몇 킬로냐고 묻지 마요.”",["白い袋「50リットルです。何キロか聞くのやめて」","White Bag: “Fifty liters. Stop asking how much I weigh.”"]],
-["검은 봉투 “다쳤는데 왜 묶어 주시는 거죠?”",["黒い袋「ケガしたのに、なんで口を縛るんですか？」","Black Bag: “I'm injured. Why are you tying me shut?”"]],
-["생수병 “나 맞고 기절했는데 다들 원샷이래.”",["ペットボトル「一撃で気絶したら、みんな『イッキ飲み』だって」","Water Bottle: “I got knocked out. They called it a one-shot.”"]],
-["대형 생수통 “살려 줘! 정수기가 날 알아봤어!”",["大型ボトル「助けて！ ウォーターサーバーに見つかった！」","Water Jug: “Help! The water cooler recognized me!”"]],
-["나무상자 “눈 마주쳤잖아요. 개봉하지 마세요.”",["木箱「今、目が合いましたよね。開けないで」","Wooden Crate: “We made eye contact. Please don't open me.”"]],
-["쓰레기통 “입 벌리라더니 분리수거를 하네.”",["ゴミ箱「口を開けろって、分別するためかよ」","Trash Can: “You said open wide. This is recycling?!”"]],
-["드럼통 “세 대까진 폭행인데 네 대부터 박자가 맞아.”",["ドラム缶「3発までは暴力。4発目からはリズム」","Oil Drum: “Three hits is assault. Four makes a beat.”"]],
+ const rows=new Map([["신입 좀비 “앞줄이 명당이라면서요?”",["新人ゾンビ「最前列が特等席って言ったよね！？」","Rookie: “You said front row was the best!”"]],
+["빅좀비 “내 등 뒤에서 단체 사진 찍지 마.”",["ビッグゾンビ「背中で何撮ってんだ？」","Big Zombie: “What are you filming back there?”"]],
+["흰 봉투 “50L요. 자꾸 몇 킬로냐고 묻지 마요.”",["白い袋「50リットル。キロじゃないです」","White Bag: “Fifty liters. Not kilos.”"]],
+["검은 봉투 “다쳤는데 왜 묶어 주시는 거죠?”",["黒い袋「痛いのに口を縛るんですか？」","Black Bag: “I'm hurt and you tie my mouth shut?”"]],
+["생수병 “나 맞고 기절했는데 다들 원샷이래.”",["ペットボトル「気絶しただけなのに、イッキだって」","Bottle: “One hit. They called it a one-shot.”"]],
+["대형 생수통 “살려 줘! 정수기가 날 알아봤어!”",["大型ボトル「シッ。サーバーが俺を探してる」","Jug: “Shh. The cooler's looking for me.”"]],
+["나무상자 “눈 마주쳤잖아요. 개봉하지 마세요.”",["木箱「目、合ったよね？ 開けないで」","Crate: “We made eye contact. No opening me.”"]],
+["쓰레기통 “입 벌리라더니 분리수거를 하네.”",["ゴミ箱「口は開けたけど、分別なんて聞いてないぞ」","Trash Can: “I opened wide. Nobody said recycling.”"]],
+["드럼통 “세 대까진 폭행인데 네 대부터 박자가 맞아.”",["ドラム缶「3発は暴力。4発ならリズム」","Drum: “Three hits is assault. Four is rhythm.”"]],
 ["반쯤 감긴 눈 “윙크 아니에요. 부었어요.”",["半目ゾンビ「ウインクじゃないです。腫れてるんです」","Droopy Eyes: “I'm not winking. It's swollen.”"]],
-["하트눈 좀비 “아까부터 날 노려. 우리 무슨 사이야?”",["ハート目ゾンビ「ずっと狙ってるよね。これって脈アリ？」","Heart Eyes: “You've been aiming at me all day. Is this a date?”"]],
-["금발 좀비 “탈색은 세 시간, 뚜껑 분리는 한 방.”",["金髪ゾンビ「ブリーチに3時間。フタを飛ばすには一撃」","Blond Zombie: “Three hours to bleach. One hit to lose the lid.”"]],
-["빨간 머리 좀비 “내 뚜껑 누가 고추장 덮개로 썼냐.”",["赤毛ゾンビ「オレのフタをコチュジャンの容器に使ったの誰だ」","Redhead: “Who used the top of my head to cap the hot sauce?”"]],
-["좀비 미용사 “앞머리만요? 뚜껑 맡기고 가세요.”",["ゾンビ美容師「前髪だけ？ じゃあフタを置いてって」","Zombie Stylist: “Just the bangs? Leave your lid with me.”"]],
+["하트눈 좀비 “아까부터 날 노려. 우리 무슨 사이야?”",["ハート目ゾンビ「私ばっかり狙って…まさか」","Heart Eyes: “Only aiming at me? Don't tell me…”"]],
+["금발 좀비 “탈색은 세 시간, 뚜껑 분리는 한 방.”",["金髪ゾンビ「ブリーチに3時間。フタは一撃」","Blond Zombie: “Three hours to bleach. One hit for the lid.”"]],
+["빨간 머리 좀비 “내 뚜껑 누가 고추장 덮개로 썼냐.”",["赤毛ゾンビ「俺のフタ、なんでコチュジャンに？」","Redhead: “Why is my lid on the hot sauce?”"]],
+["좀비 미용사 “앞머리만요? 뚜껑 맡기고 가세요.”",["ゾンビ美容師「前髪だけ？ フタは置いてって」","Stylist: “Just the bangs? Leave the lid.”"]],
 ["좀비 의사 “머리 여세요. 아, 벌써 열렸네요.”",["ゾンビ医師「頭を開けて。あ、もう開いてましたね」","Zombie Doctor: “Open your head. Oh, someone beat me to it.”"]],
 ["좀비 치과 “입만 벌리세요. 머리까지 말고요.”",["ゾンビ歯科医「口だけ開けてください。頭は開けなくていいです」","Zombie Dentist: “Open your mouth. Not your whole head.”"]],
-["분실물 방송 “뇌 찾아가세요. 무슨 생각 했는지 대 보세요.”",["落とし物案内「脳の持ち主は、最後に何を考えていたかお答えください」","Lost and found: “Claim your brain. Tell us what you were thinking.”"]],
-["좀비 유언 “내 뚜껑… 반찬통에 쓰지 마…”",["ゾンビの遺言「オレのフタを…タッパーに使うな…」","Zombie's last words: “Don't use my lid… for leftovers…”"]],
-["좀비 보험 “사망 연도요? 가입 전이시네요.”",["ゾンビ保険「死亡年ですか？ ご契約より前ですね」","Zombie Insurance: “Year of death? That predates your policy.”"]],
-["좀비 인사팀 “평생직장 맞습니다. 죽고도 나오셨잖아요.”",["ゾンビ人事「終身雇用ですよ。死んでも出勤してるでしょ」","Zombie HR: “It's a job for life. You still came in after you died.”"]],
-["좀비 사장 “죽도록 일하랬지, 퇴근하랬어?”",["ゾンビ社長「死ぬ気で働けとは言ったが、帰れとは言ってないぞ」","Zombie Boss: “I said work yourself to death, not clock out!”"]],
-["좀비 식당 “산 사람 둘이요.” 전원이 숟가락을 놨다.",["ゾンビ食堂「生きた人間、2名です」全員がスプーンを置いた。","Zombie Diner: “Table for two living people.” Every spoon dropped."]],
-["좀비 셀카 “하나, 둘, 뇌~ …야, 그걸 왜 꺼내.”",["ゾンビ自撮り「はい、脳みそ〜 …おい、出すなよ」","Zombie selfie: “Say brains! …Hey, don't actually take it out.”"]],
-["좀비 명언 “머리를 맞대면 관통샷 한 방이다.”",["ゾンビの名言「頭を寄せ合えば、貫通ショット一発で片付く」","Zombie proverb: “Heads together? One Piercing Shot.”"]],
-["뒷줄 좀비 “관통이요? 앞줄 수당은 쟤가 받는데?”",["後列ゾンビ「貫通？ 最前列手当はアイツがもらってるのに？」","Back-row zombie: “Piercing? He's the one getting front-row pay!”"]],
-["벽 옆 좀비 “저 공 피했어! …누가 벽 세웠냐.”",["壁際のゾンビ「あの球、よけたぞ！ …誰だ壁を置いたの」","Zombie by the wall: “Dodged it! …Who put that wall there?”"]],
-["좀비 심판 “라인에 닿았습니다. 제 헤어라인에.”",["ゾンビ審判「ラインに触れました。私の生え際のラインに」","Zombie Ref: “It hit the line. My hairline.”"]],
+["분실물 방송 “뇌 찾아가세요. 무슨 생각 했는지 대 보세요.”",["落とし物係「脳のお引き取りを。それ、ご自分の考えですよね？」","Lost & Found: “Claim your brain. Name one thought.”"]],
+["좀비 유언 “내 뚜껑… 반찬통에 쓰지 마…”",["ゾンビの遺言「俺のフタ…保存容器には使うな…」","Last Words: “My lid… not for leftovers…”"]],
+["좀비 보험 “사망 연도요? 가입 전이시네요.”",["ゾンビ保険「死亡日？ ご契約前ですね」","Insurance: “Date of death? Before coverage.”"]],
+["좀비 인사팀 “평생직장 맞습니다. 죽고도 나오셨잖아요.”",["ゾンビ人事「終身雇用？ 死んでも出勤ですよ」","Zombie HR: “Job for life? You clock in dead, too.”"]],
+["좀비 사장 “죽도록 일하랬지, 퇴근하랬어?”",["ゾンビ社長「死ぬ気で働け。帰れとは言ってない」","Boss: “Work yourself to death. No clocking out.”"]],
+["좀비 식당 “산 사람 둘이요.” 전원이 숟가락을 놨다.",["ゾンビ食堂「生きてる人、2名です」ガチャッ。","Diner: “Two living guests.” Clatter."]],
+["좀비 셀카 “하나, 둘, 뇌~ …야, 그걸 왜 꺼내.”",["ゾンビ自撮り「はい、脳みそ〜 …出すな！」","Selfie: “Say brains! …Don't take it out!”"]],
+["좀비 명언 “머리를 맞대면 관통샷 한 방이다.”",["ゾンビの名言「頭を寄せれば貫通一発」","Proverb: “Heads together? One Piercing Shot.”"]],
+["뒷줄 좀비 “관통이요? 앞줄 수당은 쟤가 받는데?”",["後列ゾンビ「なぜ俺まで？ 最前列手当はあいつなのに」","Back row: “Why me? He gets the front-row pay.”"]],
+["벽 옆 좀비 “저 공 피했어! …누가 벽 세웠냐.”",["壁際ゾンビ「よけた！ …誰だ、壁を置いたの」","By the wall: “Dodged it! …Who built this wall?”"]],
+["좀비 심판 “라인에 닿았습니다. 제 헤어라인에.”",["ゾンビ審判「ラインに触れました。私の生え際に」","Ref: “It hit the line. My hairline.”"]],
 ["좀비 코치 “공을 몸으로 막아!” 벤치가 텅 비었다.",["ゾンビコーチ「体で球を止めろ！」ベンチが無人になった。","Zombie Coach: “Block it with your body!” The bench emptied."]],
-["좀비 주장 “맨 앞은 나한테 맡겨. 난 오늘 연차야.”",["ゾンビ主将「先頭は俺に任せろ。今日は有休だけどな」","Zombie Captain: “I'll take point! I'm off today, though.”"]],
-["좀비 해설 “첫 안타입니다. 맞은 분은 안타깝고요.”",["ゾンビ実況「初ヒットです。当たった方には痛い話ですが」","Zombie Announcer: “First hit of the game! Hard hit for that guy.”"]],
-["에이스 “공에 사인해 줬더니 이마에 찍혔네.”",["エース「ボールにサインしたら、おでこに転写された」","Ace: “I signed the ball. Now he's got my autograph on his forehead.”"]],
-["루비 “포수 누구야?” 좀비들이 일제히 뒤를 봤다.",["ルビー「キャッチャーは誰？」ゾンビが一斉に後ろを見た。","Ruby: “Who's catching?” Every zombie looked behind them."]],
-["리아 “삑 소리 나는 공인데 왜 네가 삑 해?”",["リア「ピーって鳴るボールなのに、なんでアンタが鳴くの？」","Lia: “The ball squeaks. Why are you the one squeaking?”"]],
-["렌치 “머리에서 나사 빠진 분! …한 줄로 서세요.”",["レンチ「頭のネジが外れた方！ …一列に並んで」","Wrench: “Anyone with a screw loose? …Form a single line.”"]],
-["스칼렛 “다이아가 가짜라고? 그럼 왜 주워서 튀어?”",["スカーレット「偽物のダイヤ？ じゃあなんで拾って逃げたの？」","Scarlet: “The diamond's fake? Then why'd you grab it and run?”"]],
+["좀비 주장 “맨 앞은 나한테 맡겨. 난 오늘 연차야.”",["ゾンビ主将「先頭は俺に任せろ。今日は有休だが」","Captain: “I'll take point. I'm off today, though.”"]],
+["좀비 해설 “첫 안타입니다. 맞은 분은 안타깝고요.”",["ゾンビ実況「初ヒット！ 当たった人には痛い話です」","Announcer: “First hit! Rough for the guy it hit.”"]],
+["에이스 “공에 사인해 줬더니 이마에 찍혔네.”",["エース「なんで俺のサインがおでこに？」","Ace: “Why's my autograph on your forehead?”"]],
+["루비 “포수 누구야?” 좀비들이 일제히 뒤를 봤다.",["ルビー「捕るのは誰？」ゾンビが後ろを向いた。","Ruby: “Who's catching?” The zombies looked back."]],
+["리아 “삑 소리 나는 공인데 왜 네가 삑 해?”",["リア「鳴くのはボールでしょ。なんでアンタが？」","Lia: “The ball squeaks. Why are you squeaking?”"]],
+["렌치 “머리에서 나사 빠진 분! …한 줄로 서세요.”",["レンチ「頭のネジが外れた方、一列に！」","Wrench: “Screw loose? Single file, please.”"]],
+["스칼렛 “다이아가 가짜라고? 그럼 왜 주워서 튀어?”",["スカーレット「偽物でしょ？ 持ち逃げする気？」","Scarlet: “It's fake. Why are you running with it?”"]],
 ["시민 “공 좀 주워 줘!” 좀비가 유언장을 접었다.",["市民「球、拾って！」ゾンビは遺言書を畳んだ。","Citizen: “Fetch the ball!” A zombie folded up its will."]],
-["시민 “누가 밥솥 던졌어? 아직 취사 중이야!”",["市民「炊飯器投げたの誰？ まだ炊いてる途中だよ！」","Citizen: “Who threw the rice cooker? It wasn't done!”"]],
-["시민 “썩은 사과 던져!” 한 입 베어 문 놈 누구냐.",["市民「腐ったリンゴを投げろ！」…かじったのは誰だ。","Citizen: “Throw the rotten apple!” Wait, who took a bite?"]],
-["시민 “냉장고 던질 땐 자석 떼! 치킨집 번호!”",["市民「冷蔵庫投げるなら磁石外して！ 唐揚げ屋の番号！」","Citizen: “Magnets off before you throw the fridge! Takeout number!”"]],
-["좀비 응원단 “머리 위로 박수!” 뚜껑 셋이 닫혔다.",["ゾンビ応援団「頭の上で拍手！」フタが3つ閉じた。","Zombie Cheer Squad: “Clap overhead!” Three lids slammed shut."]],
-["오리한테 밀린 좀비 “나 방금 가금류한테 졌어.”",["アヒルに押されたゾンビ「家禽に負けた…」","Zombie shoved by a duck: “I just lost to poultry.”"]],
-["톱날 앞 좀비 “새치기하실 분? 오늘만 양보합니다.”",["ノコ刃の前のゾンビ「割り込みたい方？ 今日だけお先にどうぞ」","Zombie by the saw: “Anyone want to cut in? Just this once.”"]],
-["얼어붙은 좀비 “나 녹으면… 저 오리부터 불러.”",["凍ったゾンビ「溶けたら…まずあのアヒルを呼んでくれ」","Frozen zombie: “When I thaw… bring me that duck first.”"]],
-["두더지 “누가 내 초인종 밟았냐.” 좀비가 날아갔다.",["モグラ「玄関チャイム踏んだの誰だ」ゾンビが吹っ飛んだ。","Mole: “Who stepped on my doorbell?” A zombie went flying."]],
-["방벽 뒤 좀비 “여기 안전해.” 방벽에 금이 갔다.",["バリケード裏のゾンビ「ここなら安全だ」壁にヒビが入った。","Zombie behind the wall: “We're safe here.” A crack opened."]],
-["불붙은 좀비 “생수병 어디 갔어!” 생수병이 뛰기 시작했다.",["燃えるゾンビ「ペットボトルはどこだ！」ボトルが走り出した。","Flaming zombie: “Where's the water bottle?” It started running."]],
+["시민 “누가 밥솥 던졌어? 아직 취사 중이야!”",["市民「炊飯器は投げるな！ まだ炊いてる！」","Citizen: “Not the rice cooker! It's still cooking!”"]],
+["시민 “썩은 사과 던져!” 한 입 베어 문 놈 누구냐.",["市民「腐ったリンゴを投げろ！」…誰がかじった？","Citizen: “Throw the rotten apple!” …Who bit it?"]],
+["시민 “냉장고 던질 땐 자석 떼! 치킨집 번호!”",["市民「冷蔵庫はいい！ 唐揚げ屋の番号はダメ！」","Citizen: “Throw the fridge! Save the takeout number!”"]],
+["좀비 응원단 “머리 위로 박수!” 뚜껑 셋이 닫혔다.",["ゾンビ応援団「頭の上で拍手！」フタが3つ閉まった。","Cheer Squad: “Clap overhead!” Three lids slammed shut."]],
+["오리한테 밀린 좀비 “나 방금 가금류한테 졌어.”",["ゾンビ「俺…今、アヒルに負けた」","Zombie: “I… just lost to a duck.”"]],
+["톱날 앞 좀비 “새치기하실 분? 오늘만 양보합니다.”",["ノコ刃の前のゾンビ「お先にどうぞ。今日だけ」","By the saw: “After you. Just this once.”"]],
+["얼어붙은 좀비 “나 녹으면… 저 오리부터 불러.”",["凍ったゾンビ「溶けたら…アヒルを呼べ」","Frozen Zombie: “When I thaw… call the duck.”"]],
+["두더지 “누가 내 초인종 밟았냐.” 좀비가 날아갔다.",["モグラ「チャイム踏んだの誰？」ゾンビが飛んだ。","Mole: “Who stepped on my doorbell?” A zombie flew."]],
+["방벽 뒤 좀비 “여기 안전해.” 방벽에 금이 갔다.",["壁の裏のゾンビ「ここは安全だ」バキッ。","Behind the wall: “We're safe here.” Crack."]],
+["불붙은 좀비 “생수병 어디 갔어!” 생수병이 뛰기 시작했다.",["燃えるゾンビ「ペットボトル！」ボトルは逃げた。","Flaming Zombie: “Water bottle!” It bolted."]],
 ["좀비 안과 “공이 셋으로 보여요.” 의사도 피했다.",["ゾンビ眼科「ボールが3つに見えます」医師もよけた。","Zombie eye clinic: “I see three balls.” The doctor ducked, too."]],
-["좀비 점호 “머릿수는 맞는데 뚜껑이 하나 남습니다.”",["ゾンビ点呼「人数は合ってますが、フタが1個余ります」","Zombie roll call: “Head count's right. We've got a spare lid.”"]],
-["좀비 장례식 “고인이 지각하셔서 잠시만 기다릴게요.”",["ゾンビ葬儀「故人が遅刻しております。少々お待ちください」","Zombie funeral: “The deceased is running late. Please wait.”"]],
-["마지막 좀비 “나 하나 남았는데 왜 복식으로 쳐요?”",["最後のゾンビ「僕ひとりなのに、なんでダブルスなんです？」","Last zombie: “I'm the only one left. Why are we playing doubles?”"]],
+["좀비 점호 “머릿수는 맞는데 뚜껑이 하나 남습니다.”",["ゾンビ点呼「人数よし。フタ1個余り」","Roll Call: “Head count's right. One spare lid.”"]],
+["좀비 장례식 “고인이 지각하셔서 잠시만 기다릴게요.”",["ゾンビ葬儀「故人が遅刻しております」","Funeral: “The deceased is running late.”"]],
+["마지막 좀비 “나 하나 남았는데 왜 복식으로 쳐요?”",["最後のゾンビ「一人なのに、なんでダブルス？」","Last Zombie: “Just me. Why doubles?”"]],
 ["다시 왔어!",["また来たよ！","I'm back!"]],
 ["나만 믿어!",["任せて！","I got this!"]],
 ["한 번 더!",["もう一度！","One more!"]],
 ["돌아왔다!",["戻ったぞ！","I'm here!"]],
-["복귀 완료!",["復帰完了！","Back in it!"]],
-["아직 안 끝났어!",["まだ終わらない！","Not done yet!"]],
+["복귀 완료!",["もう一度いくぞ！","Back at it!"]],
+["아직 안 끝났어!",["まだだ！","Not yet!"]],
 ["내가 막을게!",["ここは任せて！","I'll stop it!"]],
 ["뒤를 부탁해!",["後ろは頼んだ！","Cover me!"]],
-["으악! 막았다!",["うわっ！止めた！","Yikes! Got it!"]],
-["이 몸이 막는다!",["この俺が止める！","I'll block it!"]],
-["살신성인!",["身を挺して！","Take one for us!"]],
+["으악! 막았다!",["あっ、止めた！","Whoa, got it!"]],
+["이 몸이 막는다!",["ここは俺が！","I've got this side!"]],
+["살신성인!",["体で止める！","Body block!"]],
 ["내가 지킨다!",["私が守る！","I'll hold here!"]],
 ["파이팅!",["がんばれ！","Go, go!"]],
 ["막아줘!",["止めて！","Stop it!"]],
@@ -75,12 +75,12 @@
 ["통쾌!",["スカッとした！","Sweet!"]],
 ["쫌 치는데?",["やるじゃん？","Not bad, huh?"]],
 ["이 맛이지!",["これだよ！","That's it!"]],
-["캬~ 시원해!",["かぁ〜、最高！","Oh, so good!"]],
+["캬~ 시원해!",["スカッとした！","That hit the spot!"]],
 ["오늘 폼 뭐야?",["今日キレッキレ！","You're on fire!"]],
 ["나이스 샷!",["ナイスショット！","Nice shot!"]],
 ["가보자고!",["いこうぜ！","Here we go!"]],
 ["어우야!",["おおっと！","Whoa!"]],
-["오, 제법인데?",["お、やるね？","Hey, not bad!"]],
+["오, 제법인데?",["お、やるね！","Not bad!"]],
 ["짜릿하다!",["しびれる！","Electric!"]],
 ["실화냐?",["マジか？","For real?"]],
 ["이게 되네?",["これ、いけるの？","That worked?!"]],
@@ -90,17 +90,17 @@
 ["공 좀 친다!",["打つねぇ！","You can hit!"]],
 ["얼씨구!",["よっしゃ！","Heck yeah!"]],
 ["화끈하다!",["アツい！","On fire!"]],
-["오, 보급이다!",["お、補給だ！","Supply drop!"]],
+["오, 보급이다!",["補給だ！","Supplies!"]],
 ["득템이다!",["アイテムゲット！","Nice loot!"]],
 ["선물 왔어요!",["お届け物です！","Present's here!"]],
-["아이템 좋다!",["いいアイテム！","Sweet pickup!"]],
+["아이템 좋다!",["これは使える！","That'll do!"]],
 ["보스 잡았다!",["ボスを倒した！","Boss down!"]],
-["드디어 끝났어!",["やっと終わった！","Finally over!"]],
-["시민 +1 복귀!",["市民が1人復帰！","Citizen back +1"]],
-["광역 지원 사격!",["広域援護射撃！","Area fire support!"]],
+["드디어 끝났어!",["終わった！","It's over!"]],
+["시민 +1 복귀!",["市民 +1","Citizen +1"]],
+["광역 지원 사격!",["援護射撃！","Fire support!"]],
 ["공을 지켜냈다!",["ボールを守った！","Ball saved!"]],
-["으악! 독침이야!",["うわっ、毒針！","Yikes! Poison!"]],
-["으악! 쓰레기다!",["うわっ、ゴミだ！","Yikes! Trash!"]],
+["으악! 독침이야!",["毒針に注意！","Watch the stinger!"]],
+["으악! 쓰레기다!",["ゴミが飛んでくる！","Flying trash!"]],
 ["한 방 간다!",["一発いくぞ！","Here it comes!"]],
 ["SWARM",["スウォーム","SWARM"]],
 ["DEFENSE",["ディフェンス","DEFENSE"]],
@@ -204,10 +204,249 @@
 ["{0} CLEARED",["{0}ステージクリア","{0} CLEARED"]],
 ["Stage {0} introduction",["ステージ{0}の導入","Stage {0} introduction"]],
 ["좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.",["ゾンビもひと休み。<br>ゲームとスキルの残り時間は停止中です。","Even zombies need a breather.<br>Gameplay and skill timers are paused."]]]);
+ // Raw Korean source strings remain stable keys for dialogue selection.
+ const korean=new Map([
+ [
+  "신입 좀비 “앞줄이 명당이라면서요?”",
+  "신입 좀비 “앞줄이 명당이라며?!”"
+ ],
+ [
+  "빅좀비 “내 등 뒤에서 단체 사진 찍지 마.”",
+  "빅좀비 “내 등 뒤에서 뭐 찍냐?”"
+ ],
+ [
+  "흰 봉투 “50L요. 자꾸 몇 킬로냐고 묻지 마요.”",
+  "흰 봉투 “50리터지, 킬로가 아니에요.”"
+ ],
+ [
+  "검은 봉투 “다쳤는데 왜 묶어 주시는 거죠?”",
+  "검은 봉투 “아픈데 입을 묶어요?”"
+ ],
+ [
+  "생수병 “나 맞고 기절했는데 다들 원샷이래.”",
+  "생수병 “기절한 건데, 원샷이래.”"
+ ],
+ [
+  "대형 생수통 “살려 줘! 정수기가 날 알아봤어!”",
+  "대형 생수통 “쉿. 정수기가 날 찾고 있어.”"
+ ],
+ [
+  "나무상자 “눈 마주쳤잖아요. 개봉하지 마세요.”",
+  "나무상자 “눈 마주쳤죠? 이제 열지 마요.”"
+ ],
+ [
+  "쓰레기통 “입 벌리라더니 분리수거를 하네.”",
+  "쓰레기통 “입 벌리랬지, 분리수거 하랬냐?”"
+ ],
+ [
+  "드럼통 “세 대까진 폭행인데 네 대부터 박자가 맞아.”",
+  "드럼통 “세 대는 폭행. 네 대면 박자.”"
+ ],
+ [
+  "하트눈 좀비 “아까부터 날 노려. 우리 무슨 사이야?”",
+  "하트눈 좀비 “왜 나만 노려? 설마…”"
+ ],
+ [
+  "금발 좀비 “탈색은 세 시간, 뚜껑 분리는 한 방.”",
+  "금발 좀비 “탈색 세 시간. 뚜껑은 한 방.”"
+ ],
+ [
+  "빨간 머리 좀비 “내 뚜껑 누가 고추장 덮개로 썼냐.”",
+  "빨간 머리 좀비 “내 뚜껑이 왜 고추장에 있어?”"
+ ],
+ [
+  "좀비 미용사 “앞머리만요? 뚜껑 맡기고 가세요.”",
+  "좀비 미용사 “앞머리만요? 뚜껑은 놓고 가세요.”"
+ ],
+ [
+  "분실물 방송 “뇌 찾아가세요. 무슨 생각 했는지 대 보세요.”",
+  "분실물 방송 “뇌 찾아가세요. 본인 생각 맞죠?”"
+ ],
+ [
+  "좀비 유언 “내 뚜껑… 반찬통에 쓰지 마…”",
+  "좀비 유언 “내 뚜껑… 반찬통엔 안 돼…”"
+ ],
+ [
+  "좀비 보험 “사망 연도요? 가입 전이시네요.”",
+  "좀비 보험 “사망일이요? 가입 전인데요.”"
+ ],
+ [
+  "좀비 인사팀 “평생직장 맞습니다. 죽고도 나오셨잖아요.”",
+  "좀비 인사팀 “평생직장요? 죽고도 출근인데.”"
+ ],
+ [
+  "좀비 사장 “죽도록 일하랬지, 퇴근하랬어?”",
+  "좀비 사장 “죽도록 일하랬지, 누가 퇴근하래?”"
+ ],
+ [
+  "좀비 식당 “산 사람 둘이요.” 전원이 숟가락을 놨다.",
+  "좀비 식당 “산 사람 둘이요.” 달그락."
+ ],
+ [
+  "좀비 셀카 “하나, 둘, 뇌~ …야, 그걸 왜 꺼내.”",
+  "좀비 셀카 “하나, 둘, 뇌~ …그걸 왜 꺼내!”"
+ ],
+ [
+  "좀비 명언 “머리를 맞대면 관통샷 한 방이다.”",
+  "좀비 명언 “머리 맞대면 관통샷 한 방.”"
+ ],
+ [
+  "뒷줄 좀비 “관통이요? 앞줄 수당은 쟤가 받는데?”",
+  "뒷줄 좀비 “왜 나까지? 앞줄 수당은 쟤가 받는데.”"
+ ],
+ [
+  "벽 옆 좀비 “저 공 피했어! …누가 벽 세웠냐.”",
+  "벽 옆 좀비 “피했다! …누가 벽 세웠냐.”"
+ ],
+ [
+  "좀비 심판 “라인에 닿았습니다. 제 헤어라인에.”",
+  "좀비 심판 “라인에 닿았습니다. 제 헤어라인에.”"
+ ],
+ [
+  "좀비 주장 “맨 앞은 나한테 맡겨. 난 오늘 연차야.”",
+  "좀비 주장 “맨 앞은 나한테 맡겨. 난 오늘 연차야.”"
+ ],
+ [
+  "좀비 해설 “첫 안타입니다. 맞은 분은 안타깝고요.”",
+  "좀비 해설 “첫 안타! 맞은 분은 안타깝고요.”"
+ ],
+ [
+  "에이스 “공에 사인해 줬더니 이마에 찍혔네.”",
+  "에이스 “내 사인이 왜 네 이마에?”"
+ ],
+ [
+  "루비 “포수 누구야?” 좀비들이 일제히 뒤를 봤다.",
+  "루비 “포수 누구야?” 좀비들이 뒤를 봤다."
+ ],
+ [
+  "리아 “삑 소리 나는 공인데 왜 네가 삑 해?”",
+  "리아 “공이 삑 해야지. 왜 네가 삑 해?”"
+ ],
+ [
+  "렌치 “머리에서 나사 빠진 분! …한 줄로 서세요.”",
+  "렌치 “나사 빠진 분! 한 줄로 서세요.”"
+ ],
+ [
+  "스칼렛 “다이아가 가짜라고? 그럼 왜 주워서 튀어?”",
+  "스칼렛 “가짜라며? 왜 들고 튀어?”"
+ ],
+ [
+  "시민 “누가 밥솥 던졌어? 아직 취사 중이야!”",
+  "시민 “밥솥 던지지 마! 아직 취사 중!”"
+ ],
+ [
+  "시민 “썩은 사과 던져!” 한 입 베어 문 놈 누구냐.",
+  "시민 “썩은 사과 던져!” …누가 한 입 먹었냐."
+ ],
+ [
+  "시민 “냉장고 던질 땐 자석 떼! 치킨집 번호!”",
+  "시민 “냉장고는 돼! 치킨집 번호는 안 돼!”"
+ ],
+ [
+  "좀비 응원단 “머리 위로 박수!” 뚜껑 셋이 닫혔다.",
+  "좀비 응원단 “머리 위로 박수!” 뚜껑 셋 닫힘."
+ ],
+ [
+  "오리한테 밀린 좀비 “나 방금 가금류한테 졌어.”",
+  "좀비 “나… 방금 오리한테 졌어.”"
+ ],
+ [
+  "톱날 앞 좀비 “새치기하실 분? 오늘만 양보합니다.”",
+  "톱날 앞 좀비 “먼저 가세요. 오늘만.”"
+ ],
+ [
+  "얼어붙은 좀비 “나 녹으면… 저 오리부터 불러.”",
+  "얼어붙은 좀비 “나 녹으면… 오리 불러.”"
+ ],
+ [
+  "두더지 “누가 내 초인종 밟았냐.” 좀비가 날아갔다.",
+  "두더지 “초인종 밟은 사람?” 좀비가 날았다."
+ ],
+ [
+  "방벽 뒤 좀비 “여기 안전해.” 방벽에 금이 갔다.",
+  "방벽 뒤 좀비 “여긴 안전해.” 쩍."
+ ],
+ [
+  "불붙은 좀비 “생수병 어디 갔어!” 생수병이 뛰기 시작했다.",
+  "불붙은 좀비 “생수병!” 생수병이 뛰었다."
+ ],
+ [
+  "좀비 점호 “머릿수는 맞는데 뚜껑이 하나 남습니다.”",
+  "좀비 점호 “인원 맞고, 뚜껑 하나 남습니다.”"
+ ],
+ [
+  "좀비 장례식 “고인이 지각하셔서 잠시만 기다릴게요.”",
+  "좀비 장례식 “고인이 지각 중입니다.”"
+ ],
+ [
+  "마지막 좀비 “나 하나 남았는데 왜 복식으로 쳐요?”",
+  "마지막 좀비 “나 혼자인데 왜 복식?”"
+ ],
+ [
+  "복귀 완료!",
+  "다시 간다!"
+ ],
+ [
+  "아직 안 끝났어!",
+  "아직이야!"
+ ],
+ [
+  "으악! 막았다!",
+  "앗, 막았다!"
+ ],
+ [
+  "이 몸이 막는다!",
+  "여긴 내가!"
+ ],
+ [
+  "살신성인!",
+  "몸으로 막아!"
+ ],
+ [
+  "캬~ 시원해!",
+  "캬, 시원하다!"
+ ],
+ [
+  "오, 제법인데?",
+  "오, 제법!"
+ ],
+ [
+  "오, 보급이다!",
+  "보급 왔다!"
+ ],
+ [
+  "아이템 좋다!",
+  "이건 쓸 만해!"
+ ],
+ [
+  "드디어 끝났어!",
+  "끝났다!"
+ ],
+ [
+  "시민 +1 복귀!",
+  "시민 +1"
+ ],
+ [
+  "광역 지원 사격!",
+  "지원 사격!"
+ ],
+ [
+  "공을 지켜냈다!",
+  "공을 살렸다!"
+ ],
+ [
+  "으악! 독침이야!",
+  "독침 조심!"
+ ],
+ [
+  "으악! 쓰레기다!",
+  "쓰레기 날아온다!"
+ ]
+]);
  function text(original,...args){
   const language=window.ZZLocale?.language;
   const pair=language==='ja'||language==='en'?rows.get(original):null;
-  const result=pair?.[language==='ja'?0:1]??original;
+  const result=language==='ko'?(korean.get(original)??original):(pair?.[language==='ja'?0:1]??original);
   return args.length?result.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m):result;
  }
  window.ZZGameLocale=Object.freeze({text});

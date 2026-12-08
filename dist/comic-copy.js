@@ -2,46 +2,46 @@
 window.ZZComicCopy={
  "1": {
   "comic.01.01": {
-   "ko": "평범했던 도시가 어느 날 갑자기… 정체불명의 바이러스에 감염되기 시작했다!",
-   "ja": "ありふれた街を、ある日突然…謎のウイルスが襲った！",
-   "en": "One day, without warning… a mysterious virus swept through an ordinary city!"
+   "ko": "도시가 감염됐다.",
+   "ja": "街が感染した。",
+   "en": "The city was infected."
   },
   "comic.01.02": {
-   "ko": "처음엔 사람들만 좀비로 변하는 줄 알았는데…",
-   "ja": "最初は、人間だけがゾンビになると思ってた…",
-   "en": "At first, we thought only people turned into zombies…"
+   "ko": "잠깐… 저 봉투 움직였어.",
+   "ja": "待って…あの袋、動いた。",
+   "en": "Wait… that bag moved."
   },
   "comic.01.03": {
-   "ko": "쓰레기까지 걸어 다니잖아?!",
-   "ja": "ゴミまで歩いてるじゃないか！？",
-   "en": "Even the trash is walking now?!"
+   "ko": "저거 우리 집 쓰레기잖아?!",
+   "ja": "あれ、うちのゴミじゃん！？",
+   "en": "That's my trash?!"
   },
   "comic.01.04": {
-   "ko": "이건 시작에 불과해…! 더 많은 사물 좀비들이 나타나기 전에 도시를 지켜야 해!",
-   "ja": "まだ始まったばかりだ…！ モノのゾンビが増える前に、この街を守るぞ！",
-   "en": "This is only the beginning… We have to protect the city before more junk zombies show up!"
+   "ko": "좋아. 청소 시간이다.",
+   "ja": "よし。掃除の時間だ。",
+   "en": "Right. Cleanup time."
   }
  },
  "2": {
   "comic.02.01": {
-   "ko": "첫 감염 사태 이후, 도시는 잠시나마 조용해졌다고 생각했다…!",
-   "ja": "最初の感染騒ぎのあと、街は少し静かになった。…そう思っていた！",
-   "en": "After the first outbreak, we thought the city had finally gone quiet… for a moment."
+   "ko": "이제 좀 조용하네.",
+   "ja": "やっと静かになった。",
+   "en": "Finally, some quiet."
   },
   "comic.02.02": {
-   "ko": "하지만… 곧바로 이전보다 훨씬 더 많은 좀비들이 몰려온다!!",
-   "ja": "だが次の瞬間…前よりずっと多くのゾンビが押し寄せた！！",
-   "en": "But then… an even bigger horde came pouring in!"
+   "ko": "…저 소리 뭐야?",
+   "ja": "…今の音、何？",
+   "en": "…What was that?"
   },
   "comic.02.03": {
-   "ko": "이번 스테이지는 쏟아지는 거대한 좀비 떼를 버텨내는 것이 목표야! 여기저기서 나타나는 쓰레기, 통, 상자 같은 오브젝트 좀비들도 함께 몰려온다고!",
-   "ja": "今度はゾンビの大群をしのぐぞ！ ゴミも、缶も、箱も…モノのゾンビが四方から来る！",
-   "en": "Our job is to hold off the horde! Trash, cans, boxes… junk zombies are coming from every direction!"
+   "ko": "온다. 이번엔 버텨야 해!",
+   "ja": "来るぞ。今度は持ちこたえろ！",
+   "en": "Here they come. Hold the line!"
   },
   "comic.02.04": {
-   "ko": "좀비 떼의 습격!",
-   "ja": "ゾンビの大群襲来！",
-   "en": "Horde Attack!"
+   "ko": "몰려온다!",
+   "ja": "押し寄せる群れ",
+   "en": "The Horde"
   }
  },
  "3": {
@@ -56,21 +56,21 @@ window.ZZComicCopy={
    "en": "Wait… that thing is huge!"
   },
   "comic.03.03": {
-   "ko": "크다고 겁먹을 순 없지!",
-   "ja": "デカいからって、ひるむもんか！",
-   "en": "Big or not, I'm not backing down!"
+   "ko": "큰 만큼 잘 맞겠지!",
+   "ja": "デカいぶん、当てやすい！",
+   "en": "Big target. Easy hit!"
   },
   "comic.03.04": {
-   "ko": "거대한 녀석의 등장!",
-   "ja": "デカいやつが来た！",
-   "en": "Here Comes the Big One!"
+   "ko": "저게 봉투라고?",
+   "ja": "あれが袋？",
+   "en": "That's a Bag?"
   }
  },
  "4": {
   "comic.04.01": {
-   "ko": "어? 저 노란 녀석은 뭐지?!",
-   "ja": "ん？ あの黄色いのは何だ！？",
-   "en": "Huh? What's that yellow one?!"
+   "ko": "어? 저 노란 건 뭐지?",
+   "ja": "ん？ あの黄色いのは？",
+   "en": "What's that yellow one?"
   },
   "comic.04.02": {
    "ko": "퉁!",
@@ -83,14 +83,14 @@ window.ZZComicCopy={
    "en": "One hit won't do it!"
   },
   "comic.04.04": {
-   "ko": "좋아, 그럼 연속으로 간다!",
-   "ja": "よし、なら連続でいくぞ！",
-   "en": "All right, then I'll hit it again. And again!"
+   "ko": "그럼 연타다!",
+   "ja": "なら、連打だ！",
+   "en": "Then hit it again!"
   },
   "comic.04.05": {
-   "ko": "노란 녀석의 등장!",
-   "ja": "黄色いやつが来た！",
-   "en": "Here Comes the Yellow One!"
+   "ko": "노란 녀석",
+   "ja": "黄色いヤツ",
+   "en": "The Yellow One"
   }
  },
  "5": {
@@ -100,9 +100,9 @@ window.ZZComicCopy={
    "en": "Recycling sorted… Huh?!"
   },
   "comic.05.02": {
-   "ko": "쓰레기봉투가 왜 이렇게 튼튼해?!",
-   "ja": "なんでゴミ袋がこんなに頑丈なんだ！？",
-   "en": "Since when are trash bags this tough?!"
+   "ko": "봉투가 공을 튕겨?!",
+   "ja": "袋がボールを弾いた！？",
+   "en": "The bag bounced it back?!"
   },
   "comic.05.03": {
    "ko": "퉁!",
@@ -110,21 +110,21 @@ window.ZZComicCopy={
    "en": "THUNK!"
   },
   "comic.05.04": {
-   "ko": "좋아! 이번엔 내가 확실히 처리할게!",
-   "ja": "よし！ 今度はあたしがきっちり片づける！",
-   "en": "All right! I'll take this trash out myself!"
+   "ko": "다시 간다!",
+   "ja": "もう一発！",
+   "en": "One more!"
   },
   "comic.05.05": {
-   "ko": "질긴 녀석의 등장!",
-   "ja": "しぶといやつが来た！",
-   "en": "Here Comes a Tough One!"
+   "ko": "질긴 봉투",
+   "ja": "しぶとい袋",
+   "en": "Tough Bag"
   }
  },
  "6": {
   "comic.06.p1.dialogue.01": {
-   "ko": "어? 드럼통도 살아 있잖아?!",
-   "ja": "えっ、ドラム缶まで生きてる！？",
-   "en": "Wait, the drum is alive too?!"
+   "ko": "드럼통도 살아 있어?!",
+   "ja": "ドラム缶も生きてる！？",
+   "en": "The drum's alive too?!"
   },
   "comic.06.p2.dialogue.01": {
    "ko": "이번엔 쓰레기통까지?!",
@@ -137,21 +137,21 @@ window.ZZComicCopy={
    "en": "BOOM!"
   },
   "comic.06.p3.dialogue.01": {
-   "ko": "한꺼번에 날려 버리겠어!",
-   "ja": "まとめて吹っ飛ばす！",
-   "en": "I’ll blast them all at once!"
+   "ko": "둘 다 날려!",
+   "ja": "まとめて飛ばす！",
+   "en": "Both of you, out!"
   },
   "comic.06.p0.subtitle.01": {
-   "ko": "쓰레기통의 반격!",
-   "ja": "ゴミ箱の逆襲！",
-   "en": "The Trash Can Strikes Back!"
+   "ko": "쓰레기통의 반격",
+   "ja": "ゴミ箱の反撃",
+   "en": "Trash Can Strikes Back"
   }
  },
  "7": {
   "comic.07.p1.dialogue.01": {
-   "ko": "물 좀 마시려는데… 어?!",
-   "ja": "水を飲もうとしただけなのに…えっ！？",
-   "en": "I just wanted a drink… Wait, what?!"
+   "ko": "물 한 모금만… 어?",
+   "ja": "ひと口だけ…え？",
+   "en": "Just one sip… Huh?"
   },
   "comic.07.p2.dialogue.01": {
    "ko": "생수병이 공을 피해?!",
@@ -159,26 +159,26 @@ window.ZZComicCopy={
    "en": "Did that bottle just dodge the ball?!"
   },
   "comic.07.p3.dialogue.01": {
-   "ko": "그럼 반사각을 바꿔주지!",
-   "ja": "なら、跳ね返る角度を変えてやる！",
-   "en": "Then I’ll change the bounce angle!"
+   "ko": "그럼 꺾어서!",
+   "ja": "なら、角度を変える！",
+   "en": "Then I'll bank it!"
   },
   "comic.07.p0.subtitle.01": {
-   "ko": "날쌘 생수병의 등장!",
-   "ja": "すばしっこいボトルが登場！",
-   "en": "Here Comes the Quick Bottle!"
+   "ko": "물을 마시려다",
+   "ja": "ひと口のつもりが",
+   "en": "One Quick Sip"
   }
  },
  "8": {
   "comic.08.p1.dialogue.01": {
-   "ko": "어? 노란 녀석이 둘이잖아?!",
-   "ja": "えっ、黄色いのが二体も！？",
-   "en": "Wait, there are two yellow ones?!"
+   "ko": "노란 게 둘?!",
+   "ja": "黄色いのが2体！？",
+   "en": "Two yellow ones?!"
   },
   "comic.08.p2.dialogue.01": {
-   "ko": "한 줄로 서 주다니…!",
-   "ja": "一列に並んでくれるとは…！",
-   "en": "They lined up for me…!"
+   "ko": "어라, 일렬이네?",
+   "ja": "あれ、一列？",
+   "en": "Huh. In a line?"
   },
   "comic.08.p2.sfx.01": {
    "ko": "파직!",
@@ -198,14 +198,14 @@ window.ZZComicCopy={
  },
  "9": {
   "comic.09.p1.dialogue.01": {
-   "ko": "생수병쯤은 이제 익숙해!",
-   "ja": "ペットボトルなら、もう慣れっこ！",
-   "en": "Little water bottles don’t scare me anymore!"
+   "ko": "생수병은 익숙하지.",
+   "ja": "ボトルなら慣れてる。",
+   "en": "Bottles? Easy."
   },
   "comic.09.p2.dialogue.01": {
-   "ko": "잠깐, 저건 생수통이잖아?!",
-   "ja": "待って、あれはウォータータンクじゃない！？",
-   "en": "Wait, is that a giant water jug?!"
+   "ko": "…저건 생수통이잖아!",
+   "ja": "…あれ、タンクじゃん！",
+   "en": "…That's a jug!"
   },
   "comic.09.p3.dialogue.01": {
    "ko": "큰 건 한 방 더!",
@@ -220,14 +220,14 @@ window.ZZComicCopy={
  },
  "10": {
   "comic.10.p1.dialogue.01": {
-   "ko": "뭐야… 저 작은 쓰레기봉투?!",
-   "ja": "何あれ…ちっちゃいゴミ袋！？",
-   "en": "What’s that… a tiny trash bag?!"
+   "ko": "저 까만 거… 봉투야?",
+   "ja": "あの黒いの…袋？",
+   "en": "That black thing… a bag?"
   },
   "comic.10.p2.dialogue.01": {
-   "ko": "작다고 방심하면 큰일나!",
-   "ja": "小さいからって油断しないで！",
-   "en": "Don’t let its size fool you!"
+   "ko": "작은 게 더 빨라!",
+   "ja": "小さい方が速い！",
+   "en": "Small means fast!"
   },
   "comic.10.p2.sfx.01": {
    "ko": "슉!",
@@ -235,63 +235,63 @@ window.ZZComicCopy={
    "en": "WHOOSH!"
   },
   "comic.10.p3.dialogue.01": {
-   "ko": "좋아! 이번엔 내가 처리할게!",
-   "ja": "よし、今度はアタシが片づける！",
-   "en": "All right, I’ll take care of this one!"
+   "ko": "잡았다!",
+   "ja": "捕まえた！",
+   "en": "Got you!"
   },
   "comic.10.p0.subtitle.01": {
-   "ko": "까만 봉투의 습격!",
-   "ja": "黒いゴミ袋の襲撃！",
-   "en": "Attack of the Black Trash Bag!"
+   "ko": "까만 봉투",
+   "ja": "黒い袋",
+   "en": "Black Bag"
   }
  },
  "11": {
   "comic.11.p1.dialogue.01": {
-   "ko": "어? 까만 봉투랑 하얀 봉투가 같이 왔어?!",
-   "ja": "えっ、黒い袋も白い袋も来た！？",
-   "en": "Huh? Black and white bags, together?!"
+   "ko": "이번엔 둘이야?!",
+   "ja": "今度は2体！？",
+   "en": "Two of them?!"
   },
   "comic.11.p2.dialogue.01": {
-   "ko": "까만 봉투는 빠르고!",
-   "ja": "黒いのは素早い！",
-   "en": "Black bags are fast!"
+   "ko": "까만 건 빨라!",
+   "ja": "黒は速い！",
+   "en": "Black one's fast!"
   },
   "comic.11.p2.dialogue.02": {
-   "ko": "하얀 봉투는 질겨!",
-   "ja": "白いのはしぶとい！",
-   "en": "White bags are tough!"
+   "ko": "하얀 건 질겨!",
+   "ja": "白はしぶとい！",
+   "en": "White one's tough!"
   },
   "comic.11.p3.dialogue.01": {
-   "ko": "좋아! 차이만 알면 둘 다 문제없어!",
-   "ja": "よし！違いがわかれば余裕だ！",
-   "en": "Got it! We can take both!"
+   "ko": "빠른 놈부터!",
+   "ja": "速い方から！",
+   "en": "Fast one first!"
   },
   "comic.11.p0.subtitle.01": {
-   "ko": "검은 봉투와 하얀 봉투!",
-   "ja": "黒い袋と白い袋！",
-   "en": "Black Bag, White Bag!"
+   "ko": "흑과 백",
+   "ja": "黒と白",
+   "en": "Black and White"
   }
  },
  "12": {
   "comic.12.p1.dialogue.01": {
-   "ko": "말도 안 돼… 저게 쓰레기봉투?!",
-   "ja": "うそだろ…あれがゴミ袋！？",
-   "en": "No way… that's a trash bag?!"
+   "ko": "저게… 봉투야?",
+   "ja": "あれが…袋？",
+   "en": "That's… a bag?"
   },
   "comic.12.p2.dialogue.01": {
-   "ko": "이번엔 진짜 커졌다!",
-   "ja": "今度は本当にデカい！",
-   "en": "That one's huge!"
+   "ko": "얼마나 더 커져?!",
+   "ja": "まだデカくなるの！？",
+   "en": "How big can it get?!"
   },
   "comic.12.p3.dialogue.01": {
-   "ko": "이게 진짜 마지막이야! 막아내자!",
-   "ja": "これで本当に最後だ！止めるぞ！",
-   "en": "This is it! Hold the line!"
+   "ko": "여기서 막는다.",
+   "ja": "ここで止める。",
+   "en": "It stops here."
   },
   "comic.12.p0.subtitle.01": {
-   "ko": "거대 쓰레기봉투의 습격!",
-   "ja": "巨大ゴミ袋の襲撃！",
-   "en": "Attack of the Giant Trash Bag!"
+   "ko": "봉투가 너무 크다",
+   "ja": "袋がデカすぎる",
+   "en": "One Huge Bag"
   }
  },
  "13": {
@@ -401,9 +401,9 @@ window.ZZComicCopy={
  },
  "18": {
   "comic.18.p1.dialogue.01": {
-   "ko": "한 칸만 옆으로 가 주실래요?",
-   "ja": "一つ詰めてもらえます？",
-   "en": "Could you move over one seat?"
+   "ko": "한 칸만 비켜 주실래요?",
+   "ja": "ひとつ詰めてくれますか？",
+   "en": "Could you move over?"
   },
   "comic.18.p2.dialogue.01": {
    "ko": "그럼요.",
@@ -423,9 +423,9 @@ window.ZZComicCopy={
  },
  "19": {
   "comic.19.p1.dialogue.01": {
-   "ko": "머리에 딱 맞는 베개예요.",
-   "ja": "頭にぴったりの枕です。",
-   "en": "A pillow that fits your head perfectly."
+   "ko": "머리에 딱 맞죠?",
+   "ja": "頭にぴったりでしょ？",
+   "en": "Fits your head, right?"
   },
   "comic.19.p3.dialogue.01": {
    "ko": "포장은 얼마예요?",
@@ -506,9 +506,9 @@ window.ZZComicCopy={
    "en": "Ten thousand already?"
   },
   "comic.23.p3.dialogue.01": {
-   "ko": "우리 집에서 제일 건강해.",
-   "ja": "うちで一番健康だな。",
-   "en": "The healthiest one in our house."
+   "ko": "우리 집 일등이야.",
+   "ja": "うちで一番だね。",
+   "en": "Fittest in the house."
   },
   "comic.23.p0.subtitle.01": {
    "ko": "매일 걷는 편",
@@ -518,9 +518,9 @@ window.ZZComicCopy={
  },
  "24": {
   "comic.24.p1.dialogue.01": {
-   "ko": "머리뚜껑을 잃어버렸어요.",
-   "ja": "頭のフタをなくしたんです。",
-   "en": "I lost the lid to my head."
+   "ko": "뚜껑을 잃어버렸어요.",
+   "ja": "フタをなくしました。",
+   "en": "I lost my lid."
   },
   "comic.24.p2.dialogue.01": {
    "ko": "어떻게 생겼죠?",
@@ -611,9 +611,9 @@ window.ZZComicCopy={
  },
  "28": {
   "comic.28.p1.dialogue.01": {
-   "ko": "전원 참석이죠? 커피는 인원수대로요.",
-   "ja": "全員いますね？ コーヒーは人数分で。",
-   "en": "Everyone here? Coffee for each of us."
+   "ko": "다 왔죠? 커피 하나씩요.",
+   "ja": "全員いる？ コーヒー1杯ずつね。",
+   "en": "All here? Coffee for everyone."
   },
   "comic.28.p2.sfx.01": {
    "ko": "달그락",
@@ -682,9 +682,9 @@ window.ZZComicCopy={
  },
  "31": {
   "comic.31.p1.dialogue.01": {
-   "ko": "어제 그 컵케이크 열 개요.",
-   "ja": "昨日のカップケーキを十個。",
-   "en": "Ten of yesterday's cupcakes, please."
+   "ko": "어제 그 컵케이크, 열 개요.",
+   "ja": "昨日のカップケーキ、10個。",
+   "en": "Ten of yesterday's cupcakes."
   },
   "comic.31.p2.dialogue.01": {
    "ko": "빵은 빼 주세요.",
@@ -697,9 +697,9 @@ window.ZZComicCopy={
    "en": "Want candles, too?"
   },
   "comic.31.p3.dialogue.01": {
-   "ko": "어디서 겉만 파는 집을 찾았어?",
-   "ja": "外側だけ売る店、どこで見つけたの？",
-   "en": "Where'd you find a place that sells just the outsides?"
+   "ko": "겉만 파는 데가 있어?",
+   "ja": "外側だけ売る店があるの？",
+   "en": "Somewhere sells just the outside?"
   },
   "comic.31.p0.subtitle.01": {
    "ko": "포장해 주세요",
@@ -709,9 +709,9 @@ window.ZZComicCopy={
  },
  "32": {
   "comic.32.p1.thought.01": {
-   "ko": "껍데기만 팔리고 열 개나 남았네…",
-   "ja": "外側だけ売れて、十個も余った…",
-   "en": "Sold the wrappers. Ten cupcakes left…"
+   "ko": "속만 열 개 남았네…",
+   "ja": "中身が10個残った…",
+   "en": "Ten insides left…"
   },
   "comic.32.p2.dialogue.01": {
    "ko": "여기 속만 판다면서요?",
@@ -731,8 +731,8 @@ window.ZZComicCopy={
  },
  "33": {
   "comic.33.p1.dialogue.01": {
-   "ko": "각자 보이는 대로 그리세요.",
-   "ja": "見えたままに描いてください。",
+   "ko": "보이는 대로 그리세요.",
+   "ja": "見たまま描いて。",
    "en": "Draw what you see."
   },
   "comic.33.p2.sfx.01": {
@@ -753,14 +753,14 @@ window.ZZComicCopy={
  },
  "34": {
   "comic.34.p1.dialogue.01": {
-   "ko": "각자 자기 그림에 서명할까?",
-   "ja": "自分の絵にサインする？",
-   "en": "Shall we sign our drawings?"
+   "ko": "자기 그림에 서명할까?",
+   "ja": "自分の絵にサインしようか？",
+   "en": "Sign your own drawing?"
   },
   "comic.34.p3.dialogue.01": {
-   "ko": "선생님 것도 하나 그려 드릴까요?",
-   "ja": "先生の分も描きましょうか？",
-   "en": "Want us to draw one for you, too?"
+   "ko": "선생님도 그려 드려요?",
+   "ja": "先生も描きましょうか？",
+   "en": "Want us to draw you, too?"
   },
   "comic.34.p0.subtitle.01": {
    "ko": "작가의 서명",
@@ -770,9 +770,9 @@ window.ZZComicCopy={
  },
  "35": {
   "comic.35.p1.dialogue.01": {
-   "ko": "내 특징을 잘 살려 보렴.",
-   "ja": "私の特徴をよく出してね。",
-   "en": "Make sure to capture my features."
+   "ko": "내 특징을 살려 보렴.",
+   "ja": "私の特徴を出してね。",
+   "en": "Capture what makes me, me."
   },
   "comic.35.p3.dialogue.01": {
    "ko": "얼굴은 별도니?",
@@ -882,9 +882,9 @@ window.ZZComicCopy={
  },
  "41": {
   "comic.41.p1.dialogue.01": {
-   "ko": "머리를 무릎에 대세요.",
-   "ja": "頭をひざにつけてください。",
-   "en": "Touch your head to your knees."
+   "ko": "머리를 무릎에.",
+   "ja": "頭をひざに。",
+   "en": "Head to knees."
   },
   "comic.41.p3.dialogue.01": {
    "ko": "다음 동작이요?",
@@ -899,9 +899,9 @@ window.ZZComicCopy={
  },
  "42": {
   "comic.42.p1.dialogue.01": {
-   "ko": "생각을 잠시 내려놓으세요.",
-   "ja": "考え事はひとまず手放して。",
-   "en": "Let your thoughts go for now."
+   "ko": "생각을 내려놓으세요.",
+   "ja": "考えを手放して。",
+   "en": "Let go of your thoughts."
   },
   "comic.42.p3.dialogue.01": {
    "ko": "라면 생각도 내려놓고요.",
@@ -916,9 +916,9 @@ window.ZZComicCopy={
  },
  "43": {
   "comic.43.p1.dialogue.01": {
-   "ko": "한 젓가락만 먹어도 돼요?",
-   "ja": "一口だけ食べていいですか？",
-   "en": "Can I have just one bite?"
+   "ko": "한 젓가락만요.",
+   "ja": "ひと口だけ。",
+   "en": "Just one bite."
   },
   "comic.43.p2.sfx.01": {
    "ko": "돌돌돌",
@@ -1009,9 +1009,9 @@ window.ZZComicCopy={
    "en": "Is that an extra plush?"
   },
   "comic.47.p1.dialogue.02": {
-   "ko": "제가 같이 확인할게요!",
-   "ja": "私も確認します！",
-   "en": "I'll help you check!"
+   "ko": "저도 볼게요!",
+   "ja": "私も見ます！",
+   "en": "Let me see!"
   },
   "comic.47.p2.sfx.01": {
    "ko": "착",
@@ -1019,9 +1019,9 @@ window.ZZComicCopy={
    "en": "SNAP"
   },
   "comic.47.p3.dialogue.01": {
-   "ko": "직원 할인까지 된 거예요?",
-   "ja": "社員割引も効いたんですか？",
-   "en": "Did you get the staff discount, too?"
+   "ko": "직원 할인도 돼요?",
+   "ja": "社割もきくの？",
+   "en": "Staff discount, too?"
   },
   "comic.47.p0.subtitle.01": {
    "ko": "직원 할인",
@@ -1031,61 +1031,61 @@ window.ZZComicCopy={
  },
  "48": {
   "comic.48.p1.dialogue.01": {
-   "ko": "이번엔 어디서 좋은 쓰레기 구할까?",
-   "ja": "今度はどこでいいゴミを探そう？",
-   "en": "Where can we find some good trash this time?"
+   "ko": "오늘 뭐 주워?",
+   "ja": "今日は何を拾う？",
+   "en": "What are we scavenging?"
   },
   "comic.48.p1.dialogue.02": {
-   "ko": "스테이지 48엔 엄청난 보물이 있다던데~?",
-   "ja": "ステージ48にお宝があるんだって～？",
-   "en": "I heard Stage 48 has some amazing loot!"
+   "ko": "48에 보물이 있대.",
+   "ja": "48にお宝があるって。",
+   "en": "They say there's treasure in 48."
   },
   "comic.48.p2.dialogue.01": {
-   "ko": "와!! 진짜 보물이다!!",
-   "ja": "わあ！本物のお宝だ！！",
-   "en": "Whoa! Real treasure!"
+   "ko": "진짜였어!",
+   "ja": "本当にあった！",
+   "en": "It's real!"
   },
   "comic.48.p3.dialogue.01": {
-   "ko": "내 거야!!",
-   "ja": "私のだ！！",
+   "ko": "내 거야!",
+   "ja": "オレのだ！",
    "en": "Mine!"
   },
   "comic.48.p3.dialogue.02": {
-   "ko": "아이~ 내가 먼저 찾았어!!",
-   "ja": "も～、私が先に見つけたの！",
-   "en": "Hey! I found it first!"
+   "ko": "내가 먼저 봤어!",
+   "ja": "先に見つけたのは私！",
+   "en": "I saw it first!"
   },
   "comic.48.p3.dialogue.03": {
-   "ko": "싹 다 나눠 쓰자!",
-   "ja": "全部みんなで分けよう！",
-   "en": "Let's share it all!"
+   "ko": "같이 쓰자!",
+   "ja": "一緒に使おう！",
+   "en": "Let's share!"
   },
   "comic.48.p3.dialogue.04": {
-   "ko": "절대 안 돼!!",
-   "ja": "絶対ダメ！！",
-   "en": "No way!"
+   "ko": "안 돼!",
+   "ja": "ダメ！",
+   "en": "No!"
   },
   "comic.48.p4.dialogue.01": {
-   "ko": "…결국 다 쓰고 말았네…",
-   "ja": "…結局、全部使っちゃったね…",
-   "en": "…We used it all up in the end…"
+   "ko": "…결국 다 썼네.",
+   "ja": "…結局、全部使ったね。",
+   "en": "…We used it all."
   },
   "comic.48.p4.dialogue.02": {
-   "ko": "역시 인간의 문명은 대단해…♥",
-   "ja": "やっぱり人間の文明ってすごい…♥",
-   "en": "Human civilization really is amazing… ♥"
+   "ko": "인간 문명, 대단해…♥",
+   "ja": "人間の文明、すごい…♥",
+   "en": "Human civilization is amazing…♥"
   }
  },
  "49": {
   "comic.49.p1.dialogue.01": {
-   "ko": "와~!! 새로운 가챠머신 발견!!",
-   "ja": "わあ！新しいガチャ発見！！",
-   "en": "Whoa! A new capsule machine!"
+   "ko": "새 뽑기다!",
+   "ja": "新しいガチャだ！",
+   "en": "New gacha machine!"
   },
   "comic.49.p1.dialogue.02": {
-   "ko": "이번엔 꼭 좋은 아이템이 나올 거야!",
-   "ja": "今度こそいいのが出るぞ！",
-   "en": "This time we're getting something good!"
+   "ko": "이번엔 나온다!",
+   "ja": "今度こそ当たる！",
+   "en": "This one's a winner!"
   },
   "comic.49.p2.sfx.01": {
    "ko": "빙글빙글~!!",
@@ -1093,41 +1093,41 @@ window.ZZComicCopy={
    "en": "WHIRR!"
   },
   "comic.49.p3.dialogue.01": {
-   "ko": "꽝!! 또 쓰레기통?!",
-   "ja": "ハズレ！！またゴミ箱！？",
-   "en": "A dud! Another trash can?!"
+   "ko": "또 쓰레기통?!",
+   "ja": "またゴミ箱！？",
+   "en": "Another trash can?!"
   },
   "comic.49.p4.dialogue.01": {
-   "ko": "그래도… 나쁘지 않은데? 패션 아이템 완성~!!",
-   "ja": "でも…悪くないぞ？ これでコーデ完成！",
-   "en": "Wait… not bad. My outfit's complete!"
+   "ko": "…모자로 딱인데?",
+   "ja": "…帽子にぴったりじゃん？",
+   "en": "…Makes a great hat, though."
   },
   "comic.49.p4.dialogue.02": {
-   "ko": "…진짜 그걸 좋아한다고?!",
-   "ja": "…それ、本気で気に入ったの！？",
-   "en": "…You actually like that?!"
+   "ko": "그게 맘에 들어?!",
+   "ja": "それ、気に入ったの！？",
+   "en": "You actually like it?!"
   }
  },
  "50": {
   "comic.50.p1.dialogue.01": {
-   "ko": "오늘은 특별 요리! 쓰레기 스튜다!",
-   "ja": "今日は特別メニュー！ ゴミシチューだ！",
-   "en": "Today's special: trash stew!"
+   "ko": "오늘의 특선, 쓰레기 스튜!",
+   "ja": "本日の特製、ゴミシチュー！",
+   "en": "Today's special: Trash Stew!"
   },
   "comic.50.p1.dialogue.02": {
-   "ko": "와~!! 그럼 이번엔 뭘 넣을 거야?",
-   "ja": "わあ！今日は何を入れるの？",
-   "en": "Ooh! What's going in this time?"
+   "ko": "오늘은 뭐 넣어?",
+   "ja": "今日は何を入れるの？",
+   "en": "What's in it today?"
   },
   "comic.50.p2.dialogue.01": {
-   "ko": "오늘의 메인 재료! 신선한 통조림, 낡은 운동화, …그리고! …",
-   "ja": "本日の主役！ 新鮮な缶詰、ボロ靴…それに！",
-   "en": "Today's stars: fresh canned food, old sneakers… and!"
+   "ko": "통조림, 헌 운동화… 그리고…",
+   "ja": "缶詰、古いスニーカー…それと…",
+   "en": "A can, an old sneaker… and…"
   },
   "comic.50.p3.dialogue.01": {
-   "ko": "크으~!! 역시 쓰레기는 끓일수록 맛있어~!!",
-   "ja": "くぅ～！ 煮込むほどゴミはうまい！",
-   "en": "Oh yeah! The longer trash simmers, the better!"
+   "ko": "푹 끓이니 향이 죽이네!",
+   "ja": "煮込むほど、たまらない香り！",
+   "en": "That simmer smells killer!"
   },
   "comic.50.p3.sfx.01": {
    "ko": "쿠~웅~!",
@@ -1135,19 +1135,19 @@ window.ZZComicCopy={
    "en": "BOOOOM!"
   },
   "comic.50.p3.dialogue.02": {
-   "ko": "이게 바로 좀비 특제 쓰레기 스튜!!",
-   "ja": "これがゾンビ特製ゴミシチューだ！！",
-   "en": "That's our zombie-special trash stew!"
+   "ko": "이게 특제 스튜다!",
+   "ja": "これぞ特製シチュー！",
+   "en": "That's our special stew!"
   },
   "comic.50.p4.dialogue.01": {
-   "ko": "…좀비도 식중독 걸릴 수 있구나…",
-   "ja": "…ゾンビも食中毒になるんだ…",
-   "en": "…So even zombies can get food poisoning…"
+   "ko": "…좀비도 식중독이 와?",
+   "ja": "…ゾンビも食中毒になるの？",
+   "en": "…Zombies get food poisoning?"
   },
   "comic.50.p4.dialogue.02": {
-   "ko": "다음엔… 제발… 싱싱한 걸로…",
-   "ja": "次は…お願い…新鮮なものを…",
-   "en": "Next time… please… use fresh stuff…"
+   "ko": "다음엔… 신선한 걸로…",
+   "ja": "次は…新鮮なのを…",
+   "en": "Next time… fresh ingredients…"
   }
  }
 };

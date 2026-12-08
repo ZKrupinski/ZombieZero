@@ -16,17 +16,17 @@
   modeUnlock:['新モード解放','NEW MODE UNLOCKED'],
   modeAvailable:['メインメニューからプレイできます。','Available from the main menu.'],
   modeRequirement:['{0}のステージ{1}をクリア','CLEAR {0} STAGE {1}'],
-  guideSwarm:['小さなゾンビの大群が襲来！ 角度をつけてボールを打ち返し、群れを切り抜けよう。','Face a swarm of tiny zombies. Angle your returns to cut through the crowd.'],
-  guideDefense:['サーブの前にバリケードや装置を設置。防衛ラインを守り抜こう。','Set up barricades and gadgets before serving. Hold the line against the horde.'],
-  guideEndless:['終わりのないウェーブに挑戦。生存時間のベスト記録を更新しよう。','Survive wave after wave and beat your best survival time.'],
-  paused:['ゾンビもひと休み。<br>ゲームとスキルの残り時間は停止中です。','Even zombies need a breather.<br>Gameplay and skill timers are paused.'],
+  guideSwarm:["小さくても大群だ。角度をつけて打ち返せ。","Tiny zombies. Big swarm. Bank your shots."],
+  guideDefense:["サーブ前に装置を置け。防衛ラインを守れ。","Build before you serve. Hold the line."],
+  guideEndless:["敵は止まらない。何分もつ？","The waves don't stop. How long can you last?"],
+  paused:["ひと休み。<br>ゲームとスキル時間は停止中。","Take a breather.<br>Game and skill timers paused."],
   win:['全50ステージクリア。','All 50 stages cleared.'],
   lostBoss:['ボスに防衛ラインを突破されました。','The boss broke through the defense line.'],
   lostHorde:['ゾンビに防衛ラインを突破されました。','Zombies broke through the defense line.'],
-  lostLives:['ライフがなくなりました。','No lives remaining.'],
-  danger:['防衛ラインが危ない！ ゾンビを押し返せ','Hold the line! Push the zombies back'],
-  approaching:['危険！ ゾンビが防衛ラインに接近中','Warning! Zombies are closing in'],
-  heldLine:['防衛ラインを守った！','Defense line held!'],
+  lostLives:["残りライフ0。","No lives left."],
+  danger:["防衛ラインが危ない！ 押し返せ！","Hold the line! Push them back!"],
+  approaching:["ゾンビが防衛ラインに接近！","Zombies near the line!"],
+  heldLine:["防衛ラインを守った！","Line held!"],
   breachMarker:['この敵が防衛ラインを突破しました','This enemy broke through the line'],
   breach:['防衛ライン突破！','DEFENSE BREACHED!'],
   missedLast:['最後のボールを落とした！','LAST BALL LOST!'],
@@ -36,7 +36,7 @@
   missLine2:['ゲーム終了です。','The run is over.'],
   survival:['生存 {0}','SURVIVED {0}'],
   loading:['画像を読み込み中 {0}/{1}（{2}%）','Loading artwork {0}/{1} ({2}%)'],
-  loadError:['読み込みに失敗しました。もう一度お試しください。','Could not load the game. Please try again.'],
+  loadError:["読み込めません。もう一度お試しください。","Couldn't load. Try again."],
   uiSound:['サウンド','Sound'],uiMusic:['BGM','Music'],uiFx:['画面効果','Visual effects'],uiHaptics:['振動','Vibration'],
   uiFullscreen:['全画面','Fullscreen'],uiInstall:['インストール','Install app'],uiShare:['シェア','Share'],
   shareDesc:['ゲームのリンクを送る','Share the game link'],
@@ -51,8 +51,19 @@
   scarlet:['スカーレット','Scarlet'],luna:['ルナ','Luna'],bunny:['バニー','Bunny'],zero:['ゼロ','Zero'],
   riot:['ライオット','Riot'],yuki:['ユキ','Yuki'],peach:['ピーチ','Peach']
  };
+ const koreanCopy={
+ "guideSwarm": "작지만 많다. 공을 비스듬히 쳐서 뚫어라.",
+ "guideDefense": "서브 전에 장치를 놓고 방어선을 지켜라.",
+ "guideEndless": "끝없이 몰려온다. 얼마나 버틸래?",
+ "paused": "쉬어 가자.<br>게임과 스킬 시간은 멈췄어.",
+ "danger": "방어선 위기! 밀어내!",
+ "approaching": "좀비가 방어선에 접근 중!",
+ "heldLine": "방어선을 지켰다!",
+ "lostLives": "남은 목숨 0.",
+ "loadError": "불러오지 못했어요. 다시 시도해 주세요."
+};
  function t(key,fallback,...args){
-  const value=language==='ko'?fallback:(catalog[key]?.[language==='ja'?0:1]??fallback);
+  const value=language==='ko'?(koreanCopy[key]??fallback):(catalog[key]?.[language==='ja'?0:1]??fallback);
   return args.length?value.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m):value;
  }
  const originals=new WeakMap();
