@@ -42,6 +42,8 @@ jobs:
           name: death-matte-v455-before-after
           path: ${{ runner.temp }}/death-matte-v455.png
           if-no-files-found: error
+      - name: Generate isolated performance comparison page
+        run: python diagnostics/prepare-perf.py web
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
