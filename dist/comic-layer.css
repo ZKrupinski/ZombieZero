@@ -1,3 +1,7 @@
+/* Locally bundled OFL lettering for the comic only; see assets/comic-type. */
+@font-face{font-family:ZZ Comic Korean;src:url(assets/comic-type/ko-v636.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:ZZ Comic Japanese;src:url(assets/comic-type/ja-v636.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:ZZ Comic English;src:url(assets/comic-type/en-v636.woff) format("woff");font-weight:700;font-display:swap}
 .zz-comic-sheet{position:relative;isolation:isolate;container-type:inline-size;flex:none}
 .zz-comic-sheet>img,.zz-comic-masks,.zz-comic-letters{position:absolute;inset:0;width:100%;height:100%}
 .zz-comic-masks,.zz-comic-letters{pointer-events:none}
@@ -5,15 +9,18 @@
 .zz-comic-mask.speech{background:#fff7d9}
 .zz-comic-mask.fx{background:#23192a;border-radius:7% 19% 14% 17%}
 .zz-comic-mask.sub{background:#9f150c;border:1px solid #2c1111;border-radius:5px}
-.zz-comic-letter{display:flex;align-items:center;justify-content:center;line-height:1.09;text-align:center;
- font-family:system-ui,'Noto Sans JP','Hiragino Sans','Noto Sans KR',sans-serif;font-weight:900;color:#161410;
- overflow:hidden;white-space:normal;line-break:strict;overflow-wrap:anywhere}
-.zz-comic-letter>span{display:block;max-width:86%;text-wrap:balance}
-.zz-comic-letter.speech>span{max-width:94%}
+.zz-comic-letter{display:flex;align-items:center;justify-content:center;line-height:1.01;text-align:center;
+ color:#14100d;overflow:hidden;white-space:normal;line-break:strict;overflow-wrap:anywhere}
+.zz-comic-letter>span{display:block;min-width:0;max-width:95%;text-wrap:balance;white-space:pre-line;
+ font-family:system-ui,sans-serif;font-weight:700;transform:rotate(var(--tilt,0deg)) skewX(var(--ink-slant,0deg))}
+.zz-comic-letter>span:lang(ko){font-family:ZZ Comic Korean,'Noto Sans KR',sans-serif;font-weight:400;--ink-slant:-7deg}
+.zz-comic-letter>span:lang(ja){font-family:ZZ Comic Japanese,'Hiragino Sans','Noto Sans JP',sans-serif;font-weight:400;--ink-slant:-4deg}
+.zz-comic-letter>span:lang(en){font-family:ZZ Comic English,system-ui,sans-serif;font-weight:700}
+.zz-comic-letter.speech .zz-comic-accent{color:#b72215;font-weight:inherit;white-space:nowrap}
+.zz-comic-letter.tight>span{--ink-slant:0deg}
 .zz-comic-letter.fx{color:#ffe543;text-shadow:1px 1px #41190d}
 .zz-comic-letter.sub{color:#fff3cc;text-shadow:1px 1px #351818}
-
-.zz-comic-letter.fx>span{white-space:nowrap;max-width:100%}
+.zz-comic-letter.fx>span{white-space:nowrap;max-width:96%}
 .zz-comic-mask.has-skin{background:none;border:0}
 .zz-comic-mask.has-skin>img{width:100%;height:100%;display:block;object-fit:fill}
 
