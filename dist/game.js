@@ -2973,11 +2973,13 @@ function showCampaignComic(){
  panel.addEventListener('pointerdown',e=>{e.stopPropagation()});
  panel.addEventListener('click',continueStage);
  panel.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.code==='Space')continueStage(e)});
- img.onload=()=>{
+ img.onload=async ()=>{
+  if(campaignComicSession!==session)return;
+  if(layered)await layered.ready();
   if(campaignComicSession!==session)return;
   clearTimeout(session.timer);
-  layered?.ready();img.style.visibility='visible';
-  // Begin the three-second lock only after the image has been displayed.
+  img.style.visibility='visible';
+  // Begin the three-second lock only after the artwork and dialogue are displayed.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(campaignComicSession===session)session.readyAt=performance.now()+3000;
   }));

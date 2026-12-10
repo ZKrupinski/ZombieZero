@@ -1,7 +1,7 @@
 /* Locally bundled OFL lettering for the comic only; see assets/comic-type. */
-@font-face{font-family:ZZ Comic Korean;src:url(assets/comic-type/ko-v636.woff) format("woff");font-weight:400;font-display:swap}
-@font-face{font-family:ZZ Comic Japanese;src:url(assets/comic-type/ja-v636.woff) format("woff");font-weight:400;font-display:swap}
-@font-face{font-family:ZZ Comic English;src:url(assets/comic-type/en-v636.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:ZZ Comic Korean;src:url(assets/comic-type/ko-v636.woff) format("woff");font-weight:400;font-display:block}
+@font-face{font-family:ZZ Comic Japanese;src:url(assets/comic-type/ja-v636.woff) format("woff");font-weight:400;font-display:block}
+@font-face{font-family:ZZ Comic English;src:url(assets/comic-type/en-v636.woff) format("woff");font-weight:700;font-display:block}
 .zz-comic-sheet{position:relative;isolation:isolate;container-type:inline-size;flex:none}
 .zz-comic-sheet>img,.zz-comic-masks,.zz-comic-letters{position:absolute;inset:0;width:100%;height:100%}
 .zz-comic-masks,.zz-comic-letters{pointer-events:none}
@@ -25,3 +25,8 @@
 .zz-comic-mask.has-skin>img{width:100%;height:100%;display:block;object-fit:fill}
 
 .zz-comic-letter>span:lang(ko){word-break:keep-all}
+
+/* The reveal chooses a face once. A late webfont must not reflow a visible page. */
+.zz-comic-letter>span.zz-comic-font-fallback:lang(ko){font-family:'Noto Sans KR',sans-serif}
+.zz-comic-letter>span.zz-comic-font-fallback:lang(ja){font-family:'Hiragino Sans','Noto Sans JP',sans-serif}
+.zz-comic-letter>span.zz-comic-font-fallback:lang(en){font-family:system-ui,sans-serif}

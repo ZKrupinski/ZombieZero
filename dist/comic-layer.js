@@ -2,6 +2,8 @@
 (()=>{
  const stages=window.ZZComicLayout;
  const base={ko:'ko',ja:'ja',en:'en'};
+ const specs={ko:'400 16px "ZZ Comic Korean"',ja:'400 16px "ZZ Comic Japanese"',en:'700 16px "ZZ Comic English"'};
+ const LETTERING_WAIT_MS=1200;
  // Opening beats echo the original red lettering without baking copy into the portrait.
  const opening={
   'comic.01.01':{scale:1.18,tilt:-6,breakBefore:{ja:'感染'},ko:'감염',ja:'感染',en:'infected'},
@@ -27,12 +29,15 @@
   const masks=document.createElement('div');masks.className='zz-comic-masks';masks.setAttribute('aria-hidden','true');
   const letters=document.createElement('div');letters.className='zz-comic-letters';
   scene.append(img,masks,letters);panel.append(scene);
+  const fonts=document.fonts;
+  let generation=0, destroyed=false, entered=false;
+  let typographyReady=Promise.resolve();
   const draw=()=>{
    const language=base[window.ZZLocale?.language]||'ko',dict=window.ZZComicCopy[stage];
    const rows=page.regions;
    // When a translation has not been delivered, keep the separately rendered Korean source.
    const fallback='ko';
-   const mf=document.createDocumentFragment(),lf=document.createDocumentFragment();
+   const mf=document.createDocumentFragment(),lf=document.createDocumentFragment(),samples={};
    for(const {id,kind,box,textBox=box,clip,font,maskArt,paint,rotation=0} of rows){
     const mask=document.createElement('div'),letter=document.createElement('div'),inner=document.createElement('span');
     mask.className='zz-comic-mask '+kind;letter.className='zz-comic-letter '+kind;
@@ -62,11 +67,29 @@
      emphasis.textContent=accent;
      inner.append(copy.slice(0,mark),emphasis,copy.slice(mark+accent.length));
     }else inner.textContent=copy;
-    inner.lang=effective;letter.dataset.line=id;letter.append(inner);
+    samples[effective]=(samples[effective]||'')+copy;
+    // Start in a stable fallback; opt into the local face only if it is ready.
+    inner.lang=effective;inner.className='zz-comic-font-fallback';letter.dataset.line=id;letter.append(inner);
     mf.append(mask);lf.append(letter);
    }
    masks.replaceChildren(mf);letters.replaceChildren(lf);letters.lang=language;
-   fit();
+   const version=++generation, loaded=new Set();
+   let timer;
+   const loads=Object.entries(samples).map(async ([locale,copy])=>{
+    try{if((await fonts?.load(specs[locale],copy))?.length)loaded.add(locale);}catch{}
+   });
+   typographyReady=Promise.race([
+    Promise.all(loads),
+    new Promise(resolve=>{timer=setTimeout(resolve,LETTERING_WAIT_MS);})
+   ]).then(()=>{
+    clearTimeout(timer);
+    if(destroyed||version!==generation)return;
+    for(const letter of letters.children){
+     const inner=letter.firstElementChild;
+     if(loaded.has(inner.lang))inner.classList.remove('zz-comic-font-fallback');
+    }
+    fit();
+   });
   };
   function fit(){
    for(const letter of letters.children){
@@ -92,15 +115,24 @@
   function resize(){
    const aspect=img.naturalWidth/img.naturalHeight||page.width/page.height;
    const w=Math.min(panel.clientWidth,panel.clientHeight*aspect);
-   scene.style.width=w+'px';scene.style.height=w/aspect+'px';fit();
+   scene.style.width=w+'px';scene.style.height=w/aspect+'px';if(entered)fit();
   }
   const observer=new ResizeObserver(resize);observer.observe(panel);
+  // Use opacity on the composed sheet so a visible child can't appear by itself.
+  scene.style.opacity='0';
+  draw();
   document.addEventListener('zz-language-change',draw);
-  const fonts=document.fonts;
-  fonts?.addEventListener('loadingdone',fit);
-  fonts?.addEventListener('loadingerror',fit);
-  scene.style.visibility='hidden';
-  return {art:page.art||null,ready(){resize();draw();scene.style.visibility='visible';},destroy(){observer.disconnect();document.removeEventListener('zz-language-change',draw);fonts?.removeEventListener('loadingdone',fit);fonts?.removeEventListener('loadingerror',fit);}};
+  return {
+   art:page.art||null,
+   async ready(){
+    let pending;
+    do{pending=typographyReady;await pending;}while(!destroyed&&pending!==typographyReady);
+    if(destroyed)return;
+    resize();fit();entered=true;
+    img.style.visibility='visible';scene.style.opacity='1';
+   },
+   destroy(){destroyed=true;observer.disconnect();document.removeEventListener('zz-language-change',draw);}
+  };
  }
  window.ZZComicLayer=Object.freeze({mount});
 })();
