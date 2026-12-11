@@ -1,43 +1,102 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),S=require('../dist/zombie-soccer-sim.js');
-const serial=s=>JSON.stringify(s);
-let a=S.make(84,18),b=S.make(84,18);
-for(let i=0;i<1100;i++){
- const commands=[{dx:i%120<60?1:-1,kick:i%56===0},{x:233+(i%117),kick:i%66===0}];
- S.tick(a,commands);S.tick(b,commands);
+const iso=()=>{const s=S.make(201);s.phase='play';s.z.forEach((z,i)=>{z.x=z.hx=i%2?410:70;z.y=z.hy=210+i*36;z.stun=3});return s;};
+const b=(x,y,vx,vy,extra={})=>({id:50,x,y,vx,vy,owner:null,lock:0,inv:0,last:-1,charge:0,loose:0,team:-1,life:0,extra:false,kind:null,...extra});
+const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
+{
+ const s=S.make(9),x=s.keep[0].x;
+ for(let i=0;i<7;i++)run(s,{dx:1,kick:i===0});
+ assert.equal(s.phase,'kickoff');assert.ok(s.keep[0].x>x+8);assert.ok(s.keep[0].lunge>0);
 }
-assert.equal(serial(a),serial(b),'same tick input and seed produce byte-identical match state');
-for(const s of [a,b]){
- assert.equal(s.z.filter(p=>p.team===0).length,4);
- assert.equal(s.z.filter(p=>p.team===1).length,4);
- assert.ok(s.keep.every(k=>k.x>=S.G0-43&&k.x<=S.G1+43));
+{
+ const s=iso();s.balls=[b(S.X0+S.BALL_R+1,350,-340,90)];run(s);
+ assert.ok(s.balls[0].vx>0);assert.equal(s.stats.banks,1);
+ s.balls=[b(74,S.Y0-2,-50,-340)];run(s);
+ assert.ok(s.balls[0].vy>0);assert.equal(s.stats.banks,2);
 }
-const s=S.make(69);s.phase='play';s.ball={x:240,y:S.Y1-43,vx:0,vy:531,owner:null,touch:null,block:.1};S.tick(s,[{kick:true},{}]);
-assert.ok(s.ball.vy<0&&s.stats.save===1,'player dive turns a shot away');
-const score=(x,y,vy,team)=>{s.phase='play';s.ball={x,y,vx:0,vy,owner:null,touch:null,block:1};s.stats.lastTeam=team;S.tick(s,[{},{}]);};
-score(300,S.Y0-3,-620,0);assert.deepEqual(s.score,[1,0]);
-score(300,S.Y1+3,620,0);assert.deepEqual(s.score,[1,1]);assert.equal(s.stats.own,1);
-score(74,S.Y0-3,-620,0);assert.deepEqual(s.score,[1,1]);assert.ok(s.ball.vy>0);
-const draw=S.make(455,0);draw.phase='play';S.tick(draw,[{},{}]);assert.equal(draw.overtime,true);
-draw.ball={x:300,y:S.Y0-3,vx:0,vy:-650,owner:null,touch:null,block:1};S.tick(draw,[{},{}]);for(let i=0;i<90;i++)S.tick(draw,[{},{}]);
-assert.equal(draw.phase,'end','golden goal ends the match');
-const totals={pass:0,shot:0,save:0,foul:0,mishap:0,tumble:0,whiff:0,own:0};
-for(let seed=186;seed<234;seed++){
- const m=S.make(seed);let ticks=0,signs=0;
- while(m.phase!=='end'&&ticks++<9000){
-  S.tick(m,[{x:240+Math.sin(ticks/38)*45,kick:ticks%62===0}]);
-  assert.ok(Math.hypot(m.ball.vx,m.ball.vy)<=S.MAX_KICK+.001,'ball speed always stays within the readable limit');
-  if(m.z.some(z=>z.wind?.life>=.38))signs++;
+{
+ const s=iso(),k=s.keep[0];k.x=210;s.balls=[b(230,k.y-34,0,315)];
+ run(s,{dx:1,kick:true});assert.ok(s.balls[0].vx>120&&s.balls[0].vy<0);
+ assert.deepEqual(s.stats.returns,[1,0]);assert.equal(s.balls[0].team,0);
+ s.balls=[b(302,S.Y0-1,-6,-392,{team:0,last:0}),b(380,495,18,-223,{id:51,life:5,extra:true})];
+ const before=k.x;run(s,{dx:1});assert.deepEqual(s.score,[1,0]);assert.equal(s.phase,'play');assert.ok(k.x>before);
+ assert.equal(s.balls.length,2);assert.equal(s.balls[0].id,51);
+ assert.ok(s.balls.some(q=>!q.extra),'base ball re-enters immediately, extra stays in the rally');
+}
+{
+ const s=iso(),p=s.z[0];p.x=p.hx=240;p.y=p.hy=270;p.stun=0;
+ s.balls=[b(240,298,0,-340)];run(s);const old=p.y;
+ assert.ok(s.balls[0].vy>0&&p.stun>0&&p.ky<0);assert.equal(s.z.length,8);
+ for(let i=0;i<10;i++)run(s);
+ assert.ok(p.y<old-16,'knockback moves the same zombie, not just its sprite');
+ for(let i=0;i<64;i++)run(s);
+ assert.equal(s.z.length,8);assert.equal(p.stun,0,'zombie gets up');
+}
+{
+ const s=iso(),k=s.keep[0],ai=s.keep[1];
+ for(const i of s.items){i.x=s.keep[i.team].x;i.y=s.keep[i.team].y}
+ run(s);assert.deepEqual(k.bag,['power']);assert.deepEqual(ai.bag,['pierce']);
+ s.balls=[b(245,k.y-31,0,387)];
+ run(s,{skill:true},{skill:true});
+ assert.equal(s.balls[0].kind,'power');assert.ok(Math.hypot(s.balls[0].vx,s.balls[0].vy)>450);
+ assert.equal(k.armed,null);assert.equal(ai.armed,'pierce');
+ s.balls=[b(240,ai.y+30,0,-380)];run(s);let q=s.balls[0];assert.equal(q.kind,'pierce');
+ const z=s.z[0];z.x=z.hx=q.x;z.y=z.hy=q.y+22;z.stun=0;q.inv=0;
+ run(s);assert.ok(q.vy>0&&q.charge===3&&z.stun>0,'pierce hits zombies without reflecting');
+ k.bag=['multi'];run(s,{skill:true});assert.equal(s.balls.length,3);
+ assert.equal(s.balls.filter(b=>b.extra&&b.team===0).length,2);
+ ai.bag=['multi'];run(s,{}, {skill:true});assert.equal(s.balls.length,5);
+ k.bag=['multi'];run(s,{skill:true});assert.deepEqual(k.bag,['multi'],'cannot waste a multiball at the cap');
+}
+{
+ const s=iso();s.overtime=true;s.balls=[b(302,S.Y0-1,-6,-392,{team:0,last:0})];run(s);
+ assert.equal(s.phase,'end');assert.deepEqual(s.score,[1,0]);
+}
+{
+ const a=S.make(4,15),b=S.make(4,15);
+ for(let i=0;i<1100;i++){const c=[{dx:i%120<60?1:-1,skill:i%22===0},{x:230+(i%115),skill:i%39===0}];S.tick(a,c);S.tick(b,c);}
+ assert.equal(JSON.stringify(a),JSON.stringify(b));
+}
+{
+ const s=iso(),me=s.keep[0],cpu=s.keep[1];
+ const concede=side=>{s.balls=[side===0?b(295,S.Y1-1,0,430,{team:1}):b(295,S.Y0+1,0,-430,{team:0})];run(s);};
+ me.bag=['power','multi'];cpu.armed='pierce';cpu.skillTime=999;
+ concede(0);concede(0);assert.equal(s.phase,'play');assert.deepEqual(me.bag,['power','multi']);assert.equal(cpu.armed,'pierce');
+ concede(1);assert.deepEqual(s.streak,[1,0]);concede(0);concede(0);assert.equal(s.phase,'play');assert.deepEqual(s.streak,[0,2]);
+ concede(0);assert.deepEqual(s.score,[1,5]);assert.equal(s.phase,'serve');assert.equal(s.restart.team,0);assert.deepEqual(s.streak,[0,0]);
+ assert.equal(cpu.armed,null);assert.equal(me.bag.length,0);assert.equal(s.balls.length,1);
+ const waiting=s.time,x=me.x;
+ for(let i=0;i<29;i++)run(s,{dx:1});assert.equal(s.phase,'serve');assert.equal(s.time,waiting);assert.ok(me.x>x+28);
+ run(s,{kick:true});assert.equal(s.phase,'play');assert.ok(s.balls[0].vy<0&&s.balls[0].team===0);
+}
+{
+ const s=S.make(81);assert.equal(s.time,120);s.phase='play';s.time=S.DT/3;s.score=[3,3];s.keep[0].bag=['power'];
+ run(s);assert.equal(s.half,2);assert.equal(s.time,120);assert.deepEqual(s.score,[3,3]);assert.deepEqual(s.keep[0].bag,['power']);
+ s.time=S.DT/3;run(s);assert.equal(s.overtime,true);
+ for(let i=0;i<1600;i++)run(s);assert.equal(s.phase,'play','golden goal has no timeout');
+ s.balls=[b(298,S.Y0+1,0,-410,{team:0})];run(s);assert.equal(s.phase,'end');assert.deepEqual(s.score,[4,3]);
+}
+const totals={banks:0,bumps:0,dribble:0,returns:[0,0],skills:[0,0],goals:[0,0]};
+function follow(s,t){
+ const k=s.keep[0],p=s.balls.filter(b=>b.owner===null&&b.vy>60).sort((a,b)=>(k.y-a.y)/a.vy-(k.y-b.y)/b.vy)[0];
+ const x0=S.X0+S.BALL_R,x1=S.X1-S.BALL_R,d=x1-x0;
+ const reflect=x=>{const a=((x-x0)%(2*d)+2*d)%(2*d);return x0+(a>d?2*d-a:a)};
+ const x=p?reflect(p.x+p.vx*Math.max(0,Math.min(.65,(k.y-p.y)/p.vy)))+Math.sin(t/112)*21:s.items.find(i=>i.team===0)?.x??240;
+ return {x,y:p?644:620,kick:p&&Math.hypot(p.x-k.x,p.y-k.y)<57,skill:true};
+}
+for(let seed=2;seed<42;seed++){
+ const s=S.make(seed,35);let t=0;while(s.phase!=='end'&&t++<10000){
+  const cmd=follow(s,t);if(s.restart?.team===0)cmd.kick=true;S.tick(s,[cmd]);
+  assert.ok(s.balls.length<=S.MAX_BALLS);assert.equal(s.z.length,8);
+  for(const b of s.balls)assert.ok(Number.isFinite(b.x)&&Number.isFinite(b.y));
  }
- assert.ok(signs>12,'a visible wind-up precedes shots');
- assert.equal(m.phase,'end');assert.ok(m.stats.shot>0&&m.stats.pass>0);
- assert.ok(m.score.every(v=>v>=0&&v<22));
- for(const k of Object.keys(totals))totals[k]+=m.stats[k];
+ assert.equal(s.phase,'end');assert.ok(s.stats.banks>10);
+ assert.ok(s.stats.dribble<=7,'controlled zombie carries stay rare');
+ for(const k of ['banks','bumps','dribble'])totals[k]+=s.stats[k];
+ for(let n=0;n<2;n++){totals.goals[n]+=s.score[n];totals.returns[n]+=s.stats.returns[n];totals.skills[n]+=s.stats.skills[n];}
 }
-for(const n of ['foul','mishap','save','whiff'])assert.ok(totals[n]>=30);
-assert.ok(totals.tumble>=8);
-assert.equal(S.BALL_R,12);
-assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=645"/);
-assert.match(fs.readFileSync('dist/zombie-soccer.html','utf8'),/width="480" height="760"/);
-assert.equal(fs.readFileSync('dist/zombie-soccer-pitch.webp').subarray(8,12).toString(),'WEBP');
-console.log('PASS schoolyard match: input replay, keeper save, goals and own goals, side boards, golden goal, slower shots and comic accidents in 48 seeded fixtures',totals);
+assert.ok(totals.dribble>20&&totals.bumps>totals.dribble*10);
+assert.ok(totals.goals.every(g=>g>18)&&totals.returns.every(r=>r>500)&&totals.skills.every(n=>n>80));
+assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=646"/);
+assert.match(fs.readFileSync('dist/zombie-soccer.html','utf8'),/id="skill"/);
+console.log('PASS v646 continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
