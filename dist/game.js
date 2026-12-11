@@ -1162,10 +1162,10 @@ function launchZombieSoccer(){
   id:h.id,name:h.name,slot:i,accent:h.accent,
   speed:h.speed*(1+(i===selectedHero?number(stats.speed)/100:0)),
   reach:h.paddle+(i===selectedHero?growth('sweetSpot')*2+gearBonus('wide')+number(stats.guard)+number(window.ZZGarage?.masteryDefense?.()):0),
-  power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0)),duration:h.duration
+  power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
- let query='?v=654&lang='+encodeURIComponent(lang);
+ let query='?v=655&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
  window.location.assign('./zombie-soccer.html'+query);
 }
