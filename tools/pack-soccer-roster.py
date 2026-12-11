@@ -1,4 +1,4 @@
-"""Pack original campaign sprites into a small soccer-only mobile atlas."""
+"""Pack the original elite sprites at 2× without the old mobile downsample."""
 from pathlib import Path
 from PIL import Image
 import sys
@@ -14,7 +14,8 @@ specs=[
 def read(p):
  f=src/p
  return Image.open(f if f.exists() else src/Path(p).name).convert('RGBA')
-N=96
+N=192
+K=N/96
 out=Image.new('RGBA',(4*N,len(specs)*4*N))
 for j,(fn,cell,rows) in enumerate(specs):
  im=read(fn)
@@ -30,8 +31,8 @@ for j,(fn,cell,rows) in enumerate(specs):
  med=sorted(b[3]-b[1] for _,b in cells[:12])[6]
  for k,(tile,b) in enumerate(cells):
   tile=tile.crop(b)
-  r=min(86/tile.width,80/tile.height,scale[j]*1.22/med)
+  r=K*min(86/tile.width,80/tile.height,scale[j]*1.22/med)
   tile=tile.resize((round(tile.width*r),round(tile.height*r)),Image.Resampling.LANCZOS)
   # Shared center/foot anchor; keep relative size changes during animation.
-  out.alpha_composite(tile,(k%4*N+(N-tile.width)//2,(j*4+k//4)*N+79-tile.height))
-out.save(root/'dist/soccer-roster.webp',quality=88,method=6)
+  out.alpha_composite(tile,(k%4*N+(N-tile.width)//2,(j*4+k//4)*N+round(79*K)-tile.height))
+out.save(root/'dist/soccer-roster.webp',quality=96,alpha_quality=100,method=6)

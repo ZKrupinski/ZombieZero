@@ -48,21 +48,36 @@ $('sound').textContent=tr('sndOn','소리 켬');
 
 const colors=['#70d5ff','#ff7777'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
-const pitch=art('./soccer-park-goals.webp?v=653'),ballArt=art('./soccer-ball.webp?v=653');
+const pitch=$('pitch-art'),ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
-const roster=art('./soccer-roster.webp?v=657');
+const roster=art('./soccer-roster.webp?v=659');
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
 const impactFX=[];
 const campaignRatio=W/450;
 // Alpha-bounds measurements from the campaign idle tiles: normalize visible
 // body height, not padded tile size. The actual art/rig never stretches.
 const keeperBody={ace:[163,184],ruby:[150,184],liam:[172,184],mechanic:[170,188],scarlet:[172,183],luna:[174,183],bunny:[161,184],zero:[153,184],riot:[172,184],yuki:[170,184],peach:[173,184]};
-// Atlas has an identical foot row (79) in every idle and locomotion tile.
-// Size the measured body, not the square tile's transparent padding.
-const zombieBody=[60,58,60],campaignZombie=[46,47,47];
-let nativeY=1;
-const refreshAspect=()=>{const {width,height}=c.getBoundingClientRect();if(width>0&&height>0)nativeY=Math.max(.50,Math.min(1.65,(width/W)/(height/H)));};
-if(typeof ResizeObserver!=='undefined')new ResizeObserver(refreshAspect).observe(c);
+// The HD atlas has twice the source density but keeps the same logical size and foot anchor.
+const Z_TILE=192,Z_FOOT=158,zombieBody=[120,116,120],campaignZombie=[46,47,47];
+let nativeY=1,renderScale=c.width/W;
+function fitRenderSurface(){
+ const {width,height}=c.getBoundingClientRect();
+ if(width<=0||height<=0)return;
+ nativeY=Math.max(.50,Math.min(1.65,(width/W)/(height/H)));
+ const dpr=Math.max(1,window.devicePixelRatio||1);
+ // Keep high DPI on typical phones and foldables, with a hard surface budget
+ // on very large displays. Only the moving layer uses a canvas per frame.
+ const density=Math.min(dpr,3,2304/Math.max(width,height),Math.sqrt(2250000/(width*height)));
+ const rw=Math.max(1,Math.floor(width*density)),rh=Math.max(1,Math.floor(height*density));
+ if(c.width===rw&&c.height===rh)return;
+ if(c.width!==rw)c.width=rw;
+ if(c.height!==rh)c.height=rh;
+ renderScale=rw/W;
+ g.setTransform(rw/W,0,0,rh/H,0,0);
+ g.imageSmoothingEnabled=true;
+ g.imageSmoothingQuality='medium';
+}
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitRenderSurface).observe(c);
 const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
 let match=[chosen,matchRivals[0]],state=S.make(492324,240,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,seen=0,previous=0,acc=0;
@@ -83,7 +98,7 @@ let fullTried=false,fullPending=false;
 const full=()=>host('fullscreen-state')??(document.fullscreenElement||document.webkitFullscreenElement);
 const appFull=()=>matchMedia('(display-mode: fullscreen)').matches&&!full();
 function fitFull(){
- root.style.setProperty('--soc-vh',Math.round(window.visualViewport?.height||window.innerHeight)+'px');refreshAspect();
+ root.style.setProperty('--soc-vh',Math.round(window.visualViewport?.height||window.innerHeight)+'px');fitRenderSurface();
  const on=!!full()||appFull(),button=$('fullscreen'),label=on?(lang==='ja'?'全画面を終了':lang==='en'?'Exit fullscreen':'전체화면 닫기'):(lang==='ja'?'全画面':lang==='en'?'Fullscreen':'전체화면');
  button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',label);button.title=label;button.textContent='⛶  '+label;
 }
@@ -143,7 +158,7 @@ function localize(){
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=658&return=soccer';fitFull();
+ $('back').href='./?v=659&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;
@@ -285,8 +300,8 @@ function actor(p,keeper,t){
   const vx=p.tx-p.x,pose=(p.stun||lunge)&&p.kind!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
   const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%4;
   if(sharpImage(roster)){
-   const k=p.kind??0,n=campaignZombie[k]*campaignRatio*96/zombieBody[k];
-   g.drawImage(roster,f*96,(k*4+pose)*96,96,96,-n/2,5-n*79/96,n,n);
+   const k=p.kind??0,n=campaignZombie[k]*campaignRatio*Z_TILE/zombieBody[k];
+   g.drawImage(roster,f*Z_TILE,(k*4+pose)*Z_TILE,Z_TILE,Z_TILE,-n/2,5-n*Z_FOOT/Z_TILE,n,n);
   }
  }
  g.restore();
@@ -343,18 +358,19 @@ function paintGoals(){
 const scoreBoards=[null,null],scoreFont='400 27px "Press Start 2P", monospace';
 document.fonts?.load(scoreFont,'0123456789').then(()=>scoreBoards.fill(null)).catch(()=>{});
 function goalBoard(team,score){
- const old=scoreBoards[team];if(old?.score===score)return old;
+ const old=scoreBoards[team],density=Math.max(1,Math.min(3,Math.ceil(renderScale)));
+ if(old?.score===score&&old.density===density)return old;
  const width=Math.max(57,23+score.length*30),height=45,im=document.createElement('canvas');
- im.width=width*2;im.height=height*2;
- const q=im.getContext('2d');q.scale(2,2);
+ im.width=width*density;im.height=height*density;
+ const q=im.getContext('2d');q.scale(density,density);
  q.fillStyle='#0a1421f7';q.strokeStyle='#638090';q.lineWidth=1.4;
  q.beginPath();q.roundRect(1,1,width-2,height-2,5);q.fill();q.stroke();
  q.fillStyle=team?'#ff8e8e':'#87dfff';
  q.fillRect(6,height-5,width-12,1.5);
  q.font=scoreFont;q.textAlign='center';q.textBaseline='middle';
- q.shadowColor=colors[team];q.shadowBlur=13;
+ q.shadowColor=colors[team];q.shadowBlur=6.5*density;
  q.fillText(score,width/2,height/2-.5);
- return scoreBoards[team]={im,score,width,height};
+ return scoreBoards[team]={im,score,width,height,density};
 }
 function scoreboard(){
  const sec=Math.max(0,Math.ceil(state.time-1e-7)),clock=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
@@ -368,7 +384,7 @@ function scoreboard(){
  }
 }
 function render(){
- if(sharpImage(pitch))g.drawImage(pitch,0,0,W,H);else fallbackField();
+ if(sharpImage(pitch))g.clearRect(0,0,W,H);else fallbackField();
  paintGoals();
  const t=state.tick*DT;
  for(const b of state.balls)paintBall(b);
