@@ -789,7 +789,7 @@ function unlockAudio(){
    // Keep the essential output path independent of optional effects.
    main.connect(ctx.destination);bus.connect(main);
    audio=ctx;master=main;musicBus=bus;window.ZZAudioDirector?.bind(ctx,main);noiseBuffer=null;echo=null;lastSfx={};nextBeat=0;musicTheme='';
-   try{if(ctx.createDelay){const delay=ctx.createDelay(),wet=ctx.createGain();delay.delayTime.value=.18;wet.gain.value=.045;bus.connect(delay);delay.connect(wet);wet.connect(main);echo=delay}}catch{}
+   try{if(ctx.createDelay){const delay=ctx.createDelay(),wet=ctx.createGain();delay.delayTime.value=.18;wet.gain.value=.16;bus.connect(delay);delay.connect(wet);wet.connect(main);echo=delay}}catch{}
    ctx.onstatechange=()=>{if(audio!==ctx)return;if(ctx.state==='running'){nextBeat=ctx.currentTime;lastSfx={}}audioUI()};
   }
   master.gain.value=sound?.58:0;
@@ -946,10 +946,10 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
  }
  function music(){
  if(!audioRunning())return;
+ // Keep scene themes/jingles, but the stage and boss use the original rotation.
  const scene=sceneAudio(),inBattle=scene?['battle','boss'].includes(scene)&&mode==='playing':mode==='playing';
- const scored=inBattle&&!!globalThis.ZZAudioDirector?.hasLoop?.(scene);
- musicBus.gain.value=inBattle&&!scored&&sound&&musicEnabled?(audio.currentTime<battleDuckUntil?.30:.57):0;
- if(!inBattle||!sound||!musicEnabled||scored)return;
+ musicBus.gain.value=inBattle&&sound&&musicEnabled?(audio.currentTime<battleDuckUntil?.30:.6):0;
+ if(!inBattle||!sound||!musicEnabled)return;
  const boss=foes.some(z=>z.boss);
  // Keep the song through wave changes; change category only when a boss arrives/leaves.
  if(!musicTrack||musicBoss!==boss||!musicTheme)beginMusic(boss,audio.currentTime);
@@ -979,8 +979,8 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
   const arp=modern?MUSIC_ARPS[theme.groove]:boss?[0,7,12,15,19,15,12,7]:MUSIC_ARPS[0];
   if(!modern||section!==2||sub%2===0)tone(hz(root+12+(modern?color(arp[sub%8]):arp[sub%8])),step*.72,'square',.024,delay,true);
   if(sub%2===0)tone(hz(root-12+([0,0,7,12][Math.floor(sub/4)])),step*1.7,'triangle',.23,delay,true);
-  if(sub===0||sub===6||sub===8||boss&&sub===10){tone(147,.114,'sine',.31,delay,true,44);tone(1080,.018,'triangle',.022,delay,true,350);}
-  if(sub===4||sub===12){noise(.016,.060,delay,true);noise(.042,.091,delay+.012,true);tone(272,.041,'triangle',.10,delay,true,130)}
+  if(sub===0||sub===6||sub===8||boss&&sub===10)tone(130,.13,'sine',.31,delay,true,32);
+  if(sub===4||sub===12){noise(.065,.105,delay,true);tone(200,.055,'triangle',.1,delay,true,85)}
   else noise(sub===14?.06:.018,sub%2===0?.028:.014,delay,true);
   if(bar===3&&sub>=13&&(!modern||section!==2)){noise(.035,.06,delay,true);tone(hz(root+12+(sub-13)*3),.055,'triangle',.055,delay,true)}
   if(sub===0&&bar%2===0){[0,minor?3:4,7,12].forEach(n=>tone(hz(root+n),step*7,'triangle',.036,delay,true))}

@@ -1,14 +1,15 @@
 'use strict';
 (()=>{
  // All music and short sound samples share the existing user's master mute.
- const files={title:'title',upgrade:'upgrade',garage:'garage',claw:'claw',comic:'comic',battle:'battle',boss:'boss',stageStart:'stage-start',clear:'clear',gameOver:'game-over'};
- const loopLevels={title:.59,upgrade:.50,garage:.51,claw:.60,comic:.51,battle:.56,boss:.57,paused:.23,building:.45};
+ // v640: stage loops are deliberately handled by the original in-game playlist.
+ const files={title:'title',upgrade:'upgrade',garage:'garage',claw:'claw',comic:'comic',stageStart:'stage-start',clear:'clear',gameOver:'game-over'};
+ const loopLevels={title:.59,upgrade:.50,garage:.51,claw:.60,comic:.51,paused:.23,building:.45};
  const timers={click:.065,confirm:.09,close:.09,toggle:.09,denied:.22,trashThrow:.13,trashHit:.10,trashBreak:.13,wallHit:.15,wallBreak:.12,wallPlace:.07,wallRemove:.085,deviceHit:.12,saw:.22,ice:.18,lure:.19,mole:.17,hit:.065,kill:.065,fire:.15,powerhit:.068,bosshit:.082,pierceHit:.10};
  const weights={click:.66,close:.67,toggle:.66,confirm:.80,denied:.70,comicTurn:.72,stageReady:.82,trashHit:.93,trashBreak:.82,wallHit:.78,deviceHit:.79,saw:.83,ice:.86,lure:.82,mole:.85,hit:.68,kill:.83,powerhit:1,bosshit:.96,pierceHit:.77};
  const emphasis={confirm:[.10,.81],upgrade:[.19,.70],unlock:[.21,.68],trashHit:[.10,.83],wallBreak:[.12,.78],powerhit:[.12,.77],bosshit:[.14,.76],pierceHit:[.11,.84]};
  const urls=key=>new URL('assets/audio-v639/'+files[key]+'.mp3',document.baseURI);
  const ready=new Map(), phases=new Map(), previousVariant=new Map();
- const loopKeys=new Set(['title','upgrade','garage','claw','comic','battle','boss']);
+ const loopKeys=new Set(['title','upgrade','garage','claw','comic']);
  let ctx,master,bed,hits,stings,bank=null,scene=null,theme=null,request=0,canMusic=false,silent=false;
  const active=new Set(), last=new Map();
  let limiter=null, stinger=null, duckUntil=0, bankRequest=0;
@@ -41,7 +42,7 @@
   if(window.ZZAudioFXBank)Promise.resolve().then(()=>window.ZZAudioFXBank.render(context)).then(result=>{if(gen===bankRequest)bank=result}).catch(()=>{});
   // Prepare title first; stagger additional decodes instead of tying them to combat.
   void decode('title').then(async()=>{
-   for(const key of ['stageStart','battle','comic','clear','gameOver','claw','boss']){
+   for(const key of ['stageStart','comic','clear','gameOver','claw']){
     if(gen!==bankRequest)return;
     await decode(key);
    }
@@ -148,5 +149,5 @@
    src.start(t);if(emphasis[name])duck(...emphasis[name]);return true;
   }catch{return false}
  }
- window.ZZAudioDirector=Object.freeze({bind,setScene,playMusic,play,duck,hush,hasLoop:key=>canMusic&&!silent&&theme?.key===key});
+ window.ZZAudioDirector=Object.freeze({bind,setScene,playMusic,play,duck,hush});
 })();
