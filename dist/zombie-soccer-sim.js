@@ -24,12 +24,13 @@ function serve(s,team=s.serveTeam){
  s.serveTeam=1-team;
 }
 function item(s,k,kind){
- const lane=[-91,-47,48,94][Math.floor(rng(s)*4)];
- return {id:++s.itemId,team:k.team,x:CX+lane,y:base(k.team)+sign(k.team)*(62+rng(s)*48),kind,phase:rng(s)*6.28};
+ // Same sequence and equivalent near-goal lanes for both teams.
+ const cycle=s.itemOrder[k.team],lane=[-74,74,-56,56][cycle%4]*(k.team?-1:1);
+ return {id:++s.itemId,team:k.team,x:CX+lane,y:base(k.team)+sign(k.team)*(73+cycle%2*13),kind,phase:rng(s)*6.28,spawn:s.tick};
 }
 function make(seed=492324,seconds=120){
  const s={rng:seed>>>0||1,tick:0,time:seconds,halfSeconds:seconds,half:1,phase:'kickoff',wait:.42,score:[0,0],streak:[0,0],overtime:false,restart:null,events:[],eventId:0,ballId:0,itemId:0,keep:[],z:[],balls:[],items:[],serveTeam:0,
-  ai:{x:CX,y:Y0+48,next:0,kick:false,skill:false},nextItem:[8,8],itemOrder:[0,1],rareAt:9,lastComic:-1e3,
+  ai:{x:CX,y:Y0+48,next:0,kick:false,skill:false},nextItem:[8,8],itemOrder:[0,0],rareAt:9,lastComic:-1e3,
   stats:{returns:[0,0],skills:[0,0],loot:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,own:0,lastTeam:null}};
  for(let team=0;team<2;team++){
   const k={id:team,team,x:CX,y:base(team)+sign(team)*38,vx:0,vy:0,r:22,cool:0,lunge:0,hit:0,bag:[],armed:null,skillTime:0};
@@ -38,7 +39,7 @@ function make(seed=492324,seconds=120){
    const hx=team?W-x:x,hy=base(team)+sign(team)*d,id=2+s.z.length;
    s.z.push({id,team,role,x:hx,y:hy,tx:hx,ty:hy,hx,hy,r:16,kx:0,ky:0,stun:0,fall:0,phase:rng(s)*7,spin:id%2?-1:1});
   });
-  s.items.push(item(s,k,SKILLS[team]));
+  s.items.push(item(s,k,SKILLS[0]));
  }
  return s;
 }
@@ -101,11 +102,12 @@ function keeperReturn(s,k,b){
  const dy=sign(k.team),hard=k.lunge>0;
  const offset=clamp((b.x-k.x)/35,-1,1);
  const bend=clamp(offset*(hard?.92:.74)+k.vx*(hard?.0026:.0017),-1.13,1.13);
- const kind=k.armed,speed=kind==='power'?469:kind==='pierce'?406:hard?426:357;
+ const kind=k.armed,incoming=Math.hypot(b.vx,b.vy);
+ const speed=kind==='power'?557:kind==='pierce'?476:hard?Math.max(480,Math.min(522,incoming*.78+132)):Math.max(411,Math.min(472,incoming*.78+107));
  b.y=k.y+dy*(k.r+BALL_R+1);b.x=clamp(b.x,X0+BALL_R,X1-BALL_R);
  // The strike angle comes from where the ball hits the body, plus keeper momentum.
  // A centered stationary return is straight. Edge contacts and motion create banks.
- b.kind=kind||(b.extra?'multi':null);b.charge=kind==='pierce'?4:0;b.owner=null;b.team=k.team;b.last=k.id;b.lock=.12;b.inv=.075;b.loose=0;
+ b.kind=kind||(b.extra?'multi':null);b.charge=kind==='pierce'?4:0;b.owner=null;b.team=k.team;b.last=k.id;b.lock=.12;b.inv=.075;b.loose=0;b.boost=(hard||kind)?.52:.38;
  setVelocity(b,bend,dy,speed);
  k.armed=null;k.skillTime=0;k.hit=.18;
  s.stats.returns[k.team]++;s.stats.lastTeam=k.team;emit(s,'return',k,kind);return true;
@@ -162,7 +164,7 @@ function zombieContact(s,b){
   }
   let nx=dx/(d||1),ny=dy/(d||1);if(d<.01){nx=-ux;ny=-uy}
   const dot=ux*nx+uy*ny,f=clamp(dot,-1,-.2)*2;
-  const v=clamp(speed*(power?.86:.92),250,power?420:391),wobble=(rng(s)-.5)*.35;
+  const v=clamp(speed*(power?.87:.94),250,power?476:446),wobble=(rng(s)-.5)*.35;
   const vx=ux-f*nx+wobble,vy=uy-f*ny;
   b.x=clamp(z.x+nx*(z.r+BALL_R+1),X0+BALL_R,X1-BALL_R);
   b.y=clamp(z.y+ny*(z.r+BALL_R+1),Y0+1,Y1-1);
@@ -173,12 +175,12 @@ function zombieContact(s,b){
 function takeItem(s,k,i){
  if(k.bag.length>=2)return false;
  k.bag.push(i.kind);s.stats.loot[k.team]++;s.items.splice(s.items.indexOf(i),1);s.nextItem[k.team]=s.tick*DT+7.4;
- emit(s,'pickup',k,i.kind);return true;
+ emit(s,'pickup',{team:k.team,x:i.x,y:i.y},i.kind);return true;
 }
 function itemsTick(s){
  for(const i of [...s.items]){
   const k=s.keep[i.team];
-  if(dist(i,k)<30||s.balls.some(b=>b.team===i.team&&b.owner===null&&dist(b,i)<BALL_R+15))takeItem(s,k,i);
+  if(dist(i,k)<36||s.balls.some(b=>b.team===i.team&&b.owner===null&&dist(b,i)<BALL_R+19))takeItem(s,k,i);
  }
  for(const k of s.keep){
   if(s.tick*DT<s.nextItem[k.team]||s.items.some(i=>i.team===k.team))continue;
@@ -224,7 +226,12 @@ function stepBall(s,b){
  }
  b.x+=b.vx*DT;b.y+=b.vy*DT;
  const speed=Math.hypot(b.vx,b.vy);
- if(speed>238){const u=Math.max(238,speed*(b.kind==='power'?.996:.995))/speed;b.vx*=u;b.vy*=u}
+ b.boost=Math.max(0,(b.boost||0)-DT);
+ if(speed>238){
+  // Clean rebounds retain a short burst of pace, without speeding up serves
+  // or rare zombie dribbles. Contact and wall direction calculations stay intact.
+  const u=Math.max(238,speed*(b.boost>0?.999:b.kind==='power'?.996:.995))/speed;b.vx*=u;b.vy*=u;
+ }
  if(b.x<X0+BALL_R||b.x>X1-BALL_R){
   b.x=clamp(b.x,X0+BALL_R,X1-BALL_R);b.vx*=-1;s.stats.banks++;emit(s,'wall',b,b.kind);
  }
