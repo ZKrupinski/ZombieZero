@@ -729,7 +729,10 @@ function drawEffectLightSpills(){
  }
  for(const b of bazookaBlasts){
   const u=b.t/Math.max(.01,b.life||.39);
-  if(u<1)drawProjectedLightSpill(b.x,b.y,35+b.radius*.31+u*17,[255,141,52],.31*rocketEaseIn(u,.09)*Math.pow(1-u,2.4),24);
+  if(u<1){
+   const rise=Math.min(1,Math.max(0,u/.09));
+   drawProjectedLightSpill(b.x,b.y,35+(b.radius??88)*.31+u*17,[255,141,52],.31*rise*rise*(3-2*rise)*Math.pow(1-u,2.4),24);
+  }
  }
  for(let i=0;i<fx.length;i++){
   const f=fx[i];
