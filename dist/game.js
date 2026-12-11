@@ -6956,10 +6956,12 @@ function drawRocketImpact(b,bloom){
  if(t<.24&&g.createRadialGradient){
   const u=t/.24,w=radius*(.12+.12*u);
   const light=g.createRadialGradient(b.x,b.y,0,b.x,b.y,w);
+  if(light?.addColorStop){
   light.addColorStop(0,'#fff1c4');light.addColorStop(.34,'rgba(255,171,71,.70)');
   light.addColorStop(1,'rgba(255,102,45,0)');
   g.globalAlpha=(bloom?.28:.69)*(.42+.58*rocketEaseIn(u,.18))*(1-u)**1.65;
   g.fillStyle=light;g.fillRect(b.x-w,b.y-w,w*2,w*2);
+  }
  }
  // Stagger the accents and let each travel/fade on its own. Capture only
  // the sparse bright streaks, so the bloom can't merge into a solid block.

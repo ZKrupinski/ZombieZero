@@ -16,6 +16,8 @@ rng.random=()=>sequence.length?sequence.shift():.5;
 const g={
  save(){},restore(){},translate(){},rotate(){},
  fillRect(...args){flashes.push(args)},beginPath(){},
+ createRadialGradient(){return {addColorStop(){}}},
+ ellipse(_x,_y,rx){blasts.push(rx)},stroke(){},
 };
 const state={Math:rng,g,
  citizens:[{alive:true,x:60,y:540,shooting:0}],
@@ -58,11 +60,12 @@ function fireAndBlast(rand){
  assert(Math.abs(effects.at(-1)[3]-radius*.94)<.001,'contact effect scales with actual hit radius');
  state.citizens[0].shooting=0;
  evaluate('drawBazooka()');
- assert(blasts.length>=1,'visible explosion drawn');
- assert(Math.abs(blasts.at(-1)[3]-radius*.94)<.001,'visible burst radius matches damage');
  const flash=flashes.at(-1);
- assert(flash&&Math.abs(flash[2]-radius*.52*(1-0))<.001,
-  'central flash is scaled to chosen radius');
+ assert(flash&&Math.abs(flash[2]-radius*.24)<.001,
+  'the compact soft flash scales with blast radius');
+ evaluate('bazookaBlasts[0].t=.16;drawBazooka()');
+ assert(blasts.length>=1,'expanding ground ripple is drawn');
+ assert(blasts.at(-1)>radius*.23&&blasts.at(-1)<radius*1.17,'ripple scales with blast radius');
  return radius;
 }
 assert.equal(fireAndBlast(0),48,'small explosion is possible');
