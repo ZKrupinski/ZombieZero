@@ -41,20 +41,26 @@ const speed=q=>Math.hypot(q.vx,q.vy);
 }
 {
  const s=iso(),k=s.keep[0];
- const score=team=>{s.balls=[team===0?b(295,S.Y0+1,0,-430,{team,touchTeam:team}):b(295,S.Y1-1,0,430,{team,touchTeam:team})];run(s);};
- score(1);score(1);assert.equal(s.phase,'play');score(0);assert.deepEqual(s.streak,[1,0]);
- score(1);score(1);assert.equal(s.phase,'play');score(1);
- assert.deepEqual(s.score,[1,5]);assert.equal(s.restart.team,0);assert.equal(s.balls.length,1);
- const waiting=s.time,x=k.x;for(let i=0;i<29;i++)run(s,{dx:1});
- assert.equal(s.time,waiting);assert.ok(k.x>x+27);
- run(s,{serve:true});assert.equal(s.phase,'play');assert.ok(s.balls[0].vy<0);
+ const score=team=>{s.balls=[team===0?b(295,S.Y0+1,0,-430,{team,touchTeam:team}):b(295,S.Y1-1,0,430,{team,touchTeam:team})];for(let i=0;i<2;i++)run(s);};
+ score(1);score(1);assert.equal(s.phase,'play');score(0);
+ const time=s.time;
+ score(1);score(1);score(1);
+ assert.deepEqual(s.score,[1,5]);assert.equal(s.phase,'play');assert.equal(s.balls.length,1);
+ assert.ok(s.time<time);assert.deepEqual([s.balls[0].x,s.balls[0].y],[S.CX,S.CY]);
+ assert.ok(!s.events.some(e=>['reset','serve','half'].includes(e.type)));
 }
 {
- const s=iso();assert.equal(s.time,120);s.time=S.DT/3;s.score=[3,3];
- run(s);assert.equal(s.half,2);assert.equal(s.time,120);
- s.time=S.DT/3;run(s);assert.equal(s.overtime,true);
+ const s=iso();assert.equal(s.time,240);s.time=S.DT/3;s.score=[3,3];
+ run(s);assert.equal(s.overtime,true);assert.equal(s.time,0);
  for(let i=0;i<1500;i++)run(s);assert.notEqual(s.phase,'end');
- s.balls=[b(298,S.Y0+1,0,-410,{team:0})];run(s);assert.equal(s.phase,'end');assert.deepEqual(s.score,[4,3]);
+ s.balls=[b(298,S.Y0+1,0,-430,{team:0})];run(s);run(s);assert.equal(s.phase,'end');assert.deepEqual(s.score,[4,3]);
+ const nonTie=iso();nonTie.time=S.DT/2;nonTie.score=[2,1];run(nonTie);assert.equal(nonTie.phase,'end');
+}
+{
+ const s=S.make(72);while(s.phase==='kickoff')run(s);
+ assert.equal(s.events[0].type,'kickoff');
+ assert.equal(s.events[0].x,S.CX);assert.equal(s.events[0].y,S.CY);
+ assert.ok(s.balls[0].last>1&&s.balls[0].pass?.to>1);
 }
 {
  const s=iso(),k=s.keep[0];s.balls=[b(k.x,k.y-27,0,323)];run(s,{dx:1});
@@ -87,6 +93,36 @@ const speed=q=>Math.hypot(q.vx,q.vy);
   assert.ok(z.every(q=>q.kind===a.clubs[t]&&q.kind<4));
  }
 }
+// A post, partial crossing or incidental last touch must never announce an own goal.
+for(const [team,line,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
+ const caseOf=(x,offset=4,meta={})=>{
+  const s=iso();s.balls=[b(x,line-dy*offset,0,433*dy,{playTeam:1-team,cleanKick:true,last:1-team,...meta})];return s;
+ };
+ for(const x of [80,S.G0+S.BALL_R-1,S.G1-S.BALL_R+1,400]){
+  const s=caseOf(x);for(let i=0;i<6;i++)run(s);
+  assert.deepEqual(s.score,[0,0]);assert.equal(s.stats.own,0);assert.equal(s.stats.banks,1);
+  assert.ok(!s.events.some(e=>e.type==='own'||e.type==='goal'));
+ }
+ const s=caseOf(296);
+ run(s);run(s);assert.deepEqual(s.score,[0,0]);assert.equal(s.balls[0].goalMouth,team);
+ run(s);assert.equal(s.score[team],1);assert.equal(s.stats.own,1);assert.equal(s.events.at(-1).type,'own');
+ assert.ok((s.events.at(-1).y-line)*dy>=S.BALL_R);
+ const deflect=caseOf(295,2,{last:8,touchTeam:1-team,cleanKick:false});
+ for(let i=0;i<3;i++)run(deflect);
+ assert.equal(deflect.score[team],1);assert.equal(deflect.stats.own,0);assert.equal(deflect.events.at(-1).type,'goal');
+ const corner=caseOf(S.G0+S.BALL_R-3,5);corner.balls[0].vx=205;
+ for(let i=0;i<8;i++)run(corner);
+ assert.deepEqual(corner.score,[0,0]);assert.equal(corner.stats.banks,1);
+}
+{
+ const s=S.make(201);s.phase='play';
+ assert.ok(s.z.some(z=>z.team===0&&z.y<S.CY)&&s.z.some(z=>z.team===1&&z.y>S.CY));
+ const midfielder=s.z.find(z=>z.team===0&&z.role===1);
+ s.balls=[b(217,375,0,-415,{playTeam:0,team:0})];run(s);const advance=midfielder.ty;
+ assert.equal(s.shape.attack,0);
+ s.balls=[b(217,375,0,415,{playTeam:1,team:1})];run(s);
+ assert.equal(s.shape.attack,1);assert.ok(midfielder.ty>advance+50);
+}
 const totals={banks:0,bumps:0,dribble:0,volleys:0,returns:[0,0],goals:[0,0],passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0]};
 function follow(s,t){
  const k=s.keep[0],p=s.balls[0];const x0=S.X0+S.BALL_R,x1=S.X1-S.BALL_R,d=x1-x0;
@@ -96,7 +132,7 @@ function follow(s,t){
 }
 let begun=0,tight=0,ticks=0;
 for(let seed=2;seed<42;seed++){
- const s=S.make(seed,35);let t=0;
+ const s=S.make(seed,70);let t=0;
  while(s.phase!=='end'&&t++<10000){
   S.tick(s,[follow(s,t)]);
   assert.ok(s.balls.length<=1);if(s.tick>30)assert.equal(s.balls.length,1);assert.equal(s.z.length,10);
@@ -119,4 +155,10 @@ assert.match(html,/id="field" width="450" height="710"/);
 assert.doesNotMatch(html,/item-icons|아이템 자동 사용/);
 assert.doesNotMatch(view.slice(view.indexOf('function actor('),view.indexOf('function paintBall(')),/ring\(|scale\(1\s*\+|scale\(1\s*-/);
 assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" data-mode-name="SOCCER"/);
-console.log('PASS v655 5v5 formation, single-ball, movement-angle pace, rigid sprites and match rules');
+assert.match(html,/href=".\/pause-v620.css"/);
+assert.match(html,/id="overlay" class="overlay" data-title="false" data-screen="pause"/);
+assert.match(html,/id="pause-settings"/);assert.match(html,/id="pause-main-menu"/);
+assert.match(html,/id="match-time"/);
+assert.doesNotMatch(view,/state\.half|state\.restart|HOME.*AWAY/);
+assert.doesNotMatch(view,/menu\('intro'\)/);
+console.log('PASS v656 5v5 formation, single-ball, movement-angle pace, rigid sprites and match rules');

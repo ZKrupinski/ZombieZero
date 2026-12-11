@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101624"><title>좀비축구 | ZOMBIE ZERO</title>
+<link rel="stylesheet" href="./pause-v620.css">
 <style>
 :root{color-scheme:dark;--ink:#111827;--paper:#f1ead4;--mist:#a8bac1;--cold:#8adfff;--hot:#ffa496;--lime:#cbe57e}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#243747,#121825 53%,#0e1321);color:var(--paper);font-family:system-ui,sans-serif;min-height:100dvh;padding:env(safe-area-inset-top) 9px env(safe-area-inset-bottom);display:grid;place-items:center}
@@ -20,15 +21,36 @@ canvas:focus{outline:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .primary{min-height:43px;min-width:150px;border:1px solid #e4edab;border-radius:8px;color:#172316;background:linear-gradient(#cbe98d,#9ec966);box-shadow:0 3px #405c3d;font-weight:950;font-size:15px;padding:6px 14px}.primary:active{translate:0 2px;box-shadow:0 1px #405c3d}
 @media (max-height:440px){.panel h1{font-size:23px}.panel p{margin:4px 0}.panel{padding:8px}.dialog-tools{margin:6px 0 0}}
+
+.soc-toolbar{position:absolute;top:max(7px,env(safe-area-inset-top));right:max(7px,env(safe-area-inset-right));z-index:2;display:flex;gap:4px}
+#match-time{position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;translate:-50% 0;z-index:2;min-width:56px;padding:6px 10px;border:1px solid #34495d;border-radius:6px;background:#111c2aee;color:#eff5f4;text-align:center;font:800 14px/1.1 ui-monospace,monospace;font-variant-numeric:tabular-nums;pointer-events:none}
+.clock-beside #match-time{left:calc(50% + 61px)}
+.soc-toolbar button{width:40px;height:40px;display:grid;place-items:center;touch-action:manipulation;border:1px solid #718d93;border-radius:8px;background:#102b32c9;color:#edf9e7;box-shadow:0 2px 8px #0007;font:700 19px/1 system-ui,sans-serif}
+.stage #overlay{z-index:3;width:min(100%,450px);max-width:100%;margin:auto;place-items:stretch}
+.stage #overlay::before{content:""}
+.dialog-tools a{white-space:normal}
+#end-card{z-index:3}
+#options-dialog{width:min(365px,calc(100vw - 24px));max-height:calc(var(--soc-vh,100dvh) - 20px);border:1px solid #ffffff2c;border-radius:12px;background:#152223;color:#f7f6ed;padding:16px;box-shadow:0 12px 24px #03090a70}
+#options-dialog::backdrop{background:#0b1719a0}
+.options-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.options-head h2{margin:3px 0 0;font-size:19px}.options-actions{display:grid;gap:8px}
+.options-actions :is(button,label){min-height:44px;background:#1b2b2d;color:#f7f6ed;border-radius:7px;border:1px solid #aabbb06e;padding:8px 10px;text-align:left;font-weight:750;cursor:pointer}
+.options-actions label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.options-actions select{font:inherit;border-radius:4px;padding:5px;max-width:60%}
 </style></head>
 <body><main>
 <div class="stage">
 <canvas id="field" width="450" height="710" tabindex="0" aria-label="좀비축구 경기장. 아래쪽 골키퍼를 좌우로 조종합니다."></canvas>
-<div id="match-status" class="sr-only" hidden></div>
-<section id="overlay" class="overlay" aria-label="경기 메뉴"><div class="panel">
-<div id="tag" class="tag">ZOMBIE ZERO / SOCCER</div><h1 id="headline">좀비축구</h1><p id="caption">내 골문은 내가 지킨다.<br>좀비들이 패스하고, 태클하고, 가끔 헛발질한다.</p>
-
-<button type="button" id="play" class="primary">킥오프</button><p class="note" id="note">좌우 드래그 또는 ← → · 두 손가락으로 일시정지</p>
-<nav class="dialog-tools" aria-label="경기 메뉴"><a id="back" class="tool" href="./?v=655&return=soccer">‹ ZOMBIE ZERO</a><button id="sound" class="tool" type="button" aria-pressed="true">소리 켬</button><button id="fullscreen" class="tool" type="button" aria-label="전체화면" aria-pressed="false">⛶</button></nav>
+<output id="match-time" aria-label="남은 경기 시간">4:00</output><div id="match-status" class="sr-only"></div>
+<nav class="soc-toolbar" aria-label="경기 도구"><button id="pause" type="button" aria-label="일시정지" aria-controls="overlay">Ⅱ</button><button id="options-toggle" type="button" aria-label="게임 옵션 열기" aria-haspopup="dialog" aria-controls="options-dialog">☰</button></nav>
+<section id="overlay" class="overlay" data-title="false" data-screen="pause" role="dialog" aria-labelledby="title" hidden>
+<h2 id="title">PAUSED</h2><button id="start" type="button">RESUME</button><button id="pause-settings" type="button">SETTINGS</button><button id="pause-main-menu" type="button">MAIN MENU</button>
+</section>
+<section id="end-card" class="overlay" aria-label="경기 결과" hidden><div class="panel">
+<div id="tag" class="tag">FULL TIME</div><h1 id="headline"></h1><p id="caption"></p>
+<button type="button" id="play" class="primary">다시 경기</button><p class="note" id="note"></p>
+<nav class="dialog-tools"><a id="back" class="tool" href="./?v=656&amp;return=soccer">‹ ZOMBIE ZERO</a></nav>
 </div></section></div>
-</main><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=655"></script><script src="zombie-soccer-view.js?v=655"></script></body></html>
+<dialog id="options-dialog" aria-labelledby="options-title"><div class="options-head"><div><span class="tag">SETTINGS</span><h2 id="options-title">게임 옵션</h2></div><button id="options-close" class="tool" type="button" aria-label="옵션 닫기">×</button></div>
+<div class="options-actions"><button id="sound" type="button" aria-pressed="true">소리 켬</button><button id="fullscreen" type="button" aria-pressed="false">전체화면</button><label><span id="language-label">언어 변경</span><select id="soc-language"><option value="auto">기기 언어</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option></select></label></div>
+</dialog></main><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=656"></script><script src="zombie-soccer-view.js?v=656"></script></body></html>

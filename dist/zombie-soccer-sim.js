@@ -6,7 +6,7 @@
 'use strict';
 const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=12,MAX_BALLS=1;
 // Each club keeps two backs, two wide midfielders and one striker.
-const FORMATION=[[138,156],[342,156],[107,236],[373,236],[240,291]];
+const FORMATION=[[136,167],[344,167],[106,286],[374,348],[195,409]];
 const COUNT=10;
 const CLUBS=[
  {code:'GRN',pace:1,press:1},
@@ -31,15 +31,29 @@ function emit(s,type,p=null){
  if(s.events.length>36)s.events.shift();
 }
 function ball(s,x,y,vx,vy,team=-1){
- return {id:++s.ballId,x,y,vx,vy,team,owner:null,carry:0,lock:0,inv:0,loose:0,last:-1,pass:null,links:0,touchTeam:team};
+ return {id:++s.ballId,x,y,vx,vy,team,owner:null,carry:0,lock:0,inv:0,loose:0,last:-1,pass:null,links:0,touchTeam:team,playTeam:team,cleanKick:team>=0,goalMouth:null};
 }
-function serve(s,team=s.serveTeam){
- const dy=team? -1:1, vx=(rng(s)-.5)*106;
- s.balls[0]=ball(s,CX+(rng(s)-.5)*57,CY+dy*12,vx,dy*314);
- s.serveTeam=1-team;
+function kickoff(s,team,opening=false){
+ const striker=s.z.find(z=>z.team===team&&z.role===2);
+ // The opening striker puts the ball into play with a pass from the center.
+ // Goals recycle the live ball at midfield without forcing a serve or resetting positions.
+ if(opening){
+  striker.x=CX;striker.y=CY-sign(team)*22;
+  const teammate=s.z.filter(z=>z.team===team&&z.role===1).sort((a,b)=>dist(a,{x:CX,y:CY})-dist(b,{x:CX,y:CY}))[0];
+  const b=s.balls[0]=ball(s,CX,CY,0,0,team);
+  setVelocity(b,teammate.x-CX,teammate.y-CY,287);
+  b.pass={to:teammate.id,end:s.tick+Math.ceil(Math.hypot(teammate.x-CX,teammate.y-CY)/287*60)+17};
+  b.last=striker.id;b.lock=.24;b.inv=.11;b.cleanKick=false;b.links=1;
+  striker.fall=.10;
+  s.stats.passes[team]++;emit(s,'kickoff',{team,x:CX,y:CY});
+ }else{
+  const dy=-sign(team),vx=(rng(s)-.5)*137;
+  const b=s.balls[0]=ball(s,CX,CY,vx,dy*296);
+  b.inv=.10;
+ }
 }
-function make(seed=492324,seconds=120,heroes=[{id:'ace'},{id:'liam',speed:375,reach:49,power:2.2}]){
- const s={rng:seed>>>0||1,tick:0,time:seconds,halfSeconds:seconds,half:1,phase:'kickoff',wait:.42,score:[0,0],streak:[0,0],overtime:false,restart:null,events:[],eventId:0,ballId:0,keep:[],z:[],balls:[],serveTeam:0,
+function make(seed=492324,seconds=240,heroes=[{id:'ace'},{id:'liam',speed:375,reach:49,power:2.2}]){
+ const s={rng:seed>>>0||1,tick:0,time:seconds,phase:'kickoff',wait:.42,score:[0,0],overtime:false,events:[],eventId:0,ballId:0,keep:[],z:[],balls:[],
   ai:{x:CX,next:0},claimAt:1.8,volleyAt:5.5,volley:null,lastComic:-1e3,shape:null,clubs:[],tackleAt:[0,0],
   stats:{returns:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
  for(let team=0;team<2;team++){
@@ -94,7 +108,7 @@ function keeperReturn(s,k,b){
  const pace=clamp((329+incoming*.19+42*face+22*clean+drive)*k.profile.force,330,630);
  const contact={team:k.team,x:b.x,y:b.y};
  b.pass=null;b.links=0;b.y=k.y+dy*(k.r+BALL_R+1);b.x=clamp(b.x,X0+BALL_R,X1-BALL_R);
- b.owner=null;b.team=k.team;b.touchTeam=k.team;b.last=k.id;b.lock=.13;b.inv=.075;b.loose=0;b.boost=clamp((pace-390)/370,.18,.54);
+ b.owner=null;b.team=k.team;b.touchTeam=k.team;b.playTeam=k.team;b.cleanKick=true;b.last=k.id;b.lock=.13;b.inv=.075;b.loose=0;b.boost=clamp((pace-390)/370,.18,.54);
  setVelocity(b,bend,dy,pace);
  k.hit=.18;s.stats.returns[k.team]++;s.stats.lastTeam=k.team;emit(s,'return',contact);return true;
 }
@@ -130,7 +144,7 @@ function volleyStep(s,z){
  const vx=clamp((target-z.x)/232+(rng(s)-.5)*.20,-.88,.88);
  setVelocity(b,vx,vy*steep,517+rng(s)*54);
  b.x=clamp(b.x+Math.sign(b.vx)*2,X0+BALL_R,X1-BALL_R);
- b.y=z.y+vy*(z.r+BALL_R+2);b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.pass=null;b.lock=.24;b.inv=.14;b.boost=.28;
+ b.y=z.y+vy*(z.r+BALL_R+2);b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.pass=null;b.lock=.24;b.inv=.14;b.boost=.28;
  z.stun=.10;z.fall=.16;s.volley=null;s.stats.volleys++;emit(s,'volley',at);return true;
 }
 // In open play exactly one defender closes down. The other backs stay
@@ -138,27 +152,32 @@ function volleyStep(s,z){
 function teamShape(s){
  const b=s.balls[0];
  if(s.phase!=='play'||!b){s.shape=null;return;}
- if(s.tick%7&&s.shape&&s.shape.owner===b.owner&&s.shape.receiver===b.pass?.to)return;
+ if(s.tick%7&&s.shape&&s.shape.owner===b.owner&&s.shape.receiver===b.pass?.to&&s.shape.playTeam===b.playTeam)return;
  const carrier=s.z.find(z=>z.id===b.owner),target=s.z.find(z=>z.id===b.pass?.to);
  const possession=carrier?.team??target?.team??null;
- const bx=carrier?.x??(target?b.x:wallX(b.x+b.vx*.135));
+ const flight=b.vy<-92?0:b.vy>92?1:null;
+ // A real pass, interception or bank changes the flow; a grazing contact does not
+ // flip the whole formation for a frame. Neutral serves follow the flight.
+ const deepFlight=flight!==null&&(flight===0?b.y<CY-125:b.y>CY+125)?flight:null;
+ const attack=possession??(flight!==null&&b.playTeam===flight?flight:(deepFlight??s.shape?.attack??flight));
+ const bx=carrier?.x??(target?b.x:wallX(b.x+b.vx*.17));
  const by=carrier?.y??clamp(b.y+b.vy*.135,Y0+75,Y1-75);
  const weak=bx<CX?1:-1, outletX=CX+weak*123;
  let press=null,support=null,best=Infinity,help=Infinity;
  for(const z of s.z){
   if(z.stun>0||z===carrier||z===target)continue;
   const depth=(by-base(z.team))*sign(z.team);
-  if(z.team!==possession&&(z.role!==0||depth<243)){
+  if((possession===null||z.team!==attack)&&(z.role!==0||depth<250)){
    const cost=Math.hypot(z.x-bx,z.y-by)+Math.max(0,depth-330)*.22
-      +(z.role===0?26:0)-(s.shape?.press===z.id?26:0);
+      +(z.role===0?37:0)+(possession===null&&z.team===attack?34:0)-(s.shape?.press===z.id?22:0);
    if(cost<best){best=cost;press=z.id;}
   }
-  if(z.team===possession&&z.role>0){
+  if(z.team===attack&&z.role===1){
    const cost=Math.abs(z.hx-outletX)*.7+Math.abs(z.y-(by+sign(z.team)*82))+(z.role===2?34:0);
    if(cost<help){help=cost;support=z.id;}
   }
  }
- s.shape={bx,by,owner:b.owner,receiver:b.pass?.to,carrier,target,possession,press,support,outletX};
+ s.shape={bx,by,owner:b.owner,receiver:b.pass?.to,carrier,target,possession,playTeam:b.playTeam,attack,press,support,outletX};
 }
 function teamTackle(s,z,b){
  if(!b||s.tick<s.tackleAt[z.team]||z.stun||b.carry>.62)return false;
@@ -169,7 +188,7 @@ function teamTackle(s,z,b){
  // A reckless lunge opens space instead of starting a stoppage.
  if(rng(s)<.19){z.stun=.43;z.fall=.57;s.stats.whiff++;emit(s,'whiff',z);return false;}
  owner.kx=dx/d*230;owner.ky=dy/d*230;owner.stun=.45;owner.fall=.63;
- b.owner=z.id;b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.carry=.54+rng(s)*.22;b.carryDir=sign(z.team);b.links=0;
+ b.owner=z.id;b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carry=.54+rng(s)*.22;b.carryDir=sign(z.team);b.links=0;
  s.stats.tackles[z.team]++;emit(s,'tackle',z);return true;
 }
 function outlet(s,z,b){
@@ -193,7 +212,7 @@ function outlet(s,z,b){
  return best;
 }
 function releaseCarry(s,z,b){
- b.owner=null;b.team=z.team;b.touchTeam=z.team;b.last=z.id;b.inv=.075;b.lock=.24;
+ b.owner=null;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.last=z.id;b.inv=.075;b.lock=.24;
  const ready=z.stun===0,p=ready&&(b.links||0)<2?outlet(s,z,b):null;
  if(p&&(z.role!==2||((z.y-CY)*sign(z.team)<12&&rng(s)<.55))){
   const dx=p.x-z.x,dy=p.y-z.y,d=Math.hypot(dx,dy)||1,pace=322;
@@ -233,25 +252,27 @@ function stepZombies(s){
   const forward=sign(z.team),goal=base(z.team),home=(z.hy-goal)*forward;
   let tx=z.hx+Math.sin(t*.83+z.phase)*5,depth=home,pace=73+z.role*10;
   if(shape){
-   const ally=shape.possession===z.team,threat=shape.possession===1-z.team;
-   const ballDepth=(shape.by-goal)*forward,shift=clamp((ballDepth-home)*.17,-39,39);
-   tx+=(shape.bx-CX)*(z.role===0?.37:.14);
-   depth+=shift+(ally?(z.role===0?15:39):threat?(z.role===0?-20:-10):0);
+   const ally=shape.attack===z.team,threat=shape.attack===1-z.team;
+   const ballDepth=(shape.by-goal)*forward;
+   const lane=clamp((ballDepth-300)*.21,-51,62);
+   tx+=(shape.bx-CX)*(z.role===0?.42:.22);
+   // Backs cover a lane; outside mids overlap or fall back. The striker
+   // stays available beyond midfield rather than joining a swarm around the ball.
+   depth+=lane+(ally?[24,61,60][z.role]:threat?[-43,-81,-54][z.role]:0);
+   if(ally||threat)pace=112+z.role*21;
    if(receive){
-    // Move a few pixels to meet the pass but never chase its origin.
-    tx=clamp(z.x+(shape.bx-z.x)*.12,z.hx-85,z.hx+85);depth=(z.y-goal)*forward;pace=36;
+    tx=z.x;depth=(z.y-goal)*forward;pace=38;
    }else if(press){
-    const dx=clamp(shape.bx-z.hx,-164,164);
-    tx=z.hx+dx;depth=ballDepth-(shape.carrier?12:0);
-    pace=(shape.carrier?204:134)*CLUBS[z.kind].press;
+    tx=clamp(shape.bx,z.hx-171,z.hx+171);depth=ballDepth-(shape.carrier?9:0);
+    pace=(shape.carrier?222:159)*CLUBS[z.kind].press;
    }else if(assist){
-    tx=shape.outletX;depth=ballDepth+68;pace=144;
+    tx=shape.outletX;depth=ballDepth+73;pace=167;
    }else if(ally&&z.role===2){
-    tx=CX+(shape.bx<CX?51:-51);depth=Math.min(478,ballDepth+119);pace=140;
+    tx=CX+(shape.bx<CX?64:-64);depth=Math.max(377,ballDepth+124);pace=163;
    }
   }
-  const lo=z.role===0?88:z.role===1?133:192;
-  const hi=z.role===0?260:z.role===1?441:502;
+  const lo=z.role===0?94:z.role===1?156:247;
+  const hi=z.role===0?263:z.role===1?479:544;
   z.tx=clamp(tx,X0+21,X1-21);z.ty=goal+forward*clamp(depth,lo,hi);
   const dx=z.tx-z.x,dy=z.ty-z.y,d=Math.hypot(dx,dy)||1,f=Math.min(1,pace*CLUBS[z.kind].pace*DT/d);
   z.vx=dx*f/DT;z.vy=dy*f/DT;z.x+=dx*f;z.y+=dy*f;
@@ -282,13 +303,13 @@ function zombieContact(s,b){
   if((receiving||intercept||settling)&&b.owner===null){
    if(receiving){s.stats.receives[z.team]++;emit(s,'receive',z);}
    else{s.claimAt=s.tick*DT+2.7+rng(s)*2.1;s.stats.dribble++;b.links=0;emit(s,intercept?'intercept':'dribble',z);}
-   b.pass=null;b.owner=z.id;b.team=z.team;b.touchTeam=z.team;b.carryDir=sign(z.team);
+   b.pass=null;b.owner=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carryDir=sign(z.team);
    b.carry=receiving?.32+rng(s)*.22:.61+rng(s)*.36;b.last=z.id;b.vx=b.vy=0;return;
   }
   const ux=b.vx/(speed||1),uy=b.vy/(speed||1);
   const hit=clamp(102+speed*.36,168,324),moveX=z.vx,moveY=z.vy;
   z.kx=ux*hit;z.ky=uy*hit;z.spin=dx<0?-1:1;z.stun=.46;z.fall=.52;
-  s.stats.bumps++;b.last=z.id;b.touchTeam=z.team;b.lock=.16;b.pass=null;
+  s.stats.bumps++;b.cleanKick=false;b.last=z.id;b.touchTeam=z.team;b.lock=.16;b.pass=null;
   emit(s,'bump',{team:z.team,x:b.x,y:b.y});
   let nx=dx/(d||1),ny=dy/(d||1);if(d<.01){nx=-ux;ny=-uy}
   const dot=ux*nx+uy*ny,f=clamp(dot,-1,-.2)*2;
@@ -301,29 +322,11 @@ function zombieContact(s,b){
   b.inv=.045;return;
  }
 }
-function threeGoalRestart(s,team){
- for(const k of s.keep)k.hit=0;
- s.balls.length=0;s.shape=null;s.volley=null;s.streak=[0,0];
- const k=s.keep[team],held=ball(s,k.x,k.y+sign(team)*37,0,0,team);held.held=team;
- s.balls.push(held);s.restart={team,wait:.40};s.phase='serve';emit(s,'reset',k);
-}
-function restartTick(s){
- const r=s.restart,k=s.keep[r.team],b=s.balls[0],dy=sign(k.team);
- b.x=k.x;b.y=k.y+dy*40;
- r.wait-=DT;
- if(r.wait<=0&&(r.request||r.wait<(r.team===0?-.76:-.24))){
-  b.held=null;b.inv=.11;b.lock=.22;b.last=k.id;b.team=k.team;
-  setVelocity(b,clamp(k.vx*.0028+(k.x-CX)*.0010,-.8,.8),dy,378);
-  s.restart=null;s.phase='play';emit(s,'serve',k);
- }
-}
 function goal(s,b,team){
- const own=b.last>1&&(b.touchTeam??b.team)===1-team;if(own)s.stats.own++;
+ const own=b.cleanKick===true&&b.playTeam===1-team;if(own)s.stats.own++;
  s.score[team]++;emit(s,own?'own':'goal',{team,x:b.x,y:b.y});
  if(s.overtime){s.phase='end';emit(s,'end');return;}
- s.streak[team]++;s.streak[1-team]=0;
- if(s.streak[team]>=3){threeGoalRestart(s,1-team);return;}
- serve(s,1-team);
+ kickoff(s,1-team);
 }
 function stepBall(s,b){
  b.inv=Math.max(0,b.inv-DT);b.lock=Math.max(0,b.lock-DT);
@@ -334,6 +337,7 @@ function stepBall(s,b){
   return;
  }
  if(b.pass&&b.pass.end<s.tick)b.pass=null;
+ const px=b.x,py=b.y;
  b.x+=b.vx*DT;b.y+=b.vy*DT;
  const speed=Math.hypot(b.vx,b.vy);
  b.boost=Math.max(0,(b.boost||0)-DT);
@@ -345,9 +349,29 @@ function stepBall(s,b){
  if(b.x<X0+BALL_R||b.x>X1-BALL_R){
   b.x=clamp(b.x,X0+BALL_R,X1-BALL_R);b.vx*=-1;s.stats.banks++;emit(s,'wall',{team:b.team,x:b.vx>0?X0:X1,y:b.y});
  }
- if(b.y<Y0-3||b.y>Y1+3){
-  if(b.x>G0+7&&b.x<G1-7){goal(s,b,b.y<Y0?0:1);return}
-  b.y=b.y<Y0?Y0+4:Y1-4;b.vy*=-1;s.stats.banks++;emit(s,'wall',{team:b.team,x:b.x,y:b.vy>0?Y0:Y1});
+ // Enter through the aperture, not through the surrounding wall. Confirm
+ // only once the trailing edge of the ball has cleared the goal line.
+ const clearMouth=x=>x>=G0+BALL_R&&x<=G1-BALL_R;
+ const crossed=b.vy<0&&py>=Y0&&b.y<Y0?0:b.vy>0&&py<=Y1&&b.y>Y1?1:null;
+ if(crossed!==null){
+  const line=crossed===0?Y0:Y1,x=px+(b.x-px)*((line-py)/(b.y-py));
+  if(clearMouth(x)&&clearMouth(b.x))b.goalMouth=crossed;
+ }
+ if(b.goalMouth===0||b.goalMouth===1){
+  const end=b.goalMouth,line=end===0?Y0:Y1,dir=end===0?-1:1;
+  if((b.y-line)*dir>=0&&clearMouth(b.x)){
+   if((b.y-line)*dir>=BALL_R){goal(s,b,end);return;}
+   return; // In the goal mouth: don't allow a keeper reach behind the line.
+  }
+  b.goalMouth=null;
+ }
+ if(b.y<Y0+BALL_R||b.y>Y1-BALL_R){
+  const top=b.y<Y0+BALL_R,outward=top?b.vy<0:b.vy>0;
+  // The opening has no front wall, so don't stop an aligned ball above the line.
+  if(outward&&(!clearMouth(b.x)||b.y<Y0||b.y>Y1)){
+   b.y=top?Y0+BALL_R:Y1-BALL_R;b.vy*=-1;s.stats.banks++;
+   emit(s,'wall',{team:b.team,x:b.x,y:top?Y0:Y1});
+  }
  }
  for(const k of s.keep)if(keeperReturn(s,k,b))return;
  zombieContact(s,b);
@@ -358,21 +382,16 @@ function tick(s,commands=[]){
  if(s.phase==='end')return s;s.tick++;
  if(s.phase==='kickoff'){
   s.wait-=DT;
-  if(s.wait<=0){s.phase='play';serve(s);emit(s,'whistle');}
+  if(s.wait<=0){s.phase='play';kickoff(s,rng(s)<.5?0:1,true);}
  }else if(s.phase==='play'&&!s.overtime){
   s.time=Math.max(0,s.time-DT);
   if(s.time<=1e-7){
-   if(s.half===1){s.half=2;s.time=s.halfSeconds;emit(s,'half');}
-   else if(s.score[0]===s.score[1]){s.time=0;s.overtime=true;emit(s,'overtime')}
+   if(s.score[0]===s.score[1]){s.time=0;s.overtime=true;emit(s,'overtime')}
    else{s.time=0;s.phase='end';emit(s,'end');return s}
   }
  }
  moveKeeper(s,s.keep[0],commands[0]||{});moveKeeper(s,s.keep[1],commands[1]??keeperAI(s));
  stepZombies(s);
- if(s.phase==='serve'){
-  if(commands[s.restart.team]?.serve)s.restart.request=true;
-  restartTick(s);return s;
- }
  if(s.balls[0])stepBall(s,s.balls[0]);
  return s;
 }

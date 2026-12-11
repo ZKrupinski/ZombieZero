@@ -25,11 +25,14 @@ const chosen=cast.find(h=>h.id===linked?.character)||fallback[0];
 const rivals=cast.filter(h=>h.id!==chosen.id&&S.HERO_CLUB[h.id]!==S.HERO_CLUB[chosen.id]);
 const matchRivals=rivals.length?rivals:fallback.filter(h=>h.id!==chosen.id&&S.HERO_CLUB[h.id]!==S.HERO_CLUB[chosen.id]);
 
-const lang=(requested||navigator.language||'ko').toLowerCase().split('-')[0];
+const supported=['ko','ja','en'],langKey='zz-language-v1';
+const langBase=x=>String(x||'').toLowerCase().split(/[-_]/)[0];
+const deviceLang=()=>[...(navigator.languages||[]),navigator.language].map(langBase).find(l=>supported.includes(l))||'en';
+let langChoice='auto';try{const saved=localStorage.getItem(langKey);if(supported.includes(saved))langChoice=saved;}catch{}
+let lang=supported.includes(langBase(requested))?langBase(requested):langChoice==='auto'?deviceLang():langChoice;
 const teamWords={
- title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Rematch','再戦'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
- intro1:['Bank it. Beat the other keeper.','壁に当てて、相手ゴールへ。'],intro2:['Five a side. One ball. No power-ups.','ゾンビは5対5。ボールは1つ。'],rules:['2 × 2 min · Concede 3 straight to serve','前後半2分 · 3連続失点でサーブ'],pausedText:['The match is paused.','試合を一時停止しました。'],
- how:['Drag left/right · Two fingers to pause','左右にドラッグ・2本指で一時停止'],shots:['Returns','打ち返し'],banks:['Wall bounces','壁バウンド'],bumps:['Bumps','衝突'],bump:['BONK!','ドカッ！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],shot:['SHOT!','シュート！'],intercept:['INTERCEPT!','カット！'],half:['SECOND HALF','後半開始'],reset:['3 STRAIGHT · SERVE','3連続失点 · サーブ'],serve:['SERVE','サーブ'],yourServe:['YOUR SERVE','自分のサーブ'],otherServe:['AI SERVE','AIのサーブ'],
+ settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Rematch','再戦'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
+ shot:['SHOT!','シュート！'],intercept:['INTERCEPT!','カット！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],
  sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],teamPass:['PASS!','パス！'],tackle:['TACKLE!','タックル！'],receive:['ONE-TWO!','ワンツー！'],pass:['Passes','パス'],tackles:['Tackles','タックル'],fouls:['Fouls','ファウル'],fair:['Exhibition results do not affect your main game.','親善試合の結果は本編に影響しません。'],
  volley:['VOLLEY!','ボレー！'],goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
 };
@@ -38,7 +41,7 @@ document.documentElement.lang=['ko','en','ja'].includes(lang)?lang:'ko';
 document.title=tr('title','좀비축구')+' | ZOMBIE ZERO';
 $('sound').textContent=tr('sndOn','소리 켬');
 
-const colors=['#8de2ff','#ffa18e'],fills=['#2588ac','#bc5660'];
+const colors=['#70d5ff','#ff7777'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
 const pitch=art('./soccer-park-goals.webp?v=653'),ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
@@ -46,16 +49,18 @@ const roster=art('./soccer-roster.webp?v=653'),zombies=art('assets/ip/v2/green_z
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
 const impactFX=[];
 const campaignRatio=W/450;
-const campaignKeeper={ace:108,ruby:108,liam:108,mechanic:99.2,scarlet:89.6,luna:89.6,bunny:112,zero:112,riot:100.8,yuki:112,peach:112};
+// Alpha-bounds measurements from the campaign idle tiles: normalize visible
+// body height, not padded tile size. The actual art/rig never stretches.
+const keeperBody={ace:[163,184],ruby:[150,184],liam:[172,184],mechanic:[170,188],scarlet:[172,183],luna:[174,183],bunny:[161,184],zero:[153,184],riot:[172,184],yuki:[170,184],peach:[173,184]};
 // Atlas has an identical foot row (79) in every idle and locomotion tile.
 // Size the measured body, not the square tile's transparent padding.
 const zombieBody=[51,60,58,60],campaignZombie=[53,46,47,47];
 let nativeY=1;
-const refreshAspect=()=>{const {width,height}=c.getBoundingClientRect();if(width>0&&height>0)nativeY=Math.max(.50,Math.min(1.65,(width/W)/(height/H)));};
+const refreshAspect=()=>{const {width,height}=c.getBoundingClientRect();if(width>0&&height>0){nativeY=Math.max(.50,Math.min(1.65,(width/W)/(height/H)));document.documentElement.classList.toggle('clock-beside',c.getBoundingClientRect().top<32);}};
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(refreshAspect).observe(c);
 const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
-let match=[chosen,matchRivals[0]],state=S.make(492324,120,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,serveDrag=false,queued=false,seen=0,previous=0,acc=0;
+let match=[chosen,matchRivals[0]],state=S.make(492324,240,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,seen=0,previous=0,acc=0;
 let muted=linked?.sound===false,ac=null,comicBeat=0,previousHUD='';
 $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');
 $('sound').setAttribute('aria-pressed',String(!muted));
@@ -73,9 +78,9 @@ let fullTried=false,fullPending=false;
 const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const appFull=()=>matchMedia('(display-mode: fullscreen)').matches&&!full();
 function fitFull(){
- root.style.setProperty('--soc-vh',Math.round(window.visualViewport?.height||window.innerHeight)+'px');
+ root.style.setProperty('--soc-vh',Math.round(window.visualViewport?.height||window.innerHeight)+'px');refreshAspect();
  const on=!!full()||appFull(),button=$('fullscreen'),label=on?(lang==='ja'?'全画面を終了':lang==='en'?'Exit fullscreen':'전체화면 닫기'):(lang==='ja'?'全画面':lang==='en'?'Fullscreen':'전체화면');
- button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',label);button.title=label;
+ button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',label);button.title=label;button.textContent='⛶  '+label;
 }
 async function screen(explicit=false){
  if(fullPending||appFull()||(!explicit&&(!mobile||fullTried||full())))return false;
@@ -117,41 +122,68 @@ function cue(type,seed=0){
  const f=patterns[type];if(!f)return;
  f.forEach((hz,i)=>{const t=ac.currentTime+.069*i,o=ac.createOscillator(),amp=ac.createGain();o.type=quiet?'triangle':'sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*((type==='mishap'||type==='whiff'||type==='tumble')?.67:.94),t+.077);amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(type==='goal'?.082:quiet?.026:.048,t+.011);amp.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(amp);amp.connect(ac.destination);o.start(t);o.stop(t+.13);});
 }
-const bullet=(tag,text)=>text?tag+' · '+text:tag;
+const options=$('options-dialog'),langSelect=$('soc-language');
+function localize(){
+ document.documentElement.lang=lang;
+ document.title=tr('title','좀비축구')+' | ZOMBIE ZERO';
+ const labels={'title':tr('paused','일시정지'),'start':tr('resume','계속하기'),'pause-settings':tr('settings','설정'),'pause-main-menu':tr('mainMenu','메인 메뉴'),'play':tr('rematch','다시 경기'),'options-title':tr('options','게임 옵션'),'language-label':tr('language','언어 변경')};
+ for(const [id,text] of Object.entries(labels))$(id).textContent=text;
+ $('pause').setAttribute('aria-label',tr('pause','일시정지'));$('options-toggle').setAttribute('aria-label',tr('options','게임 옵션 열기'));
+ $('match-time').setAttribute('aria-label',tr('remaining','남은 경기 시간'));
+ $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
+ langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
+ $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
+ $('back').href='./?v=656&return=soccer';fitFull();
+}
+langSelect.onchange=()=>{
+ langChoice=langSelect.value;
+ lang=langChoice==='auto'?deviceLang():langChoice;
+ try{if(langChoice==='auto')localStorage.removeItem(langKey);else localStorage.setItem(langKey,langChoice);}catch{}
+ localize();
+ if(state.phase==='end')menu('end');
+};
 function menu(mode){
- $('overlay').hidden=mode==='play';
- $('match-status').hidden=mode==='intro';
- $('play').textContent=mode==='intro'?tr('ready','킥오프'):mode==='pause'?tr('resume','계속하기'):tr('rematch','다시 경기');
- $('tag').textContent=mode==='pause'?'PAUSED':mode==='end'?'FULL TIME':'ZOMBIE ZERO / ARCADE RALLY';
- $('headline').textContent=mode==='pause'?tr('paused','잠깐 쉬어요'):mode==='end'?state.score[0]===state.score[1]?tr('draw','무승부'):state.score[0]>state.score[1]?tr('win','승리'):tr('lose','패배'):tr('title','좀비축구');
- $('caption').replaceChildren();
- const lines=mode==='end'?[state.score.join(' : '),tr('pass','패스')+' '+state.stats.passes.join(' : ')+' · '+tr('tackles','태클')+' '+state.stats.tackles.join(' : ')]:mode==='pause'?[tr('pausedText','경기는 그대로 멈춰 있어요.')]:[tr('intro1','벽에 튕겨, 상대 골문을 노려라.'),tr('intro2','좀비 5대5. 공 하나로 승부.'),tr('rules','전·후반 각 2분 · 3연속 실점하면 서브')];
- lines.forEach((l,i)=>{if(i)$('caption').append(document.createElement('br'));$('caption').append(document.createTextNode(l))});
- $('note').textContent=mode==='intro'?tr('how','좌우 드래그 · 두 손가락으로 일시정지'):mode==='end'?tr('fair','친선 경기 결과는 본편 진행에 영향을 주지 않아요.'):'';
+ $('overlay').hidden=mode!=='pause';$('end-card').hidden=mode!=='end';
+ if(mode!=='end')return;
+ $('headline').textContent=state.score[0]===state.score[1]?tr('draw','무승부'):state.score[0]>state.score[1]?tr('win','승리'):tr('lose','패배');
+ $('caption').replaceChildren(document.createTextNode(state.score.join(' : ')),document.createElement('br'),document.createTextNode(tr('pass','패스')+' '+state.stats.passes.join(' : ')+' · '+tr('tackles','태클')+' '+state.stats.tackles.join(' : ')));
+ $('note').textContent=tr('fair','친선 경기 결과는 본편 진행에 영향을 주지 않아요.');
 }
 function start(){
- if(paused){pause(false);return}
- void screen();initSound();
  match=[chosen,matchRivals[Math.floor(Math.random()*matchRivals.length)]];
  match.forEach(h=>keeperSheets(h.id));
- state=S.make(Math.floor(Math.random()*4294967295)||1,120,match);
- seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;queued=false;inputX=null;ptr=null;serveDrag=false;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
+ state=S.make(Math.floor(Math.random()*4294967295)||1,240,match);
+ seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
 }
 function pause(force){
- if(!playing||state.phase==='end')return;
- paused=force??!paused;keys.clear();inputX=null;ptr=null;serveDrag=false;queued=false;acc=0;menu(paused?'pause':'play');
- if(!paused){initSound();c.focus({preventScroll:true})}
+ if(!playing||state.phase==='end'||options.open)return;
+ const next=force??!paused;
+ if(next===paused)return;
+ paused=next;keys.clear();inputX=null;ptr=null;acc=0;menu(paused?'pause':'play');
+ if(!paused){initSound();c.focus({preventScroll:true})}else $('start').focus({preventScroll:true});
 }
-$('play').onclick=start;
-$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));if(!muted)initSound()};
+let resumeOnClose=false;
+function showOptions(){
+ if(options.open)return;
+ resumeOnClose=playing&&!paused;
+ if(resumeOnClose)pause(true);
+ options.showModal();
+}
+options.addEventListener('close',()=>{if(resumeOnClose){resumeOnClose=false;pause(false);}else if(paused)$('pause-settings').focus();});
+$('play').onclick=()=>{void screen();initSound();start()};
+$('pause').onclick=()=>pause();$('start').onclick=()=>pause(false);
+$('options-toggle').onclick=$('pause-settings').onclick=showOptions;
+$('options-close').onclick=()=>options.close();
+$('pause-main-menu').onclick=()=>location.assign($('back').href);
+$('sound').onclick=()=>{muted=!muted;localize();if(!muted)initSound();};
+const kickAccess=()=>{void screen();initSound();};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('button,a,select,dialog'))kickAccess();},{capture:true});
 const plays=new Set(['ArrowLeft','ArrowRight','KeyA','KeyD']);
 window.addEventListener('keydown',e=>{
+ if(options.open)return;
  if(e.code==='Escape'){e.preventDefault();pause();return;}
  if(!playing||paused)return;
- if(e.code==='Space'&&state.restart?.team===0&&e.target.tagName!=='BUTTON'){
-  e.preventDefault();if(!e.repeat){queued=true;initSound();}return;
- }
- if(plays.has(e.code)){e.preventDefault();inputX=null;keys.add(e.code);}
+ if(plays.has(e.code)){kickAccess();e.preventDefault();inputX=null;keys.add(e.code);}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>pause(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
@@ -163,7 +195,7 @@ function slide(e){
 touchZone.onpointerdown=e=>{
  if(!playing||paused||e.button!==0||e.target.closest('button,a'))return;
  if(ptr!==null){if(e.pointerType==='touch'&&e.pointerId!==ptr)pause(true);return;}
- ptr=e.pointerId;keys.clear();lastPointerX=e.clientX;inputX=state.keep[0].x;serveDrag=state.restart?.team===0;
+ ptr=e.pointerId;keys.clear();lastPointerX=e.clientX;inputX=state.keep[0].x;
  e.preventDefault();touchZone.setPointerCapture(ptr);initSound();
 };
 touchZone.onpointermove=e=>{
@@ -176,25 +208,24 @@ touchZone.onpointermove=e=>{
 touchZone.onpointerup=e=>{
  if(e.pointerId!==ptr)return;
  slide(e);ptr=null;
- if(serveDrag&&state.restart?.team===0)queued=true;
- serveDrag=false;
+ 
 };
-touchZone.onlostpointercapture=touchZone.onpointercancel=e=>{if(e.pointerId===ptr){ptr=null;serveDrag=false;inputX=null;}};
-function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return inputX!==null?{x:inputX,serve:queued}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA'),serve:queued};}
+touchZone.onlostpointercapture=touchZone.onpointercancel=e=>{if(e.pointerId===ptr){ptr=null;inputX=null;}};
+function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return inputX!==null?{x:inputX}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA')};}
 function event(e){
- const words={teamPass:'패스!',tackle:'태클!',receive:'받았다!',volley:'발리슛!',goal:'골!',own:'자책골!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',shot:'슛!',intercept:'가로챘다!',overtime:'골든골',whistle:'랠리 시작',half:'후반 시작',reset:'3연속 실점 · 서브',serve:'서브!'};
- const text=words[e.type]&&tr(e.type,words[e.type]);cue(e.type,e.id);
- if(e.type==='wall'||e.type==='return'||e.type==='bump'||e.type==='volley'||e.type==='tackle'){
+ const words={teamPass:'패스!',tackle:'태클!',receive:'받았다!',volley:'발리슛!',goal:'골!',own:'자책골!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',shot:'슛!',intercept:'가로챘다!',overtime:'골든골'};
+ const text=words[e.type]&&tr(e.type,words[e.type]);cue(e.type==='kickoff'?'whistle':e.type,e.id);
+ if(e.type==='wall'||e.type==='return'||e.type==='bump'||e.type==='volley'||e.type==='tackle'||e.type==='kickoff'){
   const x=Math.max(36,Math.min(W-36,e.x)),y=Math.max(31,Math.min(H-31,e.y));
   impactFX.push({x,y,t:0,id:e.id,kind:e.type});if(impactFX.length>36)impactFX.shift();
  }
  if(e.type==='goal'||e.type==='own'){
   const end=e.y<CY?1:0;
-  netImpulse[end]={age:0,x:e.x,lane:e.x<CX-31?0:e.x>CX+31?2:1};
+  netImpulse[end]={age:0,start:Math.abs(e.y-(end?S.Y0:Y1)),x:e.x,lane:e.x<CX-31?0:e.x>CX+31?2:1};
  }
  if(['goal','own','return','volley'].includes(e.type))comicBeat=e.type==='return'||e.type==='volley'?.15:.43;
  if(text){
-  const big=['goal','own','whistle','overtime','half','reset'].includes(e.type);
+  const big=['goal','own','overtime'].includes(e.type);
   const show=big||!banners.some(b=>!b.big&&b.life>.39&&Math.hypot(b.x-e.x,b.y+42-e.y)<96);
   if(show){if(big)banners.length=0;banners.push({text,x:big?CX:Math.max(100,Math.min(W-100,e.x)),y:big?CY-87:Math.max(25,e.y-39),life:big?.82:.69,age:0,big,team:e.team,type:e.type,tilt:e.id%2?-.10:.10});if(banners.length>6)banners.shift()}
  }
@@ -219,12 +250,12 @@ function fallbackField(){
 function actor(p,keeper,t){
  g.save();g.translate(p.x,p.y);g.scale(1,nativeY);
  const col=colors[p.team],lunge=state.volley?.z===p.id&&!keeper;
- const gameBall=state.balls[0],cue=!keeper&&(gameBall?.owner===p.id||gameBall?.pass?.to===p.id);
- if(!keeper&&(cue||lunge)){
-  const y=-(campaignZombie[p.kind]+17);
-  g.beginPath();g.moveTo(-4,y);g.lineTo(4,y);g.lineTo(0,y+5);g.closePath();
-  g.fillStyle=lunge?'#ffe887':col;g.fill();
- }
+ const gameBall=state.balls[0],carrier=gameBall?.owner===p.id,receiver=gameBall?.pass?.to===p.id;
+ const markerY=keeper?(p.team?-75:-98):-(campaignZombie[p.kind]*campaignRatio+7);
+ g.save();g.translate(0,markerY);
+ if(lunge||carrier||receiver){g.fillStyle='#17222c';g.beginPath();g.moveTo(-6,-4);g.lineTo(6,-4);g.lineTo(0,4);g.closePath();g.fill();g.fillStyle=lunge?'#ffdb79':col;g.beginPath();g.moveTo(-4,-2);g.lineTo(4,-2);g.lineTo(0,2.5);g.closePath();g.fill();}
+ else{g.fillStyle='#13212b';g.beginPath();g.roundRect(-8,-3,16,6,3);g.fill();g.fillStyle=col;g.beginPath();g.roundRect(-6,-1.5,12,3,1.5);g.fill();}
+ g.restore();
  if(lunge&&state.tick>=state.volley.prep)g.translate(0,-4);
  if(!keeper&&p.fall>0){
   const fall=Math.sin(Math.min(Math.PI/2,p.fall*2.6)),dir=p.spin||1;
@@ -238,9 +269,9 @@ function actor(p,keeper,t){
   if(sharpImage(im)){
    if(p.team)g.scale(-1,1);
    const sx=(row>=0?frame:frame%4)*192,sy=(row>=0?row:Math.floor(frame/4))*192;
-   const id=match[p.team].id,draw=(campaignKeeper[id]||108)*campaignRatio;
-   const origin=row>=0?-59*campaignRatio:id==='mechanic'?41*campaignRatio-draw*.948:43*campaignRatio-draw;
-   g.drawImage(im,sx,sy,192,192,-draw/2,origin-(p.team?0:17),draw,draw);
+   const id=match[p.team].id,[body,base]=keeperBody[id]||keeperBody.ace,draw=88*campaignRatio*192/body;
+   const origin=(p.team?22:0)-draw*base/192;
+   g.drawImage(im,sx,sy,192,192,-draw/2,origin,draw,draw);
    if(p.team)g.scale(-1,1);
   }
   else {g.fillStyle=fills[p.team];g.fillRect(-19,-18,38,24);g.fillStyle=col;g.fillRect(-15,-16,30,5);g.fillStyle='#f6d9b2';g.fillRect(-8,-32,16,14)}
@@ -292,8 +323,8 @@ function paintGoals(){
   // A goal already counted in the sim keeps a short visual copy: the
   // same ball crosses the opening, strikes the back net, and drops inside.
   if(hit&&hit.age<.43){
-   const side=end?-1:1,travel=hit.age<.113?4+33*Math.pow(hit.age/.113,.78):37-12*(1-Math.exp(-(hit.age-.113)*18));
-   const depth=travel-(2.3+Math.sin(hit.age*12)*2.5),x=hit.x+7*Math.sin(Math.min(1,hit.age/.19)*.92);
+   const side=end?-1:1,travel=hit.age<.113?hit.start+(37-hit.start)*Math.pow(hit.age/.113,.78):37-12*(1-Math.exp(-(hit.age-.113)*18));
+   const depth=travel,x=hit.x+5*Math.sin(Math.min(1,hit.age/.19)*.92);
    g.save();g.globalAlpha=Math.min(1,(.43-hit.age)/.12);
    ballStamp(x,y+side*depth,hit.age*28,side*1.57,25);
    g.restore();
@@ -302,27 +333,22 @@ function paintGoals(){
   g.drawImage(net,col*496,(hit?.lane??1)*256,496,256,CX-124,y-64,248,128);
  }
 }
-// A compact broadcast bug outside the left edge of the goal mouth.
+// The score belongs to the goal that received it. Team identifiers are
+// colored above the players to match the goal they attack, not their half.
 function scoreboard(){
- if($('match-status').hidden)return;
  const sec=Math.max(0,Math.ceil(state.time-1e-7)),clock=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
- const phase=state.overtime?'GG':state.half===1?'1H':'2H',labels=state.clubs.map(i=>S.CLUBS[i].code);
- const line=labels[0]+' '+state.score[0]+' : '+state.score[1]+' '+labels[1]+' · '+phase+' '+(state.overtime?'':clock);
+ if($('match-time').textContent!==clock)$('match-time').textContent=clock;
+ const line=state.score.join(' : ');
  if(previousHUD!==line){$('match-status').textContent=line;previousHUD=line;}
- g.save();g.translate(8,9);g.scale(1,nativeY);g.textBaseline='middle';
- g.fillStyle='#0c1525f5';g.beginPath();g.roundRect(0,0,122,46,5);g.fill();
- g.fillStyle='#294159';g.fillRect(0,24,122,1);
- g.fillStyle='#1b4559';g.fillRect(0,0,42,24);
- g.fillStyle='#6b3036';g.fillRect(80,0,42,24);
- g.fillStyle=colors[0];g.fillRect(0,22,42,2);
- g.fillStyle=colors[1];g.fillRect(80,22,42,2);
- g.textAlign='center';g.font='900 12px system-ui,sans-serif';
- g.fillStyle='#f0f6fd';g.fillText(labels[0],21,12);g.fillText(labels[1],101,12);
- g.font='1000 13px system-ui,sans-serif';g.fillText(state.score.join('–'),61,12,35);
- g.fillStyle=state.overtime?'#ffdb77':'#9be18e';g.fillRect(8,33,5,5);
- g.textAlign='left';g.font='850 10px system-ui,sans-serif';g.fillText(phase,18,36);
- g.textAlign='right';g.font='900 14px ui-monospace,monospace';g.fillStyle='#fff1c9';
- g.fillText(state.overtime?'GOLDEN':clock,114,36);g.restore();
+ for(const [team,y] of [[0,18],[1,724]]){
+  const score=String(state.score[team]),w=Math.max(42,26+score.length*12);
+  g.save();g.translate(CX,y);g.scale(1,nativeY);
+  g.fillStyle='#101a26f5';g.strokeStyle='#344954';g.lineWidth=1.4;
+  g.beginPath();g.roundRect(-w/2,-13,w,26,5);g.fill();g.stroke();
+  g.fillStyle=colors[team];g.fillRect(-w/2+6,9,w-12,1.4);
+  g.font='900 17px ui-monospace,monospace';g.textAlign='center';g.textBaseline='middle';
+  g.fillText(score,0,-1);g.restore();
+ }
 }
 function render(){
  if(sharpImage(pitch))g.drawImage(pitch,0,0,W,H);else fallbackField();
@@ -331,14 +357,6 @@ function render(){
  for(const b of state.balls)paintBall(b);
  for(const q of [...state.z,...state.keep].sort((a,b)=>a.y-b.y))actor(q,q.id<2,t);
  for(const b of state.balls)paintBallFace(b);
- if(state.restart){
-  const k=state.keep[state.restart.team],text=tr('serve','서브');
-  g.save();g.font='900 14px system-ui';g.textAlign='center';g.textBaseline='middle';
-  const w=g.measureText(text).width+23,x=Math.max(w/2+5,Math.min(W-w/2-5,k.x)),y=k.y+(k.team?86:-83);
-  g.fillStyle='#172636f5';g.fillRect(x-w/2,y-12,w,24);
-  g.strokeStyle=colors[k.team];g.lineWidth=1.8;g.strokeRect(x-w/2,y-12,w,24);
-  g.fillStyle=colors[k.team];g.fillText(text,x,y);g.restore();
- }
  for(const p of pulses){
   g.save();g.globalAlpha=p.life*2.35;const r=p.r*(1.6-p.life*3);
   ring(p.x,p.y,r,r*.76,p.color,1.8);g.restore();
@@ -391,7 +409,7 @@ function frame(now){
  if(playing&&!paused){
   acc+=dt;
   while(acc>=DT&&playing){
-   S.tick(state,[command()]);queued=false;acc-=DT;
+   S.tick(state,[command()]);acc-=DT;
    for(const e of state.events){if(e.id>seen){event(e);seen=e.id}}
    if(state.phase==='end'){playing=false;menu('end');break}
    for(const b of state.balls){
@@ -412,5 +430,5 @@ function frame(now){
  if(!paused)for(let end=0;end<2;end++){const hit=netImpulse[end];if(hit&&(hit.age+=dt)>.52)netImpulse[end]=null;}
  render();requestAnimationFrame(frame);
 }
-menu('intro');render();requestAnimationFrame(frame);
+localize();start();render();requestAnimationFrame(frame);
 })();
