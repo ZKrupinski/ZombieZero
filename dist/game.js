@@ -729,7 +729,7 @@ function drawEffectLightSpills(){
  }
  for(const b of bazookaBlasts){
   const u=b.t/Math.max(.01,b.life||.39);
-  if(u<1)drawProjectedLightSpill(b.x,b.y,96,[255,174,70],.65*(1-u),38);
+  if(u<1)drawProjectedLightSpill(b.x,b.y,104,[255,158,54],.81*Math.pow(1-u,1.4),40);
  }
  for(let i=0;i<fx.length;i++){
   const f=fx[i];
@@ -2965,7 +2965,7 @@ function beginEndlessShift(){
  endlessBackgroundWait=0;window.ZZStageArt?.load?.(stageArtForWave(wave+1));prepareStageArt(wave+1);
  releaseInput();
  // Clear old-stage pickups, buffs, rockets, and all extra balls.
- clearSkills();resetBalls();junk=[];bossTrashShots.length=0;itemPickupFX=[];
+ clearSkills(true);resetBalls();junk=[];bossTrashShots.length=0;itemPickupFX=[];
  for(const p of citizens)p.shooting=0;
  cheerTime=Math.max(cheerTime,.4);
  hud();if(!window.ZZAudioDirector)sfx('wave');feedback('wave');
@@ -3143,7 +3143,7 @@ function resetBalls(){
  // stagger and knockback timers unchanged; only clear cosmetic flashes.
  for(const z of foes){z.flash=0;z.bankFlashUntil=0;z.fortressBossFlashUntil=0;delete z.fortressContactCel}
  if(typeof heroStrikeVisual!=='undefined')heroStrikeVisual=null;killCombo=0;killTimer=0;comboPop=0;comboDisplayTime=0;balls=[newBall()];combo=0;hud()}
-function clearSkills(){active={};items=[];rockets=[];bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
+function clearSkills(keepRocketVisual=false){active={};items=[];rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
 function start(selectedMode='campaign'){
@@ -3809,7 +3809,7 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   else if(amount<2)sfx('hit');
  }
  if(z.hp<=0){
-  enemyDeath(z,critical);
+  if(impact?.rocketBlast)enemyDeath(z,critical,impact.rocketBlast);else enemyDeath(z,critical);
    if(z.boss)window.ZZProgression?.grant?.('boss',wave,25);
   if(critical)burst(z.x+z.w/2,z.y+8,'#fff0ad',17);
   recordKill();if(z.boss)citizenReaction('boss');foes.splice(foes.indexOf(z),1);
@@ -4368,7 +4368,20 @@ function enemyReaction(z,n,impact,ballHit=true){
   if(z.boss)z.bossStaggerReadyAt=clock+BOSS_STAGGER_REARM;
  }
 }
-function enemyDeath(z,critical=false){
+// A cosmetic corpse trajectory: no living collider or hitbox is moved.
+function rocketDeathFlight(z,blast){
+ const midX=z.x+z.w*.5,midY=z.y+z.h*.5;
+ const rx=midX-blast.x,ry=midY-blast.y,from=Math.hypot(rx,ry);
+ const angle=from>.75?Math.atan2(ry,rx):blast.seed+(z.seed||0)*2.399963;
+ const size=z.miniScale||1,falloff=1-Math.min(1,from/Math.max(1,blast.radius));
+ const distance=(z.boss?33+falloff*21:57+falloff*41)*(size<1?.74:1);
+ return {
+  dx:Math.max(z.w*.3,Math.min(W-z.w*.3,midX+Math.cos(angle)*distance))-midX,
+  dy:Math.max(z.h*.26,Math.min(H-z.h*.26,midY+Math.sin(angle)*distance))-midY,
+  lift:(z.boss?17:25)*Math.max(.68,size)
+ };
+}
+function enemyDeath(z,critical=false,blast=null){
  enemyAnim(z);
  // The green mascot uses its approved 8+10-frame death atlas, rather than
  // the generic 2-key critical/death poses shared by the other 9 object types.
@@ -4379,8 +4392,12 @@ function enemyDeath(z,critical=false){
  const greenSprite=isGreen&&window.ZZGreenDeath?.ready===true;
  const spriteMode=largeBossSprite||eliteSprite||objectSprite||greenSprite;
  const split=largeBossSprite?(critical?.94:.78):eliteSprite?.72:objectSprite?(z.boss?(critical?.94:.78):(critical?.58:.52)):(greenSprite?(critical?.580:.520):(critical?.580:(z.boss?.32:.12)));
- const freeze=Math.max(0,(z.hitShakeUntil||0)-clock);
- enemyDeaths.push({source:z,z:{...z,flash:.12},critical,spriteMode,t:0,freeze,split:split+freeze,done:false});}
+ const freeze=blast?.034:Math.max(0,(z.hitShakeUntil||0)-clock);
+ if(blast){
+  const position=typeof knockVisualPosition==='function'?knockVisualPosition(z):z;
+  const sprite={...z,x:position.x,y:position.y,flash:0};
+  enemyDeaths.push({source:z,z:sprite,critical,spriteMode,t:0,freeze,split:Math.max(.52,split)+freeze,done:false,rocketBlast:rocketDeathFlight(sprite,blast)});
+ }else enemyDeaths.push({source:z,z:{...z,flash:.12},critical,spriteMode,t:0,freeze,split:split+freeze,done:false});}
 function updateEnemyVisuals(dt){
  for(const ghost of dodgeGhosts)ghost.t+=dt;
  compactVisualQueue(dodgeGhosts,ghost=>ghost.t<ghost.life);
@@ -4412,12 +4429,18 @@ function drawEnemyDeaths(){
  const single=arguments[0];
  for(const d of single?[single]:enemyDeaths){
   if(d.source)drawTrashContact(d.source);
+  const rocket=d.rocketBlast;
+  if(rocket){
+   // Controlled lift with a fast outbound shove, without changing death cels.
+   const u=Math.min(1,d.t/.32),distance=1-Math.pow(1-u,3),arc=Math.sin(Math.PI*u);
+   g.save();g.translate(rocket.dx*distance,rocket.dy*distance-rocket.lift*arc);
+  }
   if(d.t<(d.freeze||0)){
    g.save();
    const t=d.t/Math.max(.001,d.freeze||.105);
    g.filter=t<.68?'brightness(2.25) saturate(.52)':'brightness(1.64) saturate(.83)';
    const jitter=hitShakeOffset(d.t,d.freeze||.105,!!d.z.boss);
-   g.translate(jitter.x,jitter.y);zombie(d.z);g.restore();continue;
+   g.translate(jitter.x,jitter.y);zombie(d.z);g.restore();if(rocket)g.restore();continue;
   }
   const elapsed=Math.max(0,d.t-(d.freeze||0));
   const duration=Math.max(.01,d.split-(d.freeze||0));
@@ -4428,7 +4451,10 @@ function drawEnemyDeaths(){
   const deathAlpha=progress<=.75?1:Math.max(0,(1-progress)*4);
   g.save();
   g.globalAlpha=(Number.isFinite(g.globalAlpha)?g.globalAlpha:1)*deathAlpha;
-  if((d.z.miniScale||1)<1){
+  if(rocket&&!d.spriteMode){
+   // Keep the approved live sprite in flight if its death strip is loading.
+   zombie(d.z);
+  }else if((d.z.miniScale||1)<1){
    // Only Mini Horde uses scaled virtual dimensions. Base modes keep the
    // exact legacy death renderer and its approved atlas timing.
    drawMiniEnemy(d.z,visual=>{
@@ -4451,7 +4477,7 @@ function drawEnemyDeaths(){
    else if(d.spriteMode&&window.ZZGreenDeath?.ready===true)
     window.ZZGreenDeath.draw(g,d.z,d.critical,elapsed);
   }
-  g.restore();
+  g.restore();if(rocket)g.restore();
  }
 }
 // Apply a single uniform canvas transform to the APPROVED bitmap renderers,
@@ -6816,11 +6842,12 @@ function updateBazooka(dt){
  for(const p of citizens)p.shooting=Math.max(0,(p.shooting||0)-dt);
  for(const r of [...rockets]){r.t+=dt;if(r.t<r.duration)continue;rockets.splice(rockets.indexOf(r),1);
   const radius=r.radius??BAZOOKA_RADIUS_MAX;
-  bazookaBlasts.push({x:r.tx,y:r.ty,radius,t:0,life:.39,seed:Math.random()*6.28});
+  const blast={x:r.tx,y:r.ty,radius,t:0,life:.52,seed:Math.random()*6.28};
+  bazookaBlasts.push(blast);
   effect(r.tx,r.ty,'#ffd16c',radius*.94,'BAZOOKA!',false,false);feedback('blast');
   burst(r.tx,r.ty,'#ffae65',Math.round(14+radius*.27));
   sfx('blast');
-  for(const z of [...foes]){const dx=r.tx-clamp(r.tx,z.x,z.x+z.w),dy=r.ty-clamp(r.ty,z.y,z.y+z.h);if(dx*dx+dy*dy<=radius*radius){damage(z,BAZOOKA_DAMAGE+(typeof growth==='function'?growth('bazookaPower')*.4:0),false,{x:z.x+z.w/2-r.tx,y:z.y+z.h/2-r.ty});if(mode!=='playing')return}}
+  for(const z of [...foes]){const dx=r.tx-clamp(r.tx,z.x,z.x+z.w),dy=r.ty-clamp(r.ty,z.y,z.y+z.h);if(dx*dx+dy*dy<=radius*radius){damage(z,BAZOOKA_DAMAGE+(typeof growth==='function'?growth('bazookaPower')*.4:0),false,{x:z.x+z.w/2-r.tx,y:z.y+z.h/2-r.ty,rocketBlast:blast});if(mode!=='playing')return}}
  }
  if(!has('bazooka')||!foes.length||(runMode!=='endless'&&balls[0]?.held))return;
  if(runMode==='endless'&&foes.some(z=>z.boss)&&supportRisk()<2)return;
@@ -6891,15 +6918,32 @@ function drawBazooka(){
   }
   g.restore();
  }
- if(bazookaBlasts.length)luminous(()=>{for(const b of bazookaBlasts){
-  const t=clamp(b.t/.39,0,1);
-  if(t>=1)continue;
-  drawPixelBurst(b.x,b.y,t,(b.radius??88)*.94,68,b.seed||0,
-    ['#ffffff','#ffedb3','#ffcb5d','#ff9036','#e96733'],0);
-  g.save();g.globalAlpha=Math.max(0,(1-t*4)*.88);
-  const box=(b.radius??88)*.52*(1-t*.42);
-  g.fillStyle='#fff7c9';g.fillRect(b.x-box/2,b.y-box/2,box,box);g.restore();
- }});
+ if(bazookaBlasts.length)luminous(
+  ()=>{for(const b of bazookaBlasts)drawRocketImpact(b,false)},
+  ()=>{for(const b of bazookaBlasts)drawRocketImpact(b,true)}
+ );
+}
+const ROCKET_BURST_COLORS=['#fff7dc','#ffdf7b','#ffb34d','#ff7737','#dd562f'];
+const ROCKET_BLOOM_COLORS=['#fff5ce','#ffca6b','#ff9145'];
+function drawRocketImpact(b,bloom){
+ const t=Math.min(1,b.t/(b.life||.52));if(t>=1)return;
+ const radius=b.radius??88,sweep=.22+1.13*(1-Math.pow(1-t,2.8));
+ const ring=radius*sweep,fade=Math.pow(1-t,1.5);
+ const full=typeof fxEnabled==='undefined'||fxEnabled;
+ g.save();
+ g.globalCompositeOperation='lighter';
+ g.globalAlpha=fade*(bloom?.46:.69);g.strokeStyle=bloom?'#ffba50':'#ffd88f';
+ g.lineWidth=(bloom?9:3.5)*(1-.69*t);g.beginPath();
+ g.ellipse?.(b.x,b.y,ring,ring*.68,0,0,Math.PI*2);g.stroke?.();
+ if(t<.19){
+  const core=radius*.26*(1-t*.42);
+  g.globalAlpha=(1-t/.19)*(bloom?.92:.82);g.fillStyle=bloom?'#ffe2a2':'#fff8df';
+  g.fillRect(b.x-core,b.y-core,core*2,core*2);
+ }
+ g.restore();
+ // One compact selection enters the bloom layer, without per-spark blur.
+ drawPixelBurst(b.x,b.y,t,radius*.94,bloom?16:full?42:22,b.seed||0,
+  bloom?ROCKET_BLOOM_COLORS:ROCKET_BURST_COLORS,0,bloom?1.24:.85,.43,1.4,0);
 }
 
 function drawJunk(){for(const j of junk){
