@@ -2,6 +2,9 @@
 'use strict';
 const S=window.ZZSoccer,$=id=>document.getElementById(id),c=$('field'),g=c.getContext('2d');
 const {W,H,DT,CX,CY,Y1,BALL_R}=S;
+// Same presentation resolution as the default campaign; retain the neutral
+// soccer sim coordinates and exact hit/goal positions without rescaling physics.
+g.setTransform(c.width/W,0,0,c.height/H,0,0);
 const requested=new URLSearchParams(location.search).get('lang');
 const lang=(requested||navigator.language||'ko').toLowerCase().split('-')[0];
 const teamWords={
@@ -18,9 +21,9 @@ $('sound').textContent=tr('sndOn','소리 켬');
 
 const colors=['#8de2ff','#ffa18e'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
-const pitch=art('./soccer-park-goals.webp?v=652'),ballArt=art('./soccer-ball.webp?v=652');
-const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=652')),netImpulse=[null,null];
-const roster=art('./soccer-roster.webp?v=652'),zombies=art('assets/ip/v2/green_zombie.png');
+const pitch=art('./soccer-park-goals.webp?v=653'),ballArt=art('./soccer-ball.webp?v=653');
+const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
+const roster=art('./soccer-roster.webp?v=653'),zombies=art('assets/ip/v2/green_zombie.png');
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
 const impactFX=[],zSize=[42,48,48,48,61,62,70,66];
 let nativeY=1;

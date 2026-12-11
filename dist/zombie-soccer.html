@@ -10,12 +10,10 @@ button,a{font:inherit}button{color:inherit;cursor:pointer}button:focus-visible,a
 .tool{display:inline-grid;place-items:center;background:#151f2c;border:1px solid #41505b;border-radius:7px;min-height:36px;min-width:48px;padding:4px 8px;font-size:11px;font-weight:750;white-space:nowrap;text-decoration:none;color:var(--paper)}
 .dialog-tools{display:flex;justify-content:center;gap:6px;margin:13px 0 0}
 .stage{width:100%;height:100%;position:relative;touch-action:none;isolation:isolate;overflow:hidden;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;background:#213f3d}
-canvas{display:block;width:100%;height:100%;min-height:0;min-width:0;touch-action:none}
+#field{display:block;width:min(100%,calc(var(--soc-vh,100dvh)*450/710));height:auto;aspect-ratio:450/710;min-height:0;min-width:0;touch-action:none}
+.stage::before{content:"";position:absolute;inset:-18px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#1628209e,#263a248a 40%,#151f259c),url("./soccer-park-goals.webp?v=653") center/cover;filter:blur(14px)}
+
 canvas:focus{outline:none}
-@media (orientation:landscape){
- .stage::before{content:"";position:absolute;inset:-22px;z-index:-1;pointer-events:none;background:linear-gradient(#14282095,#101f25b8),url("./soccer-park-goals.webp?v=652") center/cover;filter:blur(14px)}
- #field{width:min(100%,calc(var(--soc-vh,100dvh)*.76));height:100%}
-}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0b1325a9;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));backdrop-filter:blur(2px)}[hidden]{display:none!important}
 .panel{width:min(100%,355px);min-width:0;text-align:center;border-radius:12px;border:1px solid #5d747f;background:linear-gradient(150deg,#263846f7,#131d2afc);padding:clamp(13px,4vw,24px) 13px;box-shadow:0 13px 34px #08111bbb}
 .tag{color:var(--lime);font-size:10px;letter-spacing:.22em;font-weight:900}.panel h1{margin:6px 0 7px;font-weight:950;line-height:1.1;letter-spacing:-.035em;font-size:clamp(26px,7vw,48px);color:#fff5cf;text-shadow:0 3px #566648}.panel p{font-size:clamp(11px,3vw,14px);color:#d1dedb;line-height:1.55;margin:9px 0}.note{font-size:11px!important;color:#9caeb9!important}
@@ -26,11 +24,11 @@ canvas:focus{outline:none}
 </style></head>
 <body><main>
 <div class="stage">
-<canvas id="field" width="480" height="760" tabindex="0" aria-label="좀비축구 경기장. 아래쪽 골키퍼를 좌우로 조종합니다."></canvas>
+<canvas id="field" width="450" height="710" tabindex="0" aria-label="좀비축구 경기장. 아래쪽 골키퍼를 좌우로 조종합니다."></canvas>
 <section id="overlay" class="overlay" aria-label="경기 메뉴"><div class="panel">
 <div id="tag" class="tag">ZOMBIE ZERO / EXHIBITION</div><h1 id="headline">좀비축구</h1><p id="caption">내 골문은 내가 지킨다.<br>팀워크는 좀비들한테 기대하지 말 것.</p>
 <div id="cast" class="cast" role="group" aria-label="내 골키퍼 선택"><button type="button" data-hero="0" aria-pressed="true" aria-label="ACE"><span aria-hidden="true" style="--row:0px"></span></button><button type="button" data-hero="1" aria-pressed="false" aria-label="RUBY"><span aria-hidden="true" style="--row:-48px"></span></button><button type="button" data-hero="2" aria-pressed="false" aria-label="RIA"><span aria-hidden="true" style="--row:-96px"></span></button></div>
 <button type="button" id="play" class="primary">킥오프</button><p class="note" id="note">좌우 드래그 또는 ← → · 아이템 자동 사용</p>
 <nav class="dialog-tools" aria-label="경기 메뉴"><a id="back" class="tool" href="./">‹ ZOMBIE ZERO</a><button id="sound" class="tool" type="button" aria-pressed="true">소리 켬</button><button id="fullscreen" class="tool" type="button" aria-label="전체화면" aria-pressed="false">⛶</button></nav>
 </div></section></div>
-</main><script src="assets/ip/item-icons.js?v=56"></script><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=652"></script><script src="zombie-soccer-view.js?v=652"></script></body></html>
+</main><script src="assets/ip/item-icons.js?v=56"></script><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=653"></script><script src="zombie-soccer-view.js?v=653"></script></body></html>
