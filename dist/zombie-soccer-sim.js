@@ -4,11 +4,11 @@
  const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
 })(globalThis,function(){
 'use strict';
-const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=12,DIVE_TIME=.28,MAX_BALLS=5;
+const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=12,MAX_BALLS=5;
 const SKILLS=['power','pierce','multi'];
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const sign=t=>t===0?-1:1,base=t=>t===0?Y1:Y0;
-const height=(team,y)=>clamp(y,team?Y0+15:Y1-158,team?Y0+158:Y1-15);
+const keeperY=team=>base(team)+sign(team)*39;
 const axis=v=>clamp(Number(v)||0,-1,1);
 function rng(s){let x=s.rng|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0;return s.rng/4294967296}
 function emit(s,type,p=null,skill){
@@ -26,14 +26,14 @@ function serve(s,team=s.serveTeam){
 function item(s,k,kind){
  // Same sequence and equivalent near-goal lanes for both teams.
  const cycle=s.itemOrder[k.team],lane=[-74,74,-56,56][cycle%4]*(k.team?-1:1);
- return {id:++s.itemId,team:k.team,x:CX+lane,y:base(k.team)+sign(k.team)*(73+cycle%2*13),kind,phase:rng(s)*6.28,spawn:s.tick};
+ return {id:++s.itemId,team:k.team,x:CX+lane,y:base(k.team)+sign(k.team)*(55+cycle%2*4),kind,phase:rng(s)*6.28,spawn:s.tick};
 }
 function make(seed=492324,seconds=120){
  const s={rng:seed>>>0||1,tick:0,time:seconds,halfSeconds:seconds,half:1,phase:'kickoff',wait:.42,score:[0,0],streak:[0,0],overtime:false,restart:null,events:[],eventId:0,ballId:0,itemId:0,keep:[],z:[],balls:[],items:[],serveTeam:0,
-  ai:{x:CX,y:Y0+48,next:0,kick:false,skill:false},nextItem:[8,8],itemOrder:[0,0],rareAt:9,lastComic:-1e3,
+  ai:{x:CX,next:0},nextItem:[8,8],itemOrder:[0,0],rareAt:9,lastComic:-1e3,
   stats:{returns:[0,0],skills:[0,0],loot:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,own:0,lastTeam:null}};
  for(let team=0;team<2;team++){
-  const k={id:team,team,x:CX,y:base(team)+sign(team)*38,vx:0,vy:0,r:22,cool:0,lunge:0,hit:0,bag:[],armed:null,skillTime:0};
+  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:22,hit:0,bag:[],armed:null};
   s.keep.push(k);
   [[110,166],[329,204],[215,265],[376,293]].forEach(([x,d],role)=>{
    const hx=team?W-x:x,hy=base(team)+sign(team)*d,id=2+s.z.length;
@@ -54,15 +54,12 @@ function keeperAI(s){
  const nearby=list.filter(b=>b.y<248).sort((l,r)=>dist(l,k)-dist(r,k))[0];
  const b=incoming||nearby,alert=!!b&&b.y<260;
  const pickup=s.items.find(i=>i.team===1&&k.bag.length<2);
- a.y=alert?Y0+44:pickup?.y??Y0+39;
  if(alert){
   const dt=clamp((k.y-b.y)/Math.min(-40,b.vy),0,.64);
   const t=wallX(b.x+b.vx*dt*.86),error=(rng(s)-.5)*(alert?72:27);
   const bias=k.armed==='pierce'?8*(k.x<CX?1:-1):0;
   a.x=clamp(t+error+bias,X0+28,X1-28);
  }else a.x=pickup?.x??CX+(Math.sin(s.tick/142)*23);
- a.kick=!!b&&dist(k,b)<68&&rng(s)>.46;
- a.skill=!!k.bag.length&&!k.armed&&(alert||k.bag[0]==='multi')&&rng(s)>.37;
  a.next=s.tick+(alert?11:15)+Math.floor(rng(s)*11);
  return a;
 }
@@ -77,30 +74,28 @@ function activate(s,k){
   }
  }else{
   if(k.armed)return;
-  k.armed=kind;k.skillTime=13;
+  k.armed=kind;
  }
  k.bag.shift();s.stats.skills[k.team]++;emit(s,'skill',k,kind);
 }
 function moveKeeper(s,k,c){
- let dx=Number.isFinite(c.x)?(clamp(c.x,X0+24,X1-24)-k.x)*7:axis(c.dx)*238;
- let dy=Number.isFinite(c.y)?(height(k.team,c.y)-k.y)*7:axis(c.dy)*209;
- const cap=k.team?151:255,sp=Math.hypot(dx,dy);if(sp>cap){dx*=cap/sp;dy*=cap/sp}
- k.cool=Math.max(0,k.cool-DT);k.lunge=Math.max(0,k.lunge-DT);k.hit=Math.max(0,k.hit-DT);
- if(k.armed){k.skillTime-=DT;if(k.skillTime<=0){k.armed=null;k.skillTime=0}}
- if(c.kick&&k.cool<=0){k.lunge=DIVE_TIME;k.cool=.66;emit(s,'dive',k)}
- if(k.lunge>0){dx*=1.3;dy*=1.20}
- k.vx=mix(k.vx,dx,.35);k.vy=mix(k.vy,dy,.35);
- k.x=clamp(k.x+k.vx*DT,X0+24,X1-24);k.y=height(k.team,k.y+k.vy*DT);
- if(c.skill)activate(s,k);
+ const dx=Number.isFinite(c.x)?(clamp(c.x,X0+24,X1-24)-k.x)*8:axis(c.dx)*255;
+ const cap=k.team?169:271;
+ k.hit=Math.max(0,k.hit-DT);
+ k.vx=mix(k.vx,clamp(dx,-cap,cap),.41);k.vy=0;
+ k.x=clamp(k.x+k.vx*DT,X0+24,X1-24);k.y=keeperY(k.team);
+ // Automatic skills: powers stay on the keeper until the next return.
+ // If multiball is temporarily full, retain the crate rather than wasting it.
+ if(s.phase==='play'&&k.bag.length&&!k.armed)activate(s,k);
 }
 function setVelocity(b,x,y,speed){
  const d=Math.hypot(x,y)||1;b.vx=x/d*speed;b.vy=y/d*speed;
 }
 function keeperReturn(s,k,b){
- if((b.last===k.id&&b.lock>0)||dist(k,b)>k.r+BALL_R+(k.lunge>0?12:0)-(k.team?3:0))return false;
+ if((b.last===k.id&&b.lock>0)||dist(k,b)>k.r+BALL_R+3-(k.team?4:0))return false;
  if(b.owner===null&&b.vy*sign(k.team)>22&&b.last===k.id&&Math.abs(b.y-k.y)>8)return false;
- const dy=sign(k.team),hard=k.lunge>0;
- const offset=clamp((b.x-k.x)/35,-1,1);
+ const dy=sign(k.team),offset=clamp((b.x-k.x)/35,-1,1);
+ const hard=Math.abs(k.vx)>132||Math.abs(offset)<.22;
  const bend=clamp(offset*(hard?.92:.74)+k.vx*(hard?.0026:.0017),-1.13,1.13);
  const kind=k.armed,incoming=Math.hypot(b.vx,b.vy);
  const speed=kind==='power'?557:kind==='pierce'?476:hard?Math.max(480,Math.min(522,incoming*.78+132)):Math.max(411,Math.min(472,incoming*.78+107));
@@ -109,7 +104,7 @@ function keeperReturn(s,k,b){
  // A centered stationary return is straight. Edge contacts and motion create banks.
  b.kind=kind||(b.extra?'multi':null);b.charge=kind==='pierce'?4:0;b.owner=null;b.team=k.team;b.last=k.id;b.lock=.12;b.inv=.075;b.loose=0;b.boost=(hard||kind)?.52:.38;
  setVelocity(b,bend,dy,speed);
- k.armed=null;k.skillTime=0;k.hit=.18;
+ k.armed=null;k.hit=.18;
  s.stats.returns[k.team]++;s.stats.lastTeam=k.team;emit(s,'return',k,kind);return true;
 }
 function stepZombies(s){
@@ -188,16 +183,16 @@ function itemsTick(s){
  }
 }
 function threeGoalRestart(s,team){
- for(const k of s.keep){k.bag.length=0;k.armed=null;k.skillTime=k.cool=k.lunge=0;}
+ for(const k of s.keep){k.bag.length=0;k.armed=null;k.hit=0;}
  s.items.length=0;s.nextItem=[s.tick*DT+4,s.tick*DT+4];s.balls.length=0;s.streak=[0,0];
  const k=s.keep[team],held=ball(s,k.x,k.y+sign(team)*37,0,0,team);held.held=team;
- s.balls.push(held);s.restart={team,wait:.36};s.phase='serve';emit(s,'reset',k);
+ s.balls.push(held);s.restart={team,wait:.40};s.phase='serve';emit(s,'reset',k);
 }
-function restartTick(s,commands){
+function restartTick(s){
  const r=s.restart,k=s.keep[r.team],b=s.balls[0],dy=sign(k.team);
- b.x=k.x;b.y=height(k.team,k.y)+dy*40;
+ b.x=k.x;b.y=k.y+dy*40;
  r.wait-=DT;
- if(r.wait<=0&&(commands[r.team]?.kick||r.request||(r.team===1&&!commands[1]&&r.wait<-.36))){
+ if(r.wait<=0&&(r.request||r.wait<(r.team===0?-.76:-.24))){
   b.held=null;b.inv=.11;b.lock=.22;b.last=k.id;b.team=k.team;
   setVelocity(b,clamp(k.vx*.0028+(k.x-CX)*.0010,-.8,.8),dy,378);
   s.restart=null;s.phase='play';emit(s,'serve',k);
@@ -217,7 +212,7 @@ function stepBall(s,b){
  if(b.extra&&(b.life-=DT)<=0){s.balls.splice(s.balls.indexOf(b),1);emit(s,'expire',b);return}
  if(b.owner!==null){
   const z=s.z.find(p=>p.id===b.owner);b.x=z.x+Math.sin(s.tick*.25)*10;b.y=z.y+22*sign(z.team);b.carry-=DT;
-  if(b.carry>0&&z.stun===0){for(const k of s.keep)if(k.lunge>0&&keeperReturn(s,k,b))return;return;}
+  if(b.carry>0&&z.stun===0){for(const k of s.keep)if(keeperReturn(s,k,b))return;return;}
   b.owner=null;b.team=z.team;b.last=z.id;b.inv=.13;b.lock=.18;
   const silly=rng(s)<.36,dy=sign(z.team)*(silly?-1:1);
   setVelocity(b,(rng(s)-.5)*(silly?1.6:1.0),dy,silly?247:337);
@@ -260,8 +255,8 @@ function tick(s,commands=[]){
  moveKeeper(s,s.keep[0],commands[0]||{});moveKeeper(s,s.keep[1],commands[1]??keeperAI(s));
  stepZombies(s);
  if(s.phase==='serve'){
-  if(commands[s.restart.team]?.kick)s.restart.request=true;
-  restartTick(s,commands);return s;
+  if(commands[s.restart.team]?.serve)s.restart.request=true;
+  restartTick(s);return s;
  }
  for(const b of [...s.balls]){
   stepBall(s,b);if(s.phase==='end'||s.phase==='serve')break;
@@ -269,5 +264,5 @@ function tick(s,commands=[]){
  if(s.phase!=='end'&&s.phase!=='serve')itemsTick(s);
  return s;
 }
-return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,DIVE_TIME,MAX_BALLS,SKILLS,make,tick};
+return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,SKILLS,make,tick};
 });

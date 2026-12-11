@@ -4,9 +4,9 @@ const iso=()=>{const s=S.make(201);s.phase='play';s.z.forEach((z,i)=>{z.x=z.hx=i
 const b=(x,y,vx,vy,extra={})=>({id:50,x,y,vx,vy,owner:null,lock:0,inv:0,last:-1,charge:0,loose:0,team:-1,life:0,extra:false,kind:null,...extra});
 const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
 {
- const s=S.make(9),x=s.keep[0].x;
- for(let i=0;i<7;i++)run(s,{dx:1,kick:i===0});
- assert.equal(s.phase,'kickoff');assert.ok(s.keep[0].x>x+8);assert.ok(s.keep[0].lunge>0);
+ const s=S.make(9),x=s.keep[0].x,rows=s.keep.map(k=>k.y);
+ for(let i=0;i<7;i++)run(s,{dx:1,dy:-1,y:210,kick:true,skill:true},{dy:1,y:490});
+ assert.equal(s.phase,'kickoff');assert.ok(s.keep[0].x>x+8);assert.deepEqual(s.keep.map(k=>k.y),rows);assert.ok(s.keep.every(k=>k.vy===0));
 }
 {
  const s=iso();s.balls=[b(S.X0+S.BALL_R+1,350,-340,90)];run(s);
@@ -16,7 +16,7 @@ const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
 }
 {
  const s=iso(),k=s.keep[0];k.x=210;s.balls=[b(230,k.y-34,0,315)];
- run(s,{dx:1,kick:true});assert.ok(s.balls[0].vx>120&&s.balls[0].vy<0);
+ run(s,{dx:1});assert.ok(s.balls[0].vx>120&&s.balls[0].vy<0);
  assert.deepEqual(s.stats.returns,[1,0]);assert.equal(s.balls[0].team,0);
  s.balls=[b(302,S.Y0-1,-6,-392,{team:0,last:0}),b(380,495,18,-223,{id:51,life:5,extra:true})];
  const before=k.x;run(s,{dx:1});assert.deepEqual(s.score,[1,0]);assert.equal(s.phase,'play');assert.ok(k.x>before);
@@ -60,18 +60,18 @@ const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
 {
  const s=iso(),me=s.keep[0],cpu=s.keep[1];
  const concede=side=>{s.balls=[side===0?b(295,S.Y1-1,0,430,{team:1}):b(295,S.Y0+1,0,-430,{team:0})];run(s);};
- me.bag=['power','multi'];cpu.armed='pierce';cpu.skillTime=999;
- concede(0);concede(0);assert.equal(s.phase,'play');assert.deepEqual(me.bag,['power','multi']);assert.equal(cpu.armed,'pierce');
+ me.bag=['power','multi'];cpu.armed='pierce';
+ concede(0);concede(0);assert.equal(s.phase,'play');assert.equal(me.armed,'power');assert.deepEqual(me.bag,['multi']);assert.equal(cpu.armed,'pierce');
  concede(1);assert.deepEqual(s.streak,[1,0]);concede(0);concede(0);assert.equal(s.phase,'play');assert.deepEqual(s.streak,[0,2]);
  concede(0);assert.deepEqual(s.score,[1,5]);assert.equal(s.phase,'serve');assert.equal(s.restart.team,0);assert.deepEqual(s.streak,[0,0]);
  assert.equal(cpu.armed,null);assert.equal(me.bag.length,0);assert.equal(s.balls.length,1);
  const waiting=s.time,x=me.x;
  for(let i=0;i<29;i++)run(s,{dx:1});assert.equal(s.phase,'serve');assert.equal(s.time,waiting);assert.ok(me.x>x+28);
- run(s,{kick:true});assert.equal(s.phase,'play');assert.ok(s.balls[0].vy<0&&s.balls[0].team===0);
+ run(s,{serve:true});assert.equal(s.phase,'play');assert.ok(s.balls[0].vy<0&&s.balls[0].team===0);
 }
 {
  const s=S.make(81);assert.equal(s.time,120);s.phase='play';s.time=S.DT/3;s.score=[3,3];s.keep[0].bag=['power'];
- run(s);assert.equal(s.half,2);assert.equal(s.time,120);assert.deepEqual(s.score,[3,3]);assert.deepEqual(s.keep[0].bag,['power']);
+ run(s);assert.equal(s.half,2);assert.equal(s.time,120);assert.deepEqual(s.score,[3,3]);assert.equal(s.keep[0].armed,'power');
  s.time=S.DT/3;run(s);assert.equal(s.overtime,true);
  for(let i=0;i<1600;i++)run(s);assert.equal(s.phase,'play','golden goal has no timeout');
  s.balls=[b(298,S.Y0+1,0,-410,{team:0})];run(s);assert.equal(s.phase,'end');assert.deepEqual(s.score,[4,3]);
@@ -84,11 +84,11 @@ const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
  s.phase='play';s.balls=[b(home.x,home.y,0,0,{team:1,inv:1})];run(s);
  assert.equal(k.bag.length,0);assert.ok(s.items.includes(home));
  s.balls[0].team=0;run(s);
- assert.deepEqual(k.bag,['power']);assert.ok(s.items.includes(away));assert.equal(opp.bag.length,0);
+ assert.deepEqual(k.bag,['power']);assert.ok(s.items.includes(away));run(s);assert.equal(k.armed,'power');assert.equal(opp.bag.length,0);
  assert.ok(s.events.some(e=>e.type==='pickup'&&e.team===0&&e.x===home.x&&e.y===home.y));
 }
 {
- const s=iso(),k=s.keep[0];s.balls=[b(k.x,k.y-34,0,323)];run(s,{kick:true});
+ const s=iso(),k=s.keep[0];s.balls=[b(k.x,k.y-34,0,323)];run(s);
  const first=Math.hypot(s.balls[0].vx,s.balls[0].vy);
  assert.ok(first>=480&&first<=522);assert.equal(s.balls[0].boost,.52);
  for(let j=0;j<17;j++)run(s);
@@ -100,11 +100,11 @@ function follow(s,t){
  const x0=S.X0+S.BALL_R,x1=S.X1-S.BALL_R,d=x1-x0;
  const reflect=x=>{const a=((x-x0)%(2*d)+2*d)%(2*d);return x0+(a>d?2*d-a:a)};
  const x=p?reflect(p.x+p.vx*Math.max(0,Math.min(.65,(k.y-p.y)/p.vy)))+Math.sin(t/112)*21:s.items.find(i=>i.team===0)?.x??240;
- return {x,y:p?644:620,kick:p&&Math.hypot(p.x-k.x,p.y-k.y)<57,skill:true};
+ return {x};
 }
 for(let seed=2;seed<42;seed++){
  const s=S.make(seed,35);let t=0;while(s.phase!=='end'&&t++<10000){
-  const cmd=follow(s,t);if(s.restart?.team===0)cmd.kick=true;S.tick(s,[cmd]);
+  S.tick(s,[follow(s,t)]);
   assert.ok(s.balls.length<=S.MAX_BALLS);assert.equal(s.z.length,8);
   for(const b of s.balls)assert.ok(Number.isFinite(b.x)&&Number.isFinite(b.y));
  }
@@ -114,10 +114,10 @@ for(let seed=2;seed<42;seed++){
  for(let n=0;n<2;n++){totals.goals[n]+=s.score[n];totals.returns[n]+=s.stats.returns[n];totals.skills[n]+=s.stats.skills[n];}
 }
 assert.ok(totals.dribble>20&&totals.bumps>totals.dribble*10);
-assert.ok(totals.goals.every(g=>g>18)&&totals.returns.every(r=>r>500)&&totals.skills.every(n=>n>80));
-assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=648"/);
-assert.match(fs.readFileSync('dist/zombie-soccer.html','utf8'),/id="skill"/);
-console.log('PASS v648 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
+console.log('40-match aggregate',totals);assert.ok(totals.goals.every(g=>g>18)&&totals.returns.every(r=>r>500)&&totals.skills.every(n=>n>80));
+assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=649"/);
+assert.doesNotMatch(fs.readFileSync('dist/zombie-soccer.html','utf8'),/id="(?:skill|kick)"/);
+console.log('PASS v649 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
 {
  assert.equal(S.G1-S.G0,210);
  for(const [team,y,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
@@ -131,4 +131,11 @@ console.log('PASS v648 mirrored pickups and rebound boost, continuous controls, 
    assert.equal(isGoal?e.y<S.CY:e.y===S.Y0,team===0);
   }
  }
+}
+{
+ const s=iso();s.streak=[3,2];s.balls=[b(295,S.Y1-1,0,430,{team:1})];run(s);
+ assert.equal(s.restart.team,0);
+ for(let i=0;i<76;i++)run(s,{dx:i<45?1:-1});
+ assert.equal(s.phase,'play','automatic serve if the player does not drag');
+ assert.ok(s.balls.some(b=>b.team===0&&b.vy<0));
 }

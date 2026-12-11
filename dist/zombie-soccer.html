@@ -4,50 +4,46 @@
 :root{color-scheme:dark;--ink:#111827;--paper:#f1ead4;--mist:#a8bac1;--cold:#8adfff;--hot:#ffa496;--lime:#cbe57e}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#243747,#121825 53%,#0e1321);color:var(--paper);font-family:system-ui,sans-serif;min-height:100dvh;padding:env(safe-area-inset-top) 9px env(safe-area-inset-bottom);display:grid;place-items:center}
 main{width:min(100%,492px,max(280px,calc((100dvh - 137px)*.627)));margin:auto;padding:5px 0;user-select:none}
-.top,.controls{display:flex;align-items:center;gap:7px}.top{height:35px;justify-content:space-between}
+.top{display:flex;align-items:center;gap:7px}.top{height:35px;justify-content:space-between}
 button,a{font:inherit}button{color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:2px}button:disabled{opacity:.52;cursor:default}
 .tool{background:#151f2c;border:1px solid #41505b;border-radius:7px;min-height:31px;min-width:43px;padding:4px 8px;font-size:11px;font-weight:750;white-space:nowrap}.tools{display:flex;gap:5px}
 .top a{color:var(--mist);font-weight:800;font-size:11px;letter-spacing:.07em;text-decoration:none;white-space:nowrap}.top strong{font-size:clamp(11px,3vw,15px);white-space:nowrap;letter-spacing:.09em}
 .board{display:grid;grid-template-columns:1fr minmax(48px,.90fr) 1fr;gap:5px;padding:5px 0 6px}.team,.timer{display:flex;align-items:center;justify-content:space-between;gap:4px;border:1px solid #465969;background:linear-gradient(135deg,#202d3c,#151d2c);border-radius:7px;padding:4px 7px;min-width:0}.team b{font:bold clamp(16px,4vw,25px)/1.1 ui-monospace,monospace}
 .team span{font-weight:900;font-size:clamp(8px,2.3vw,11px);letter-spacing:.015em;white-space:nowrap}.team.home{color:var(--cold);border-bottom:2px solid #60b1cc}.team.away{color:var(--hot);border-bottom:2px solid #ad6a67}
 .timer{justify-content:center;color:#e8eac1;font:bold clamp(11px,3.8vw,19px)/1 ui-monospace,monospace;text-align:center}.timer.ot{color:#ffd979}
-.stage{position:relative;isolation:isolate;overflow:hidden;border:1px solid #526271;border-radius:11px;box-shadow:0 15px 40px #03081499;background:#213f3d}
+.stage{position:relative;touch-action:none;isolation:isolate;overflow:hidden;border:1px solid #526271;border-radius:11px;box-shadow:0 15px 40px #03081499;background:#213f3d}
 canvas{display:block;width:100%;height:auto;aspect-ratio:480/760;touch-action:none}canvas:focus{outline:none}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0b1325a9;padding:14px;backdrop-filter:blur(2px)}[hidden]{display:none!important}
 .panel{width:min(100%,355px);min-width:0;text-align:center;border-radius:12px;border:1px solid #5d747f;background:linear-gradient(150deg,#263846f7,#131d2afc);padding:clamp(13px,4vw,24px) 13px;box-shadow:0 13px 34px #08111bbb}
 .tag{color:var(--lime);font-size:10px;letter-spacing:.22em;font-weight:900}.panel h1{margin:6px 0 7px;font-weight:950;line-height:1.1;letter-spacing:-.035em;font-size:clamp(26px,7vw,48px);color:#fff5cf;text-shadow:0 3px #566648}.panel p{font-size:clamp(11px,3vw,14px);color:#d1dedb;line-height:1.55;margin:9px 0}.note{font-size:11px!important;color:#9caeb9!important}
 .cast{display:flex;justify-content:center;gap:6px;margin:10px 0}.cast button{min-width:53px;min-height:33px;padding:5px;background:#111f2a;border:1px solid #4a6572;border-radius:6px;font-size:11px;font-weight:850}.cast button[aria-pressed=true]{color:#131e16;background:var(--lime);border-color:#e2edaa}
 .primary{min-height:43px;min-width:150px;border:1px solid #e4edab;border-radius:8px;color:#172316;background:linear-gradient(#cbe98d,#9ec966);box-shadow:0 3px #405c3d;font-weight:950;font-size:15px;padding:6px 14px}.primary:active{translate:0 2px;box-shadow:0 1px #405c3d}
-.controls{padding-top:6px;min-height:42px;justify-content:space-between}.controls small{font-size:clamp(9px,2.3vw,11px);color:#adbfc8}.kick{touch-action:manipulation;min-width:94px;min-height:36px;background:#1e3d4e;border:1px solid #66a8bc;color:#b9ecff;border-radius:8px;font-weight:900;font-size:13px}.controls button{min-width:0;flex:1}.skill{color:var(--item,#9aafbc);border-color:var(--item,#526871);background:#192a36}.kick:active{background:#4c86a1;color:#fff}.kick kbd{font:9px ui-monospace,monospace;border:1px solid #7da0ac;border-radius:3px;padding:1px 3px;margin-left:4px}
-@media (max-height:490px) and (orientation:landscape){main{width:min(100%,245px,max(154px,calc((100dvh - 124px)*.627)))}.panel h1{font-size:24px}.panel p{margin:4px 0}.panel{padding:10px}.top strong{display:none}.controls .kick{font-size:10px;padding:2px}.controls .kick kbd{font-size:8px;margin-left:1px}}
+@media (max-height:490px) and (orientation:landscape){main{width:min(100%,245px,max(154px,calc((100dvh - 76px)*.627)))}.panel h1{font-size:24px}.panel p{margin:4px 0}.panel{padding:10px}.top strong{display:none}}
 
 .full{min-width:32px;padding:2px 5px;font-size:17px;line-height:1}.top .full[aria-pressed=true]{color:var(--lime);border-color:#93a66c}
-.kick #skill-icon{display:inline-block;width:26px;height:26px;aspect-ratio:1;vertical-align:middle;margin-right:3px;touch-action:inherit}
 html.soc-mobile,html.soc-mobile body{overscroll-behavior:none}
 @media (pointer:coarse),(max-width:540px){
  html.soc-mobile body{height:var(--soc-vh,100dvh);min-height:0;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
- html.soc-mobile main{width:100%;height:100%;max-width:none;display:grid;grid-template-rows:32px 34px minmax(0,1fr) 45px;padding:2px 0 0}
+ html.soc-mobile main{width:100%;height:100%;max-width:none;display:grid;grid-template-rows:32px 34px minmax(0,1fr);padding:2px 0 0}
  html.soc-mobile .top{height:32px;margin:0 7px}.board{padding:2px 4px 3px}.stage{border:0;border-radius:0;display:grid;place-items:center;background:#101624}
- #field{width:min(100%,calc((var(--soc-vh,100dvh) - 113px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .6316));height:auto;max-height:100%}
- .controls{padding:3px 5px 5px;min-height:0}.controls button{height:38px}
+ html.soc-mobile .stage::before{content:"";position:absolute;inset:-16px;z-index:-1;pointer-events:none;background:linear-gradient(#131c2399,#132026aa),url("./soccer-park.webp?v=649") center/cover;filter:blur(14px);opacity:.47}
+ #field{width:min(100%,calc((var(--soc-vh,100dvh) - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .6316));height:auto;max-height:100%}
 }
 @media (max-width:350px){.top strong{display:none}}
 @media (max-height:490px) and (orientation:landscape){
- html.soc-mobile main{width:min(100%,270px);grid-template-rows:29px 26px minmax(0,1fr) 36px}
+ html.soc-mobile main{width:min(100%,270px);grid-template-rows:29px 26px minmax(0,1fr)}
  html.soc-mobile .top{height:28px;margin:0 3px}.tools{gap:3px}.tool{min-width:25px;min-height:25px;padding:2px 4px}.top a{font-size:9px}
- html.soc-mobile #field{width:min(100%,calc((var(--soc-vh,100dvh) - 93px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .6316))}
- html.soc-mobile .controls button{height:30px;min-height:30px}
+ html.soc-mobile #field{width:min(100%,calc((var(--soc-vh,100dvh) - 57px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .6316))}
 }
 </style></head>
 <body><main>
 <header class="top"><a id="back" href="./">‹ ZOMBIE ZERO</a><strong>좀비축구</strong><div class="tools"><button id="fullscreen" class="tool full" type="button" aria-label="전체화면" aria-pressed="false">⛶</button><button id="sound" class="tool" type="button" aria-pressed="true">소리 켬</button><button id="pause" class="tool" type="button" disabled>정지</button></div></header>
 <div class="board" aria-label="스코어보드"><div class="team home"><span id="home-label">내 팀 · ACE</span><b id="blue">0</b></div><div class="timer" id="time">1H 2:00</div><div class="team away"><b id="red">0</b><span id="away-label">RUBY · AI</span></div></div>
 <div class="stage">
-<canvas id="field" width="480" height="760" tabindex="0" aria-label="좀비축구 경기장. 아래쪽 파란 골키퍼를 조종합니다."></canvas>
+<canvas id="field" width="480" height="760" tabindex="0" aria-label="좀비축구 경기장. 아래쪽 파란 골키퍼를 좌우로 조종합니다."></canvas>
 <section id="overlay" class="overlay" aria-label="경기 메뉴"><div class="panel">
 <div id="tag" class="tag">ZOMBIE ZERO / EXHIBITION</div><h1 id="headline">좀비축구</h1><p id="caption">내 골문은 내가 지킨다.<br>팀워크는 좀비들한테 기대하지 말 것.</p>
 <div id="cast" class="cast" role="group" aria-label="내 골키퍼 선택"><button type="button" data-hero="0" aria-pressed="true">ACE</button><button type="button" data-hero="1" aria-pressed="false">RUBY</button><button type="button" data-hero="2" aria-pressed="false">RIA</button></div>
-<button type="button" id="play" class="primary">킥오프</button><p class="note" id="note">골키퍼: 방향키 또는 드래그 · 강한 걷어내기: 스페이스</p>
+<button type="button" id="play" class="primary">킥오프</button><p class="note" id="note">좌우 드래그 또는 ← → · 아이템 자동 사용</p>
 </div></section></div>
-<div class="controls"><button type="button" id="skill" class="kick skill" disabled><canvas id="skill-icon" width="32" height="32" aria-hidden="true" hidden></canvas><span id="skill-label">아이템 없음</span> <kbd>Q</kbd></button><button type="button" id="kick" class="kick" disabled>다이빙 <kbd>SPACE</kbd></button></div>
-</main><script src="assets/ip/item-icons.js?v=56"></script><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=648"></script><script src="zombie-soccer-view.js?v=648"></script></body></html>
+</main><script src="assets/ip/item-icons.js?v=56"></script><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=649"></script><script src="zombie-soccer-view.js?v=649"></script></body></html>

@@ -1,14 +1,14 @@
 (() => {
 'use strict';
 const S=window.ZZSoccer,$=id=>document.getElementById(id),c=$('field'),g=c.getContext('2d');
-const {W,H,DT,CX,CY,Y1,BALL_R,DIVE_TIME}=S;
+const {W,H,DT,CX,CY,Y1,BALL_R}=S;
 const names=['ACE','RUBY','RIA'];
 const requested=new URLSearchParams(location.search).get('lang');
 const lang=(requested||navigator.language||'ko').toLowerCase().split('-')[0];
 const teamWords={
  title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Rematch','再戦'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
  intro1:['Bank it. Beat the other keeper.','壁に当てて、相手ゴールへ。'],intro2:['Zombies are just in the way.','ゾンビはただのお邪魔役。'],rules:['2 × 2 min · 3 straight goals reset items','前後半2分 · 3連続ゴールでアイテムリセット'],pausedText:['The match is paused.','試合を一時停止しました。'],
- how:['Move: arrows or drag · Dive: Space · Skill: Q','移動：矢印キー／ドラッグ · ダイブ：Space · スキル：Q'],shots:['Returns','打ち返し'],banks:['Wall bounces','壁バウンド'],bumps:['Bumps','衝突'],none:['No item','アイテムなし'],power:['POWER BALL','パワーボール'],pierce:['PIERCE SHOT','貫通ショット'],multi:['TRIPLE BALL','トリプルボール'],bump:['BONK!','ドカッ！'],pierced:['ZIP!','スパッ！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],surprise:['SURPRISE SHOT!','いきなりシュート！'],half:['SECOND HALF','後半開始'],reset:['3 STRAIGHT · RESET','3連続 · リセット'],serve:['SERVE','サーブ'],yourServe:['YOUR SERVE','自分のサーブ'],otherServe:['AI SERVE','AIのサーブ'],dive:['Dive','ダイブ'],
+ how:['Drag left/right or use ← → · Auto items','左右ドラッグ／← → で移動・アイテム自動発動'],shots:['Returns','打ち返し'],banks:['Wall bounces','壁バウンド'],bumps:['Bumps','衝突'],none:['No item','アイテムなし'],power:['POWER BALL','パワーボール'],pierce:['PIERCE SHOT','貫通ショット'],multi:['TRIPLE BALL','トリプルボール'],bump:['BONK!','ドカッ！'],pierced:['ZIP!','スパッ！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],surprise:['SURPRISE SHOT!','いきなりシュート！'],half:['SECOND HALF','後半開始'],reset:['3 STRAIGHT · RESET','3連続 · リセット'],serve:['SERVE','サーブ'],yourServe:['YOUR SERVE','自分のサーブ'],otherServe:['AI SERVE','AIのサーブ'],
  sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],pass:['Passes','パス'],fouls:['Fouls','ファウル'],fair:['Exhibition results do not affect your main game.','親善試合の結果は本編に影響しません。'],
  goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
 };
@@ -20,19 +20,19 @@ $('sound').textContent=tr('sndOn','소리 켬');
 
 const colors=['#8de2ff','#ffa18e'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
-const pitch=art('./soccer-arena.webp?v=648'),ballArt=art('./soccer-ball.webp?v=648');
-const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=648')),netImpulse=[null,null];
+const pitch=art('./soccer-park.webp?v=649'),ballArt=art('./soccer-ball.webp?v=649');
+const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=649')),netImpulse=[null,null];
 const zombies=art('assets/ip/v2/green_zombie.png');
 const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
-let state=S.make(),playing=false,paused=false,pick=0,other=1,input=null,ptr=null,queued=false,skillQueued=false,seen=0,previous=0,acc=0,lastHud='',lastKick=-1;
-let muted=false,ac=null,comicBeat=0,lastSkill='';
+let state=S.make(),playing=false,paused=false,pick=0,other=1,inputX=null,ptr=null,lastPointerX=0,serveDrag=false,queued=false,seen=0,previous=0,acc=0,lastHud='';
+let muted=false,ac=null,comicBeat=0;
 const skillColor={power:'#f5d470',pierce:'#ffe88a',multi:'#c0a5ff'},skillGlyph={power:'⚡',pierce:'➤',multi:'•••'};
 const skillAtlas={power:'power',pierce:'pierce',multi:'triple'};
 const soundSkill={power:'skillPower',pierce:'skillPierce',multi:'skillTriple'};
 const skillTrail={power:['#964200','#ffb409','#ffff94'],pierce:['#c0ffff','#00b8ff','#1824be'],multi:['#6752b5','#a78bf5','#e5d7ff']};
 const pops=[];
-let sfxBank=null,sfxMaster=null,sfxVoices=0,skillIconKey='';
+let sfxBank=null,sfxMaster=null,sfxVoices=0;
 const root=document.documentElement,mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/Android|iPhone|iPad/i.test(navigator.userAgent);
 if(mobile)root.classList.add('soc-mobile');
 let fullTried=false,fullPending=false;
@@ -97,16 +97,16 @@ function menu(mode){
  $('caption').replaceChildren();
  const lines=mode==='end'?[state.score.join(' : '),bullet(tr('shots','받아치기')+' '+state.stats.returns[0],tr('banks','벽 반사')+' '+state.stats.banks+' · '+tr('bumps','충돌')+' '+state.stats.bumps)]:mode==='pause'?[tr('pausedText','경기는 그대로 멈춰 있어요.')]:[tr('intro1','벽에 튕겨, 상대 골문을 노려라.'),tr('intro2','좀비는 방해물이다. 어느 편이든.'),tr('rules','전·후반 각 2분 · 3연속 골이면 리셋')];
  lines.forEach((l,i)=>{if(i)$('caption').append(document.createElement('br'));$('caption').append(document.createTextNode(l))});
- $('note').textContent=mode==='intro'?tr('how','방향키·드래그로 이동 / Space 다이빙 / Q 스킬'):mode==='end'?tr('fair','친선 경기 결과는 본편 진행에 영향을 주지 않아요.'):'';
+ $('note').textContent=mode==='intro'?tr('how','좌우 드래그 또는 ← → · 아이템 자동 사용'):mode==='end'?tr('fair','친선 경기 결과는 본편 진행에 영향을 주지 않아요.'):'';
 }
 function start(){
  if(paused){pause(false);return}
  void screen();initSound();state=S.make(Math.floor(Math.random()*4294967295)||1);other=(pick+1+Math.floor(Math.random()*2))%3;updateTeams();
- seen=0;paths.clear();netImpulse.fill(null);pops.length=pulses.length=sparks.length=banners.length=0;acc=0;comicBeat=0;lastHud='';queued=skillQueued=false;playing=true;paused=false;menu('play');c.focus({preventScroll:true});
+ seen=0;paths.clear();netImpulse.fill(null);pops.length=pulses.length=sparks.length=banners.length=0;acc=0;comicBeat=0;lastHud='';queued=false;inputX=null;ptr=null;serveDrag=false;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
 }
 function pause(force){
  if(!playing||state.phase==='end')return;
- paused=force??!paused;keys.clear();input=null;ptr=null;queued=skillQueued=false;acc=0;menu(paused?'pause':'play');
+ paused=force??!paused;keys.clear();inputX=null;ptr=null;serveDrag=false;queued=false;acc=0;menu(paused?'pause':'play');
  if(!paused){initSound();c.focus({preventScroll:true})}
 }
 $('cast').addEventListener('click',e=>{
@@ -116,27 +116,46 @@ $('cast').addEventListener('click',e=>{
 });
 $('play').onclick=start;$('pause').onclick=()=>pause();
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));if(!muted)initSound()};
-const plays=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','KeyQ']);
+const plays=new Set(['ArrowLeft','ArrowRight','KeyA','KeyD']);
 window.addEventListener('keydown',e=>{
- if(e.code==='Escape'&&playing){e.preventDefault();pause();return}
- if(playing&&!paused&&plays.has(e.code)&&!(e.code==='Space'&&e.target.tagName==='BUTTON')){
-  e.preventDefault();if(e.code==='Space'&&!e.repeat){queued=true;initSound()}else if(e.code==='KeyQ'&&!e.repeat){skillQueued=true;initSound()}else if(e.code!=='Space'&&e.code!=='KeyQ'){input=null;keys.add(e.code)}
+ if(e.code==='Escape'){e.preventDefault();pause();return;}
+ if(!playing||paused)return;
+ if(e.code==='Space'&&state.restart?.team===0&&e.target.tagName!=='BUTTON'){
+  e.preventDefault();if(!e.repeat){queued=true;initSound();}return;
  }
+ if(plays.has(e.code)){e.preventDefault();inputX=null;keys.add(e.code);}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>pause(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
-function pointer(e){const r=c.getBoundingClientRect();input={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-c.onpointerdown=e=>{if(!playing||paused||ptr!==null)return;ptr=e.pointerId;keys.clear();pointer(e);c.setPointerCapture(ptr);initSound()};
-c.onpointermove=e=>{if(e.pointerId===ptr)pointer(e)};
-c.onlostpointercapture=c.onpointerup=e=>{if(e.pointerId===ptr)ptr=null};
-c.onpointercancel=e=>{if(e.pointerId===ptr){ptr=null;input=null}};
-$('kick').onclick=()=>{queued=true;initSound();if(matchMedia('(pointer:fine)').matches)c.focus({preventScroll:true})};
-$('skill').onclick=()=>{skillQueued=true;initSound();if(matchMedia('(pointer:fine)').matches)c.focus({preventScroll:true})};
-function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return input?{...input,kick:queued,skill:skillQueued}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA'),dy:on('ArrowDown','KeyS')-on('ArrowUp','KeyW'),kick:queued,skill:skillQueued}}
+const touchZone=c.parentElement,pinned=x=>Math.max(S.X0+24,Math.min(S.X1-24,x));
+function slide(e){
+ const r=c.getBoundingClientRect();
+ inputX=pinned((inputX??state.keep[0].x)+(e.clientX-lastPointerX)*W/(r.width||W));lastPointerX=e.clientX;
+}
+touchZone.onpointerdown=e=>{
+ if(!playing||paused||ptr!==null||e.button!==0||e.target.closest('button,a'))return;
+ ptr=e.pointerId;keys.clear();lastPointerX=e.clientX;inputX=state.keep[0].x;serveDrag=state.restart?.team===0;
+ e.preventDefault();touchZone.setPointerCapture(ptr);initSound();
+};
+touchZone.onpointermove=e=>{
+ if(!playing||paused)return;
+ if(e.pointerId===ptr){slide(e);e.preventDefault();}
+ else if(ptr===null&&e.pointerType==='mouse'&&!keys.size&&e.target===c){
+  const r=c.getBoundingClientRect();inputX=pinned((e.clientX-r.left)*W/(r.width||W));
+ }
+};
+touchZone.onpointerup=e=>{
+ if(e.pointerId!==ptr)return;
+ slide(e);ptr=null;
+ if(serveDrag&&state.restart?.team===0)queued=true;
+ serveDrag=false;
+};
+touchZone.onlostpointercapture=touchZone.onpointercancel=e=>{if(e.pointerId===ptr){ptr=null;serveDrag=false;inputX=null;}};
+function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return inputX!==null?{x:inputX,serve:queued}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA'),serve:queued};}
 function event(e){
  const words={goal:'골!',own:'자책골!',bump:['퍽!','우왓!','데굴!'][e.id%3],pierced:'쌩!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',surprise:'깜짝 슛!',overtime:'골든골',whistle:'랠리 시작',half:'후반 시작',reset:'3연속 · 리셋',serve:'서브!'};
  const text=e.type==='skill'?skillName(e.skill)+'!':words[e.type]&&tr(e.type,words[e.type]);cue(e.type,e.skill,e.id);
- if((e.type==='pickup'||e.type==='skill')&&e.skill){
+ if(e.type==='pickup'&&e.skill){
   pops.push({x:e.x,y:e.y,k:e.skill,t:0,life:.62});if(pops.length>8)pops.shift();
  }
  if(e.type==='goal'||e.type==='own'){
@@ -173,7 +192,7 @@ function actor(p,keeper,t){
  ring(2,5,keeper?25:17,keeper?10:7,'#0e1c24aa',0);
  ring(0,3,keeper?28:18,keeper?11:8,col,keeper?2.4:1.8);
  if(keeper&&p.armed)ring(0,4,33,13,skillColor[p.armed],3);
- if(keeper&&(p.lunge>0||p.hit>0)){ring(0,3,31+p.lunge*19,13+p.lunge*7,p.team?'#ffc0aa82':'#a3ecff89',2)}
+ if(keeper&&p.hit>0){ring(0,3,31+p.hit*19,13+p.hit*7,p.team?'#ffc0aa82':'#a3ecff89',2)}
  if(!keeper&&p.fall>0){
   const fall=Math.sin(Math.min(Math.PI/2,p.fall*2.8)),sign=p.id%2?-1:1;
   g.translate(sign*7*fall,-3*fall);g.rotate(sign*1.06*fall);g.scale(1+fall*.13,1-fall*.13);
@@ -182,7 +201,7 @@ function actor(p,keeper,t){
   g.translate(0,3*load);g.rotate((p.wind.x<p.x?1:-1)*(.11+load*.26));g.scale(1+load*.21,1-load*.19);
  }
  if(keeper){
-  const row=p.team?other:pick,busy=p.lunge>0||p.hit>0,im=busy&&sharpImage(attack)?attack:idle,frame=busy?Math.min(7,Math.floor((DIVE_TIME-Math.max(p.lunge,p.hit))*31+1)):Math.floor(t*7+p.team*3)%8;
+  const row=p.team?other:pick,busy=p.hit>0,im=busy&&sharpImage(attack)?attack:idle,frame=busy?Math.min(7,Math.floor(((.18-p.hit))*39+1)):Math.floor(t*7+p.team*3)%8;
   if(sharpImage(im)){if(p.team)g.scale(-1,1);g.drawImage(im,frame*192,row*192,192,192,-41,-58,82,80);if(p.team)g.scale(-1,1)}
   else {g.fillStyle=fills[p.team];g.fillRect(-19,-18,38,24);g.fillStyle=col;g.fillRect(-15,-16,30,5);g.fillStyle='#f6d9b2';g.fillRect(-8,-32,16,14)}
   g.fillStyle='#102032';g.fillRect(-17,15,34,12);g.fillStyle=col;g.font='900 9px system-ui';g.textAlign='center';g.fillText(p.team?'AI':'YOU',0,24);
@@ -324,22 +343,14 @@ function render(){
 function hud(){
  const left=Math.ceil(state.time),time=String(Math.floor(left/60))+':'+String(left%60).padStart(2,'0'),key=state.score.join('/')+time+state.overtime+state.half;
  if(key!==lastHud){lastHud=key;$('blue').textContent=state.score[0];$('red').textContent=state.score[1];$('time').textContent=state.overtime?'GG ∞':state.half+'H '+time;$('time').classList.toggle('ot',state.overtime);}
- const k=state.keep[0],serving=state.restart?.team===0,disabled=!playing||paused||(!serving&&k.cool>.033),ms=disabled&&playing&&!paused?Math.ceil(k.cool*10):0;
- $('kick').disabled=disabled;
- const kick=serving?tr('serve','서브'):ms?' '+(ms/10).toFixed(1)+'s ':tr('dive','다이빙');
- if(lastKick!==kick){lastKick=kick;$('kick').firstChild.nodeValue=kick+' ';}
- const head=k.bag[0],id=head||k.armed,label=head?(skillName(head)+(k.bag.length>1?' +1':'')):k.armed?skillName(k.armed):tr('none','아이템 없음');
- const art=$('skill-icon'),keyArt=(id??'')+Boolean(window.ZZItemIcons?.ready);
- if(skillIconKey!==keyArt){skillIconKey=keyArt;art.hidden=!id;const ctx=art.getContext('2d');ctx.clearRect(0,0,32,32);if(id)itemArtwork(ctx,id,16,16,32);}
- if(lastSkill!==label){lastSkill=label;$('skill-label').textContent=label;$('skill').style.setProperty('--item',skillColor[head||k.armed]||'#9aafbc');}
- $('skill').disabled=!playing||paused||!head||(head==='multi'?state.balls.length>S.MAX_BALLS-2:Boolean(k.armed));
+
 }
 function frame(now){
  const dt=Math.min(.065,(now-(previous||now))/1000);previous=now;
  if(playing&&!paused){
   acc+=dt;
   while(acc>=DT&&playing){
-   S.tick(state,[command()]);queued=skillQueued=false;acc-=DT;
+   S.tick(state,[command()]);queued=false;acc-=DT;
    for(const e of state.events){if(e.id>seen){event(e);seen=e.id}}
    if(state.phase==='end'){playing=false;menu('end');break}
    for(const b of state.balls){
