@@ -729,12 +729,12 @@ function drawEffectLightSpills(){
  }
  for(const b of bazookaBlasts){
   const u=b.t/Math.max(.01,b.life||.39);
-  if(u<1)drawProjectedLightSpill(b.x,b.y,104,[255,158,54],.81*Math.pow(1-u,1.4),40);
+  if(u<1)drawProjectedLightSpill(b.x,b.y,35+b.radius*.31+u*17,[255,141,52],.31*rocketEaseIn(u,.09)*Math.pow(1-u,2.4),24);
  }
  for(let i=0;i<fx.length;i++){
   const f=fx[i];
   const u=f.t/Math.max(.01,f.visualLife||.21);
-  if(u>=1||f.standardHit)continue;
+  if(u>=1||f.standardHit||f.labelOnly)continue;
   drawProjectedLightSpill(f.x,f.y,Math.min(74,Math.max(26,f.size*.64)),
     effectLightRGB(f.color),(.29+.0016*Math.min(120,f.size))*(1-u),27);
  }
@@ -1003,9 +1003,9 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
  }
 }
 // V60 cube FX: short explosive square fragments. No circular markers, wedges or spikes.
-function effect(x,y,color,size=45,text='',standardHit=false,shakeCamera=true){
+function effect(x,y,color,size=45,text='',standardHit=false,shakeCamera=true,labelOnly=false){
  if(!fxEnabled)return;
- fx.push({x,y,color,size,text,t:0,life:text?.85:.26,visualLife:size>=100?.31:.21,seed:Math.random()*6.28,standardHit});
+ fx.push({x,y,color,size,text,t:0,life:text?.85:.26,visualLife:size>=100?.31:.21,seed:Math.random()*6.28,standardHit,labelOnly});
  if(shakeCamera)cameraFeedback(size>=120?1.25:size>=70?.9:size>=45?.55:.3);
 }
 // V153: one base glyph + a faint additive text-only glow. Never postprocess
@@ -1025,7 +1025,7 @@ function drawEffects(labels=false){
  for(const f of fx){
   const t=clamp(f.t/(f.visualLife||.22),0,1);
   if(!labels){
-   if(t<1&&!f.standardHit)drawPixelBurst(f.x,f.y,t,f.size*.78,f.size>=90?25:14,f.seed||0,
+   if(t<1&&!f.standardHit&&!f.labelOnly)drawPixelBurst(f.x,f.y,t,f.size*.78,f.size>=90?25:14,f.seed||0,
       ['#fffdf0',f.color,f.color],0);
   }else if(f.text){
    const fade=Math.pow(1-clamp(f.t/f.life,0,1),.75);
@@ -3769,7 +3769,7 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
  enemyReaction(z,amount,impact,!burning&&!impact?.bankSplash);
  if(impact?.bankSplash&&z.hp>0){z.bankFlashUntil=clock+.10}
  if(!burning){
-  if(!impact?.bankSplash){
+  if(!impact?.bankSplash&&!impact?.rocketBlast){
   const flash=typeof flashPool!=='undefined'?(flashPool.pop()||{}):{};
  Object.assign(flash,{x:z.x+z.w/2,y:z.y+z.h/2,groundY:z.y+z.h,
    t:0,life:critical?.39:.48,critical,spread:Math.max(z.w,z.h),delay:0,
@@ -3799,9 +3799,9 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   z.hp<=0?(z.boss?150:55):burning?20:38,
   // Hit and kill values belong to the score calculation, not floating text.
   z.hp<=0?(z.boss?'BOSS BREAK!':critical&&!piercingCritical?'CRITICAL!':''):'',
-  !burning&&z.hp>0&&!critical,false);
+  !burning&&z.hp>0&&!critical,false,!!impact?.rocketBlast);
  score+=z.hp<=0?(z.boss?1500:100*z.max)+Math.min(combo,10)*10:25;
- if(z.hp<=0||critical||burning)burst(hitPosition.x+z.w/2,hitPosition.y+z.h/2,
+ if(!impact?.rocketBlast&&(z.hp<=0||critical||burning))burst(hitPosition.x+z.w/2,hitPosition.y+z.h/2,
   burning?'#ff985f':critical?'#fff6be':TYPES[z.kind].color,z.boss?20:burning?3:12);
  if(!burning&&amount>=2&&!z.boss)sfx('powerhit');
  if(!burning&&z.hp>0){
@@ -6842,10 +6842,9 @@ function updateBazooka(dt){
  for(const p of citizens)p.shooting=Math.max(0,(p.shooting||0)-dt);
  for(const r of [...rockets]){r.t+=dt;if(r.t<r.duration)continue;rockets.splice(rockets.indexOf(r),1);
   const radius=r.radius??BAZOOKA_RADIUS_MAX;
-  const blast={x:r.tx,y:r.ty,radius,t:0,life:.52,seed:Math.random()*6.28};
+  const blast={x:r.tx,y:r.ty,radius,t:0,life:.60,seed:Math.random()*6.28};
   bazookaBlasts.push(blast);
-  effect(r.tx,r.ty,'#ffd16c',radius*.94,'BAZOOKA!',false,false);feedback('blast');
-  burst(r.tx,r.ty,'#ffae65',Math.round(14+radius*.27));
+  effect(r.tx,r.ty,'#ffd16c',radius*.94,'BAZOOKA!',false,false,true);feedback('blast');
   sfx('blast');
   for(const z of [...foes]){const dx=r.tx-clamp(r.tx,z.x,z.x+z.w),dy=r.ty-clamp(r.ty,z.y,z.y+z.h);if(dx*dx+dy*dy<=radius*radius){damage(z,BAZOOKA_DAMAGE+(typeof growth==='function'?growth('bazookaPower')*.4:0),false,{x:z.x+z.w/2-r.tx,y:z.y+z.h/2-r.ty,rocketBlast:blast});if(mode!=='playing')return}}
  }
@@ -6923,27 +6922,62 @@ function drawBazooka(){
   ()=>{for(const b of bazookaBlasts)drawRocketImpact(b,true)}
  );
 }
-const ROCKET_BURST_COLORS=['#fff7dc','#ffdf7b','#ffb34d','#ff7737','#dd562f'];
-const ROCKET_BLOOM_COLORS=['#fff5ce','#ffca6b','#ff9145'];
+const ROCKET_BURST_COLORS=['#fff0b6','#ffcc69','#ff9e4d','#f36b40'];
+function rocketEaseIn(t,span){
+ const u=Math.min(1,Math.max(0,t/span));return u*u*(3-2*u);
+}
 function drawRocketImpact(b,bloom){
- const t=Math.min(1,b.t/(b.life||.52));if(t>=1)return;
- const radius=b.radius??88,sweep=.22+1.13*(1-Math.pow(1-t,2.8));
- const ring=radius*sweep,fade=Math.pow(1-t,1.5);
+ const t=Math.min(1,b.t/(b.life||.60));if(t>=1)return;
+ const radius=b.radius??88,seed=b.seed||0;
  const full=typeof fxEnabled==='undefined'||fxEnabled;
  g.save();
+ // Faint warm dust trails stay behind the individual sparks, not in the bloom pass.
+ if(!bloom){
+  g.globalCompositeOperation='source-over';
+  for(let i=0;i<(full?8:4);i++){
+   const u=(t-.12-i*.019)/(.83-i*.025);
+   if(u<=0||u>=1)continue;
+   const a=i*2.39996323+seed,d=radius*(.26+.61*u);
+   const w=radius*(.058+.114*u);
+   g.globalAlpha=.21*rocketEaseIn(u,.20)*(1-u)**1.55;
+   g.fillStyle=i%2?'#a56344':'#5d4140';
+   g.beginPath();g.ellipse?.(b.x+Math.cos(a)*d,b.y+Math.sin(a)*d*.76-12*u,w,w*.66,a,0,Math.PI*2);g.fill?.();
+  }
+ }
  g.globalCompositeOperation='lighter';
- g.globalAlpha=fade*(bloom?.46:.69);g.strokeStyle=bloom?'#ffba50':'#ffd88f';
- g.lineWidth=(bloom?9:3.5)*(1-.69*t);g.beginPath();
- g.ellipse?.(b.x,b.y,ring,ring*.68,0,0,Math.PI*2);g.stroke?.();
- if(t<.19){
-  const core=radius*.26*(1-t*.42);
-  g.globalAlpha=(1-t/.19)*(bloom?.92:.82);g.fillStyle=bloom?'#ffe2a2':'#fff8df';
-  g.fillRect(b.x-core,b.y-core,core*2,core*2);
+ // A thin floor ripple expands and fades independently of the center.
+ if(!bloom&&t>.028&&t<.66){
+  const u=(t-.028)/.632,ring=radius*(.23+.94*(1-(1-u)**2.3));
+  g.globalAlpha=.41*rocketEaseIn(u,.12)*(1-u)**1.65;
+  g.strokeStyle='#ffd18a';g.lineWidth=2.4-1.65*u;g.beginPath();
+  g.ellipse?.(b.x,b.y,ring,ring*.66,0,0,Math.PI*2);g.stroke?.();
+ }
+ // A small feathered flash is never drawn as an opaque square.
+ if(t<.24&&g.createRadialGradient){
+  const u=t/.24,w=radius*(.12+.12*u);
+  const light=g.createRadialGradient(b.x,b.y,0,b.x,b.y,w);
+  light.addColorStop(0,'#fff1c4');light.addColorStop(.34,'rgba(255,171,71,.70)');
+  light.addColorStop(1,'rgba(255,102,45,0)');
+  g.globalAlpha=(bloom?.28:.69)*(.42+.58*rocketEaseIn(u,.18))*(1-u)**1.65;
+  g.fillStyle=light;g.fillRect(b.x-w,b.y-w,w*2,w*2);
+ }
+ // Stagger the accents and let each travel/fade on its own. Capture only
+ // the sparse bright streaks, so the bloom can't merge into a solid block.
+ for(let i=0;i<(full?24:12);i++){
+  if(bloom&&i%5!==0)continue;
+  const a=i*2.39996323+seed,jitter=.5+.5*Math.sin(i*19.17+seed);
+  const u=(t-(i%6)*.019)/(.49+jitter*.30+(i%3)*.026);
+  if(u<=0||u>=1)continue;
+  const dx=Math.cos(a),dy=Math.sin(a)*.79;
+  const d=radius*(.16+(.53+jitter*.53)*(1-(1-u)**2.15));
+  const x=b.x+dx*d,y=b.y+dy*d-7*Math.sin(Math.PI*u);
+  const len=(3+8*jitter)*(1-u*.67),fade=rocketEaseIn(u,.16)*(1-u)**1.22;
+  g.globalAlpha=fade*(bloom?.34:.89);g.strokeStyle=ROCKET_BURST_COLORS[i%ROCKET_BURST_COLORS.length];
+  g.lineWidth=(bloom?2.1:1.3+1.6*jitter)*(1-u*.52);
+  g.lineCap='round';g.beginPath();
+  g.moveTo?.(x-dx*len,y-dy*len);g.lineTo?.(x,y);g.stroke?.();
  }
  g.restore();
- // One compact selection enters the bloom layer, without per-spark blur.
- drawPixelBurst(b.x,b.y,t,radius*.94,bloom?16:full?42:22,b.seed||0,
-  bloom?ROCKET_BLOOM_COLORS:ROCKET_BURST_COLORS,0,bloom?1.24:.85,.43,1.4,0);
 }
 
 function drawJunk(){for(const j of junk){
