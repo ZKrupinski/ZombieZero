@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101624"><title>좀비축구 | ZOMBIE ZERO</title>
 <link rel="stylesheet" href="./pause-v620.css">
+<link rel="preload" as="image" href="./soccer-roster.webp?v=657">
+<link rel="preload" as="font" type="font/woff2" href="./assets/fonts/press-start-2p-latin-v657.woff2" crossorigin>
 <style>
+@font-face{font-family:"Press Start 2P";font-weight:400;font-style:normal;font-display:swap;src:url("./assets/fonts/press-start-2p-latin-v657.woff2") format("woff2")}
 :root{color-scheme:dark;--ink:#111827;--paper:#f1ead4;--mist:#a8bac1;--cold:#8adfff;--hot:#ffa496;--lime:#cbe57e}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#243747,#121825 53%,#0e1321);color:var(--paper);font-family:system-ui,sans-serif;min-height:100dvh;padding:env(safe-area-inset-top) 9px env(safe-area-inset-bottom);display:grid;place-items:center}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -23,8 +26,7 @@ canvas:focus{outline:none}
 @media (max-height:440px){.panel h1{font-size:23px}.panel p{margin:4px 0}.panel{padding:8px}.dialog-tools{margin:6px 0 0}}
 
 .soc-toolbar{position:absolute;top:max(7px,env(safe-area-inset-top));right:max(7px,env(safe-area-inset-right));z-index:2;display:flex;gap:4px}
-#match-time{position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;translate:-50% 0;z-index:2;min-width:56px;padding:6px 10px;border:1px solid #34495d;border-radius:6px;background:#111c2aee;color:#eff5f4;text-align:center;font:800 14px/1.1 ui-monospace,monospace;font-variant-numeric:tabular-nums;pointer-events:none}
-.clock-beside #match-time{left:calc(50% + 61px)}
+#match-time{position:absolute;top:max(7px,env(safe-area-inset-top));left:max(7px,env(safe-area-inset-left));z-index:2;min-width:80px;padding:11px 10px 9px;border:1px solid #4a606f;border-radius:6px;background:#0c1722f5;color:#f5faff;text-align:center;font:400 clamp(12px,3.55vw,16px)/1.1 "Press Start 2P",ui-monospace,monospace;font-variant-numeric:tabular-nums;text-shadow:0 0 7px #8adfffaf;pointer-events:none}
 .soc-toolbar button{width:40px;height:40px;display:grid;place-items:center;touch-action:manipulation;border:1px solid #718d93;border-radius:8px;background:#102b32c9;color:#edf9e7;box-shadow:0 2px 8px #0007;font:700 19px/1 system-ui,sans-serif}
 .stage #overlay{z-index:3;width:min(100%,450px);max-width:100%;margin:auto;place-items:stretch}
 .stage #overlay::before{content:""}
@@ -49,8 +51,8 @@ canvas:focus{outline:none}
 <section id="end-card" class="overlay" aria-label="경기 결과" hidden><div class="panel">
 <div id="tag" class="tag">FULL TIME</div><h1 id="headline"></h1><p id="caption"></p>
 <button type="button" id="play" class="primary">다시 경기</button><p class="note" id="note"></p>
-<nav class="dialog-tools"><a id="back" class="tool" href="./?v=656&amp;return=soccer">‹ ZOMBIE ZERO</a></nav>
+<nav class="dialog-tools"><a id="back" class="tool" href="./?v=657&amp;return=soccer">‹ ZOMBIE ZERO</a></nav>
 </div></section></div>
 <dialog id="options-dialog" aria-labelledby="options-title"><div class="options-head"><div><span class="tag">SETTINGS</span><h2 id="options-title">게임 옵션</h2></div><button id="options-close" class="tool" type="button" aria-label="옵션 닫기">×</button></div>
 <div class="options-actions"><button id="sound" type="button" aria-pressed="true">소리 켬</button><button id="fullscreen" type="button" aria-pressed="false">전체화면</button><label><span id="language-label">언어 변경</span><select id="soc-language"><option value="auto">기기 언어</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option></select></label></div>
-</dialog></main><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=656"></script><script src="zombie-soccer-view.js?v=656"></script></body></html>
+</dialog></main><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=657"></script><script src="zombie-soccer-view.js?v=657"></script></body></html>

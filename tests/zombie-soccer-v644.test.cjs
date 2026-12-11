@@ -82,7 +82,7 @@ const speed=q=>Math.hypot(q.vx,q.vy);
 {
  const ace={id:'ace',speed:480,reach:82,power:1},ruby={id:'ruby',speed:720,reach:46,power:1};
  const a=S.make(123,120,[ace,ruby]),r=S.make(123,120,[ruby,ace]),gear=S.make(123,120,[{...ace,speed:540,reach:94,power:1.3},ruby]);
- assert.deepEqual(a.clubs,[0,3]);assert.deepEqual(r.clubs,[3,0]);
+ assert.deepEqual(a.clubs,[1,2]);assert.deepEqual(r.clubs,[2,1]);
  assert.ok(a.keep[0].r>r.keep[0].r);assert.ok(gear.keep[0].r>a.keep[0].r&&gear.keep[0].profile.force>a.keep[0].profile.force);
  for(let i=0;i<17;i++){run(a,{dx:1});run(r,{dx:1});run(gear,{dx:1});}
  assert.ok(r.keep[0].x>gear.keep[0].x&&gear.keep[0].x>a.keep[0].x);
@@ -90,7 +90,7 @@ const speed=q=>Math.hypot(q.vx,q.vy);
  for(let t=0;t<2;t++){
   const z=a.z.filter(z=>z.team===t);assert.equal(z.length,5);
   assert.deepEqual([0,1,2].map(role=>z.filter(q=>q.role===role).length),[2,2,1]);
-  assert.ok(z.every(q=>q.kind===a.clubs[t]&&q.kind<4));
+  assert.ok(z.every(q=>q.kind===a.clubs[t]&&q.kind<3));
  }
 }
 // A post, partial crossing or incidental last touch must never announce an own goal.
@@ -123,6 +123,14 @@ for(const [team,line,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
  s.balls=[b(217,375,0,415,{playTeam:1,team:1})];run(s);
  assert.equal(s.shape.attack,1);assert.ok(midfielder.ty>advance+50);
 }
+// All selectable/a default keeper pairs use two distinct elite appearances.
+for(const h of Object.keys(S.HERO_CLUB)){
+ for(const rival of Object.keys(S.HERO_CLUB)){
+  const s=S.make(61,10,[{id:h},{id:rival}]);assert.notEqual(s.clubs[0],s.clubs[1]);
+  assert.equal(s.z.length,10);assert.ok(s.z.every(z=>z.kind===s.clubs[z.team]&&z.kind>=0&&z.kind<=2));
+ }
+}
+assert.deepEqual(S.CLUBS.map(c=>c.code),['BLK','WHT','PET']);
 const totals={banks:0,bumps:0,dribble:0,volleys:0,returns:[0,0],goals:[0,0],passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0]};
 function follow(s,t){
  const k=s.keep[0],p=s.balls[0];const x0=S.X0+S.BALL_R,x1=S.X1-S.BALL_R,d=x1-x0;
@@ -161,4 +169,11 @@ assert.match(html,/id="pause-settings"/);assert.match(html,/id="pause-main-menu"
 assert.match(html,/id="match-time"/);
 assert.doesNotMatch(view,/state\.half|state\.restart|HOME.*AWAY/);
 assert.doesNotMatch(view,/menu\('intro'\)/);
-console.log('PASS v656 5v5 formation, single-ball, movement-angle pace, rigid sprites and match rules');
+assert.doesNotMatch(view,/green_zombie|markerY|translate\(0,marker/);
+assert.match(view,/soccer-roster\.webp\?v=657/);
+assert.match(html,/left:max\(7px,env\(safe-area-inset-left\)\)/);
+assert.match(html,/@font-face\{font-family:"Press Start 2P"/);
+assert.match(view,/scoreFont='400 27px "Press Start 2P"/);
+assert.match(view,/q\.shadowBlur=13/);
+assert.match(view,/scoreBoards\[team\]/);
+console.log('PASS v657: elite-only 5v5, no overhead markers, and existing match rules');

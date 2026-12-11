@@ -9,14 +9,13 @@ const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,
 const FORMATION=[[136,167],[344,167],[106,286],[374,348],[195,409]];
 const COUNT=10;
 const CLUBS=[
- {code:'GRN',pace:1,press:1},
  {code:'BLK',pace:.89,press:1.24},
  {code:'WHT',pace:.94,press:1.14},
  {code:'PET',pace:1.15,press:.89}
 ];
-const HERO_CLUB={ace:0,ruby:3,liam:1,mechanic:2,scarlet:2,luna:0,bunny:3,zero:1,riot:1,yuki:3,peach:0};
+const HERO_CLUB={ace:1,ruby:2,liam:0,mechanic:1,scarlet:1,luna:1,bunny:2,zero:0,riot:0,yuki:2,peach:0};
 function profile(h={},team=0){
- return {id:h.id||'ace',kind:HERO_CLUB[h.id]??(team?1:0),
+ return {id:h.id||'ace',kind:HERO_CLUB[h.id]??(team?0:1),
   top:(team?197:271)*clamp(Math.sqrt((Number(h.speed)||480)/480),.82,1.34),
   r:clamp(22+((Number(h.reach)||82)-82)*.18,14.5,28),
   force:clamp(1+((Number(h.power)||1)-1)*.063,.95,1.16)};
@@ -57,13 +56,15 @@ function make(seed=492324,seconds=240,heroes=[{id:'ace'},{id:'liam',speed:375,re
   ai:{x:CX,next:0},claimAt:1.8,volleyAt:5.5,volley:null,lastComic:-1e3,shape:null,clubs:[],tackleAt:[0,0],
   stats:{returns:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
  for(let team=0;team<2;team++){
-  const h=profile(heroes[team],team);s.clubs[team]=h.kind;
+  const h=profile(heroes[team],team);
+  if(team&&h.kind===s.clubs[0])h.kind=(h.kind+1)%CLUBS.length;
+  s.clubs[team]=h.kind;
   const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,hit:0,profile:h};
   s.keep.push(k);
   FORMATION.forEach(([x,d],slot)=>{
    const hx=team?W-x:x,hy=base(team)+sign(team)*d,id=2+s.z.length;
    const kind=h.kind,role=slot<2?0:slot<4?1:2;
-   s.z.push({id,kind,team,role,x:hx,y:hy,tx:hx,ty:hy,hx,hy,r:kind===0?16:17,vx:0,vy:0,kx:0,ky:0,stun:0,fall:0,phase:rng(s)*7,spin:id%2?-1:1});
+   s.z.push({id,kind,team,role,x:hx,y:hy,tx:hx,ty:hy,hx,hy,r:17,vx:0,vy:0,kx:0,ky:0,stun:0,fall:0,phase:rng(s)*7,spin:id%2?-1:1});
   });
  }
  return s;

@@ -45,7 +45,7 @@ const colors=['#70d5ff','#ff7777'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
 const pitch=art('./soccer-park-goals.webp?v=653'),ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
-const roster=art('./soccer-roster.webp?v=653'),zombies=art('assets/ip/v2/green_zombie.png');
+const roster=art('./soccer-roster.webp?v=657');
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
 const impactFX=[];
 const campaignRatio=W/450;
@@ -54,9 +54,9 @@ const campaignRatio=W/450;
 const keeperBody={ace:[163,184],ruby:[150,184],liam:[172,184],mechanic:[170,188],scarlet:[172,183],luna:[174,183],bunny:[161,184],zero:[153,184],riot:[172,184],yuki:[170,184],peach:[173,184]};
 // Atlas has an identical foot row (79) in every idle and locomotion tile.
 // Size the measured body, not the square tile's transparent padding.
-const zombieBody=[51,60,58,60],campaignZombie=[53,46,47,47];
+const zombieBody=[60,58,60],campaignZombie=[46,47,47];
 let nativeY=1;
-const refreshAspect=()=>{const {width,height}=c.getBoundingClientRect();if(width>0&&height>0){nativeY=Math.max(.50,Math.min(1.65,(width/W)/(height/H)));document.documentElement.classList.toggle('clock-beside',c.getBoundingClientRect().top<32);}};
+const refreshAspect=()=>{const {width,height}=c.getBoundingClientRect();if(width>0&&height>0)nativeY=Math.max(.50,Math.min(1.65,(width/W)/(height/H)));};
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(refreshAspect).observe(c);
 const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
@@ -133,7 +133,7 @@ function localize(){
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=656&return=soccer';fitFull();
+ $('back').href='./?v=657&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;
@@ -250,12 +250,6 @@ function fallbackField(){
 function actor(p,keeper,t){
  g.save();g.translate(p.x,p.y);g.scale(1,nativeY);
  const col=colors[p.team],lunge=state.volley?.z===p.id&&!keeper;
- const gameBall=state.balls[0],carrier=gameBall?.owner===p.id,receiver=gameBall?.pass?.to===p.id;
- const markerY=keeper?(p.team?-75:-98):-(campaignZombie[p.kind]*campaignRatio+7);
- g.save();g.translate(0,markerY);
- if(lunge||carrier||receiver){g.fillStyle='#17222c';g.beginPath();g.moveTo(-6,-4);g.lineTo(6,-4);g.lineTo(0,4);g.closePath();g.fill();g.fillStyle=lunge?'#ffdb79':col;g.beginPath();g.moveTo(-4,-2);g.lineTo(4,-2);g.lineTo(0,2.5);g.closePath();g.fill();}
- else{g.fillStyle='#13212b';g.beginPath();g.roundRect(-8,-3,16,6,3);g.fill();g.fillStyle=col;g.beginPath();g.roundRect(-6,-1.5,12,3,1.5);g.fill();}
- g.restore();
  if(lunge&&state.tick>=state.volley.prep)g.translate(0,-4);
  if(!keeper&&p.fall>0){
   const fall=Math.sin(Math.min(Math.PI/2,p.fall*2.6)),dir=p.spin||1;
@@ -276,13 +270,12 @@ function actor(p,keeper,t){
   }
   else {g.fillStyle=fills[p.team];g.fillRect(-19,-18,38,24);g.fillStyle=col;g.fillRect(-15,-16,30,5);g.fillStyle='#f6d9b2';g.fillRect(-8,-32,16,14)}
  }else{
-  const vx=p.tx-p.x,pose=(p.stun||lunge)&&p.kind!==3?3:Math.abs(vx)<10?0:vx<0?1:2;
+  const vx=p.tx-p.x,pose=(p.stun||lunge)&&p.kind!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
   const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%4;
   if(sharpImage(roster)){
    const k=p.kind??0,n=campaignZombie[k]*campaignRatio*96/zombieBody[k];
    g.drawImage(roster,f*96,(k*4+pose)*96,96,96,-n/2,5-n*79/96,n,n);
-  }else if(sharpImage(zombies))g.drawImage(zombies,f*256,0,128,128,-24,-42,48,47);
-  else {g.fillStyle='#81aa64';g.fillRect(-10,-27,20,19);g.fillStyle='#d0d7a4';g.fillRect(-8,-12,16,12);g.fillStyle='#304336';g.fillRect(-5,-22,3,3);g.fillRect(3,-22,3,3);}
+  }
  }
  g.restore();
 }
@@ -333,21 +326,33 @@ function paintGoals(){
   g.drawImage(net,col*496,(hit?.lane??1)*256,496,256,CX-124,y-64,248,128);
  }
 }
-// The score belongs to the goal that received it. Team identifiers are
-// colored above the players to match the goal they attack, not their half.
+// Bake the glow only when a goal changes the number or the local font
+// becomes available. Regular frames just draw the two small board textures.
+const scoreBoards=[null,null],scoreFont='400 27px "Press Start 2P", monospace';
+document.fonts?.load(scoreFont,'0123456789').then(()=>scoreBoards.fill(null)).catch(()=>{});
+function goalBoard(team,score){
+ const old=scoreBoards[team];if(old?.score===score)return old;
+ const width=Math.max(57,23+score.length*30),height=45,im=document.createElement('canvas');
+ im.width=width*2;im.height=height*2;
+ const q=im.getContext('2d');q.scale(2,2);
+ q.fillStyle='#0a1421f7';q.strokeStyle='#638090';q.lineWidth=1.4;
+ q.beginPath();q.roundRect(1,1,width-2,height-2,5);q.fill();q.stroke();
+ q.fillStyle=team?'#ff8e8e':'#87dfff';
+ q.fillRect(6,height-5,width-12,1.5);
+ q.font=scoreFont;q.textAlign='center';q.textBaseline='middle';
+ q.shadowColor=colors[team];q.shadowBlur=13;
+ q.fillText(score,width/2,height/2-.5);
+ return scoreBoards[team]={im,score,width,height};
+}
 function scoreboard(){
  const sec=Math.max(0,Math.ceil(state.time-1e-7)),clock=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
  if($('match-time').textContent!==clock)$('match-time').textContent=clock;
  const line=state.score.join(' : ');
  if(previousHUD!==line){$('match-status').textContent=line;previousHUD=line;}
- for(const [team,y] of [[0,18],[1,724]]){
-  const score=String(state.score[team]),w=Math.max(42,26+score.length*12);
+ for(const [team,y] of [[0,25],[1,726]]){
+  const {im,width,height}=goalBoard(team,String(state.score[team]));
   g.save();g.translate(CX,y);g.scale(1,nativeY);
-  g.fillStyle='#101a26f5';g.strokeStyle='#344954';g.lineWidth=1.4;
-  g.beginPath();g.roundRect(-w/2,-13,w,26,5);g.fill();g.stroke();
-  g.fillStyle=colors[team];g.fillRect(-w/2+6,9,w-12,1.4);
-  g.font='900 17px ui-monospace,monospace';g.textAlign='center';g.textBaseline='middle';
-  g.fillText(score,0,-1);g.restore();
+  g.drawImage(im,-width/2,-height/2,width,height);g.restore();
  }
 }
 function render(){
