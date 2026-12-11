@@ -788,17 +788,17 @@ function unlockAudio(){
    const ctx=new AudioCtor(),main=ctx.createGain(),bus=ctx.createGain();
    // Keep the essential output path independent of optional effects.
    main.connect(ctx.destination);bus.connect(main);
-   audio=ctx;master=main;musicBus=bus;noiseBuffer=null;echo=null;lastSfx={};nextBeat=0;musicTheme='';
-   try{if(ctx.createDelay){const delay=ctx.createDelay(),wet=ctx.createGain();delay.delayTime.value=.18;wet.gain.value=.16;bus.connect(delay);delay.connect(wet);wet.connect(main);echo=delay}}catch{}
+   audio=ctx;master=main;musicBus=bus;window.ZZAudioDirector?.bind(ctx,main);noiseBuffer=null;echo=null;lastSfx={};nextBeat=0;musicTheme='';
+   try{if(ctx.createDelay){const delay=ctx.createDelay(),wet=ctx.createGain();delay.delayTime.value=.18;wet.gain.value=.045;bus.connect(delay);delay.connect(wet);wet.connect(main);echo=delay}}catch{}
    ctx.onstatechange=()=>{if(audio!==ctx)return;if(ctx.state==='running'){nextBeat=ctx.currentTime;lastSfx={}}audioUI()};
   }
   master.gain.value=sound?.58:0;
   if(!audioRunning()){
    const ctx=audio;
-   const ready=()=>{if(audio!==ctx)return;nextBeat=ctx.currentTime;lastSfx={};audioUI();if(audioRunning()){music();if(sound)sfx('serve')}};
+   const ready=()=>{if(audio!==ctx)return;nextBeat=ctx.currentTime;lastSfx={};audioUI();if(audioRunning())music()};
    const pending=ctx.resume();if(pending?.then)pending.then(ready).catch(()=>audioUI());else ready();
   }
-  audioUI();
+  audioUI();if(audioRunning())music();
  }catch{audioUI()}
 }
 // Touch release is a user activation even when dragging suppresses synthetic clicks.
@@ -810,6 +810,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audio&&so
 function tone(f,d=.1,type='square',vol=.08,delay=0,music=false,endFreq=0){if(!audioRunning()||!sound)return;let t=audio.currentTime+delay,o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(15,endFreq),t+d);o.connect(v);v.connect(music?musicBus:master);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d+.01)}
 function noise(d=.09,vol=.08,delay=0,mus=false){if(!audioRunning()||!sound||!audio.createBuffer)return;if(!noiseBuffer){noiseBuffer=audio.createBuffer(1,audio.sampleRate*.5,audio.sampleRate);let a=noiseBuffer.getChannelData(0),hold=0;for(let i=0;i<a.length;i++){if(i%5===0)hold=Math.random()*2-1;a[i]=hold}}let o=audio.createBufferSource(),v=audio.createGain(),t=audio.currentTime+delay;o.buffer=noiseBuffer;o.connect(v);v.connect(mus?musicBus:master);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)}
 function sfx(name){if(!audioRunning()||!sound)return;let now=audio.currentTime;if(now-(lastSfx[name]??-10)<({wall:.085,hit:.065,kill:.065,fire:.15,evade:.14,powerhit:.045,bosshit:.05}[name]||0))return;lastSfx[name]=now;
+ if(window.ZZAudioDirector?.play(name))return;
  if(typeof playCachedCombatSfx==='function'&&playCachedCombatSfx(name))return;
  synthSfx(name,combo,tone,noise);
 }
@@ -838,7 +839,7 @@ function playCachedCombatSfx(name){
  try{const src=audio.createBufferSource();src.buffer=buffer;src.connect(master);src.onended=()=>src.disconnect?.();src.start(audio.currentTime);return true}catch{return false}
 }
 function warmCombatSfx(){
- if(combatSfxWarmBusy||combatSfxWarmFailed||!audioRunning()||!sound)return;
+ if(window.ZZAudioFXBank||combatSfxWarmBusy||combatSfxWarmFailed||!audioRunning()||!sound)return;
  if(mode==='playing'&&!balls[0]?.held)return;
  const Ctor=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Ctor)return;
  let name,level;
@@ -897,10 +898,55 @@ function beginMusic(boss,when){
  musicTempo=boss?172:146+((Math.max(1,wave)-1)%3)*4;
  $('track').textContent='♫ '+musicTheme;
 }
-function music(){
+const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow:'skillSlow',dual:'skillDouble',triple:'skillTriple',shield:'skillShield',bazooka:'skillBig'};
+ const audioFallback={click:'wall',toggle:'wall',close:'pause',confirm:'start',denied:'miss',upgrade:'item',equip:'item',unlock:'item',comicTurn:'wall',stageReady:'serve',trashThrow:'launch',trashHit:'hit',trashBreak:'wall',wallPlace:'car',wallRemove:'wall',wallHit:'wall',wallBreak:'blast',deviceHit:'hit',saw:'fire',ice:'item',lure:'car',mole:'block',skillExpire:'expire'};
+ let lastAudioStage='',lastAudioMode='',battleDuckUntil=0;
+ function audioCue(name,x=225,strength=1,priority=false){
+  if(!sound||!audioRunning()||document.hidden)return false;
+  if(window.ZZAudioDirector?.play(name,{pan:(x-225)/345,strength,priority}))return true;
+  const fallback=audioFallback[name]||(name.startsWith('skill')?'item':null);
+  if(fallback){sfx(fallback);return true}return false;
+ }
+ window.ZZAudioCue=audioCue;
+ function sceneAudio(){
+  const d=window.ZZAudioDirector;if(!d)return;
+  const state=document.hidden?'hidden':$('radio-dialog')?.open?'claw':$('upgrade-dialog')?.open?'upgrade':$('garage-dialog')?.open?'garage':
+   mode==='stageComic'?'comic':mode==='stageNumber'?'stageReady':mode==='clearing'||mode==='endlessShift'?'clearing':mode==='over'?'over':
+   mode==='paused'?'paused':mode==='building'?'building':mode==='playing'?'battle':'title';
+  d.setScene(state,musicEnabled,sound);
+  if(state==='hidden'||!sound)return state;
+  if(state!==lastAudioMode){
+   if(state==='clearing')d.playMusic('clear');
+   if(state==='over')d.playMusic($('overlay')?.getAttribute('data-outcome')==='VICTORY'?'clear':'gameOver');
+   if(state==='title'&&lastAudioMode!=='title')lastAudioStage='';
+   lastAudioMode=state;
+  }
+  if(state==='battle'||state==='stageReady'){
+   const stage=runMode+':'+wave;
+   if(stage!==lastAudioStage){
+    lastAudioStage=stage;audioCue('stageReady',225,.86,true);d.playMusic('stageStart');
+    if(musicEnabled)battleDuckUntil=audio.currentTime+1.4;
+   }
+  }
+  return state;
+ }
+ const clickMute=new Set(['sound','bgm','claw-drop','claw-coin-slot','claw-reset']);
+ document.addEventListener('click',e=>{
+  const el=e.target?.closest?.('button, summary, [role=button]');
+  if(!el||el.matches(':disabled,[aria-disabled=true]')||clickMute.has(el.id))return;
+  if(sound&&!audioRunning())unlockAudio();
+  const id=el.id||'';
+  const name=/(close|back|pause-main-menu)/i.test(id)?'close':/(toggle|options|fullscreen)/i.test(id)?'toggle':/(boot-start|^start$)/i.test(id)?'confirm':'click';
+  if(!window.ZZAudioDirector?.play(name,{priority:true})&&audioRunning()&&sound)tone(name==='close'?430:710,.038,'triangle',.075,0,false,name==='close'?250:470);
+ },true);
+ document.addEventListener('change',e=>{if(e.target?.matches?.('select,input[type=checkbox]'))audioCue('toggle',225,.8,true)});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)window.ZZAudioDirector?.hush();});
+ window.addEventListener('pagehide',()=>window.ZZAudioDirector?.hush());
+ function music(){
  if(!audioRunning())return;
- musicBus.gain.value=mode==='playing'&&sound&&musicEnabled?.6:0;
- if(mode!=='playing'||!sound||!musicEnabled)return;
+ const scene=sceneAudio(),inBattle=scene?scene==='battle'&&mode==='playing':mode==='playing';
+ musicBus.gain.value=inBattle&&sound&&musicEnabled?(audio.currentTime<battleDuckUntil?.30:.57):0;
+ if(!inBattle||!sound||!musicEnabled)return;
  const boss=foes.some(z=>z.boss);
  // Keep the song through wave changes; change category only when a boss arrives/leaves.
  if(!musicTrack||musicBoss!==boss||!musicTheme)beginMusic(boss,audio.currentTime);
@@ -930,8 +976,8 @@ function music(){
   const arp=modern?MUSIC_ARPS[theme.groove]:boss?[0,7,12,15,19,15,12,7]:MUSIC_ARPS[0];
   if(!modern||section!==2||sub%2===0)tone(hz(root+12+(modern?color(arp[sub%8]):arp[sub%8])),step*.72,'square',.024,delay,true);
   if(sub%2===0)tone(hz(root-12+([0,0,7,12][Math.floor(sub/4)])),step*1.7,'triangle',.23,delay,true);
-  if(sub===0||sub===6||sub===8||boss&&sub===10)tone(130,.13,'sine',.31,delay,true,32);
-  if(sub===4||sub===12){noise(.065,.105,delay,true);tone(200,.055,'triangle',.1,delay,true,85)}
+  if(sub===0||sub===6||sub===8||boss&&sub===10){tone(147,.114,'sine',.31,delay,true,44);tone(1080,.018,'triangle',.022,delay,true,350);}
+  if(sub===4||sub===12){noise(.016,.060,delay,true);noise(.042,.091,delay+.012,true);tone(272,.041,'triangle',.10,delay,true,130)}
   else noise(sub===14?.06:.018,sub%2===0?.028:.014,delay,true);
   if(bar===3&&sub>=13&&(!modern||section!==2)){noise(.035,.06,delay,true);tone(hz(root+12+(sub-13)*3),.055,'triangle',.055,delay,true)}
   if(sub===0&&bar%2===0){[0,minor?3:4,7,12].forEach(n=>tone(hz(root+n),step*7,'triangle',.036,delay,true))}
@@ -1081,7 +1127,7 @@ function showStageModeUnlock(id){
  dialog.append(tag,title,description,info,ok);
  (document.fullscreenElement||document.body).appendChild(dialog);
  try{dialog.showModal();}catch{dialog.remove();return false;}
- stageUnlockDialog=dialog;releaseInput();keys={};
+ stageUnlockDialog=dialog;globalThis.ZZAudioCue?.('unlock',225,.94,true);releaseInput();keys={};
  return true;
 }
 function endlessUI(){
@@ -2904,7 +2950,7 @@ function beginEndlessShift(){
  clearSkills();resetBalls();junk=[];bossTrashShots.length=0;itemPickupFX=[];
  for(const p of citizens)p.shooting=0;
  cheerTime=Math.max(cheerTime,.4);
- hud();sfx('wave');feedback('wave');
+ hud();if(!window.ZZAudioDirector)sfx('wave');feedback('wave');
 }
 function beginClear(){
  if(runMode==='endless'){beginEndlessShift();return}
@@ -2920,7 +2966,7 @@ function beginClear(){
  if(wave<50){window.ZZStageArt?.load?.(stageArtForWave(wave+1));prepareStageArt(wave+1)}
  for(const b of balls)retireBall(b,'clear');
  balls=[];junk=[];bossTrashShots.length=0;rockets=[];for(const p of citizens)p.shooting=0;
- active={};score+=500;cheerTime=3;sfx('wave');feedback('wave');
+ active={};score+=500;cheerTime=3;if(!window.ZZAudioDirector)sfx('wave');feedback('wave');
  effect(225,340,'#edfc8d',130);
  $('toast').style.opacity=0;hud();$('status').textContent='';
 }
@@ -2964,6 +3010,7 @@ function showCampaignComic(){
   if(campaignComicSession!==session||mode!=='stageComic'||performance.now()<session.readyAt)return;
   // Reveal the newly prepared arena, not a second black title screen.
   mode='stageNumber';
+  globalThis.ZZAudioCue?.('comicTurn',225,.78,true);
   setStageBackground(true);
   cameraKick=0;screenShake.until=0;screenShake.zoom=0;screenShake.power=0;
   draw();
@@ -3116,7 +3163,7 @@ function start(selectedMode='campaign'){
  }
  startPrepared(selectedMode);
 }
-function startPrepared(selectedMode){window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y);resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
+function startPrepared(selectedMode){window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y);resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
 // Random signed upward launch angle on every serve; retain original ball speed.
 function backToSelection(){
  if(mode!=='over'&&mode!=='paused')return;
@@ -3207,7 +3254,7 @@ function end(reason,detail=null){
  }
  $('result-score').textContent=String(score);
  $('result-best').textContent=String(best);
- overlay('GAME OVER',reason,'TRY AGAIN','GAME OVER');sfx('over');feedback('gameOver');
+ overlay('GAME OVER',reason,'TRY AGAIN','GAME OVER');if(!window.ZZAudioDirector)sfx('over');feedback('gameOver');
  if(detail){failureScene={...detail,t:0};$('overlay').hidden=true;cameraFeedback(4.8)}
 }
 // A visual retirement is distinct from a missed-heart penalty. Expiring
@@ -3255,7 +3302,7 @@ function activate(k,x=car,y=PY-24){
  if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06))}
  if(k==='dual'||k==='triple')syncMulti(true);
  if(k==='bazooka'){bazookaTimer=0;lastSupportAt=clock}
- sfx('item');feedback('item');
+ audioCue(audioSkills[k]||'skillBig',x,1,true);feedback('item');
  if(typeof citizenReaction==='function')citizenReaction('item');
  // A brief bitmap pickup confirmation at the actual caught-item position.
  // Do not grow or restyle the already-approved tiny equipped badges.
@@ -3668,6 +3715,7 @@ function fortressContact(z,kind,x=0,y=-1,freeze=null){
  // A successful mole launch is a distinct collision, even just after another hit.
  if(clock<(z.fortressContactReady||0)&&kind!=='bollard')return;
  z.fortressContactReady=clock+.14;
+ globalThis.ZZAudioCue?.('deviceHit',z.x,z.boss?1.06:.74);
  const position=knockVisualPosition(z);
  enemyReaction(z,1,{x,y},true);
  if(freeze!==null&&!z.boss){z.hitAt=clock;z.hitHold=freeze;z.hitShakeFrom=clock;z.hitShakeUntil=clock+freeze}
@@ -3913,7 +3961,7 @@ else{
  target=clamp(target,72,W-72);
  car+=clamp(target-car,-driveSpeed*dt,driveSpeed*dt);
 }
-for(const k of Object.keys(active)){active[k]-=dt;if(active[k]<=0){delete active[k];if(k==='dual'||k==='triple'){const n=multiCount();for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}/* Preserve contacts through pierce expiry; clear only upon physical separation. */sfx('expire');hud()}}skillUI();
+for(const k of Object.keys(active)){active[k]-=dt;if(active[k]<=0){delete active[k];if(k==='dual'||k==='triple'){const n=multiCount();for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}/* Preserve contacts through pierce expiry; clear only upon physical separation. */audioCue('skillExpire');hud()}}skillUI();
 for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&Math.abs(item.x-car)<65+growth('itemMagnet')*4){items.splice(items.indexOf(item),1);activate(item.k,item.x,item.y)}else if(item.y>H+20)items.splice(items.indexOf(item),1)}
 // A held serve pauses enemy marching and new attacks. Shots already airborne
 // still reach the hero, citizens or ground while the next ball is held.
@@ -5705,8 +5753,8 @@ function frame(t){
  const rawElapsed=last?Math.max(0,(t-last)/1000):0;
  const elapsed=Math.min(.10,rawElapsed);
  last=t;
- if(mode==='stageComic'){requestAnimationFrame(frame);return}
- if(mode==='stageNumber'){draw();requestAnimationFrame(frame);return}
+ if(mode==='stageComic'){music();requestAnimationFrame(frame);return}
+ if(mode==='stageNumber'){music();draw();requestAnimationFrame(frame);return}
  const steps=Math.max(1,Math.ceil(elapsed*30-1e-9));
  const begin=feedbackNow();frameUpdating=true;
  try{for(let i=0;i<steps;i++)update(elapsed/steps)}finally{frameUpdating=false}
@@ -6369,7 +6417,7 @@ function launchTrashShot(z,citizen){
   enemyScale:z.miniScale||1,
   duration:(elite?1.15:1.05)+Math.random()*.22,t:0,
   arc:(elite?67:56)+Math.random()*28,eliteKind:elite?z.eliteKind:null});
- sfx('launch');burst(hand.x,hand.y,'#ffc67e',elite?5:7);
+ globalThis.ZZAudioCue?.('trashThrow',hand.x,elite?.85:1);burst(hand.x,hand.y,'#ffc67e',elite?5:7);
 }
 // One projectile list for all hostile trash and neon-green spit.
 function updatePoisonStatus(dt){
@@ -6490,6 +6538,7 @@ function updateBossTrashShots(dt,previousCar=car){
   if(shotTouchesHero(shot,before,after,previousCar)){
    bossTrashShots.splice(i,1);
    if(shot.type!=='spit')queueContact(trashContactFX,after.x,after.y,0,-1,'enemy',"hero",shot.enemyScale||1);
+   if(shot.type!=='spit')globalThis.ZZAudioCue?.('trashHit',after.x,.81);
    blockHostileShot(shot,after.x,after.y);
    continue;
   }
@@ -6503,10 +6552,12 @@ function updateBossTrashShots(dt,previousCar=car){
    const citizen=shot.citizen;
    if(citizen?.alive){
     if(shot.type!=='spit')queueContact(trashContactFX,shot.tx,shot.ty,0,-1,'enemy',citizen,shot.enemyScale||1);
+    if(shot.type!=='spit')globalThis.ZZAudioCue?.('trashHit',shot.tx,.93);
     defeatCitizenByTrash(citizen,shot.type==='spit'?'spit':'trash');
    }
    else{
     if(shot.type!=='spit')queueContact(trashContactFX,shot.tx,shot.ty,0,-1,'ground','world',shot.enemyScale||1);
+    if(shot.type!=='spit')globalThis.ZZAudioCue?.('trashBreak',shot.tx,.78);
     effect(shot.tx,shot.ty,'#dfb48d',26);burst(shot.tx,shot.ty,'#dbb081',5);feedback('junkGround');
    }
   }
@@ -6644,7 +6695,7 @@ function drawBossTrashShots(){
  }
  if(spitBloomDraws.length)captureBloom(drawSpitBloom);
 }
-function updateCrowd(dt){updateBubbles(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,1.4375);const citizenCrit=Math.random()<growth('citizenCrit')*.03;
+function updateCrowd(dt){updateBubbles(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,1.4375);globalThis.ZZAudioCue?.('trashHit',j.tx,.82);const citizenCrit=Math.random()<growth('citizenCrit')*.03;
  const citizenDamage=(.25+growth('citizenPower')*.05)*(citizenCrit?3:1);
  damage(j.target,citizenDamage,true);
  if(citizenCrit){effect(j.tx,j.ty,'#fff5ad',31);burst(j.tx,j.ty,'#ffe899',7);sfx('hit');feedback('critical')}else feedback('junkHit');
@@ -6652,7 +6703,7 @@ function updateCrowd(dt){updateBubbles(dt);for(const p of citizens){if(p.dying>0
   j.target.trashStopUntil=clock+.08;
   j.target.hitHold=Math.max(j.target.hitHold||0,.08);
  }
- if(mode!=='playing')return}else{queueContact(trashContactFX,j.tx,j.ty,0,1,'ground','world');feedback('junkGround')}}else i++}if(balls[0]?.held||!foes.length)return;crowdTimer-=dt;if(crowdTimer<=0){crowdTimer=3.5+Math.random()*2;const alive=citizens.filter(p=>p.alive);if(!alive.length)return;let citizen=alive[Math.floor(Math.random()*alive.length)],target=foes[Math.floor(Math.random()*foes.length)];junk.push({sx:citizen.x,sy:citizen.y-15,tx:target.x+target.w/2,ty:target.y+target.h/2,target,t:0,duration:1.4,kind:nextThrowableKind()});citizen.supportTime=.62;cheerTime=1.4;sfx('serve')}}
+ if(mode!=='playing')return}else{queueContact(trashContactFX,j.tx,j.ty,0,1,'ground','world');globalThis.ZZAudioCue?.('trashBreak',j.tx,.71);feedback('junkGround')}}else i++}if(balls[0]?.held||!foes.length)return;crowdTimer-=dt;if(crowdTimer<=0){crowdTimer=3.5+Math.random()*2;const alive=citizens.filter(p=>p.alive);if(!alive.length)return;let citizen=alive[Math.floor(Math.random()*alive.length)],target=foes[Math.floor(Math.random()*foes.length)];junk.push({sx:citizen.x,sy:citizen.y-15,tx:target.x+target.w/2,ty:target.y+target.h/2,target,t:0,duration:1.4,kind:nextThrowableKind()});citizen.supportTime=.62;cheerTime=1.4;globalThis.ZZAudioCue?.('trashThrow',citizen.x,.74)}}
 // 8 distinct approved citizens × 4 frames each. Two separate alpha PNG
 // atlases share a fixed 128×128 cell grid: cheer vs counterattack/sacrifice.
 // Keep the old procedural artwork only as a non-blocking loading fallback.
@@ -6921,7 +6972,7 @@ function inputEnd(e){
  if(launch)serve();
 }
 document.addEventListener('pointerdown',inputDown,{passive:false});document.addEventListener('pointermove',inputMove,{passive:false});document.addEventListener('pointerup',inputEnd);document.addEventListener('pointercancel',inputEnd);c.addEventListener('lostpointercapture',inputEnd);
-window.addEventListener('keydown',e=>{if(stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');unlockAudio();setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');if(mode==='menu')start('campaign');},150);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)sfx('item')};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+zzGameText(s.name)+'</b><small>'+zzGameText(s.desc)+' · '+zzGameText('{0}초',s.duration)+'</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
+window.addEventListener('keydown',e=>{if(stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');unlockAudio();setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');if(mode==='menu')start('campaign');},150);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)audioCue('toggle',225,.9,true)};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);if(!window.ZZAudioDirector)sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+zzGameText(s.name)+'</b><small>'+zzGameText(s.desc)+' · '+zzGameText('{0}초',s.duration)+'</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
 
 document.addEventListener('zz-language-change',()=>{
  updateHeroNames();renderHeroes();hud();endlessUI();
@@ -6940,11 +6991,12 @@ document.addEventListener('zz-language-change',()=>{
  }
 });
 // Confirm successful permanent upgrades with the existing approved pickup sound.
-window.ZZProgressionSound=()=>{unlockAudio();sfx('item');feedback('item')};
+window.ZZProgressionSound=(cue='upgrade')=>{unlockAudio();audioCue(cue,225,1,true);window.ZZAudioDirector?.duck(.21,.54);feedback('item')};
 // Distinct mechanical voices; all share the game's master mute.
 const CRANE_TRANSIENT_HOLD={coin:.22,button:.11,downStart:.075,jawStart:.095,contact:.09,brake:.085,release:.09,prize:.12,kick:.14};
 function duckCraneBed(key,t){
  const hold=CRANE_TRANSIENT_HOLD[key],s=craneScore;
+ if(hold)window.ZZAudioDirector?.duck(hold,key==='coin'||key==='button'?.49:.65);
  if(!hold||!s||s.ctx!==audio)return;
  const gain=s.mix.gain;
  gain.cancelScheduledValues(t);
@@ -7132,6 +7184,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   }
   // A confirmed prize fanfare survives the final fall and result save.
   const desired=musicEnabled?(t<s.holdUntil?s.phase:phase):'idle';
+  if(!musicEnabled){stopCraneScore();return;}
   setCraneTrack(s,desired);
   s.filter.frequency.setTargetAtTime(s.phase==='down'?5600:s.phase==='carry'?5400:s.phase==='win'?6200:5100,t,.06);
   if(s.ambientNext<t-.3)s.ambientNext=t;
@@ -7141,6 +7194,9 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
    craneAmbientSlot(s,k,a);
    s.ambientNext+=.45+(k%4)*.06;
   }
+  if(window.ZZAudioDirector&&s.phase!=='win'&&s.phase!=='miss')return;
+  if(window.ZZAudioDirector&&event==='win')window.ZZAudioDirector.duck(2.6,.45);
+  if(window.ZZAudioDirector&&event==='miss')window.ZZAudioDirector.duck(.85,.60);
   const track=CRANE_TRACKS[s.phase];if(!track)return;
   if(s.next<t-.25)s.next=t;
   guard=0;const step=60/track.bpm/2;
@@ -7190,7 +7246,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
 window.ZZCraneMusicUnlock=()=>unlockAudio();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCraneScore();stopCraneMotor();}});
 window.addEventListener('pagehide',()=>{stopCraneScore();stopCraneMotor();});
-$('bgm').onclick=()=>{musicEnabled=!musicEnabled;unlockAudio();$('bgm').textContent=musicEnabled?'BGM ON':'BGM OFF';$('bgm').setAttribute('aria-pressed',String(musicEnabled));nextBeat=0};
+$('bgm').onclick=()=>{musicEnabled=!musicEnabled;unlockAudio();$('bgm').textContent=musicEnabled?'BGM ON':'BGM OFF';audioCue('toggle',225,.8,true);$('bgm').setAttribute('aria-pressed',String(musicEnabled));nextBeat=0};
 $('fx').onclick=()=>{fxEnabled=!fxEnabled;$('fx').textContent=fxEnabled?'FX FULL':'FX LIGHT';$('fx').setAttribute('aria-pressed',String(fxEnabled));if(!fxEnabled){fx=[]}};
 $('share').onclick=async()=>{const url=new URL('./',location.href).href;try{if(navigator.share){await navigator.share({title:'ZOMBIE ZERO',text:zzGameText('테니스공으로 좀비를 물리쳐 보세요!'),url});return}await navigator.clipboard.writeText(url);$('share').textContent='링크 복사 완료!'}catch(e){if(e.name==='AbortError')return;$('share-url').hidden=false;$('share-url').value=url;$('share-url').select()}};
 // Keep the pixel-art shapes but render geometry and text at native display density.

@@ -294,6 +294,8 @@ function confirm(){
   const structure={...t,hp:type.hp,hit:.12,cooldown:0,pulse:0};
   walls.set(t.id,structure);footprint(structure,key=>occupied.set(key,structure));stock-=type.cost;changed++;
  }
+ if(changed)globalThis.ZZAudioCue?.('wallPlace',225,Math.min(1.15,.75+changed*.1));
+ if(summary.removes)globalThis.ZZAudioCue?.('wallRemove',225,.9);
  pending.clear();refresh();return changed+summary.removes;
 }
 function reset(){
@@ -638,6 +640,7 @@ function resolve(z,oldX,oldY,dt,onBreak,now=Infinity){
   const hpBefore=hit.hp;
   z.fortressBite%=bitePeriod;hit.hp-=hit.kind==='ice'&&!hit.run&&!z.boss?damage*.5:damage;hit.hit=.18;hit.biteShake=.18;
   if(hit.kind==='bollard'){hit.moleHit=.28;hit.moleHitSide=z.x+z.w/2<hit.x+structureSize(hit)/2?1:-1}
+  globalThis.ZZAudioCue?.(hit.hp<=0?'wallBreak':'wallHit',hit.x+structureSize(hit)/2,z.boss?1.05:.82);
   if(hit.hp<=0)spawnStructureBreak(hit,hpBefore);
   if(hit.hp<=0){removeStructure(hit);destroyedThisStage++;z.fortressTarget=null;z.fortressBite=0;if(onBreak)onBreak(hit.x+T*span(hit)/2,hit.y+structureHeight(hit)/2)}
  }
@@ -1506,6 +1509,7 @@ function tickBollard(w,dt,enemies,ops,now=0){
    if(enemies.some(z=>z.hp>0&&intersects(z.x,z.y,z.w,z.h,w))){
     w.cooldown=.8+Math.random();return;
    }
+   globalThis.ZZAudioCue?.('mole',cx,launched?1:.72);
    w.raised=true;w.moleTime=0;w.fxImpact=.20;w.cooldown=4.5+Math.random()*2.5;
    if(ops.molePush)ops.pulse?.('bollard',cx,cy,launched);
    else if(!nearby.length)ops.pulse?.('bollard',cx,cy,0);
@@ -1529,6 +1533,7 @@ function tickDevices(dt,enemies,now,ops){
    const targets=enemies.filter(z=>eligible(z,w,now)).sort((a,b)=>(w.kind==='saw'?Number(!!b.boss)-Number(!!a.boss):0)||distance(a)-distance(b))
     .slice(0,w.kind==='saw'?3:w.kind==='ice'?4:6);
    if(!targets.length){w.cooldown=.25+.5*Math.random();continue}
+   globalThis.ZZAudioCue?.(w.kind,cx,.85);
    w.run={time:0,targets};
    if(w.kind==='ice')w.run.grabbed=new Map();
    if(w.kind==='lure'){

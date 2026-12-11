@@ -186,7 +186,7 @@
     note.textContent=L('{0} 강화! {1} {2} → {3}',L(item.name),L(item.label),system.value(item,oldLevel)+item.unit,system.value(item,data.levels[item.id])+item.unit)+
      (data.loads[garageHero][item.slot]===item.id?L(' · 적용 중'):L(' · 장착 시 적용'));
    }
-   window.ZZProgressionSound?.();
+   window.ZZProgressionSound?.(action==='equip'?'equip':'upgrade');
   }
   render();
   // Garage adjustments are visible immediately on the main hero cards,

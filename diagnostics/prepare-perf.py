@@ -24,6 +24,8 @@ def generate(build):
     html,n = re.subn(r'<script id="zz-fresh-launch-v487">.*?</script>', '',html,flags=re.S)
     if n != 1:
         raise RuntimeError("Expected a single public service-worker boot script.")
+    # The controlled render lab has no soundtrack or sample decode workload.
+    html = re.sub(r'<script src="audio-(?:fx|director)\.js\?[^"]+"></script>', '', html)
     html,n = re.subn(r'<script src="game\.js\?[^"]+"></script>', '<script src="perf-benchmark.js?v=bench1"></script><script src="perf-webgl-prototype.js?v=bench1"></script><script src="perf-game.js?v=bench1"></script>', html)
     if n != 1:
         raise RuntimeError("Expected a single gameplay script.")
