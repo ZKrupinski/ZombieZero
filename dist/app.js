@@ -290,6 +290,7 @@ function updateLabels(){
   if(selectionStartArt)selectionStartArt.src='assets/ui/start-v567/idle.png';
   const readySelection=()=>prepareStartArt(selectionStartArt,()=>{root.style.setProperty('--zz-selection-start-art','url('+JSON.stringify(selectionStartArt.src)+')');root.classList.add('zz-selection-start-art-ready');});
   let selectionStartReady=readySelection();
+  let soccerReturn=false;try{soccerReturn=new URLSearchParams(location.search).get('return')==='soccer'&&!!sessionStorage.getItem('zz-soccer-v654')}catch{}
   bootStart.addEventListener('click',async()=>{
    if(sceneLoading||boot.hidden||bootStart.classList.contains('is-pressed'))return;
    bootStart.classList.add('is-pressed');
@@ -297,9 +298,9 @@ function updateLabels(){
     bootStart.classList.remove('is-pressed');
     resolve();
    },150));
-   if(openDesktopGame())return; // synchronous user gesture, before any await
+   if(!soccerReturn&&openDesktopGame())return; // synchronous user gesture, before any await
    sceneLoading=true;
-   if(!desktopFixed)enterMobileFullscreen(); // One automatic attempt, before the first await.
+   if(!desktopFixed&&!soccerReturn)enterMobileFullscreen(); // One automatic attempt, before the first await.
    await feedback;
    root.classList.remove('zz-scene-title');
    root.classList.add('zz-scene-loading');
@@ -326,7 +327,7 @@ function updateLabels(){
     console.warn('ZOMBIE ZERO scene preload:',err);
    }finally{sceneLoading=false;bootStart.removeAttribute?.('aria-busy')}
   });
-  if(desktopPopup){
+  if(desktopPopup||soccerReturn){
    const begin=()=>{restoreDesktopWindow();bootArtReady.then(()=>bootStart.click());};
    if(document.readyState==='complete')setTimeout(begin,0);else window.addEventListener('load',begin,{once:true});
   }

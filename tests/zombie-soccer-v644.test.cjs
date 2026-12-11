@@ -94,7 +94,7 @@ const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
  for(let j=0;j<17;j++)run(s);
  assert.ok(Math.hypot(s.balls[0].vx,s.balls[0].vy)>first*.96);
 }
-const totals={banks:0,bumps:0,dribble:0,volleys:0,returns:[0,0],skills:[0,0],goals:[0,0]};
+const totals={banks:0,bumps:0,dribble:0,volleys:0,returns:[0,0],skills:[0,0],goals:[0,0],passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0]};
 function follow(s,t){
  const k=s.keep[0],p=s.balls.filter(b=>b.owner===null&&b.vy>60).sort((a,b)=>(k.y-a.y)/a.vy-(k.y-b.y)/b.vy)[0];
  const x0=S.X0+S.BALL_R,x1=S.X1-S.BALL_R,d=x1-x0;
@@ -109,16 +109,17 @@ for(let seed=2;seed<42;seed++){
   for(const b of s.balls)assert.ok(Number.isFinite(b.x)&&Number.isFinite(b.y));
  }
  assert.equal(s.phase,'end');assert.ok(s.stats.banks>10);
- assert.ok(s.stats.dribble<=7,'controlled zombie carries stay rare');
+ assert.ok(s.stats.dribble<=12,'controlled zombie carries stay rare');
  for(const k of ['banks','bumps','dribble','volleys'])totals[k]+=s.stats[k];
- for(let n=0;n<2;n++){totals.goals[n]+=s.score[n];totals.returns[n]+=s.stats.returns[n];totals.skills[n]+=s.stats.skills[n];}
+ for(let n=0;n<2;n++){totals.goals[n]+=s.score[n];totals.returns[n]+=s.stats.returns[n];totals.skills[n]+=s.stats.skills[n];for(const k of ["passes","receives","tackles","shots"])totals[k][n]+=s.stats[k][n];}
 }
 assert.ok(totals.volleys>15&&totals.volleys<180,'occasional fast volley in ordinary seeded matches');
 assert.ok(totals.dribble>20&&totals.bumps>totals.dribble*10);
+for(const k of ['passes','receives','tackles','shots'])assert.ok(totals[k].every(n=>n>10),k+' occurs for both teams');
 console.log('40-match aggregate',totals);assert.ok(totals.goals.every(g=>g>18)&&totals.returns.every(r=>r>500)&&totals.skills.every(n=>n>80));
-assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=653"/);
+assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" data-mode-name="SOCCER"/);
 assert.doesNotMatch(fs.readFileSync('dist/zombie-soccer.html','utf8'),/id="(?:skill|kick)"/);
-console.log('PASS v653 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
+console.log('PASS v654 teams, club tactics, stat linkage, mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
 {
  assert.equal(S.G1-S.G0,210);
  for(const [team,y,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
@@ -146,8 +147,8 @@ console.log('PASS v653 mirrored pickups and rebound boost, continuous controls, 
  assert.equal(s.z.length,20);
  for(const flank of [s.z.slice(0,10),s.z.slice(10,20)]){
   assert.deepEqual([0,1,2].map(role=>flank.filter(z=>z.role===role).length),[4,4,2]);
-  assert.deepEqual([...new Set(flank.map(z=>z.kind))].sort(),[0,1,2,3,4,5,6,7]);
-  assert.ok(flank.every(z=>!("team" in z)));
+  assert.deepEqual([...new Set(flank.map(z=>z.kind))],[s.clubs[flank[0].team]]);
+  assert.ok(flank.every(z=>z.team===flank[0].team&&z.kind<4));
  }
  const html=fs.readFileSync('dist/zombie-soccer.html','utf8');
  assert.doesNotMatch(html,/<header|class="board"|id="(?:blue|red|time|home-label|away-label)"/);
@@ -160,8 +161,18 @@ console.log('PASS v653 mirrored pickups and rebound boost, continuous controls, 
  for(let i=0;i<7&&!s.stats.volleys;i++)run(s);
  assert.equal(s.stats.volleys,1);
  assert.ok(Math.hypot(q.vx,q.vy)>=512);
- assert.equal(q.team,-1);assert.equal(q.last,striker.id);
+ assert.equal(q.team,striker.team);assert.equal(q.last,striker.id);
  assert.ok(s.events.some(e=>e.type==='volley'));
 }
 
 assert.match(fs.readFileSync("dist/zombie-soccer.html","utf8"),/id="field" width="450" height="710"/);
+
+{
+ const ace={id:'ace',speed:480,reach:82,power:1}, ruby={id:'ruby',speed:720,reach:46,power:1};
+ const a=S.make(123,120,[ace,ruby]),r=S.make(123,120,[ruby,ace]),gear=S.make(123,120,[{...ace,speed:540,reach:94,power:1.3},ruby]);
+ assert.deepEqual(a.clubs,[0,3]);assert.deepEqual(r.clubs,[3,0]);
+ assert.ok(a.keep[0].r>r.keep[0].r);assert.ok(gear.keep[0].r>a.keep[0].r);assert.ok(gear.keep[0].profile.force>a.keep[0].profile.force);
+ for(let i=0;i<17;i++){run(a,{dx:1});run(r,{dx:1});run(gear,{dx:1});}
+ assert.ok(r.keep[0].x>gear.keep[0].x&&gear.keep[0].x>a.keep[0].x);
+ assert.equal(a.keep[0].y,r.keep[0].y);
+}

@@ -17,18 +17,18 @@ canvas:focus{outline:none}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0b1325a9;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));backdrop-filter:blur(2px)}[hidden]{display:none!important}
 .panel{width:min(100%,355px);min-width:0;text-align:center;border-radius:12px;border:1px solid #5d747f;background:linear-gradient(150deg,#263846f7,#131d2afc);padding:clamp(13px,4vw,24px) 13px;box-shadow:0 13px 34px #08111bbb}
 .tag{color:var(--lime);font-size:10px;letter-spacing:.22em;font-weight:900}.panel h1{margin:6px 0 7px;font-weight:950;line-height:1.1;letter-spacing:-.035em;font-size:clamp(26px,7vw,48px);color:#fff5cf;text-shadow:0 3px #566648}.panel p{font-size:clamp(11px,3vw,14px);color:#d1dedb;line-height:1.55;margin:9px 0}.note{font-size:11px!important;color:#9caeb9!important}
-.cast{display:flex;justify-content:center;gap:7px;margin:9px 0}.cast button{width:53px;height:49px;padding:0;background:#111f2a;border:1px solid #4a6572;border-radius:7px;overflow:hidden}.cast button[aria-pressed=true]{background:#546b43;border:2px solid var(--lime)}
-.cast span{width:48px;height:48px;display:block;background-image:url("./assets/ip/hero-idle-v55.png");background-size:384px 144px;background-position:0 var(--row);background-repeat:no-repeat;margin:auto}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .primary{min-height:43px;min-width:150px;border:1px solid #e4edab;border-radius:8px;color:#172316;background:linear-gradient(#cbe98d,#9ec966);box-shadow:0 3px #405c3d;font-weight:950;font-size:15px;padding:6px 14px}.primary:active{translate:0 2px;box-shadow:0 1px #405c3d}
-@media (max-height:440px){.panel h1{font-size:23px}.panel p{margin:4px 0}.panel{padding:8px}.cast,.dialog-tools{margin:6px 0 0}}
+@media (max-height:440px){.panel h1{font-size:23px}.panel p{margin:4px 0}.panel{padding:8px}.dialog-tools{margin:6px 0 0}}
 </style></head>
 <body><main>
 <div class="stage">
 <canvas id="field" width="450" height="710" tabindex="0" aria-label="좀비축구 경기장. 아래쪽 골키퍼를 좌우로 조종합니다."></canvas>
+<div id="match-status" class="sr-only" hidden></div>
 <section id="overlay" class="overlay" aria-label="경기 메뉴"><div class="panel">
-<div id="tag" class="tag">ZOMBIE ZERO / EXHIBITION</div><h1 id="headline">좀비축구</h1><p id="caption">내 골문은 내가 지킨다.<br>팀워크는 좀비들한테 기대하지 말 것.</p>
-<div id="cast" class="cast" role="group" aria-label="내 골키퍼 선택"><button type="button" data-hero="0" aria-pressed="true" aria-label="ACE"><span aria-hidden="true" style="--row:0px"></span></button><button type="button" data-hero="1" aria-pressed="false" aria-label="RUBY"><span aria-hidden="true" style="--row:-48px"></span></button><button type="button" data-hero="2" aria-pressed="false" aria-label="RIA"><span aria-hidden="true" style="--row:-96px"></span></button></div>
+<div id="tag" class="tag">ZOMBIE ZERO / SOCCER</div><h1 id="headline">좀비축구</h1><p id="caption">내 골문은 내가 지킨다.<br>좀비들이 패스하고, 태클하고, 가끔 헛발질한다.</p>
+
 <button type="button" id="play" class="primary">킥오프</button><p class="note" id="note">좌우 드래그 또는 ← → · 아이템 자동 사용</p>
-<nav class="dialog-tools" aria-label="경기 메뉴"><a id="back" class="tool" href="./">‹ ZOMBIE ZERO</a><button id="sound" class="tool" type="button" aria-pressed="true">소리 켬</button><button id="fullscreen" class="tool" type="button" aria-label="전체화면" aria-pressed="false">⛶</button></nav>
+<nav class="dialog-tools" aria-label="경기 메뉴"><a id="back" class="tool" href="./?v=654&return=soccer">‹ ZOMBIE ZERO</a><button id="sound" class="tool" type="button" aria-pressed="true">소리 켬</button><button id="fullscreen" class="tool" type="button" aria-label="전체화면" aria-pressed="false">⛶</button></nav>
 </div></section></div>
-</main><script src="assets/ip/item-icons.js?v=56"></script><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=653"></script><script src="zombie-soccer-view.js?v=653"></script></body></html>
+</main><script src="assets/ip/item-icons.js?v=56"></script><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-sim.js?v=654"></script><script src="zombie-soccer-view.js?v=654"></script></body></html>

@@ -113,7 +113,8 @@ function lunaReactionPose({now,citizenAt,defeatAge,attackTime,groggy,poisonHit})
  if(age>=0&&age<.8)return {kind:'hurt',frame:Math.min(7,Math.floor(age*10))};
  return {kind:'idle',frame:Math.floor(now*8)%8};
 }
-let selectedHero=0,clearTime=0,clearBurst=0,resumeMode='playing',crowdTimer=3.5,junk=[],cheerTime=0;
+let returnFromSoccer=null;try{if(new URLSearchParams(location.search).get('return')==='soccer')returnFromSoccer=JSON.parse(sessionStorage.getItem('zz-soccer-v654')||'null')?.character;}catch{}
+let selectedHero=Math.max(0,HEROES.findIndex(h=>h.id===returnFromSoccer)),clearTime=0,clearBurst=0,resumeMode='playing',crowdTimer=3.5,junk=[],cheerTime=0;
 // V161: catches build poison; a full bar temporarily locks all hero movement.
 const POISON_MAX=100,POISON_SPIT=34,POISON_TRASH=20,POISON_DECAY=5.5,POISON_GROGGY_SECONDS=1.85;
 let poison=0,poisonGrace=0,groggyTime=0,poisonFlash=0,poisonGaugeAlpha=0;
@@ -1151,11 +1152,35 @@ function showStageModeUnlock(id){
  stageUnlockDialog=dialog;globalThis.ZZAudioCue?.('unlock',225,.94,true);releaseInput();keys={};
  return true;
 }
+// Read-only bridge from the main roster and owned loadout into the soccer mode.
+function launchZombieSoccer(){
+ if(mode!=='menu'||!canUseHero(selectedHero))return;
+ const data=window.ZZProgression?.garage?.();
+ window.ZZGarage?.load?.(selectedHero,data);
+ const stats=garageCombat(),number=n=>Number(n)||0,lang=window.ZZLocale?.language||'ko';
+ const roster=HEROES.map((h,i)=>({
+  id:h.id,name:h.name,slot:i,accent:h.accent,
+  speed:h.speed*(1+(i===selectedHero?number(stats.speed)/100:0)),
+  reach:h.paddle+(i===selectedHero?growth('sweetSpot')*2+gearBonus('wide')+number(stats.guard)+number(window.ZZGarage?.masteryDefense?.()):0),
+  power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0)),duration:h.duration
+ }));
+ const context={character:hero().id,roster,lang,sound};
+ let query='?v=654&lang='+encodeURIComponent(lang);
+ try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
+ window.location.assign('./zombie-soccer.html'+query);
+}
 function endlessUI(){
  const localeText=original=>window.ZZGameLocale?.text(original)??original;
  const el=$('endless');
  const mini=$('mini-horde');
  const barricade=$('fortress-horde');
+ const soccer=$('soccer-entry');
+ if(soccer){
+  soccer.hidden=mode!=='menu';
+  const name={ko:'좀비축구',ja:'ゾンビサッカー',en:'Zombie Soccer'}[window.ZZLocale?.language]||'좀비축구';
+  soccer.title=name;soccer.setAttribute('aria-label',name);
+  soccer.onclick=mode==='menu'?launchZombieSoccer:null;
+ }
  const requirement=(id,previous)=>{const stage=window.ZZProgression?.MODE_UNLOCK_STAGE?.[id]??5;return window.ZZLocale?.t('modeRequirement','CLEAR {0} STAGE {1}',previous,stage)??('CLEAR '+previous+' STAGE '+stage);};
  const configure=(button,id,label,previous,launch)=>{
   if(!button)return;
