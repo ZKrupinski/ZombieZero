@@ -26,11 +26,11 @@ const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
 {
  const s=iso(),p=s.z[0];p.x=p.hx=240;p.y=p.hy=270;p.stun=0;
  s.balls=[b(240,298,0,-340)];run(s);const old=p.y;
- assert.ok(s.balls[0].vy>0&&p.stun>0&&p.ky<0);assert.equal(s.z.length,8);
+ assert.ok(s.balls[0].vy>0&&p.stun>0&&p.ky<0);assert.equal(s.z.length,20);
  for(let i=0;i<10;i++)run(s);
  assert.ok(p.y<old-16,'knockback moves the same zombie, not just its sprite');
  for(let i=0;i<64;i++)run(s);
- assert.equal(s.z.length,8);assert.equal(p.stun,0,'zombie gets up');
+ assert.equal(s.z.length,20);assert.equal(p.stun,0,'zombie gets up');
 }
 {
  const s=iso(),k=s.keep[0],ai=s.keep[1];
@@ -94,7 +94,7 @@ const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
  for(let j=0;j<17;j++)run(s);
  assert.ok(Math.hypot(s.balls[0].vx,s.balls[0].vy)>first*.96);
 }
-const totals={banks:0,bumps:0,dribble:0,returns:[0,0],skills:[0,0],goals:[0,0]};
+const totals={banks:0,bumps:0,dribble:0,volleys:0,returns:[0,0],skills:[0,0],goals:[0,0]};
 function follow(s,t){
  const k=s.keep[0],p=s.balls.filter(b=>b.owner===null&&b.vy>60).sort((a,b)=>(k.y-a.y)/a.vy-(k.y-b.y)/b.vy)[0];
  const x0=S.X0+S.BALL_R,x1=S.X1-S.BALL_R,d=x1-x0;
@@ -105,19 +105,20 @@ function follow(s,t){
 for(let seed=2;seed<42;seed++){
  const s=S.make(seed,35);let t=0;while(s.phase!=='end'&&t++<10000){
   S.tick(s,[follow(s,t)]);
-  assert.ok(s.balls.length<=S.MAX_BALLS);assert.equal(s.z.length,8);
+  assert.ok(s.balls.length<=S.MAX_BALLS);assert.equal(s.z.length,20);
   for(const b of s.balls)assert.ok(Number.isFinite(b.x)&&Number.isFinite(b.y));
  }
  assert.equal(s.phase,'end');assert.ok(s.stats.banks>10);
  assert.ok(s.stats.dribble<=7,'controlled zombie carries stay rare');
- for(const k of ['banks','bumps','dribble'])totals[k]+=s.stats[k];
+ for(const k of ['banks','bumps','dribble','volleys'])totals[k]+=s.stats[k];
  for(let n=0;n<2;n++){totals.goals[n]+=s.score[n];totals.returns[n]+=s.stats.returns[n];totals.skills[n]+=s.stats.skills[n];}
 }
+assert.ok(totals.volleys>15&&totals.volleys<180,'occasional fast volley in ordinary seeded matches');
 assert.ok(totals.dribble>20&&totals.bumps>totals.dribble*10);
 console.log('40-match aggregate',totals);assert.ok(totals.goals.every(g=>g>18)&&totals.returns.every(r=>r>500)&&totals.skills.every(n=>n>80));
-assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=651"/);
+assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=652"/);
 assert.doesNotMatch(fs.readFileSync('dist/zombie-soccer.html','utf8'),/id="(?:skill|kick)"/);
-console.log('PASS v651 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
+console.log('PASS v652 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
 {
  assert.equal(S.G1-S.G0,210);
  for(const [team,y,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
@@ -138,4 +139,27 @@ console.log('PASS v651 mirrored pickups and rebound boost, continuous controls, 
  for(let i=0;i<76;i++)run(s,{dx:i<45?1:-1});
  assert.equal(s.phase,'play','automatic serve if the player does not drag');
  assert.ok(s.balls.some(b=>b.team===0&&b.vy<0));
+}
+
+{
+ const s=S.make(52);
+ assert.equal(s.z.length,20);
+ for(const flank of [s.z.slice(0,10),s.z.slice(10,20)]){
+  assert.deepEqual([0,1,2].map(role=>flank.filter(z=>z.role===role).length),[4,4,2]);
+  assert.deepEqual([...new Set(flank.map(z=>z.kind))].sort(),[0,1,2,3,4,5,6,7]);
+  assert.ok(flank.every(z=>!("team" in z)));
+ }
+ const html=fs.readFileSync('dist/zombie-soccer.html','utf8');
+ assert.doesNotMatch(html,/<header|class="board"|id="(?:blue|red|time|home-label|away-label)"/);
+}
+{
+ const s=iso();s.tick=400;s.volleyAt=0;
+ const striker=s.z.find(z=>z.role===2);striker.x=203;striker.y=354;striker.stun=0;
+ const q=b(240,351,-20,430);s.balls=[q];
+ s.volley={z:striker.id,b:q.id,prep:400,end:425,dir:1};
+ for(let i=0;i<7&&!s.stats.volleys;i++)run(s);
+ assert.equal(s.stats.volleys,1);
+ assert.ok(Math.hypot(q.vx,q.vy)>=512);
+ assert.equal(q.team,-1);assert.equal(q.last,striker.id);
+ assert.ok(s.events.some(e=>e.type==='volley'));
 }

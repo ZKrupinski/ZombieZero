@@ -2,30 +2,33 @@
 'use strict';
 const S=window.ZZSoccer,$=id=>document.getElementById(id),c=$('field'),g=c.getContext('2d');
 const {W,H,DT,CX,CY,Y1,BALL_R}=S;
-const names=['ACE','RUBY','RIA'];
 const requested=new URLSearchParams(location.search).get('lang');
 const lang=(requested||navigator.language||'ko').toLowerCase().split('-')[0];
 const teamWords={
  title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Rematch','再戦'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
  intro1:['Bank it. Beat the other keeper.','壁に当てて、相手ゴールへ。'],intro2:['Zombies are just in the way.','ゾンビはただのお邪魔役。'],rules:['2 × 2 min · 3 straight goals reset items','前後半2分 · 3連続ゴールでアイテムリセット'],pausedText:['The match is paused.','試合を一時停止しました。'],
- how:['Drag left/right or use ← → · Auto items','左右ドラッグ／← → で移動・アイテム自動発動'],shots:['Returns','打ち返し'],banks:['Wall bounces','壁バウンド'],bumps:['Bumps','衝突'],none:['No item','アイテムなし'],power:['POWER BALL','パワーボール'],pierce:['PIERCE SHOT','貫通ショット'],multi:['TRIPLE BALL','トリプルボール'],bump:['BONK!','ドカッ！'],pierced:['ZIP!','スパッ！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],surprise:['SURPRISE SHOT!','いきなりシュート！'],half:['SECOND HALF','後半開始'],reset:['3 STRAIGHT · RESET','3連続 · リセット'],serve:['SERVE','サーブ'],yourServe:['YOUR SERVE','自分のサーブ'],otherServe:['AI SERVE','AIのサーブ'],
+ how:['Drag left/right · Two fingers to pause','左右にドラッグ・2本指で一時停止'],shots:['Returns','打ち返し'],banks:['Wall bounces','壁バウンド'],bumps:['Bumps','衝突'],none:['No item','アイテムなし'],power:['POWER BALL','パワーボール'],pierce:['PIERCE SHOT','貫通ショット'],multi:['TRIPLE BALL','トリプルボール'],bump:['BONK!','ドカッ！'],pierced:['ZIP!','スパッ！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],surprise:['SURPRISE SHOT!','いきなりシュート！'],half:['SECOND HALF','後半開始'],reset:['3 STRAIGHT · RESET','3連続 · リセット'],serve:['SERVE','サーブ'],yourServe:['YOUR SERVE','自分のサーブ'],otherServe:['AI SERVE','AIのサーブ'],
  sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],pass:['Passes','パス'],fouls:['Fouls','ファウル'],fair:['Exhibition results do not affect your main game.','親善試合の結果は本編に影響しません。'],
- goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
+ volley:['VOLLEY!','ボレー！'],goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
 };
 const tr=(k,ko)=>(lang==='en'?teamWords[k]?.[0]:lang==='ja'?teamWords[k]?.[1]:null)||ko;
 document.documentElement.lang=['ko','en','ja'].includes(lang)?lang:'ko';
 document.title=tr('title','좀비축구')+' | ZOMBIE ZERO';
-document.querySelector('.top strong').textContent=tr('title','좀비축구');
 $('sound').textContent=tr('sndOn','소리 켬');
 
 const colors=['#8de2ff','#ffa18e'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
-const pitch=art('./soccer-park-goals.webp?v=651'),ballArt=art('./soccer-ball.webp?v=651');
-const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=651')),netImpulse=[null,null];
-const zombies=art('assets/ip/v2/green_zombie.png');
+const pitch=art('./soccer-park-goals.webp?v=652'),ballArt=art('./soccer-ball.webp?v=652');
+const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=652')),netImpulse=[null,null];
+const roster=art('./soccer-roster.webp?v=652'),zombies=art('assets/ip/v2/green_zombie.png');
+const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
+const impactFX=[],zSize=[42,48,48,48,61,62,70,66];
+let nativeY=1;
+const refreshAspect=()=>{const {width,height}=c.getBoundingClientRect();if(width>0&&height>0)nativeY=Math.max(.50,Math.min(1.65,(width/W)/(height/H)));};
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(refreshAspect).observe(c);
 const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
-let state=S.make(),playing=false,paused=false,pick=0,other=1,inputX=null,ptr=null,lastPointerX=0,serveDrag=false,queued=false,seen=0,previous=0,acc=0,lastHud='';
+let state=S.make(),playing=false,paused=false,pick=0,other=1,inputX=null,ptr=null,lastPointerX=0,serveDrag=false,queued=false,seen=0,previous=0,acc=0;
 let muted=false,ac=null,comicBeat=0;
 const skillColor={power:'#f5d470',pierce:'#ffe88a',multi:'#c0a5ff'},skillGlyph={power:'⚡',pierce:'➤',multi:'•••'};
 const skillAtlas={power:'power',pierce:'pierce',multi:'triple'};
@@ -39,7 +42,7 @@ let fullTried=false,fullPending=false;
 const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const appFull=()=>matchMedia('(display-mode: fullscreen)').matches&&!full();
 function fitFull(){
- if(mobile)root.style.setProperty('--soc-vh',Math.round(window.visualViewport?.height||window.innerHeight)+'px');
+ root.style.setProperty('--soc-vh',Math.round(window.visualViewport?.height||window.innerHeight)+'px');
  const on=!!full()||appFull(),button=$('fullscreen'),label=on?(lang==='ja'?'全画面を終了':lang==='en'?'Exit fullscreen':'전체화면 닫기'):(lang==='ja'?'全画面':lang==='en'?'Fullscreen':'전체화면');
  button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',label);button.title=label;
 }
@@ -75,34 +78,31 @@ function originalCue(name,seed){
 }
 function cue(type,kind=null,seed=0){
  if(muted||!ac||ac.state!=='running')return;
- const quiet=['wall','bump','return','pierced'].includes(type);
+ const quiet=['wall','bump','return','pierced','volley'].includes(type);
  if(ac.currentTime-(soundAt.get(type)??-10)<(quiet?.11:.22))return;
  soundAt.set(type,ac.currentTime);
- const main=type==='skill'?soundSkill[kind]:type==='pickup'?'confirm':type==='return'?kind==='power'?'powerhit':kind==='pierce'?'pierceHit':'hit':type==='pierced'?'pierceHit':type==='bump'?'trashHit':type==='wall'?'hit':null;
+ const main=type==='skill'?soundSkill[kind]:type==='pickup'?'confirm':type==='return'?kind==='power'?'powerhit':kind==='pierce'?'pierceHit':'hit':type==='pierced'?'pierceHit':type==='volley'?'powerhit':type==='bump'?'trashHit':type==='wall'?'hit':null;
  if(main&&originalCue(main,seed))return;
  const patterns={whistle:[920,1180],half:[680,890],reset:[485,410,295],serve:[290,490],wall:[444],bump:[154,93],return:[220,358],pierced:[567,844],pickup:[494,698],skill:[331,660,880],dribble:[230,330],surprise:[312,158],goal:[392,523,659,784],own:[587,392,294],tumble:[308,198,117],whiff:[481,202],overtime:[555,800,1000],end:[840,630,450]};
  const f=patterns[type];if(!f)return;
  f.forEach((hz,i)=>{const t=ac.currentTime+.069*i,o=ac.createOscillator(),amp=ac.createGain();o.type=quiet?'triangle':'sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*((type==='mishap'||type==='whiff'||type==='tumble')?.67:.94),t+.077);amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(type==='goal'?.082:quiet?.026:.048,t+.011);amp.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(amp);amp.connect(ac.destination);o.start(t);o.stop(t+.13);});
 }
-function updateTeams(){$('home-label').textContent=tr('home','내 팀')+' · '+names[pick];$('away-label').textContent=names[other]+' · AI'}
 const bullet=(tag,text)=>text?tag+' · '+text:tag;
 function menu(mode){
  $('overlay').hidden=mode==='play';
  $('cast').hidden=mode==='pause';
- $('pause').disabled=mode==='intro'||mode==='end';
- $('pause').textContent=mode==='pause'?tr('resume','재개'):tr('pause','정지');
  $('play').textContent=mode==='intro'?tr('ready','킥오프'):mode==='pause'?tr('resume','계속하기'):tr('rematch','다시 경기');
  $('tag').textContent=mode==='pause'?'PAUSED':mode==='end'?'FULL TIME':'ZOMBIE ZERO / ARCADE RALLY';
  $('headline').textContent=mode==='pause'?tr('paused','잠깐 쉬어요'):mode==='end'?state.score[0]===state.score[1]?tr('draw','무승부'):state.score[0]>state.score[1]?tr('win','승리'):tr('lose','패배'):tr('title','좀비축구');
  $('caption').replaceChildren();
  const lines=mode==='end'?[state.score.join(' : '),bullet(tr('shots','받아치기')+' '+state.stats.returns[0],tr('banks','벽 반사')+' '+state.stats.banks+' · '+tr('bumps','충돌')+' '+state.stats.bumps)]:mode==='pause'?[tr('pausedText','경기는 그대로 멈춰 있어요.')]:[tr('intro1','벽에 튕겨, 상대 골문을 노려라.'),tr('intro2','좀비는 방해물이다. 어느 편이든.'),tr('rules','전·후반 각 2분 · 3연속 골이면 리셋')];
  lines.forEach((l,i)=>{if(i)$('caption').append(document.createElement('br'));$('caption').append(document.createTextNode(l))});
- $('note').textContent=mode==='intro'?tr('how','좌우 드래그 또는 ← → · 아이템 자동 사용'):mode==='end'?tr('fair','친선 경기 결과는 본편 진행에 영향을 주지 않아요.'):'';
+ $('note').textContent=mode==='intro'?tr('how','좌우 드래그 · 두 손가락으로 일시정지'):mode==='end'?tr('fair','친선 경기 결과는 본편 진행에 영향을 주지 않아요.'):'';
 }
 function start(){
  if(paused){pause(false);return}
- void screen();initSound();state=S.make(Math.floor(Math.random()*4294967295)||1);other=(pick+1+Math.floor(Math.random()*2))%3;updateTeams();
- seen=0;paths.clear();netImpulse.fill(null);pops.length=pulses.length=sparks.length=banners.length=0;acc=0;comicBeat=0;lastHud='';queued=false;inputX=null;ptr=null;serveDrag=false;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
+ void screen();initSound();state=S.make(Math.floor(Math.random()*4294967295)||1);other=(pick+1+Math.floor(Math.random()*2))%3;
+ seen=0;paths.clear();netImpulse.fill(null);pops.length=pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;queued=false;inputX=null;ptr=null;serveDrag=false;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
 }
 function pause(force){
  if(!playing||state.phase==='end')return;
@@ -112,9 +112,9 @@ function pause(force){
 $('cast').addEventListener('click',e=>{
  const b=e.target.closest('[data-hero]');if(!b)return;
  pick=+b.dataset.hero;other=(pick+1)%3;
- for(const n of $('cast').querySelectorAll('button'))n.setAttribute('aria-pressed',String(n===b));updateTeams();
+ for(const n of $('cast').querySelectorAll('button'))n.setAttribute('aria-pressed',String(n===b));
 });
-$('play').onclick=start;$('pause').onclick=()=>pause();
+$('play').onclick=start;
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));if(!muted)initSound()};
 const plays=new Set(['ArrowLeft','ArrowRight','KeyA','KeyD']);
 window.addEventListener('keydown',e=>{
@@ -133,7 +133,8 @@ function slide(e){
  inputX=pinned((inputX??state.keep[0].x)+(e.clientX-lastPointerX)*W/(r.width||W));lastPointerX=e.clientX;
 }
 touchZone.onpointerdown=e=>{
- if(!playing||paused||ptr!==null||e.button!==0||e.target.closest('button,a'))return;
+ if(!playing||paused||e.button!==0||e.target.closest('button,a'))return;
+ if(ptr!==null){if(e.pointerType==='touch'&&e.pointerId!==ptr)pause(true);return;}
  ptr=e.pointerId;keys.clear();lastPointerX=e.clientX;inputX=state.keep[0].x;serveDrag=state.restart?.team===0;
  e.preventDefault();touchZone.setPointerCapture(ptr);initSound();
 };
@@ -153,8 +154,12 @@ touchZone.onpointerup=e=>{
 touchZone.onlostpointercapture=touchZone.onpointercancel=e=>{if(e.pointerId===ptr){ptr=null;serveDrag=false;inputX=null;}};
 function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return inputX!==null?{x:inputX,serve:queued}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA'),serve:queued};}
 function event(e){
- const words={goal:'골!',own:'자책골!',bump:['퍽!','우왓!','데굴!'][e.id%3],pierced:'쌩!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',surprise:'깜짝 슛!',overtime:'골든골',whistle:'랠리 시작',half:'후반 시작',reset:'3연속 · 리셋',serve:'서브!'};
+ const words={volley:'발리슛!',goal:'골!',own:'자책골!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',surprise:'깜짝 슛!',overtime:'골든골',whistle:'랠리 시작',half:'후반 시작',reset:'3연속 · 리셋',serve:'서브!'};
  const text=e.type==='skill'?skillName(e.skill)+'!':words[e.type]&&tr(e.type,words[e.type]);cue(e.type,e.skill,e.id);
+ if(e.type==='wall'||e.type==='return'||e.type==='bump'||e.type==='pierced'||e.type==='volley'){
+  const x=Math.max(36,Math.min(W-36,e.x)),y=Math.max(31,Math.min(H-31,e.y));
+  impactFX.push({x,y,t:0,id:e.id,kind:e.type,skill:e.skill});if(impactFX.length>36)impactFX.shift();
+ }
  if(e.type==='pickup'&&e.skill){
   pops.push({x:e.x,y:e.y,k:e.skill,t:0,life:.62});if(pops.length>8)pops.shift();
  }
@@ -162,13 +167,13 @@ function event(e){
   const end=e.y<CY?1:0;
   netImpulse[end]={age:0,x:e.x,lane:e.x<CX-31?0:e.x>CX+31?2:1};
  }
- if(['goal','own','return'].includes(e.type))comicBeat=e.type==='return'?.15:.43;
+ if(['goal','own','return','volley'].includes(e.type))comicBeat=e.type==='return'||e.type==='volley'?.15:.43;
  if(text){
   const big=['goal','own','whistle','overtime','half','reset'].includes(e.type);
   const show=big||!banners.some(b=>!b.big&&b.life>.39&&Math.hypot(b.x-e.x,b.y+42-e.y)<96);
   if(show){if(big)banners.length=0;banners.push({text,x:big?CX:Math.max(100,Math.min(W-100,e.x)),y:big?CY-87:Math.max(25,e.y-39),life:big?.82:.69,age:0,big,team:e.team,type:e.type,tilt:e.id%2?-.10:.10,skill:e.skill});if(banners.length>6)banners.shift()}
  }
- if(['wall','bump','pierced','pickup','goal','own','return','tumble','whiff','skill'].includes(e.type)){
+ if(['wall','bump','pierced','pickup','goal','own','return','tumble','whiff','skill','volley'].includes(e.type)){
   const n=e.type==='goal'||e.type==='own'?16:e.type==='wall'?5:e.type==='tumble'||e.skill?10:6;
   const color=skillColor[e.skill]||colors[e.team]||'#ffe2a0';
   pulses.push({x:e.x,y:e.y,color,r:e.type==='wall'?12:e.type==='goal'?25:20,life:.24});
@@ -187,10 +192,17 @@ function fallbackField(){
  g.strokeStyle='#afc6a9';g.lineWidth=2;g.strokeRect(S.X0,S.Y0,S.X1-S.X0,Y1-S.Y0);g.strokeRect(S.X0,CY,S.X1-S.X0,1);ring(CX,CY,59,59,'#afc6a9',2);
 }
 function actor(p,keeper,t){
- g.save();g.translate(p.x,p.y);
- const col=colors[p.team];
- ring(2,5,keeper?25:17,keeper?10:7,'#0e1c24aa',0);
- ring(0,3,keeper?28:18,keeper?11:8,col,keeper?2.4:1.8);
+ g.save();g.translate(p.x,p.y);g.scale(1,nativeY);
+ const col=colors[p.team],rz=keeper?25:Math.max(13,p.r);
+ const lunge=state.volley?.z===p.id&&!keeper;
+ if(lunge){
+  const tick=state.tick,until=state.volley.prep,pre=tick<until;
+  if(pre){
+   ring(0,2,17+(until-tick)*1.1,8,'#ffde80',1.8);
+   g.fillStyle='#fff2a3';g.fillRect(-1,-(zSize[p.kind]+9),3,9);g.fillRect(-1,-(zSize[p.kind]-3),3,3);
+  } else {ring(0,4,Math.max(12,p.r),8,'#f8e7a89a',2);g.translate(0,-5);}
+ }
+ ring(2,5,rz,keeper?10:7,'#0e1c247d',0);
  if(keeper&&p.armed)ring(0,4,33,13,skillColor[p.armed],3);
  if(keeper&&p.hit>0){ring(0,3,31+p.hit*19,13+p.hit*7,p.team?'#ffc0aa82':'#a3ecff89',2)}
  if(!keeper&&p.fall>0){
@@ -204,15 +216,15 @@ function actor(p,keeper,t){
   const row=p.team?other:pick,busy=p.hit>0,im=busy&&sharpImage(attack)?attack:idle,frame=busy?Math.min(7,Math.floor(((.18-p.hit))*39+1)):Math.floor(t*7+p.team*3)%8;
   if(sharpImage(im)){if(p.team)g.scale(-1,1);g.drawImage(im,frame*192,row*192,192,192,-41,-58,82,80);if(p.team)g.scale(-1,1)}
   else {g.fillStyle=fills[p.team];g.fillRect(-19,-18,38,24);g.fillStyle=col;g.fillRect(-15,-16,30,5);g.fillStyle='#f6d9b2';g.fillRect(-8,-32,16,14)}
-  g.fillStyle='#102032';g.fillRect(-17,15,34,12);g.fillStyle=col;g.font='900 9px system-ui';g.textAlign='center';g.fillText(p.team?'AI':'YOU',0,24);
   if(p.bag.length||p.armed){let x=-p.bag.length*8;for(const k of [p.armed,...p.bag])if(k){ring(x,34,5,4,skillColor[k],0);x+=13}}
  }else{
-  const vx=p.tx-p.x,group=Math.abs(vx)<13?0:vx<0?1:2;
-  const f=(Math.floor(t*(p.stun?0:7.8)+p.id*1.73)%8);
-  if(sharpImage(zombies))g.drawImage(zombies,f*128,group*128,128,128,-24,-42,48,47);
-  else {g.fillStyle='#81aa64';g.fillRect(-10,-27,20,19);g.fillStyle='#d0d7a4';g.fillRect(-8,-12,16,12);g.fillStyle='#304336';g.fillRect(-5,-22,3,3);g.fillRect(3,-22,3,3)}
-  // Distinct kit strip and same-colored ground marker, visible beneath the mascot.
-  g.fillStyle='#102128';g.fillRect(-9,-6,18,8);g.fillStyle=col;g.fillRect(-8,-5,16,5);
+  const vx=p.tx-p.x,pose=(p.stun||lunge)&&p.kind!==3?3:Math.abs(vx)<10?0:vx<0?1:2;
+  const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%4;
+  if(sharpImage(roster)){
+   const k=p.kind??0,n=83;
+   g.drawImage(roster,f*96,(k*4+pose)*96,96,96,-n/2,-n*.80,n,n);
+  }else if(sharpImage(zombies))g.drawImage(zombies,f*256,0,128,128,-24,-42,48,47);
+  else {g.fillStyle='#81aa64';g.fillRect(-10,-27,20,19);g.fillStyle='#d0d7a4';g.fillRect(-8,-12,16,12);g.fillStyle='#304336';g.fillRect(-5,-22,3,3);g.fillRect(3,-22,3,3);}
  }
  g.restore();
 }
@@ -232,7 +244,7 @@ function showItem(i,t){
  ring(i.x,i.y+13,25,6,'#101b2990',0);
  ring(i.x,i.y+3,24,24,col+'a6',2);
  if(age<1.35){g.save();g.globalAlpha=(1-age/1.35)*.62;ring(i.x,i.y,25+age*24,25+age*24,col,2.1);g.restore()}
- g.save();g.translate(i.x,y);g.rotate(Math.sin(t*3+i.phase)*.055);itemArtwork(g,i.kind,0,0,46);g.restore();
+ g.save();g.translate(i.x,y);g.scale(1,nativeY);g.rotate(Math.sin(t*3+i.phase)*.055);itemArtwork(g,i.kind,0,0,46);g.restore();
 }
 function originalItemPops(){
  // Same pickup lifeline as the main game: 0.62s, additive ring, original
@@ -274,7 +286,7 @@ function ballStamp(x,y,spin,angle,size=27){
   ring(x,y,size*.45,size*.45,'#f3eee0',0);ring(x,y,size*.17,size*.17,'#1b334c',0);return;
  }
  const col=((Math.floor(spin*12/(2*Math.PI))%12)+12)%12;
- g.save();g.translate(x,y);g.rotate(angle);
+ g.save();g.translate(x,y);g.scale(1,nativeY);g.rotate(angle);
  g.drawImage(ballArt,col*64,0,64,64,-size/2,-size/2,size,size);
  g.restore();
 }
@@ -314,7 +326,7 @@ function render(){
  for(const q of [...state.z,...state.keep].sort((a,b)=>a.y-b.y))actor(q,q.id<2,t);
  for(const b of state.balls)paintBallFace(b);
  if(state.restart){
-  const k=state.keep[state.restart.team],text=state.restart.team?tr('otherServe','AI 서브'):tr('yourServe','내 서브');
+  const k=state.keep[state.restart.team],text=tr('serve','서브');
   g.save();g.font='900 14px system-ui';g.textAlign='center';g.textBaseline='middle';
   const w=g.measureText(text).width+23,x=Math.max(w/2+5,Math.min(W-w/2-5,k.x)),y=k.y+(k.team?86:-83);
   g.fillStyle='#172636f5';g.fillRect(x-w/2,y-12,w,24);
@@ -326,6 +338,7 @@ function render(){
   ring(p.x,p.y,r,r*.76,p.color,1.8);g.restore();
  }
  originalItemPops();
+ drawImpactFX();
  for(const q of sparks){g.globalAlpha=Math.min(1,q.age*3);g.fillStyle=q.color;g.fillRect(q.x,q.y,3,3)}
  g.globalAlpha=1;
  for(const b of banners){
@@ -333,7 +346,7 @@ function render(){
   g.save();g.globalAlpha=Math.min(1,b.life*4);
   const center=b.big?b.y:b.y-(1-b.life)*11;
   const pop=Math.min(1,b.age/.12),size=.77+.23*pop+.16*Math.sin(Math.PI*pop);
-  g.translate(b.x,center);g.rotate(b.big?-.04:b.tilt);g.scale(size,size);
+  g.translate(b.x,center);g.scale(1,nativeY);g.rotate(b.big?-.04:b.tilt);g.scale(size,size);
   const comedy=['whiff','tumble','bump','pierced','dribble','surprise'].includes(b.type);
   const style=b.big?'1000 38px system-ui':comedy?'1000 18px system-ui':'900 16px system-ui';
   g.font=style;g.textAlign='center';g.textBaseline='middle';
@@ -346,10 +359,27 @@ function render(){
  }
  g.globalAlpha=1;
 }
-function hud(){
- const left=Math.ceil(state.time),time=String(Math.floor(left/60))+':'+String(left%60).padStart(2,'0'),key=state.score.join('/')+time+state.overtime+state.half;
- if(key!==lastHud){lastHud=key;$('blue').textContent=state.score[0];$('red').textContent=state.score[1];$('time').textContent=state.overtime?'GG ∞':state.half+'H '+time;$('time').classList.toggle('ot',state.overtime);}
-
+// Original campaign hit bubbles, including the stepped trailing silhouette.
+function drawImpactFX(){
+ const im=sharpImage(impactHD)?impactHD:sharpImage(impactSmall)?impactSmall:null;
+ if(!im)return;
+ const size=im.naturalWidth/4;
+ for(const f of impactFX){
+  const variant=(f.id*7+(f.kind==='return'?2:f.kind==='wall'?7:0))%12;
+  const sx=variant%4*size,sy=Math.floor(variant/4)*size;
+  const exit=f.t>.201,shake=exit?0:Math.max(0,1-f.t/.165);
+  const dir=Math.floor(f.t/.033)%2?-1:1,angle=(f.id%2?-.11:.11);
+  const w=(f.skill==='power'||f.kind==='volley')?88:f.kind==='wall'?65:74;
+  g.save();g.translate(f.x+dir*9*shake,f.y+dir*6*shake);g.scale(1,nativeY);
+  if(exit){
+   g.save();g.rotate(angle);g.globalAlpha=.23;
+   g.drawImage(im,sx,sy,size,size,-w*.415,-w*.415,w*.83,w*.83);g.restore();
+  }
+  g.rotate(angle+(exit?.42:dir*Math.PI/9*shake));if(exit)g.scale(.60,.60);
+  g.drawImage(im,sx,sy,size,size,-w/2,-w/2,w,w);
+  g.globalCompositeOperation='lighter';g.globalAlpha=.12;
+  g.drawImage(im,sx,sy,size,size,-w/2,-w/2,w,w);g.restore();
+ }
 }
 function frame(now){
  const dt=Math.min(.065,(now-(previous||now))/1000);previous=now;
@@ -371,11 +401,12 @@ function frame(now){
   for(let j=sparks.length-1;j>=0;j--){const q=sparks[j];q.age-=dt;if(q.age<=0)sparks.splice(j,1);else{q.x+=q.vx*dt;q.y+=q.vy*dt}}
   comicBeat=Math.max(0,comicBeat-dt);
   for(let j=pops.length-1;j>=0;j--){if((pops[j].t+=dt)>=pops[j].life)pops.splice(j,1);}
+  for(let j=impactFX.length-1;j>=0;j--){if((impactFX[j].t+=dt)>.242)impactFX.splice(j,1);}
   for(let j=pulses.length-1;j>=0;j--){if((pulses[j].life-=dt)<=0)pulses.splice(j,1)}
   for(let j=banners.length-1;j>=0;j--){banners[j].life-=dt;banners[j].age+=dt;if(banners[j].life<=0)banners.splice(j,1)}
  }
  if(!paused)for(let end=0;end<2;end++){const hit=netImpulse[end];if(hit&&(hit.age+=dt)>.52)netImpulse[end]=null;}
- hud();render();requestAnimationFrame(frame);
+ render();requestAnimationFrame(frame);
 }
-updateTeams();menu('intro');render();requestAnimationFrame(frame);
+menu('intro');render();requestAnimationFrame(frame);
 })();
