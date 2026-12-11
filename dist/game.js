@@ -907,9 +907,9 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
   const fallback=audioFallback[name]||(name.startsWith('skill')?'item':null);
   if(fallback){sfx(fallback);return true}return false;
  }
- window.ZZAudioCue=audioCue;
+ globalThis.ZZAudioCue=audioCue;
  function sceneAudio(){
-  const d=window.ZZAudioDirector;if(!d)return;
+  const d=globalThis.ZZAudioDirector;if(!d)return;
   const state=document.hidden?'hidden':$('radio-dialog')?.open?'claw':$('upgrade-dialog')?.open?'upgrade':$('garage-dialog')?.open?'garage':
    mode==='stageComic'?'comic':mode==='stageNumber'?'stageReady':mode==='clearing'||mode==='endlessShift'?'clearing':mode==='over'?'over':
    mode==='paused'?'paused':mode==='building'?'building':mode==='playing'?'battle':'title';
@@ -931,6 +931,7 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
   return state;
  }
  const clickMute=new Set(['sound','bgm','claw-drop','claw-coin-slot','claw-reset']);
+ if(typeof document!=='undefined'&&typeof window!=='undefined'){
  document.addEventListener('click',e=>{
   const el=e.target?.closest?.('button, summary, [role=button]');
   if(!el||el.matches(':disabled,[aria-disabled=true]')||clickMute.has(el.id))return;
@@ -942,6 +943,7 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
  document.addEventListener('change',e=>{if(e.target?.matches?.('select,input[type=checkbox]'))audioCue('toggle',225,.8,true)});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)window.ZZAudioDirector?.hush();});
  window.addEventListener('pagehide',()=>window.ZZAudioDirector?.hush());
+ }
  function music(){
  if(!audioRunning())return;
  const scene=sceneAudio(),inBattle=scene?scene==='battle'&&mode==='playing':mode==='playing';
@@ -3302,7 +3304,7 @@ function activate(k,x=car,y=PY-24){
  if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06))}
  if(k==='dual'||k==='triple')syncMulti(true);
  if(k==='bazooka'){bazookaTimer=0;lastSupportAt=clock}
- audioCue(audioSkills[k]||'skillBig',x,1,true);feedback('item');
+ if(!globalThis.ZZAudioCue?.(audioSkills[k]||'skillBig',x,1,true))sfx('item');feedback('item');
  if(typeof citizenReaction==='function')citizenReaction('item');
  // A brief bitmap pickup confirmation at the actual caught-item position.
  // Do not grow or restyle the already-approved tiny equipped badges.
@@ -5754,7 +5756,8 @@ function frame(t){
  const elapsed=Math.min(.10,rawElapsed);
  last=t;
  if(mode==='stageComic'){music();requestAnimationFrame(frame);return}
- if(mode==='stageNumber'){music();draw();requestAnimationFrame(frame);return}
+ if(mode==='stageNumber')music();
+ if(mode==='stageNumber'){draw();requestAnimationFrame(frame);return}
  const steps=Math.max(1,Math.ceil(elapsed*30-1e-9));
  const begin=feedbackNow();frameUpdating=true;
  try{for(let i=0;i<steps;i++)update(elapsed/steps)}finally{frameUpdating=false}
@@ -7184,7 +7187,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   }
   // A confirmed prize fanfare survives the final fall and result save.
   const desired=musicEnabled?(t<s.holdUntil?s.phase:phase):'idle';
-  if(!musicEnabled){stopCraneScore();return;}
+  if(!musicEnabled&&window.ZZAudioDirector){stopCraneScore();return;}
   setCraneTrack(s,desired);
   s.filter.frequency.setTargetAtTime(s.phase==='down'?5600:s.phase==='carry'?5400:s.phase==='win'?6200:5100,t,.06);
   if(s.ambientNext<t-.3)s.ambientNext=t;
