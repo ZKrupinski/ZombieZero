@@ -115,6 +115,20 @@ for(let seed=2;seed<42;seed++){
 }
 assert.ok(totals.dribble>20&&totals.bumps>totals.dribble*10);
 assert.ok(totals.goals.every(g=>g>18)&&totals.returns.every(r=>r>500)&&totals.skills.every(n=>n>80));
-assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=647"/);
+assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=648"/);
 assert.match(fs.readFileSync('dist/zombie-soccer.html','utf8'),/id="skill"/);
-console.log('PASS v647 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
+console.log('PASS v648 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
+{
+ assert.equal(S.G1-S.G0,210);
+ for(const [team,y,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
+  for(const [x,isGoal] of [[120,false],[142,false],[145,true],[240,true],[335,true],[338,false],[360,false]]){
+   const s=iso();s.keep[1-team].x=55;
+   s.balls=[b(x,y+dy*2,0,dy*490)];
+   run(s);
+   assert.equal(s.score[team],Number(isGoal),'visible goal and solid end boards agree');
+   const e=s.events.find(v=>v.type===(isGoal?'goal':'wall'));
+   assert.ok(e);
+   assert.equal(isGoal?e.y<S.CY:e.y===S.Y0,team===0);
+  }
+ }
+}

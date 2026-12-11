@@ -4,7 +4,7 @@
  const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
 })(globalThis,function(){
 'use strict';
-const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=157,G1=323,DT=1/60,BALL_R=12,DIVE_TIME=.28,MAX_BALLS=5;
+const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=12,DIVE_TIME=.28,MAX_BALLS=5;
 const SKILLS=['power','pierce','multi'];
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const sign=t=>t===0?-1:1,base=t=>t===0?Y1:Y0;
@@ -233,11 +233,11 @@ function stepBall(s,b){
   const u=Math.max(238,speed*(b.boost>0?.999:b.kind==='power'?.996:.995))/speed;b.vx*=u;b.vy*=u;
  }
  if(b.x<X0+BALL_R||b.x>X1-BALL_R){
-  b.x=clamp(b.x,X0+BALL_R,X1-BALL_R);b.vx*=-1;s.stats.banks++;emit(s,'wall',b,b.kind);
+  b.x=clamp(b.x,X0+BALL_R,X1-BALL_R);b.vx*=-1;s.stats.banks++;emit(s,'wall',{team:b.team,x:b.vx>0?X0:X1,y:b.y},b.kind);
  }
  if(b.y<Y0-3||b.y>Y1+3){
   if(b.x>G0+7&&b.x<G1-7){goal(s,b,b.y<Y0?0:1);return}
-  b.y=b.y<Y0?Y0+4:Y1-4;b.vy*=-1;s.stats.banks++;emit(s,'wall',b,b.kind);
+  b.y=b.y<Y0?Y0+4:Y1-4;b.vy*=-1;s.stats.banks++;emit(s,'wall',{team:b.team,x:b.x,y:b.vy>0?Y0:Y1},b.kind);
  }
  for(const k of s.keep)if(keeperReturn(s,k,b))return;
  zombieContact(s,b);
