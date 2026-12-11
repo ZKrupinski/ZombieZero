@@ -63,15 +63,17 @@ const desktopBrowser=()=>!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.use
  (!navigator.maxTouchPoints||window.matchMedia('(pointer: fine)').matches);
 const desktopPopup=desktopBrowser()&&/(?:^|[?&])zzGameWindow=1(?:&|$)/.test(window.location?.search||'');
 let desktopFixed=desktopPopup,desktopGameWindow=null,desktopSizeApplied=false,lastFitKey='';
+// A launcher and its play window must never own the audio at the same time.
+window.ZZMayPlayAudio=()=>!desktopGameWindow||desktopGameWindow.closed;
 function openDesktopGame(){
  if(!desktopBrowser()||desktopPopup||desktopFixed||standalone()||typeof window.open!=='function'||!window.location?.href)return false;
  try{
-  if(desktopGameWindow&&!desktopGameWindow.closed){desktopGameWindow.focus();return true;}
+  if(desktopGameWindow&&!desktopGameWindow.closed){window.ZZSyncAudioWindow?.();desktopGameWindow.focus();return true;}
   const url=new URL(window.location.href);url.searchParams.set('zzGameWindow','1');url.hash='';
   const left=Math.max(0,Math.round(((window.screen?.availWidth||450)-450)/2+(window.screen?.availLeft||0)));
   const top=Math.max(0,Math.round(((window.screen?.availHeight||710)-710)/2+(window.screen?.availTop||0)));
   const popup=window.open(url.href,'ZZGameWindow','popup=yes,width=450,height=710,left='+left+',top='+top+',resizable=no,scrollbars=no,menubar=no,toolbar=no,location=no,status=no');
-  if(popup){desktopGameWindow=popup;popup.focus();return true;}
+  if(popup){desktopGameWindow=popup;window.ZZSyncAudioWindow?.();popup.focus();return true;}
  }catch(error){console.warn('Desktop game window:',error)}
  // Browser blocked the popup: stay playable in the current tab at native size.
  desktopFixed=true;fit();return false;

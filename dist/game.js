@@ -779,9 +779,24 @@ function poly(p,color){g.fillStyle=color;g.beginPath();p.forEach((v,i)=>i?g.line
 function cube(x,y,w,h,front,top,side){rect(x-2,y-1,w+4,h+3,'#111724');rect(x,y,w,h,front);poly([[x,y],[x+6,y-6],[x+w+6,y-6],[x+w,y]],top);poly([[x+w,y],[x+w+6,y-6],[x+w+6,y+h-6],[x+w,y+h]],side)}
 let musicEnabled=true,fxEnabled=true,fx=[],cameraKick=0,musicTheme='',noiseBuffer,echo,lastSfx={};
 const hz=n=>440*Math.pow(2,(n-69)/12);
-function audioRunning(){return !!(audio&&master&&musicBus&&(!audio.state||audio.state==='running'))}
+let audioWindowAllowed=true;
+function syncAudioWindow(){
+ const allowed=globalThis.ZZMayPlayAudio?.()!==false;
+ if(allowed!==audioWindowAllowed){
+  audioWindowAllowed=allowed;
+  if(master)master.gain.value=allowed&&sound?.58:0;
+  if(!allowed){
+   if(musicBus)musicBus.gain.value=0;
+   globalThis.ZZAudioDirector?.hush();
+  }
+ }
+ return allowed;
+}
+globalThis.ZZSyncAudioWindow=syncAudioWindow;
+function audioRunning(){return !!(audioWindowAllowed&&audio&&master&&musicBus&&(!audio.state||audio.state==='running'))}
 function audioUI(){const blocked=sound&&!audioRunning();$('sound').textContent=!sound?'♫ OFF':blocked?'♫ 재생':'♫ ON';$('sound').setAttribute('aria-label',!sound?'음악과 효과음 켜기':blocked?'소리 재생 다시 시도':'음악과 효과음 끄기')}
 function unlockAudio(){
+ if(!syncAudioWindow())return;
  try{
   if(!audio||audio.state==='closed'||!master||!musicBus){
    const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor){audioUI();return}
@@ -945,7 +960,7 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
  window.addEventListener('pagehide',()=>window.ZZAudioDirector?.hush());
  }
  function music(){
- if(!audioRunning())return;
+ if(globalThis.ZZSyncAudioWindow?.()===false||!audioRunning())return;
  // Keep scene themes/jingles, but the stage and boss use the original rotation.
  const scene=sceneAudio(),inBattle=scene?['battle','boss'].includes(scene)&&mode==='playing':mode==='playing';
  musicBus.gain.value=inBattle&&sound&&musicEnabled?(audio.currentTime<battleDuckUntil?.30:.6):0;
