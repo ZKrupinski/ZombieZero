@@ -35,71 +35,70 @@ for f in range(12):
  B.paste(Image.fromarray(data).resize((64,64),Image.Resampling.LANCZOS),(64*f,0))
 atlas(B,'soccer-ball.webp')
 
-# Each net has three impact lanes and eight frames. Front metalwork stays
-# fixed throughout; only the nylon mesh responds to the ball.
-GW,GH=496,184
-waves=[0,.62,1,.59,-.26,-.13,.07,0]
+# A single solid model viewed by the same high orthographic camera from
+# opposite ends of the pitch. Only painted end accents change per side.
+GW,GH=496,224
+DEPTH=38
+POST=35
+waves=[0,.66,1,.59,-.25,-.15,.06,0]
 def goal(team,lane,frame):
- im=Image.new('RGBA',(GW,GH)); d=ImageDraw.Draw(im)
- dx=1 if team==0 else -1 # bottom or top end, respectively
- edge=82
- cool=(81,163,190) if team==0 else (197,109,74)
- def project(u,j,h):
-  return (GW/2+u*2,(edge+j*dx-h*.67)*2-72)
- # Translate into a frame whose public anchor is (124,36) at 1x.
- # Orthographic direction is constant for both ends, not mirrored lighting.
- def p(u,j,h):
-  a,b=project(u,j,h); return a,b
- def ln(points,col,w):
-  d.line(points,fill=col,width=w,joint='curve')
- def rt(u,v,h): return p(u*104*(1-.086*v),34*v,h)
- d.polygon([p(-109,0,0),p(109,0,0),p(101,39,0),p(-101,39,0)],fill=(32,42,33,106))
- for i in range(15):
-  u=-1+2*i/14
-  for k in range(2):
-   # Roof mesh + vertical back mesh, drawn in independent curves.
-   line=[]
-   for a in range(25):
-    t=a/24
-    v=t if k==0 else 1
-    h=28-17*t if k==0 else 11*(1-t)
-    impact=waves[frame]*math.exp(-((u-lane)*2.05)**2)
-    bow=impact*(10*v*v if k==0 else 10*math.sin(t*math.pi)+6*(1-t))
-    drop=impact*(5*math.sin(t*math.pi) if k==0 else math.sin(t*math.pi)*2)
-    line.append(p(u*104*(1-.086*v),34*v+bow,h-drop))
-   ln(line,(116,136,129,189),2);ln([(a,b-1) for a,b in line],(244,233,188,207),1)
- for k in range(8):
-  v=k/8
-  for rear in (False,True):
-   line=[]
-   for i in range(45):
-    u=-1+i/22
-    impact=waves[frame]*math.exp(-((u-lane)*2.05)**2)
-    j=34+impact*(10*math.sin(v*math.pi)+6*(1-v)) if rear else 34*v+impact*10*v*v
-    h=11*(1-v)-impact*math.sin(v*math.pi)*2 if rear else 28-17*v-impact*5*math.sin(v*math.pi)
-    line.append(p(u*104*(1-.086*(1 if rear else v)),j,h))
-   ln(line,(63,79,70,165),3);ln([(a,b-1) for a,b in line],(232,224,179,205),1)
+ im=Image.new('RGBA',(GW,GH));d=ImageDraw.Draw(im)
+ direction=1 if team==0 else -1
+ paint=(73,155,178) if team==0 else (187,96,64)
+ def P(x,v,z):return (GW/2+x*2,GH/2+(v*direction-z*.29)*2)
+ def line(points,c,w):d.line(points,fill=c,width=w,joint='curve')
+ def pt(u,v,h,mesh=True):
+  # Anchor the net against both rear corners. The impulse pulls slack away
+  # along the shot axis, rather than lifting the frame or shifting the posts.
+  pulse=waves[frame]*math.exp(-((u-lane)*2.65)**2)*(1-u*u)**.5 if mesh else 0
+  return P(u*(104-2*v),DEPTH*v+pulse*(11*v*v)*(.4+.6*math.sin(h*math.pi)),h*(POST-3.3*v)-pulse*2.4*v*h)
+ def fill(poly,c):d.polygon(poly,fill=c)
+ def span(a,b):return [a+(b-a)*i/28 for i in range(29)]
+ def net(points,main=(225,224,191,194),shade=(57,73,59,120)):
+  line([(x+.7,y+.8) for x,y in points],shade,3)
+  line(points,main,2)
+ def pipe(a,b,width=12,trim=False):
+  line([(x,y+2) for x,y in [a,b]],(59,63,49,218),width+5)
+  line([a,b],(160,163,149,255),width)
+  line([(x,y-2) for x,y in [a,b]],(240,232,197,255),max(2,width//3))
+  if trim:
+   for u in [.032,.084,.916,.968]:
+    x1=a[0]+(b[0]-a[0])*(u-.016);x2=a[0]+(b[0]-a[0])*(u+.016)
+    yy=a[1];line([(x1,yy+1),(x2,yy+1)],paint+(255,),width-3)
+    line([(x1,yy-2),(x2,yy-2)],mix(paint,(249,238,196),.32)+(255,),3)
+ # Painted mouth on the playing plane and quiet contact shadow, with no
+ # solid front panel or heavy bottom rail across the opening.
+ d.polygon([P(-109,0,0),P(108,0,0),P(107,DEPTH+3,0),P(-105,DEPTH+3,0)],fill=(34,51,28,63))
+ line([P(-105,0,0),P(105,0,0)],(240,229,175,227),4)
+ fill([pt(-1,1,0),pt(1,1,0),pt(1,1,1),pt(-1,1,1)],(40,61,41,75))
+ fill([pt(-1,0,1),pt(1,0,1),pt(1,1,1),pt(-1,1,1)],(222,224,180,30))
+ # Rear panel, then thin nylon roof and paired side panels.
+ for i in range(17):
+  u=-1+i/8
+  net([pt(u,1,h) for h in span(0,1)],(206,217,183,190))
+ for h in [.18,.37,.56,.76,.95]:
+  net([pt(u,1,h) for u in span(-1,1)],(217,222,187,200))
+ for i in range(17):
+  u=-1+i/8
+  net([pt(u,v,1) for v in span(0,1)],(240,233,198,185))
+ for v in [.2,.4,.6,.8]:
+  net([pt(u,v,1) for u in span(-1,1)],(236,231,195,195))
  for u in [-1,1]:
-  for k in range(6):
-   line=[rt(u,a/18,(28-17*a/18)*k/5) for a in range(19)]
-   ln(line,(212,210,175,189),1)
- for u in [-104,104]:
-  post=[p(u,0,0),p(u,0,29),p(u*.914,34,11),p(u*.914,34,0)]
-  ln(post,(44,57,54,244),18);ln(post,(157,159,139,255),13);ln([(x-1,y-2) for x,y in post],(237,225,181,255),6)
-  px,py=p(u,0,0);d.rounded_rectangle((px-11,py-3,px+11,py+8),3,fill=(83,91,84,255),outline=(176,173,142,255),width=2)
- # Triple-width anodized crossbar with strips and metal connectors.
- bar=[p(-105,0,29),p(105,0,29)]
- ln([(x,y+3) for x,y in bar],(54,57,44,255),19);ln(bar,(196,186,146,255),14)
- ln([(x,y-4) for x,y in bar],(249,235,187,255),4)
- ln([(x,y+3) for x,y in bar],(139,137,112,255),4)
- for u in [-102,-92,-83,83,92,102]:
-  x,y=p(u,0,29)
-  d.rectangle((x-5,y-6,x+5,y+6),fill=cool+(255,))
-  d.rectangle((x-5,y-6,x+5,y-4),fill=mix(cool,(255,240,193),.43)+(255,))
- for u in [-103,103]:
-  x,y=p(u,0,1);d.rectangle((x-6,y-1,x+5,y+5),fill=cool+(255,))
- for u in [-64,-38,-6,21,49,71]:
-  x,y=p(u,0,29);d.line((x-3,y+1,x+3,y-1),fill=(141,139,113,255),width=1)
+  for j in range(1,5):
+   h=j/5; net([pt(u,v,h) for v in span(0,1)],(226,222,187,176))
+   v=j/5; net([pt(u,v,h) for h in span(0,1)],(231,218,182,180))
+  # Rear upright/stanchion and solid side support, kept visually slimmer
+  # than the mouth. Real ground anchors, not a giant lower front bar.
+  pipe(pt(u,1,0,False),pt(u,1,1,False),6)
+  pipe(pt(u,0,1,False),pt(u,1,1,False),7)
+  for v in [0,1]:
+   x,y=pt(u,v,0,False)
+   d.ellipse((x-9,y-2,x+9,y+5),fill=(63,69,55,211))
+   d.rounded_rectangle((x-7,y-4,x+7,y+2),2,fill=(181,178,145,255))
+  a,b=pt(u,0,0,False),pt(u,0,1,False)
+  pipe(a,b,13)
+  x,y=a;d.rectangle((x-5,y-9,x+5,y-5),fill=paint+(255,))
+ pipe(pt(-1,0,1,False),pt(1,0,1,False),13,True)
  return im
 for team,name in [(0,'home'),(1,'away')]:
  out=Image.new('RGBA',(GW*8,GH*3))

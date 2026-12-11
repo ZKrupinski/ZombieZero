@@ -115,9 +115,9 @@ for(let seed=2;seed<42;seed++){
 }
 assert.ok(totals.dribble>20&&totals.bumps>totals.dribble*10);
 console.log('40-match aggregate',totals);assert.ok(totals.goals.every(g=>g>18)&&totals.returns.every(r=>r>500)&&totals.skills.every(n=>n>80));
-assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=649"/);
+assert.match(fs.readFileSync('dist/index.html','utf8'),/id="soccer-entry" href=".\/zombie-soccer.html\?v=650"/);
 assert.doesNotMatch(fs.readFileSync('dist/zombie-soccer.html','utf8'),/id="(?:skill|kick)"/);
-console.log('PASS v649 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
+console.log('PASS v650 mirrored pickups and rebound boost, continuous controls, wall banks, skill ownership, no zombie removal, three-goal reset, two halves and unlimited golden goal, deterministic 40-match balance',totals);
 {
  assert.equal(S.G1-S.G0,210);
  for(const [team,y,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
