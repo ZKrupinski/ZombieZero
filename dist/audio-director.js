@@ -1,47 +1,53 @@
 'use strict';
 (()=>{
  // All music and short sound samples share the existing user's master mute.
- const files={title:'title',upgrade:'upgrade',garage:'garage',claw:'claw',comic:'comic',stageStart:'stage-start',clear:'clear',gameOver:'game-over'};
- const loopLevels={title:.37,upgrade:.35,garage:.35,claw:.37,comic:.31,paused:.20,building:.27};
- const timers={click:.065,confirm:.09,close:.09,toggle:.09,denied:.22,trashThrow:.13,trashHit:.10,trashBreak:.13,wallHit:.15,wallBreak:.12,wallPlace:.07,wallRemove:.085,deviceHit:.12,saw:.22,ice:.18,lure:.19,mole:.17,hit:.065,kill:.065,fire:.15,powerhit:.06,bosshit:.07};
- const weights={click:.57,close:.64,toggle:.58,confirm:.7,comicTurn:.69,stageReady:.88,trashHit:.72,trashBreak:.68,wallHit:.62,deviceHit:.64,saw:.72,ice:.73,lure:.68,mole:.73,hit:.74,kill:.8,powerhit:.78,bosshit:.83};
- const urls=key=>new URL('assets/audio-v638/'+files[key]+'.mp3',document.baseURI);
- const ready=new Map();
+ const files={title:'title',upgrade:'upgrade',garage:'garage',claw:'claw',comic:'comic',battle:'battle',boss:'boss',stageStart:'stage-start',clear:'clear',gameOver:'game-over'};
+ const loopLevels={title:.59,upgrade:.50,garage:.51,claw:.60,comic:.51,battle:.56,boss:.57,paused:.23,building:.45};
+ const timers={click:.065,confirm:.09,close:.09,toggle:.09,denied:.22,trashThrow:.13,trashHit:.10,trashBreak:.13,wallHit:.15,wallBreak:.12,wallPlace:.07,wallRemove:.085,deviceHit:.12,saw:.22,ice:.18,lure:.19,mole:.17,hit:.065,kill:.065,fire:.15,powerhit:.068,bosshit:.082,pierceHit:.10};
+ const weights={click:.66,close:.67,toggle:.66,confirm:.80,denied:.70,comicTurn:.72,stageReady:.82,trashHit:.93,trashBreak:.82,wallHit:.78,deviceHit:.79,saw:.83,ice:.86,lure:.82,mole:.85,hit:.68,kill:.83,powerhit:1,bosshit:.96,pierceHit:.77};
+ const emphasis={confirm:[.10,.81],upgrade:[.19,.70],unlock:[.21,.68],trashHit:[.10,.83],wallBreak:[.12,.78],powerhit:[.12,.77],bosshit:[.14,.76],pierceHit:[.11,.84]};
+ const urls=key=>new URL('assets/audio-v639/'+files[key]+'.mp3',document.baseURI);
+ const ready=new Map(), phases=new Map(), previousVariant=new Map();
+ const loopKeys=new Set(['title','upgrade','garage','claw','comic','battle','boss']);
  let ctx,master,bed,hits,stings,bank=null,scene=null,theme=null,request=0,canMusic=false,silent=false;
  const active=new Set(), last=new Map();
  let limiter=null, stinger=null, duckUntil=0, bankRequest=0;
  function decode(key){
   if(!files[key]||!ctx)return Promise.resolve(null);
-  if(ready.has(key))return ready.get(key);
+  if(ready.has(key)){const cached=ready.get(key);ready.delete(key);ready.set(key,cached);return cached;}
   const current=ctx;
   const p=fetch(urls(key),{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();})
    .then(b=>current.decodeAudioData(b)).catch(()=>null);
-  ready.set(key,p);return p;
+  ready.set(key,p);
+  // Restrict large decoded music buffers; retain small jingles and in-use themes.
+  const candidates=[...ready.keys()].filter(k=>loopKeys.has(k));
+  while(candidates.length>5){const index=candidates.findIndex(k=>k!==key&&k!==theme?.key);if(index<0)break;ready.delete(candidates.splice(index,1)[0]);}
+  return p;
  }
  function bind(context,output){
   if(context===ctx&&master===output)return;
   hush();
   for(const n of [bed,hits,stings,limiter])try{n?.disconnect()}catch{}
-  ctx=context;master=output;ready.clear();active.clear();last.clear();
+  ctx=context;master=output;ready.clear();phases.clear();active.clear();last.clear();previousVariant.clear();
   bed=ctx.createGain();hits=ctx.createGain();stings=ctx.createGain();duckUntil=0;scene=null;bank=null;
-  bed.gain.value=1;hits.gain.value=.72;stings.gain.value=.52;
+  bed.gain.value=1;hits.gain.value=.91;stings.gain.value=.69;
   bed.connect(master);stings.connect(master);
   limiter=ctx.createDynamicsCompressor?.();
   if(limiter){
-   limiter.threshold.value=-12;limiter.knee.value=14;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.075;
+   limiter.threshold.value=-7;limiter.knee.value=8;limiter.ratio.value=6;limiter.attack.value=.0025;limiter.release.value=.065;
    hits.connect(limiter);limiter.connect(master);
   }else hits.connect(master);
   const gen=++bankRequest;
   if(window.ZZAudioFXBank)Promise.resolve().then(()=>window.ZZAudioFXBank.render(context)).then(result=>{if(gen===bankRequest)bank=result}).catch(()=>{});
   // Prepare title first; stagger additional decodes instead of tying them to combat.
   void decode('title').then(async()=>{
-   for(const key of ['stageStart','comic','clear','gameOver','upgrade','claw','garage']){
+   for(const key of ['stageStart','battle','comic','clear','gameOver','claw','boss']){
     if(gen!==bankRequest)return;
     await decode(key);
    }
   });
  }
- function fade(node,seconds=.18){
+ function fade(node,seconds=.17){
   if(!node)return;
   try {
    const t=ctx.currentTime;
@@ -58,14 +64,14 @@
   request++; canMusic=false; silent=true; stopAll();
   fade(theme,.08);fade(stinger,.06);theme=stinger=null;scene=null;
  }
- function sourceFor(buffer,dest,level,repeat,fadeIn){
+ function sourceFor(buffer,dest,level,repeat,fadeIn,offset=0){
   const src=ctx.createBufferSource(),gain=ctx.createGain(),t=ctx.currentTime;
   src.buffer=buffer;src.loop=repeat;gain.gain.value=fadeIn?0:level;
   if(fadeIn)gain.gain.setTargetAtTime(level,t,fadeIn/4);
   src.connect(gain);gain.connect(dest);
   src.onended=()=>{try{src.disconnect();gain.disconnect()}catch{}};
-  src.start(t);
-  return {src,gain};
+  src.start(t,offset);
+  return {src,gain,started:t,offset};
  }
  function setScene(next,music,sound){
   if(!ctx)return;
@@ -74,30 +80,36 @@
   if(scene===next&&canMusic===music)return;
   scene=next;canMusic=music;const ticket=++request;
   if(!canMusic){fade(theme,.08);fade(stinger,.07);theme=stinger=null;return;}
-  const key=next==='paused'||next==='building'?'garage':next;
+  const key=next==='paused'?(theme?.key??'garage'):next==='building'?'garage':next;
   const target=loopLevels[next]||0;
-  if(stinger&&next!=='battle'&&next!=='stageReady'){fade(stinger,.12);stinger=null;}
+  if(stinger&&next!=='battle'&&next!=='boss'&&next!=='stageReady'){fade(stinger,.12);stinger=null;}
   if(theme?.key===key&&target){
    theme.gain.gain.setTargetAtTime(target,ctx.currentTime,.085);
    return;
+  }
+  if(theme?.key&&theme.src.buffer){
+   phases.set(theme.key,(theme.offset+ctx.currentTime-theme.started)%theme.src.buffer.duration);
   }
   fade(theme);theme=null;
   if(!target)return;
   void decode(key).then(buffer=>{
    if(!buffer||ticket!==request||silent||!canMusic||document.hidden)return;
-   theme={...sourceFor(buffer,bed,target,true,.16),key};
+   const offset=Math.min(buffer.duration-.001,phases.get(key)??0);
+   theme={...sourceFor(buffer,bed,target,true,.075,offset),key};
   });
  }
  let requestStinger=0;
  function playMusic(key){
   if(!ctx||silent||!canMusic)return;
   const n=++requestStinger, start=ctx.currentTime;
+  if(key==='stageStart')duck(.69,.53);
   void decode(key).then(buffer=>{
    if(!buffer||!canMusic||silent||document.hidden||n!==requestStinger||ctx.currentTime-start>.8)return;
    // Reject an old clear/game-over fanfare after the player has left that screen.
+   if(key==='stageStart'&&!['stageReady','battle','boss'].includes(scene))return;
    if((key==='clear'&&scene!=='clearing'&&scene!=='over')||(key==='gameOver'&&scene!=='over'))return;
    fade(stinger,.10);
-   stinger=sourceFor(buffer,stings,key==='stageStart'?.72:.89,false,.018);
+   stinger=sourceFor(buffer,stings,key==='stageStart'?.84:1,false,.008);
   });
  }
  function duck(seconds=.14,level=.63){
@@ -112,22 +124,29 @@
   const t=ctx.currentTime, cooldown=timers[name]??.08;
   if(t-(last.get(name)??-10)<cooldown)return true;
   // Voice budget under dense waves: keep UI and meaningful cues audible.
-  if(active.size>=10){
-   if(!priority)return true;
+  const urgent=priority||!!emphasis[name];
+  if(active.size>=9){
+   if(!urgent)return true;
    const victim=[...active].find(x=>!x.priority);
    if(!victim)return true;
    active.delete(victim);fade(victim,.019);
   }
   try{
-   const value=bank[name],variants=Array.isArray(value)?value:null,buffer=variants?variants[Math.floor(Math.random()*variants.length)]:value;
+   const value=bank[name],variants=Array.isArray(value)?value:null;
+   let buffer=value;
+   if(variants?.length){
+    const previous=previousVariant.get(name)??-1;
+    const index=variants.length<2?0:(previous+1+Math.floor(Math.random()*(variants.length-1)))%variants.length;
+    previousVariant.set(name,index);buffer=variants[index];
+   }
    const src=ctx.createBufferSource(),gain=ctx.createGain(),panner=ctx.createStereoPanner?.();
    src.buffer=buffer;gain.gain.value=(weights[name]??.79)*Math.max(.25,Math.min(1.18,strength));
    src.connect(gain);
-   if(panner){panner.pan.value=Math.max(-.65,Math.min(.65,pan));gain.connect(panner);panner.connect(hits)}else gain.connect(hits);
-   const entry={src,gain,priority};active.add(entry);last.set(name,t);
+   if(panner){panner.pan.value=Math.max(-.48,Math.min(.48,pan));gain.connect(panner);panner.connect(hits)}else gain.connect(hits);
+   const entry={src,gain,priority:urgent};active.add(entry);last.set(name,t);
    src.onended=()=>{active.delete(entry);for(const node of [src,gain,panner])try{node?.disconnect()}catch{}};
-   src.start(t);return true;
+   src.start(t);if(emphasis[name])duck(...emphasis[name]);return true;
   }catch{return false}
  }
- window.ZZAudioDirector=Object.freeze({bind,setScene,playMusic,play,duck,hush});
+ window.ZZAudioDirector=Object.freeze({bind,setScene,playMusic,play,duck,hush,hasLoop:key=>canMusic&&!silent&&theme?.key===key});
 })();

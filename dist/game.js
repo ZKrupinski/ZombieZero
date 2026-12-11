@@ -899,7 +899,7 @@ function beginMusic(boss,when){
  $('track').textContent='♫ '+musicTheme;
 }
 const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow:'skillSlow',dual:'skillDouble',triple:'skillTriple',shield:'skillShield',bazooka:'skillBig'};
- const audioFallback={click:'wall',toggle:'wall',close:'pause',confirm:'start',denied:'miss',upgrade:'item',equip:'item',unlock:'item',comicTurn:'wall',stageReady:'serve',trashThrow:'launch',trashHit:'hit',trashBreak:'wall',wallPlace:'car',wallRemove:'wall',wallHit:'wall',wallBreak:'blast',deviceHit:'hit',saw:'fire',ice:'item',lure:'car',mole:'block',skillExpire:'expire'};
+ const audioFallback={click:'wall',toggle:'wall',close:'pause',confirm:'start',denied:'miss',upgrade:'item',equip:'item',unlock:'item',comicTurn:'wall',stageReady:'serve',trashThrow:'launch',trashHit:'hit',trashBreak:'wall',wallPlace:'car',wallRemove:'wall',wallHit:'wall',wallBreak:'blast',deviceHit:'hit',saw:'fire',ice:'item',lure:'car',mole:'block',skillExpire:'expire',pierceHit:'powerhit'};
  let lastAudioStage='',lastAudioMode='',battleDuckUntil=0;
  function audioCue(name,x=225,strength=1,priority=false){
   if(!sound||!audioRunning()||document.hidden)return false;
@@ -912,7 +912,7 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
   const d=globalThis.ZZAudioDirector;if(!d)return;
   const state=document.hidden?'hidden':$('radio-dialog')?.open?'claw':$('upgrade-dialog')?.open?'upgrade':$('garage-dialog')?.open?'garage':
    mode==='stageComic'?'comic':mode==='stageNumber'?'stageReady':mode==='clearing'||mode==='endlessShift'?'clearing':mode==='over'?'over':
-   mode==='paused'?'paused':mode==='building'?'building':mode==='playing'?'battle':'title';
+   mode==='paused'?'paused':mode==='building'?'building':mode==='playing'?(foes.some(z=>z.boss)?'boss':'battle'):'title';
   d.setScene(state,musicEnabled,sound);
   if(state==='hidden'||!sound)return state;
   if(state!==lastAudioMode){
@@ -921,11 +921,11 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
    if(state==='title'&&lastAudioMode!=='title')lastAudioStage='';
    lastAudioMode=state;
   }
-  if(state==='battle'||state==='stageReady'){
+  if(state==='battle'||state==='boss'||state==='stageReady'){
    const stage=runMode+':'+wave;
    if(stage!==lastAudioStage){
     lastAudioStage=stage;audioCue('stageReady',225,.86,true);d.playMusic('stageStart');
-    if(musicEnabled)battleDuckUntil=audio.currentTime+1.4;
+    if(musicEnabled)battleDuckUntil=audio.currentTime+.86;
    }
   }
   return state;
@@ -946,9 +946,10 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
  }
  function music(){
  if(!audioRunning())return;
- const scene=sceneAudio(),inBattle=scene?scene==='battle'&&mode==='playing':mode==='playing';
- musicBus.gain.value=inBattle&&sound&&musicEnabled?(audio.currentTime<battleDuckUntil?.30:.57):0;
- if(!inBattle||!sound||!musicEnabled)return;
+ const scene=sceneAudio(),inBattle=scene?['battle','boss'].includes(scene)&&mode==='playing':mode==='playing';
+ const scored=inBattle&&!!globalThis.ZZAudioDirector?.hasLoop?.(scene);
+ musicBus.gain.value=inBattle&&!scored&&sound&&musicEnabled?(audio.currentTime<battleDuckUntil?.30:.57):0;
+ if(!inBattle||!sound||!musicEnabled||scored)return;
  const boss=foes.some(z=>z.boss);
  // Keep the song through wave changes; change category only when a boss arrives/leaves.
  if(!musicTrack||musicBoss!==boss||!musicTheme)beginMusic(boss,audio.currentTime);
@@ -3879,6 +3880,7 @@ function hit(z,impact=null,piercing=false){
  const bankTargets=impact?.ricochet?fireTargetsNear(z,84*(isMiniHorde()?MINI_HORDE_SCALE:1)).slice(0,2):[];
  const moduleAttack=1+garageCombat().attack/100;
  damage(z,hero().damage*moduleAttack*lunaSkillBonus()*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1)*(typeof zeroExecutionMultiplier==='function'&&typeof selectedHero!=='undefined'?zeroExecutionMultiplier(selectedHero,z):1),false,impact,critical,piercing);
+ if(piercing)globalThis.ZZAudioCue?.('pierceHit',fireX,.76);
  if(typeof riotBassImpact==='function')riotBassImpact(fireX,fireY);
  if(echo&&foes.includes(echo)){spawnContact({vx:0,vy:-1},echo.x+echo.w/2,echo.y+echo.h/2,0,1,'enemy');damage(echo,1.35*moduleAttack,false,{x:0,y:-1})}
  if(impact?.ricochet){
@@ -7198,7 +7200,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
    s.ambientNext+=.45+(k%4)*.06;
   }
   if(window.ZZAudioDirector&&s.phase!=='win'&&s.phase!=='miss')return;
-  if(window.ZZAudioDirector&&event==='win')window.ZZAudioDirector.duck(2.6,.45);
+  if(window.ZZAudioDirector&&event==='win')window.ZZAudioDirector.duck(2.0,.52);
   if(window.ZZAudioDirector&&event==='miss')window.ZZAudioDirector.duck(.85,.60);
   const track=CRANE_TRACKS[s.phase];if(!track)return;
   if(s.next<t-.25)s.next=t;
