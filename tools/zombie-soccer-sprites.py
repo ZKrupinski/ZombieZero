@@ -37,21 +37,21 @@ atlas(B,'soccer-ball.webp')
 
 # A single solid model viewed by the same high orthographic camera from
 # opposite ends of the pitch. Only painted end accents change per side.
-GW,GH=496,224
+GW,GH=496,256
 DEPTH=38
-POST=35
+POST=52
 waves=[0,.66,1,.59,-.25,-.15,.06,0]
 def goal(team,lane,frame):
  im=Image.new('RGBA',(GW,GH));d=ImageDraw.Draw(im)
  direction=1 if team==0 else -1
  paint=(73,155,178) if team==0 else (187,96,64)
- def P(x,v,z):return (GW/2+x*2,GH/2+(v*direction-z*.29)*2)
+ def P(x,v,z):return (GW/2+x*2,GH/2+(v*direction-z*.37)*2)
  def line(points,c,w):d.line(points,fill=c,width=w,joint='curve')
  def pt(u,v,h,mesh=True):
   # Anchor the net against both rear corners. The impulse pulls slack away
   # along the shot axis, rather than lifting the frame or shifting the posts.
   pulse=waves[frame]*math.exp(-((u-lane)*2.65)**2)*(1-u*u)**.5 if mesh else 0
-  return P(u*(104-2*v),DEPTH*v+pulse*(11*v*v)*(.4+.6*math.sin(h*math.pi)),h*(POST-3.3*v)-pulse*2.4*v*h)
+  return P(u*(104-2*v),DEPTH*v+pulse*(9*v*v)*(.4+.6*math.sin(h*math.pi)),h*(POST-14*v)-pulse*2.4*v*h)
  def fill(poly,c):d.polygon(poly,fill=c)
  def span(a,b):return [a+(b-a)*i/28 for i in range(29)]
  def net(points,main=(225,224,191,194),shade=(57,73,59,120)):
@@ -68,33 +68,32 @@ def goal(team,lane,frame):
     line([(x1,yy-2),(x2,yy-2)],mix(paint,(249,238,196),.32)+(255,),3)
  # Painted mouth on the playing plane and quiet contact shadow, with no
  # solid front panel or heavy bottom rail across the opening.
- d.polygon([P(-109,0,0),P(108,0,0),P(107,DEPTH+3,0),P(-105,DEPTH+3,0)],fill=(34,51,28,63))
- line([P(-105,0,0),P(105,0,0)],(240,229,175,227),4)
- fill([pt(-1,1,0),pt(1,1,0),pt(1,1,1),pt(-1,1,1)],(40,61,41,75))
- fill([pt(-1,0,1),pt(1,0,1),pt(1,1,1),pt(-1,1,1)],(222,224,180,30))
+ # Field line, floor, and sockets are now baked into soccer-park-goals.webp.
+ fill([pt(-1,1,0),pt(1,1,0),pt(1,1,1),pt(-1,1,1)],(28,41,51,81))
+ fill([pt(-1,0,1),pt(1,0,1),pt(1,1,1),pt(-1,1,1)],(201,219,220,22))
  # Rear panel, then thin nylon roof and paired side panels.
  for i in range(17):
   u=-1+i/8
-  net([pt(u,1,h) for h in span(0,1)],(206,217,183,190))
+  net([pt(u,1,h) for h in span(0,1)],(205,218,222,204))
  for h in [.18,.37,.56,.76,.95]:
-  net([pt(u,1,h) for u in span(-1,1)],(217,222,187,200))
+  net([pt(u,1,h) for u in span(-1,1)],(200,214,215,200))
  for i in range(17):
   u=-1+i/8
-  net([pt(u,v,1) for v in span(0,1)],(240,233,198,185))
+  net([pt(u,v,1) for v in span(0,1)],(234,231,210,137))
  for v in [.2,.4,.6,.8]:
-  net([pt(u,v,1) for u in span(-1,1)],(236,231,195,195))
+  net([pt(u,v,1) for u in span(-1,1)],(227,223,207,156))
  for u in [-1,1]:
   for j in range(1,5):
-   h=j/5; net([pt(u,v,h) for v in span(0,1)],(226,222,187,176))
-   v=j/5; net([pt(u,v,h) for h in span(0,1)],(231,218,182,180))
+   h=j/5; net([pt(u,v,h) for v in span(0,1)],(232,223,196,188))
+   v=j/5; net([pt(u,v,h) for h in span(0,1)],(223,222,205,168))
   # Rear upright/stanchion and solid side support, kept visually slimmer
   # than the mouth. Real ground anchors, not a giant lower front bar.
   pipe(pt(u,1,0,False),pt(u,1,1,False),6)
   pipe(pt(u,0,1,False),pt(u,1,1,False),7)
   for v in [0,1]:
    x,y=pt(u,v,0,False)
-   d.ellipse((x-9,y-2,x+9,y+5),fill=(63,69,55,211))
-   d.rounded_rectangle((x-7,y-4,x+7,y+2),2,fill=(181,178,145,255))
+   d.ellipse((x-6,y-1,x+6,y+4),fill=(48,56,58,228))
+   d.rounded_rectangle((x-4,y-3,x+4,y+1),2,fill=(146,149,138,255))
   a,b=pt(u,0,0,False),pt(u,0,1,False)
   pipe(a,b,13)
   x,y=a;d.rectangle((x-5,y-9,x+5,y-5),fill=paint+(255,))

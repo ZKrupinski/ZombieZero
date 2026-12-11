@@ -20,8 +20,8 @@ $('sound').textContent=tr('sndOn','소리 켬');
 
 const colors=['#8de2ff','#ffa18e'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
-const pitch=art('./soccer-park.webp?v=650'),ballArt=art('./soccer-ball.webp?v=650');
-const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=650')),netImpulse=[null,null];
+const pitch=art('./soccer-park-goals.webp?v=651'),ballArt=art('./soccer-ball.webp?v=651');
+const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=651')),netImpulse=[null,null];
 const zombies=art('assets/ip/v2/green_zombie.png');
 const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
@@ -291,12 +291,18 @@ function paintGoals(){
    const j=end?-22:22;g.strokeStyle=colors[end];g.lineWidth=4;
    g.beginPath();g.moveTo(S.G0,y);g.lineTo(S.G0+4,y+j);g.lineTo(S.G1-4,y+j);g.lineTo(S.G1,y);g.stroke();continue;
   }
-  if(hit&&hit.age<.28){
-   const t=hit.age/.28,dy=(end?-1:1)*(12+25*(1-(1-t)**3));
-   g.save();g.globalAlpha=(1-t)*.94;ballStamp(hit.x,y+dy,hit.age*21,end?-1.57:1.57,25-t*6);g.restore();
+  // A goal already counted in the sim keeps a short visual copy: the
+  // same ball crosses the opening, strikes the back net, and drops inside.
+  if(hit&&hit.age<.43){
+   const side=end?-1:1,travel=hit.age<.113?4+33*Math.pow(hit.age/.113,.78):37-12*(1-Math.exp(-(hit.age-.113)*18));
+   const depth=travel-(2.3+Math.sin(hit.age*12)*2.5),x=hit.x+7*Math.sin(Math.min(1,hit.age/.19)*.92);
+   g.save();g.globalAlpha=Math.min(1,(.43-hit.age)/.12);
+   ring(x+2,y+side*travel+4,9,4,'#101b24a0',0);
+   ballStamp(x,y+side*depth,hit.age*28,side*1.57,25);
+   g.restore();
   }
-  const col=hit?Math.min(7,Math.floor(hit.age/.068)+1):0;
-  g.drawImage(net,col*496,(hit?.lane??1)*224,496,224,CX-124,y-56,248,112);
+  const col=hit&&hit.age>=.10?Math.min(7,Math.floor((hit.age-.10)/.058)+1):0;
+  g.drawImage(net,col*496,(hit?.lane??1)*256,496,256,CX-124,y-64,248,128);
  }
 }
 function render(){
@@ -368,7 +374,7 @@ function frame(now){
   for(let j=pulses.length-1;j>=0;j--){if((pulses[j].life-=dt)<=0)pulses.splice(j,1)}
   for(let j=banners.length-1;j>=0;j--){banners[j].life-=dt;banners[j].age+=dt;if(banners[j].life<=0)banners.splice(j,1)}
  }
- if(!paused)for(let end=0;end<2;end++){const hit=netImpulse[end];if(hit&&(hit.age+=dt)>.49)netImpulse[end]=null;}
+ if(!paused)for(let end=0;end<2;end++){const hit=netImpulse[end];if(hit&&(hit.age+=dt)>.52)netImpulse[end]=null;}
  hud();render();requestAnimationFrame(frame);
 }
 updateTeams();menu('intro');render();requestAnimationFrame(frame);
