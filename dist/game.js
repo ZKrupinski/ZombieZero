@@ -1165,8 +1165,9 @@ function launchZombieSoccer(){
   power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
- let query='?v=657&lang='+encodeURIComponent(lang);
+ let query='?v=658&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
+ if(window.ZZOpenSoccer?.(query))return;
  window.location.assign('./zombie-soccer.html'+query);
 }
 function endlessUI(){
@@ -5822,6 +5823,7 @@ function updatePerfBudget(t,elapsed,updateMs,drawMs,workMs){
 }
 window.ZZPerf=perfStats;
 function frame(t){
+ if(window.ZZSoccerFrameActive?.()){last=t;requestAnimationFrame(frame);return;}
  // Keep game time at real pace on busy frames, with bounded collision steps.
  const rawElapsed=last?Math.max(0,(t-last)/1000):0;
  const elapsed=Math.min(.10,rawElapsed);

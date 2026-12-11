@@ -6,6 +6,11 @@ const {W,H,DT,CX,CY,Y1,BALL_R}=S;
 // soccer sim coordinates and exact hit/goal positions without rescaling physics.
 g.setTransform(c.width/W,0,0,c.height/H,0,0);
 const params=new URLSearchParams(location.search),requested=params.get('lang');
+const embedded=params.get('embedded')==='1'&&window.parent!==window;
+const host=action=>{
+ if(!embedded)return null;
+ try{return window.parent.ZZSoccerHost?.(window,action)??null;}catch{return null;}
+};
 const fallback=[
  {id:'ace',name:'ACE',speed:480,reach:82,power:1,duration:1},
  {id:'ruby',name:'RUBY',speed:720,reach:46,power:1,duration:1.35},
@@ -75,7 +80,7 @@ let sfxBank=null,sfxMaster=null,sfxVoices=0;
 const root=document.documentElement,mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/Android|iPhone|iPad/i.test(navigator.userAgent);
 if(mobile)root.classList.add('soc-mobile');
 let fullTried=false,fullPending=false;
-const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const full=()=>host('fullscreen-state')??(document.fullscreenElement||document.webkitFullscreenElement);
 const appFull=()=>matchMedia('(display-mode: fullscreen)').matches&&!full();
 function fitFull(){
  root.style.setProperty('--soc-vh',Math.round(window.visualViewport?.height||window.innerHeight)+'px');refreshAspect();
@@ -83,6 +88,11 @@ function fitFull(){
  button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',label);button.title=label;button.textContent='⛶  '+label;
 }
 async function screen(explicit=false){
+ if(embedded){
+  if(!explicit||fullPending)return false;
+  fullPending=true;
+  try{return await host('fullscreen-toggle')===true;}finally{fullPending=false;fitFull()}
+ }
  if(fullPending||appFull()||(!explicit&&(!mobile||fullTried||full())))return false;
  if(!explicit)fullTried=true;
  const leave=!!full(),fn=leave?(document.exitFullscreen||document.webkitExitFullscreen):(root.requestFullscreen||root.webkitRequestFullscreen);
@@ -94,7 +104,7 @@ async function screen(explicit=false){
 $('fullscreen').onclick=()=>{void screen(true)};
 document.addEventListener('fullscreenchange',fitFull);
 document.addEventListener('webkitfullscreenchange',fitFull);
-window.addEventListener('resize',fitFull);window.visualViewport?.addEventListener('resize',fitFull);fitFull();
+window.addEventListener('zz-soccer-fullscreen',fitFull);window.addEventListener('resize',fitFull);window.visualViewport?.addEventListener('resize',fitFull);fitFull();
 function initSound(){
  if(muted)return;
  try{
@@ -133,7 +143,7 @@ function localize(){
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=657&return=soccer';fitFull();
+ $('back').href='./?v=658&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;
@@ -174,7 +184,9 @@ $('play').onclick=()=>{void screen();initSound();start()};
 $('pause').onclick=()=>pause();$('start').onclick=()=>pause(false);
 $('options-toggle').onclick=$('pause-settings').onclick=showOptions;
 $('options-close').onclick=()=>options.close();
-$('pause-main-menu').onclick=()=>location.assign($('back').href);
+function returnToMain(){if(host('close')!==true)location.assign($('back').href);}
+$('pause-main-menu').onclick=returnToMain;
+$('back').addEventListener('click',e=>{if(embedded){e.preventDefault();returnToMain();}});
 $('sound').onclick=()=>{muted=!muted;localize();if(!muted)initSound();};
 const kickAccess=()=>{void screen();initSound();};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('button,a,select,dialog'))kickAccess();},{capture:true});
@@ -187,7 +199,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>pause(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
-const touchZone=c.parentElement,pinned=x=>Math.max(S.X0+24,Math.min(S.X1-24,x));
+const touchZone=c.closest('.stage'),pinned=x=>Math.max(S.X0+24,Math.min(S.X1-24,x));
 function slide(e){
  const r=c.getBoundingClientRect();
  inputX=pinned((inputX??state.keep[0].x)+(e.clientX-lastPointerX)*W/(r.width||W));lastPointerX=e.clientX;

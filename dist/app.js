@@ -64,7 +64,9 @@ const desktopBrowser=()=>!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.use
 const desktopPopup=desktopBrowser()&&/(?:^|[?&])zzGameWindow=1(?:&|$)/.test(window.location?.search||'');
 let desktopFixed=desktopPopup,desktopGameWindow=null,desktopSizeApplied=false,lastFitKey='';
 // A launcher and its play window must never own the audio at the same time.
-window.ZZMayPlayAudio=()=>!desktopGameWindow||desktopGameWindow.closed;
+let soccerHost=null;
+window.ZZMayPlayAudio=()=>!soccerHost&&(!desktopGameWindow||desktopGameWindow.closed);
+window.ZZSoccerFrameActive=()=>!!soccerHost;
 function openDesktopGame(){
  if(!desktopBrowser()||desktopPopup||desktopFixed||standalone()||typeof window.open!=='function'||!window.location?.href)return false;
  try{
@@ -172,6 +174,56 @@ function updateLabels(){
   }catch{return false}
   finally{fullscreenPending=false;fit();updateLabels()}
  }
+
+ // Keep the top document alive. Navigating it used to revoke fullscreen
+ // and let the soccer HUD anchor to the browser edges instead of the board.
+ function fullState(){return !!(document.fullscreenElement||document.webkitFullscreenElement)||immersivePWA();}
+ function closeSoccer(undoEntry){
+  const active=soccerHost;if(!active)return;
+  soccerHost=null;active.host.remove();main.inert=active.wasInert;
+  window.ZZSyncAudioWindow?.();
+  if(undoEntry&&active.history&&window.history.state?.zzSoccer)window.history.back();
+  fit();updateLabels();button('soccer-entry')?.focus({preventScroll:true});
+ }
+ window.ZZOpenSoccer=query=>{
+  if(soccerHost)return true;
+  const host=document.createElement('div'),frame=document.createElement('iframe');
+  host.id='zz-soccer-host';frame.title='Zombie Soccer';frame.setAttribute('allow','autoplay');
+  frame.src='./zombie-soccer.html'+query+'&embedded=1';
+  host.appendChild(frame);
+  soccerHost={host,frame,wasInert:main.inert,history:false};main.inert=true;
+  try{window.history.pushState({...window.history.state,zzSoccer:true},'');soccerHost.history=true;}catch{}
+  (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(host);
+  frame.focus({preventScroll:true});
+  window.ZZSyncAudioWindow?.();
+  return true;
+ };
+ window.ZZSoccerHost=(source,action)=>{
+  if(!soccerHost||source!==soccerHost.frame.contentWindow)return null;
+  if(action==='close'){closeSoccer(true);return true;}
+  if(action==='fullscreen-state')return fullState();
+  if(action==='fullscreen-toggle'){
+   const active=document.fullscreenElement||document.webkitFullscreenElement;
+   if(active){
+    const exit=document.exitFullscreen||document.webkitExitFullscreen;
+    return typeof exit==='function'?Promise.resolve(exit.call(document)).then(()=>true,()=>false):false;
+   }
+   return enterMobileFullscreen(true);
+  }
+  return null;
+ };
+ window.addEventListener('popstate',e=>{if(soccerHost&&!e.state?.zzSoccer)closeSoccer(false);});
+ function syncSoccerFrame(){
+  if(!soccerHost)return;
+  const mount=document.fullscreenElement||document.webkitFullscreenElement||document.body;
+  const current=soccerHost.host.parentElement;
+  // For the normal root-fullscreen path leave the connected iframe untouched:
+  // moving an iframe (even in the same document) can reload a live match.
+  if(mount!==root&&mount!==document.body&&current!==mount&&typeof mount.moveBefore==='function')mount.moveBefore(soccerHost.host,null);
+  try{soccerHost.frame.contentWindow?.dispatchEvent(new Event('zz-soccer-fullscreen'));}catch{}
+ }
+ document.addEventListener('fullscreenchange',syncSoccerFrame);
+ document.addEventListener('webkitfullscreenchange',syncSoccerFrame);
  for(const id of ['start','endless'])
   button(id)?.addEventListener('click',()=>enterMobileFullscreen(),{capture:true});
  button('overlay-fullscreen')?.addEventListener('click',()=>enterMobileFullscreen(true),{capture:true});
