@@ -50,7 +50,7 @@ const colors=['#70d5ff','#ff7777'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
 const pitch=$('pitch-art'),ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
-const roster=art('./soccer-roster.webp?v=659');
+const roster=art('./soccer-roster.webp?v=659'),whiteBag=art('./soccer-white-bag-v660.webp');
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
 const impactFX=[];
 const campaignRatio=W/450;
@@ -299,9 +299,10 @@ function actor(p,keeper,t){
  }else{
   const vx=p.tx-p.x,pose=(p.stun||lunge)&&p.kind!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
   const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%4;
-  if(sharpImage(roster)){
-   const k=p.kind??0,n=campaignZombie[k]*campaignRatio*Z_TILE/zombieBody[k];
-   g.drawImage(roster,f*Z_TILE,(k*4+pose)*Z_TILE,Z_TILE,Z_TILE,-n/2,5-n*Z_FOOT/Z_TILE,n,n);
+  const k=p.kind??0,im=k===1&&sharpImage(whiteBag)?whiteBag:roster;
+  if(sharpImage(im)){
+   const n=campaignZombie[k]*campaignRatio*Z_TILE/zombieBody[k];
+   g.drawImage(im,f*Z_TILE,((im===whiteBag?0:k*4)+pose)*Z_TILE,Z_TILE,Z_TILE,-n/2,5-n*Z_FOOT/Z_TILE,n,n);
   }
  }
  g.restore();
