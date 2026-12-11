@@ -298,7 +298,9 @@ function updateLabels(){
     bootStart.classList.remove('is-pressed');
     resolve();
    },150));
-   if(!soccerReturn&&openDesktopGame())return; // synchronous user gesture, before any await
+   if(!soccerReturn){
+    if(openDesktopGame())return; // synchronous user gesture, before any await
+   }
    sceneLoading=true;
    if(!desktopFixed&&!soccerReturn)enterMobileFullscreen(); // One automatic attempt, before the first await.
    await feedback;
@@ -328,7 +330,7 @@ function updateLabels(){
    }finally{sceneLoading=false;bootStart.removeAttribute?.('aria-busy')}
   });
   if(desktopPopup||soccerReturn){
-   const begin=()=>{restoreDesktopWindow();bootArtReady.then(()=>bootStart.click());};
+   const begin=()=>{if(desktopPopup)restoreDesktopWindow();bootArtReady.then(()=>bootStart.click());};
    if(document.readyState==='complete')setTimeout(begin,0);else window.addEventListener('load',begin,{once:true});
   }
   window.addEventListener('keydown',e=>{
