@@ -52,7 +52,8 @@ const idle={naturalWidth:768,naturalHeight:384},swing={...idle},still={naturalWi
 Object.assign(ctx,{selectedHero:3,drawTrashContact(){},car:200,VIEW_DELTA:0,clock:.25,heroAttackTime:0,
  HERO_ATTACK_DURATION:.42,has:()=>false,hero:()=>({paddle:60}),gearBonus:()=>0,window:{},balls:[],PY:600,
  $:id=>({'wrench-idle':idle,'wrench-swing':swing,'mechanic-art':still})[id]});
-run(game.slice(game.indexOf('function heroHordeArtScale('),game.indexOf('function drawCarGroundShadow('))+
+run(game.slice(game.indexOf('function racketReach('),game.indexOf('let filterReady='))+
+ game.slice(game.indexOf('function heroHordeArtScale('),game.indexOf('function drawCarGroundShadow('))+
  game.slice(b,game.indexOf('// Cosmetic poses only',b)));
 ctx.poison=34;
 function checkFrame(image,x,y){

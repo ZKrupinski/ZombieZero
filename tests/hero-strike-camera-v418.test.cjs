@@ -50,6 +50,6 @@ assert.equal(h.FEEDBACK_PRESETS.racket.v,25);assert.equal(h.FEEDBACK_PRESETS.car
 h.screenShake.zoom=0;assert.equal(h.heroCameraSpring(null),null);
 assert(src.includes('const spring=heroCameraSpring(zoom)'));
 assert(src.includes('const overhead=overheadReturn(b.vx,b.vy),offset='));
-assert(src.includes('const overhead=overheadReturn(b.vx,b.vy);upwardBounce'));
+assert.match(src,/const overhead=overheadReturn\(b.vx,b.vy\);(?:\s*b\.x=[^;]*;)?\s*upwardBounce/);
 assert(src.includes('g.scale(zoom.scale,zoom.scale)'));assert(src.includes('drawBubbles();g.restore();drawDanger()'));
 console.log('PASS V418: strike priority, bounded random zoom, strong haptics, unchanged HUD and non-stacking timing.');

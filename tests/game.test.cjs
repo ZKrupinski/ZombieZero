@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs');
 const noop=()=>{},els={},tones=[];const ctx=new Proxy({measureText(word){return {width:String(word).length*(parseFloat(this.font?.split(' ')[1])||16)}}},{get:(o,k)=>o[k]??noop,set:(o,k,v)=>(o[k]=v,true)});
 function el(id){return els[id]??={textContent:'',innerHTML:'',style:{},hidden:false,addEventListener:noop,setAttribute:noop,getContext:()=>ctx,getBoundingClientRect:()=>({width:450,height:710,left:0,top:0}),setPointerCapture:noop}}
 class AudioMock{constructor(){this.currentTime=0;this.sampleRate=44100;this.destination={}}resume(){}createBuffer(n,len,sr){return{getChannelData:()=>new Float32Array(len)}}createBufferSource(){return{connect:noop,start:noop,stop:noop}}createDelay(){return{delayTime:{value:0},connect:noop}}createDynamicsCompressor(){return{threshold:{value:0},ratio:{value:0},connect:noop}}createGain(){return{gain:{value:1,setValueAtTime:noop,exponentialRampToValueAtTime:noop},connect:noop}}createOscillator(){return{frequency:{setValueAtTime:f=>tones.push(f),exponentialRampToValueAtTime:noop},connect:noop,start:noop,stop:noop}}}
-const sandbox={navigator:{},document:{getElementById:el,addEventListener:noop},window:{AudioContext:AudioMock,addEventListener:noop},localStorage:{getItem:()=>0,setItem:noop},Path2D:class{},requestAnimationFrame:noop,setTimeout:()=>0,clearTimeout:noop,Math:Object.create(Math),console};vm.createContext(sandbox);
+const sandbox={navigator:{},document:{getElementById:el,addEventListener:noop},window:{ZZHeroPlay:require("../dist/hero-play-profiles.js"),AudioContext:AudioMock,addEventListener:noop},localStorage:{getItem:()=>0,setItem:noop},Path2D:class{},requestAnimationFrame:noop,setTimeout:()=>0,clearTimeout:noop,Math:Object.create(Math),console};vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('dist/game.js','utf8')+`
 function check(v,m){if(!v)throw Error(m)}
 start();serve();check(balls.length===1&&!balls[0].held,'serve');
@@ -87,11 +87,12 @@ wave=7;score=12345;hud();check($('score').textContent==='12345'&&$('wave-number'
 active={};for(const w of [1,5,10]){wave=w;let old=3.6+(w-1)*1.5+Math.pow(w-1,1.12)*.15;check(marchBase()<old,'reduced descent '+w)}wave=10;check(marchBase()<5.3,'stage 10 approachable speed cap');let ten=marchBase();wave=11;check(marchBase()>ten&&marchBase()-ten<.7,'smooth post-10 ramp');fxEnabled=true;cameraKick=0;effect(100,100,'#fff',150);let kick=cameraKick;for(let i=0;i<20;i++)effect(100,100,'#fff',20);check(cameraKick===kick,'no additive shake saturation');start();serve();effect(100,100,'#fff',150);for(let i=0;i<12;i++)update(.02);check(cameraKick<.1,'short shake decay');
 // Late car saves: top, side/wheel, large ball and a moving car.
 function scenario(x,y,vx=0,vy=600){selectedHero=0;start();serve();car=target=225;balls=[newBall(x,y,vx,vy,false)];return balls[0]}
-for(const x of [225,165,285]){let b=scenario(x,633);let life=lives;update(.025);check(b.vy<0&&b.y<621&&lives===life,'car late save '+x);check(citizens.every(p=>p.alive),'car does not consume citizen')}
-let powerB=scenario(289,632);activate('power');update(.02);check(powerB.vy<0,'large ball car collision');
-let moveB=scenario(150,630,0,350);car=72;target=378;update(.033);check(moveB.vy<0,'moving car catches ball');
-let left=scenario(185,632);update(.02);check(left.vx<0,'left car reflection');let right=scenario(265,632);update(.02);check(right.vx>0,'right car reflection');
-let below=scenario(225,650,0,-350);update(.01);check(below.vy<0&&below.y<621,'embedded upward ball ejected above body');
+for(const x of [225,188,262]){let b=scenario(x,633);let life=lives;update(.025);check(b.vy<0&&b.y<621&&lives===life,'visible chassis late save '+x);check(citizens.every(p=>p.alive),'car does not consume citizen')}
+let air=scenario(290,611);update(.02);check(air.vy>0,'no phantom car contact outside the wheels');
+let powerB=scenario(273,614);activate('power');update(.02);check(powerB.vy<0,'large ball reaches the visible wheel edge');
+let moveB=scenario(119,606,0,350);car=72;target=378;update(.033);check(moveB.vy<0,'moving car catches ball');
+let left=scenario(185,622);update(.02);check(left.vx<0,'left car reflection');let right=scenario(265,622);update(.02);check(right.vx>0,'right car reflection');
+let below=scenario(225,650,0,-350);update(.01);check(below.vy<0&&below.y>640,'upward ball may leave without a second car strike');
 let saved=scenario(citizens[0].x,662);let life=lives;update(.02);check(saved.vy<0&&!citizens[0].alive&&citizens[0].dying>0&&lives===life,'citizen save and hit animation');
 let consumed=citizens[0];let upward=saved.vy;citizenCollision(saved,8);check(saved.vy===upward&&citizens.filter(p=>!p.alive).length===1,'no duplicate citizen hit');
 balls=[newBall(consumed.x,662,0,600,false)];for(let i=0;i<20;i++)update(.01);check(lives===life-1&&balls[0].held,'dead citizen gap loses ball once');check(!consumed.alive,'citizen stays gone after life loss');

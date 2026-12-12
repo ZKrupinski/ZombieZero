@@ -30,7 +30,7 @@ class AudioMock{
 }
 const image={naturalWidth:1536,naturalHeight:576};
 const sandbox={document:{getElementById:el,addEventListener:noop},
- window:{ZZHeroCarAttack:{ready:true,image},AudioContext:AudioMock,addEventListener:noop},
+ window:{ZZHeroPlay:require("../dist/hero-play-profiles.js"),ZZHeroCarAttack:{ready:true,image},AudioContext:AudioMock,addEventListener:noop},
  localStorage:{getItem:()=>0,setItem:noop},Path2D:class{},requestAnimationFrame:noop,
  setTimeout:()=>0,clearTimeout:noop,Math:Object.create(Math),console,artCalls:calls};
 vm.createContext(sandbox);
@@ -59,7 +59,7 @@ check(artCalls[0][2]===192,'pink car stays selected while bouncing');
 // The hitbox is raised together with the visible line, not just drawn higher.
 start();serve();selectedHero=0;balls=[newBall(car,584-9,0,380,false)];
 update(.02);check(balls[0].vy<0,'ball rebounds at the new 584px weapon height');
-start();serve();balls=[newBall(car,600,0,380,false)];update(.02);
-check(balls[0].vy>0,'old 604px paddle altitude no longer produces an invisible rebound');
+start();serve();balls=[newBall(car+66,600,0,380,false)];update(.02);
+check(balls[0].vy>0,'passing outside the chassis at the retired 604px paddle height does not bounce');
 console.log('PASS: restored hero names, full-resolution atlas, 70% onscreen size, matching raised line and actual paddle collision, all three attack rows');
 `,sandbox);
