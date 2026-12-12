@@ -1,11 +1,13 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),S=require('../dist/zombie-soccer-sim.js');
-const iso=()=>{const s=S.make(201);s.phase='play';s.balls=[];s.z.forEach((z,i)=>{z.x=z.hx=i%2?410:70;z.y=z.hy=210+i*36;z.stun=3});return s;};
+const ids=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach'];
+const make=(seed,seconds,heroes,clubs=[1,0])=>S.make(seed,seconds,heroes,clubs);
+const iso=()=>{const s=make(201);s.phase='play';s.balls=[];s.z.forEach((z,i)=>{z.x=z.hx=i%2?410:70;z.y=z.hy=210+i*36;z.stun=3});return s;};
 const b=(x,y,vx,vy,extra={})=>({id:50,x,y,vx,vy,owner:null,lock:0,inv:0,last:-1,loose:0,team:-1,touchTeam:-1,pass:null,links:0,...extra});
 const run=(s,k={},ai={})=>S.tick(s,[k,ai]);
 const speed=q=>Math.hypot(q.vx,q.vy);
 {
- const s=S.make(9),x=s.keep[0].x,rows=s.keep.map(k=>k.y),formation=s.z.map(z=>[z.x,z.y]);
+ const s=make(9),x=s.keep[0].x,rows=s.keep.map(k=>k.y),formation=s.z.map(z=>[z.x,z.y]);
  for(let i=0;i<53;i++)run(s,{dx:1,dy:-1,y:210,kick:true,skill:true},{dy:1,y:490});
  assert.equal(s.phase,'kickoff');assert.equal(s.keep[0].x,x);assert.deepEqual(s.z.map(z=>[z.x,z.y]),formation);
  assert.deepEqual([s.balls[0].x,s.balls[0].y,s.balls[0].vx,s.balls[0].vy],[S.CX,S.CY,0,0]);
@@ -89,7 +91,7 @@ for(const side of [0,1]){
  const nonTie=iso();nonTie.time=S.DT/2;nonTie.score=[2,1];run(nonTie);assert.equal(nonTie.phase,'end');
 }
 {
- const s=S.make(72);while(s.phase==='kickoff')run(s);
+ const s=make(72);while(s.phase==='kickoff')run(s);
  assert.equal(s.events[0].type,'kickoff');
  assert.equal(s.events[0].x,S.CX);assert.equal(s.events[0].y,S.CY);
  assert.ok(s.balls[0].last>1&&s.balls[0].pass?.to>1);
@@ -107,13 +109,13 @@ for(const side of [0,1]){
  assert.equal(s.stats.volleys,1);assert.ok(speed(q)>=512);assert.equal(q.team,striker.team);assert.equal(q.last,striker.id);
 }
 {
- const a=S.make(4,15),b=S.make(4,15);
+ const a=make(4,15),b=make(4,15);
  for(let i=0;i<1100;i++){const c=[{dx:i%120<60?1:-1},{x:230+i%115}];S.tick(a,c);S.tick(b,c);}
  assert.equal(JSON.stringify(a),JSON.stringify(b));
 }
 {
  const ace={id:'ace',speed:480,reach:82,power:1},ruby={id:'ruby',speed:720,reach:46,power:1};
- const a=S.make(123,120,[ace,ruby]),r=S.make(123,120,[ruby,ace]),gear=S.make(123,120,[{...ace,speed:540,reach:94,power:1.3},ruby]);
+ const a=make(123,120,[ace,ruby],[1,2]),r=make(123,120,[ruby,ace],[2,1]),gear=make(123,120,[{...ace,speed:540,reach:94,power:1.3},ruby],[1,2]);
  assert.deepEqual(a.clubs,[1,2]);assert.deepEqual(r.clubs,[2,1]);
  assert.ok(a.keep[0].r>r.keep[0].r);assert.ok(gear.keep[0].r>a.keep[0].r&&gear.keep[0].profile.force>a.keep[0].profile.force);
  for(const s of [a,r,gear])while(s.phase==='kickoff')run(s);
@@ -148,7 +150,7 @@ for(const [team,line,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
  assert.deepEqual(corner.score,[0,0]);assert.equal(corner.stats.banks,1);
 }
 {
- const s=S.make(201);s.phase='play';
+ const s=make(201);s.phase='play';
  assert.ok(s.z.some(z=>z.team===0&&z.y<S.CY)&&s.z.some(z=>z.team===1&&z.y>S.CY));
  const midfielder=s.z.find(z=>z.team===0&&z.role===1);
  s.balls=[b(217,375,0,-415,{playTeam:0,team:0})];run(s);const advance=midfielder.ty;
@@ -157,13 +159,13 @@ for(const [team,line,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
  assert.equal(s.shape.attack,1);assert.ok(midfielder.ty>advance+50);
 }
 // All selectable/a default keeper pairs use two distinct elite appearances.
-for(const h of Object.keys(S.HERO_CLUB)){
- for(const rival of Object.keys(S.HERO_CLUB)){
-  const s=S.make(61,10,[{id:h},{id:rival}]);assert.notEqual(s.clubs[0],s.clubs[1]);
+for(const h of ids){
+ for(const rival of ids){
+  const s=make(61,10,[{id:h},{id:rival}]);assert.notEqual(s.clubs[0],s.clubs[1]);
   assert.equal(s.z.length,10);assert.ok(s.z.every(z=>z.kind===s.clubs[z.team]&&z.kind>=0&&z.kind<=2));
  }
 }
-assert.deepEqual(S.CLUBS.map(c=>c.code),['BLK','WHT','PET']);
+assert.deepEqual(S.CLUBS.slice(0,3).map(c=>c.code),['BLK','WHT','PET']);
 const totals={banks:0,bumps:0,dribble:0,volleys:0,returns:[0,0],goals:[0,0],passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0]};
 function follow(s,t){
  const k=s.keep[0],p=s.balls[0];const x0=S.X0+S.BALL_R,x1=S.X1-S.BALL_R,d=x1-x0;
@@ -173,7 +175,7 @@ function follow(s,t){
 }
 let begun=0,tight=0,ticks=0;
 for(let seed=2;seed<42;seed++){
- const s=S.make(seed,70);let t=0;
+ const s=make(seed,70);let t=0;
  while(s.phase!=='end'&&t++<23500){
   S.tick(s,[follow(s,t)]);
   assert.ok(s.balls.length<=1);if(s.tick>30)assert.equal(s.balls.length,1);assert.equal(s.z.length,10);
@@ -245,10 +247,10 @@ assert.match(view,/g\.clearRect\(0,0,W,H\)/);
 assert.doesNotMatch(view,/g\.drawImage\(pitch,/);
 assert.match(view,/Z_TILE=192,Z_FOOT=158/);
 assert.match(html,/#pitch-tone\{[^}]+pointer-events:none[^}]+\.14[^}]+mask-composite:intersect/);
-assert.match(game,/\?v=665&lang=/);
+assert.match(game,/\?v=666&lang=/);
 assert.match(html,/soccer-white-bag-v660\.webp/);
 assert.match(view,/k===1&&sharpImage\(whiteBag\)\?whiteBag:roster/);
-console.log('PASS v665: existing soccer rules, exact shared board, immersive frame entry and return');
+console.log('PASS v666: existing soccer rules, exact shared board, immersive frame entry and return');
 // No-skill Soccer keeps one visual identity for every source of ball movement.
 const trailPath=Array.from({length:12},(_,i)=>({x:188+i*9,y:360}));
 let drawn=[];
@@ -273,34 +275,34 @@ assert.deepEqual(streak({x:420}),[]);
 
 // Sweep completely through each goalie at an exaggerated velocity. An
 // endpoint-only test fails all these even though rendering shows a hit.
-for(const id of Object.keys(S.HERO_CLUB))for(const team of [0,1]){
- const s=S.make(717,90,[{id},{id}]),k=s.keep[team],direction=team?-1:1;
+for(const id of ids)for(const team of [0,1]){
+ const s=make(717,90,[{id},{id}]),k=s.keep[team],direction=team?-1:1;
  s.phase='play';s.z=[];s.balls=[b(k.x,k.y-direction*113,0,direction*11400,{inv:.3})];
  run(s,{x:k.x},{x:k.x});
  assert.equal(s.stats.returns[team],1,id+' goalie '+team);
  assert.equal(s.balls[0].vy*direction<0,true);
  assert.deepEqual(s.score,[0,0]);
 }
-for(const id of ['liam','ace','ruby']){
- const s=S.make(52,90,[{id},{id:'peach'}]);s.phase='play';
+for(const [kind,club] of S.CLUBS.entries()){
+ const s=make(52,90,[{id:'ace'},{id:'peach'}],[kind,(kind+1)%S.CLUBS.length]);s.phase='play';
  const z=s.z[0];s.z=[z];z.x=z.hx=240;z.y=z.hy=350;
  s.balls=[b(240,z.y+64,0,-7640)];run(s);
- assert.equal(s.stats.bumps,1,id+' club zombie sweep');
+ assert.equal(s.stats.bumps,1,club.code+' club zombie sweep');
 }
 const innate=require('../dist/hero-play-profiles.js');
-const heroIds=Object.keys(S.HERO_CLUB);
+const heroIds=ids;
 assert.equal(new Set(heroIds.map(id=>JSON.stringify(innate.chassisFor(id)))).size,11);
-assert.equal(new Set(heroIds.map(id=>JSON.stringify(S.make(52,90,[{id},{}]).keep[0].profile))).size,11);
+assert.equal(new Set(heroIds.map(id=>JSON.stringify(make(52,90,[{id},{}]).keep[0].profile))).size,11);
 assert.ok(innate.move(375,1000)<innate.move(720,0));
 assert.ok(innate.reach(46,'ruby',1000)<innate.reach(82,'ace',0));
 assert.ok(innate.serveSpeed('liam',385)>innate.serveSpeed('ruby',385)*1.1);
-const K=id=>S.make(3,90,[{id},{id:'ace'}]).keep[0].profile;
-const maxGear=S.make(3,90,[{id:'liam',speed:99999,reach:99999,power:99999},{id:'ace'}]).keep[0].profile;
+const K=id=>make(3,90,[{id},{id:'ace'}]).keep[0].profile;
+const maxGear=make(3,90,[{id:'liam',speed:99999,reach:99999,power:99999},{id:'ace'}]).keep[0].profile;
 assert.ok(K('ruby').top>maxGear.top&&K('ace').r>K('ruby').r&&K('liam').force>K('ruby').force*1.2);
 assert.equal(innate.sweepBox(-75,610,75,610,-34,598,36,628,8)<.5,true);
 assert.equal(innate.sweepBox(-75,645,75,645,-34,598,36,628,8),Infinity);
 assert.equal(innate.sweepBox(-53,580,53,580,-34,598,36,628,8),Infinity);
-const clubSamples=['liam','ace','ruby'].map(id=>S.make(917,90,[{id},{id:'peach'}]));
+const clubSamples=['liam','ace','ruby'].map((id,k)=>make(917,90,[{id},{id:'peach'}],[k,(k+1)%3]));
 assert.deepEqual(clubSamples.map(s=>S.CLUBS[s.clubs[0]].code),['BLK','WHT','PET']);
 assert.ok(clubSamples[0].z[0].y<clubSamples[1].z[0].y,'black press line starts higher');
 assert.ok(clubSamples[2].z[2].x<clubSamples[1].z[2].x,'bottle midfield opens wider');
@@ -310,4 +312,28 @@ assert.match(view,/clock=state.overtime\?'GG'/);
 assert.match(html,/1:30<\/output>/);
 assert.match(game,/const contactX=ox\+\(b.x-ox\)\*cross/);
 assert.match(game,/api.sweepBox\(ox-oldCx/);
-console.log('90s rules, golden goal, three club shapes, 11 natural profiles and 25 full-motion collision sweeps passed.');
+console.log('90s rules, golden goal, three club shapes, 11 natural profiles and 33 full-motion collision sweeps passed.');
+
+// Every currently supported non-boss campaign/elite family is drawn on
+// both sides; no goalkeeper changes the draw or repeats a side in succession.
+assert.deepEqual(S.CLUBS.map(c=>c.asset??c.code),['BLK','WHT','PET','green_zombie','red_barrel','black_barrel','red_brain_cube','cardboard_box','wooden_crate','black_brain_cube','yellow_brain_cube']);
+assert.equal(new Set(S.CLUBS.map(c=>JSON.stringify([c.shape,c.passBias,c.links,c.press,c.shot,c.passWidth,c.tackle]))).size,11);
+let prev=[];const combinations=new Set(),homeCounts=Array(11).fill(0),awayCounts=Array(11).fill(0);
+for(let seed=1;seed<=1100;seed++){
+ const pair=S.pickClubs(seed,prev);
+ assert.deepEqual(pair,S.pickClubs(seed,prev));
+ assert.notEqual(pair[0],pair[1]);
+ assert.notEqual(pair[0],prev[0]);assert.notEqual(pair[1],prev[1]);
+ const h=S.make(seed,90,[{id:'ace'},{id:'liam'}],pair),v=S.make(seed,90,[{id:'peach'},{id:'yuki'}],pair);
+ assert.deepEqual(h.clubs,v.clubs);assert.deepEqual(h.clubs,pair);
+ for(let team=0;team<2;team++){
+  assert.equal(h.z.filter(q=>q.team===team&&q.kind===pair[team]).length,5);
+ }
+ combinations.add(pair.join(':'));homeCounts[pair[0]]++;awayCounts[pair[1]]++;prev=pair;
+}
+assert.equal(combinations.size,110);assert.ok([...homeCounts,...awayCounts].every(n=>n>=65));
+assert.match(view,/S\.pickClubs\(seed,lastClubs\)/);
+assert.match(view,/prepared=prepareNextClubs\(\)/);
+assert.match(view,/art\('assets\/ip\/v2\/'\+spec.asset\+'\.png'\)/);
+assert.match(html,/assets\/ip\/v2\/sprite-geometry\.js/);
+console.log('11 current sprite families, 110 ordered club pairings, no same-team match or side repeat.');

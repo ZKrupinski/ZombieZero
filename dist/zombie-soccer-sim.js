@@ -12,20 +12,46 @@ const CLUBS=[
  // Black bags press high and shoot early; white bags protect the goal
  // and connect short passes; bottles stretch the pitch and counter wide.
  {code:'BLK',pace:1.02,press:1.31,lanes:.88,shape:[15,21,19],hold:[0,9,22],
-  attack:[38,86,91],defend:[-24,-27,-16],passRange:251,passBias:.54,links:1,passPace:345,passWidth:.18,passUp:1.13,tackle:136,tacklePower:278,shot:1.10,volley:.66,volleyInterval:6.5},
+  attack:[38,86,91],defend:[-24,-27,-16],support:72,shortPass:.21,passRange:251,passBias:.54,links:1,passPace:345,passWidth:.18,passUp:1.13,tackle:136,tacklePower:278,shot:1.10,volley:.66,volleyInterval:6.5},
  {code:'WHT',pace:.94,press:1.04,lanes:.93,shape:[-15,-19,-14],hold:[-22,-26,-12],
-  attack:[18,51,55],defend:[-52,-94,-59],passRange:218,passBias:.94,links:3,passPace:304,passWidth:.22,passUp:.58,tackle:187,tacklePower:217,shot:.96,volley:.39,volleyInterval:10},
+  attack:[18,51,55],defend:[-52,-94,-59],support:56,shortPass:.44,passRange:218,passBias:.94,links:3,passPace:304,passWidth:.22,passUp:.58,tackle:187,tacklePower:217,shot:.96,volley:.39,volleyInterval:10},
  {code:'PET',pace:1.18,press:.94,lanes:1.19,shape:[0,15,4],hold:[0,0,3],
-  attack:[24,71,61],defend:[-36,-65,-47],passRange:329,passBias:.78,links:2,passPace:355,passWidth:.92,passUp:.81,tackle:210,tacklePower:201,shot:1.03,volley:.58,volleyInterval:7.8}
+  attack:[24,71,61],defend:[-36,-65,-47],support:88,shortPass:.21,passRange:329,passBias:.78,links:2,passPace:355,passWidth:.92,passUp:.81,tackle:210,tacklePower:201,shot:1.03,volley:.58,volleyInterval:7.8},
+ // Regular campaign forms use the original living atlas. Bosses stay out.
+ {code:'GRN',asset:'green_zombie',pace:1.04,press:1.10,lanes:1,shape:[0,0,0],hold:[0,0,0],
+  attack:[22,64,67],defend:[-36,-60,-48],support:70,shortPass:.27,passRange:264,passBias:.72,links:2,passPace:327,passWidth:.42,passUp:.78,tackle:170,tacklePower:228,shot:1,volley:.52,volleyInterval:8.2},
+ {code:'RBR',asset:'red_barrel',pace:1.00,press:1.09,lanes:.98,shape:[7,12,26],hold:[0,0,29],
+  attack:[17,78,105],defend:[-33,-46,-20],support:92,shortPass:.16,passRange:269,passBias:.47,links:1,passPace:350,passWidth:.36,passUp:1.06,tackle:169,tacklePower:258,shot:1.14,volley:.76,volleyInterval:6.1},
+ {code:'BBR',asset:'black_barrel',pace:.92,press:1.23,lanes:.80,shape:[-28,-11,4],hold:[0,0,8],
+  attack:[12,61,74],defend:[-62,-90,-38],support:65,shortPass:.40,passRange:259,passBias:.69,links:2,passPace:343,passWidth:.26,passUp:.90,tackle:127,tacklePower:284,shot:1.06,volley:.47,volleyInterval:8.6},
+ {code:'RBC',asset:'red_brain_cube',pace:1.16,press:1.17,lanes:1.04,shape:[13,25,31],hold:[0,0,23],
+  attack:[33,83,101],defend:[-18,-32,-12],support:104,shortPass:.13,passRange:305,passBias:.66,links:2,passPace:366,passWidth:.47,passUp:1.27,tackle:151,tacklePower:230,shot:1.10,volley:.67,volleyInterval:6.9},
+ {code:'BOX',asset:'cardboard_box',pace:1.13,press:.85,lanes:1.29,shape:[-3,4,-10],hold:[0,0,-16],
+  attack:[15,57,44],defend:[-39,-54,-52],support:59,shortPass:.27,passRange:325,passBias:.89,links:3,passPace:314,passWidth:1.09,passUp:.49,tackle:201,tacklePower:186,shot:.93,volley:.44,volleyInterval:9.0},
+ {code:'CRT',asset:'wooden_crate',pace:.88,press:.88,lanes:.79,shape:[-36,-39,-25],hold:[0,0,-3],
+  attack:[10,44,64],defend:[-70,-102,-60],support:80,shortPass:.16,passRange:338,passBias:.70,links:1,passPace:353,passWidth:.30,passUp:1.09,tackle:160,tacklePower:291,shot:1.08,volley:.40,volleyInterval:10.5},
+ {code:'BBC',asset:'black_brain_cube',pace:1.07,press:1.35,lanes:.91,shape:[5,21,10],hold:[0,0,5],
+  attack:[26,82,63],defend:[-39,-46,-24],support:77,shortPass:.31,passRange:234,passBias:.83,links:2,passPace:333,passWidth:.40,passUp:.66,tackle:115,tacklePower:243,shot:1.00,volley:.49,volleyInterval:8.4},
+ {code:'YBC',asset:'yellow_brain_cube',pace:1.11,press:1.03,lanes:1.10,shape:[-8,9,-2],hold:[0,0,-8],
+  attack:[22,74,49],defend:[-48,-72,-46],support:51,shortPass:.62,passRange:224,passBias:.97,links:4,passPace:344,passWidth:.53,passUp:.61,tackle:181,tacklePower:207,shot:.96,volley:.58,volleyInterval:7.8}
 ];
-const HERO_CLUB={ace:1,ruby:2,liam:0,mechanic:1,scarlet:1,luna:1,bunny:2,zero:0,riot:0,yuki:2,peach:0};
+const clubIndices=CLUBS.map((_,i)=>i);
+function pickClubs(seed,previous=[]){
+ // Seeded shuffle per match, independent of heroes. For consecutive rounds
+ // each side gets a different club from its last match; no same-team mirrors.
+ const scramble={rng:(Math.imul(seed>>>0,0x9e3779b1)^0x6d2b79f5)>>>0||1};
+ const homePool=clubIndices.filter(i=>i!==previous[0]);
+ const home=homePool[Math.floor(rng(scramble)*homePool.length)];
+ const awayPool=clubIndices.filter(i=>i!==home&&i!==previous[1]);
+ return [home,awayPool[Math.floor(rng(scramble)*awayPool.length)]];
+}
 function profile(h={},team=0){
  const id=h.id||'ace',innate=HeroPlay.get(id);
  const pace=HeroPlay.soft((Number(h.speed)||innate.speed)/innate.speed-1,.15);
  const guard=HeroPlay.soft((Number(h.reach)||innate.reach)-innate.reach,innate.reach*.21);
  const force=HeroPlay.soft(((Number(h.power)||innate.power)/innate.power-1)*.30,.095);
  const r=clamp(22+(innate.reach*innate.guard+guard-82)*.23,13,28);
- return {id,kind:HERO_CLUB[id]??(team?0:1),top:(team?206:271)*Math.pow(innate.speed/480,.70)*(1+pace),
+ return {id,top:(team?206:271)*Math.pow(innate.speed/480,.70)*(1+pace),
   r,force:innate.force*(1+force),response:innate.response,curve:innate.curve,
   coverage:1+Math.max(0,r-15)*.016};
 }
@@ -67,20 +93,20 @@ function recycleAfterGoal(s,team){
  b.inv=.10;b.cleanKick=false;b.links=1;
  if(winger)b.pass={to:winger.id,end:s.tick+Math.ceil(dist(winger,center)/284*60)+17};
 }
-function make(seed=492324,seconds=MATCH_SECONDS,heroes=[{id:'ace'},{id:'liam',speed:375,reach:49,power:2.2}]){
+function make(seed=492324,seconds=MATCH_SECONDS,heroes=[{id:'ace'},{id:'liam',speed:375,reach:49,power:2.2}],pair=pickClubs(seed)){
  const s={rng:seed>>>0||1,tick:0,time:seconds,phase:'kickoff',wait:KICKOFF_HOLD,score:[0,0],overtime:false,events:[],eventId:0,ballId:0,keep:[],z:[],balls:[],
   ai:{x:CX,next:0},claimAt:1.8,volleyAt:5.5,volley:null,lastComic:-1e3,shape:null,clubs:[],tackleAt:[0,0],
   stats:{returns:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
  for(let team=0;team<2;team++){
   const h=profile(heroes[team],team);
-  if(team&&h.kind===s.clubs[0])h.kind=(h.kind+1)%CLUBS.length;
-  s.clubs[team]=h.kind;
+  const kind=CLUBS[pair[team]]&&pair[team]!==s.clubs[0]?pair[team]:clubIndices.find(i=>i!==s.clubs[0]);
+  s.clubs[team]=kind;
   const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,prevX:CX,hit:0,profile:h};
   s.keep.push(k);
   FORMATION.forEach(([x,d],slot)=>{
-   const kind=h.kind,role=slot<2?0:slot<4?1:2,club=CLUBS[kind];
+   const role=slot<2?0:slot<4?1:2,club=CLUBS[kind];
    const hx=CX+((team?W-x:x)-CX)*club.lanes,hy=base(team)+sign(team)*(d+club.shape[role]),id=2+s.z.length;
-   s.z.push({id,kind,team,role,x:hx,y:hy,tx:hx,ty:hy,hx,hy,r:17,vx:0,vy:0,kx:0,ky:0,stun:0,fall:0,phase:rng(s)*7,spin:id%2?-1:1});
+   s.z.push({id,kind,team,role,x:hx,y:hy,tx:hx,ty:hy,hx,hy,r:kind===7?18:17,vx:0,vy:0,kx:0,ky:0,stun:0,fall:0,phase:rng(s)*7,spin:id%2?-1:1});
   });
  }
  s.balls.push(ball(s,CX,CY,0,0));
@@ -127,19 +153,28 @@ const KEEPER_BANDS={
  yuki:[[-26,35],[-34,33],[-25,34],[-36,35]],
  peach:[[-13,22],[-29,24],[-22,29],[-28,30]]
 };
-const KEEPER_Y=[-92,-67,-45,-22,0],ZOMBIE_Y=[-42,-25,-9,5];
+const KEEPER_Y=[-92,-67,-45,-22,0];
+const ZOMBIE_TOP=[-42,-42,-42,-52,-51,-52,-50,-37,-46,-44,-44];
 const ZOMBIE_BANDS=[
  [[-16,15],[-16,16],[-16,16]],
  [[-16,16],[-18,16],[-17,17]],
- [[-15,14],[-16,15],[-15,15]]
+ [[-15,14],[-16,15],[-15,15]],
+ [[-17,17],[-17,17],[-12,12]],
+ [[-16,15],[-16,16],[-14,14]],
+ [[-16,15],[-16,16],[-15,14]],
+ [[-18,18],[-19,19],[-13,14]],
+ [[-14,14],[-16,15],[-18,18]],
+ [[-18,17],[-18,18],[-16,15]],
+ [[-17,17],[-18,18],[-15,15]],
+ [[-17,17],[-19,18],[-15,15]]
 ];
 function sweptActor(q,b,px,py,keeper){
  const sx=q.prevX??q.x,sy=keeper?q.y:q.prevY??q.y;
  const x=px-sx,y=py-sy,ux=b.x-q.x,uy=b.y-q.y;
  const flip=keeper&&q.team===1,anchor=flip?22:0;
  const bands=keeper?(KEEPER_BANDS[q.profile.id]??KEEPER_BANDS.ace):ZOMBIE_BANDS[q.kind];
- const yy=keeper?KEEPER_Y:ZOMBIE_Y,k=keeper?q.profile.coverage:1;
- const max=keeper?56:20;
+ const yy=keeper?KEEPER_Y:q.kind<3?[-42,-25,-9,5]:[ZOMBIE_TOP[q.kind],-27,-11,5],k=keeper?q.profile.coverage:1;
+ const max=keeper?56:22;
  if(Math.min(x,ux)>max+BALL_R||Math.max(x,ux)<-max-BALL_R||
     Math.min(y,uy)>yy.at(-1)+anchor+BALL_R||Math.max(y,uy)<yy[0]+anchor-BALL_R)return null;
  let best=Infinity,box=null;
@@ -276,7 +311,7 @@ function outlet(s,z,b){
    if(t>.18&&t<.66&&Math.hypot(z.x+dx*t-other.x,z.y+dy*t-other.y)<27){blocked=true;break;}
   }
   if(blocked)continue;
-  const value=up*club.passUp+Math.abs(dx)*club.passWidth-d*(club.code==='WHT'?.44:.21)+(p.role===2?30:0);
+  const value=up*club.passUp+Math.abs(dx)*club.passWidth-d*club.shortPass+(p.role===2?30:0);
   if(value>rank){rank=value;best=p;}
  }
  return best;
@@ -337,7 +372,7 @@ function stepZombies(s){
     tx=clamp(shape.bx,z.hx-171,z.hx+171);depth=ballDepth-(shape.carrier?9:0);
     pace=(shape.carrier?222:159)*CLUBS[z.kind].press;
    }else if(assist){
-    tx=CX+(shape.outletX-CX)*club.lanes;depth=ballDepth+(club.code==='WHT'?56:club.code==='PET'?88:72);pace=167;
+    tx=CX+(shape.outletX-CX)*club.lanes;depth=ballDepth+club.support;pace=167;
    }else if(ally&&z.role===2){
     tx=CX+(shape.bx<CX?64:-64);depth=Math.max(377+club.hold[2],ballDepth+124+club.hold[2]);pace=163;
    }
@@ -471,5 +506,5 @@ function tick(s,commands=[]){
  if(s.balls[0])stepBall(s,s.balls[0]);
  return s;
 }
-return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,CLUBS,HERO_CLUB,make,tick};
+return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,CLUBS,pickClubs,make,tick};
 });

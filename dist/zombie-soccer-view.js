@@ -28,8 +28,8 @@ let linked=null;
 try{if(params.get('from')==='main')linked=JSON.parse(sessionStorage.getItem('zz-soccer-v654')||'null');}catch{}
 const cast=Array.isArray(linked?.roster)?linked.roster.filter(h=>h&&Object.hasOwn(heroArt,h.id)):fallback;
 const chosen=cast.find(h=>h.id===linked?.character)||fallback[0];
-const rivals=cast.filter(h=>h.id!==chosen.id&&S.HERO_CLUB[h.id]!==S.HERO_CLUB[chosen.id]);
-const matchRivals=rivals.length?rivals:fallback.filter(h=>h.id!==chosen.id&&S.HERO_CLUB[h.id]!==S.HERO_CLUB[chosen.id]);
+const rivals=cast.filter(h=>h.id!==chosen.id);
+const matchRivals=rivals.length?rivals:fallback.filter(h=>h.id!==chosen.id);
 
 const supported=['ko','ja','en'],langKey='zz-language-v1';
 const langBase=x=>String(x||'').toLowerCase().split(/[-_]/)[0];
@@ -52,6 +52,13 @@ const art=src=>Object.assign(new Image(),{src});
 const pitch=$('pitch-art'),ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
 const roster=art('./soccer-roster.webp?v=659'),whiteBag=art('./soccer-white-bag-v660.webp');
+const regularClubs=new Map();
+function clubImage(kind){
+ const spec=S.CLUBS[kind];
+ if(!spec?.asset)return kind===1?whiteBag:roster;
+ if(!regularClubs.has(kind))regularClubs.set(kind,art('assets/ip/v2/'+spec.asset+'.png'));
+ return regularClubs.get(kind);
+}
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
 const impactFX=[];
 const campaignRatio=W/450;
@@ -82,7 +89,12 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitRenderSurface).obse
 const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
 let match=[chosen,matchRivals[0]],state=S.make(492324,MATCH_SECONDS,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,seen=0,previous=0,acc=0;
-let nextMatchAt=0,lastRival=null;
+let nextMatchAt=0,lastRival=null,prepared=null,kickArtWait=0,lastClubs=[];
+function prepareNextClubs(){
+ const seed=(Math.random()*4294967295)>>>0||1,pair=S.pickClubs(seed,lastClubs);
+ for(const k of pair)clubImage(k);
+ return {seed,pair};
+}
 let muted=linked?.sound===false,ac=null,comicBeat=0,previousHUD='';
 $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');
 $('sound').setAttribute('aria-pressed',String(!muted));
@@ -192,7 +204,7 @@ function localize(){
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=665&return=soccer';fitFull();
+ $('back').href='./?v=666&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;
@@ -209,13 +221,14 @@ function menu(mode){
  $('note').textContent=tr('fair','친선 경기 결과는 본편 진행에 영향을 주지 않아요.');
 }
 function start(){
- let next=matchRivals.filter(h=>S.HERO_CLUB[h.id]!==S.HERO_CLUB[lastRival]);
- if(!next.length)next=matchRivals.filter(h=>h.id!==lastRival);
+ let next=matchRivals.filter(h=>h.id!==lastRival);
  if(!next.length)next=matchRivals;
  const rival=next[Math.floor(Math.random()*next.length)];
  match=[chosen,rival];lastRival=rival.id;nextMatchAt=0;
  match.forEach(h=>keeperSheets(h.id));
- state=S.make(Math.floor(Math.random()*4294967295)||1,MATCH_SECONDS,match);
+ const {seed,pair}=prepared??prepareNextClubs();
+ prepared=null;kickArtWait=0;lastClubs=pair;
+ state=S.make(seed,MATCH_SECONDS,match,pair);
  soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
 }
 function pause(force){
@@ -336,12 +349,24 @@ function actor(p,keeper,t){
   }
   else {g.fillStyle=fills[p.team];g.fillRect(-19,-18,38,24);g.fillStyle=col;g.fillRect(-15,-16,30,5);g.fillStyle='#f6d9b2';g.fillRect(-8,-32,16,14)}
  }else{
-  const vx=p.tx-p.x,pose=(p.stun||lunge)&&p.kind!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
-  const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%4;
-  const k=p.kind??0,im=k===1&&sharpImage(whiteBag)?whiteBag:roster;
-  if(sharpImage(im)){
-   const n=campaignZombie[k]*campaignRatio*Z_TILE/zombieBody[k];
-   g.drawImage(im,f*Z_TILE,((im===whiteBag?0:k*4)+pose)*Z_TILE,Z_TILE,Z_TILE,-n/2,5-n*Z_FOOT/Z_TILE,n,n);
+  const vx=p.tx-p.x,k=p.kind??0,id=S.CLUBS[k].asset;
+  const pose=(p.stun||lunge)&&k!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
+  if(id){
+   // Directly use the current campaign original, not the retired Soccer art.
+   const im=clubImage(k),geom=window.ZZSpriteGeometry?.[id];
+   if(sharpImage(im)&&geom){
+    const group=['down','left','right','hurt'][pose];
+    const [l,y,w,h]=geom[group],[,,aw,ah]=geom.walkUnion;
+    const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%(pose===3?2:8);
+    const n=Math.min(55/ah,43/aw)*campaignRatio;
+    g.drawImage(im,f*128+l,pose*128+y,w,h,-w*n/2,5-h*n,w*n,h*n);
+   }
+  }else{
+   const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%4,im=k===1&&sharpImage(whiteBag)?whiteBag:roster;
+   if(sharpImage(im)){
+    const n=campaignZombie[k]*campaignRatio*Z_TILE/zombieBody[k];
+    g.drawImage(im,f*Z_TILE,((im===whiteBag?0:k*4)+pose)*Z_TILE,Z_TILE,Z_TILE,-n/2,5-n*Z_FOOT/Z_TILE,n,n);
+   }
   }
  }
  g.restore();
@@ -510,11 +535,13 @@ function frame(now){
   }
  }
  if(playing&&!paused){
-  acc+=dt;
+  const loading=state.phase==='kickoff'&&kickArtWait<1.55&&state.clubs.some(k=>S.CLUBS[k].asset&&!clubImage(k).complete);
+  if(loading)kickArtWait+=dt;
+  acc+=loading?0:dt;
   while(acc>=DT&&playing){
    S.tick(state,[command()]);acc-=DT;
    for(const e of state.events){if(e.id>seen){event(e);seen=e.id}}
-   if(state.phase==='end'){playing=false;nextMatchAt=RESULT_SECONDS;$('next-match').textContent=tr('nextMatch','{0}초 후 다음 경기').replace('{0}',RESULT_SECONDS);menu('end');break}
+   if(state.phase==='end'){playing=false;prepared=prepareNextClubs();nextMatchAt=RESULT_SECONDS;$('next-match').textContent=tr('nextMatch','{0}초 후 다음 경기').replace('{0}',RESULT_SECONDS);menu('end');break}
    for(const b of state.balls){
     let d=paths.get(b.id);if(!d){d={path:[],spin:0,angle:Math.atan2(b.vy,b.vx),x:b.x,y:b.y};paths.set(b.id,d)}
     if(state.tick%2===0){if(b.owner===null){d.path.push({x:b.x,y:b.y});if(d.path.length>12)d.path.shift()}else d.path.length=0;}
