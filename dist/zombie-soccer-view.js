@@ -167,7 +167,7 @@ function cue(type,seed=0,e={}){
  const x=e.x??CX;
  if(type==='whistle'&&matchCue('whistle',seed,CX,.62,true))return;
  if((type==='goal'||type==='own')&&matchCue(e.team===0?'crowd':'away',seed,CX,.90,true))return;
- if(type==='bump')matchCue('groan',seed,x,.59);
+ if(type==='bump')matchCue('groan',seed,x,.49);
  if(type==='return'){
   const id=match[e.team]?.id,bright=['ruby','liam','scarlet','luna','bunny','yuki','peach'].includes(id);
   matchCue(bright?'effortHigh':'effortLow',seed,x,e.team===0?.74:.54);
@@ -189,7 +189,7 @@ function localize(){
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=661&return=soccer';fitFull();
+ $('back').href='./?v=662&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;

@@ -32,24 +32,31 @@ function emit(s,type,p=null){
 function ball(s,x,y,vx,vy,team=-1){
  return {id:++s.ballId,x,y,vx,vy,team,owner:null,carry:0,lock:0,inv:0,loose:0,last:-1,pass:null,links:0,touchTeam:team,playTeam:team,cleanKick:team>=0,goalMouth:null};
 }
-function kickoff(s,team,opening=false){
+function kickoff(s,team){
  const striker=s.z.find(z=>z.team===team&&z.role===2);
- // The opening striker puts the ball into play with a pass from the center.
- // Goals recycle the live ball at midfield without forcing a serve or resetting positions.
- if(opening){
-  striker.x=CX;striker.y=CY-sign(team)*22;
-  const teammate=s.z.filter(z=>z.team===team&&z.role===1).sort((a,b)=>dist(a,{x:CX,y:CY})-dist(b,{x:CX,y:CY}))[0];
-  const b=s.balls[0];b.team=b.touchTeam=b.playTeam=team;
-  setVelocity(b,teammate.x-CX,teammate.y-CY,287);
-  b.pass={to:teammate.id,end:s.tick+Math.ceil(Math.hypot(teammate.x-CX,teammate.y-CY)/287*60)+17};
-  b.last=striker.id;b.lock=.24;b.inv=.11;b.cleanKick=false;b.links=1;
-  striker.fall=.10;
-  s.stats.passes[team]++;emit(s,'kickoff',{team,x:CX,y:CY});
- }else{
-  const dy=-sign(team),vx=(rng(s)-.5)*137;
-  const b=s.balls[0]=ball(s,CX,CY,vx,dy*296);
-  b.inv=.10;
- }
+ // Match opening: freeze on the center spot, then start with a real pass.
+ striker.x=CX;striker.y=CY-sign(team)*22;
+ const teammate=s.z.filter(z=>z.team===team&&z.role===1).sort((a,b)=>dist(a,{x:CX,y:CY})-dist(b,{x:CX,y:CY}))[0];
+ const b=s.balls[0];b.team=b.touchTeam=b.playTeam=team;
+ setVelocity(b,teammate.x-CX,teammate.y-CY,287);
+ b.pass={to:teammate.id,end:s.tick+Math.ceil(Math.hypot(teammate.x-CX,teammate.y-CY)/287*60)+17};
+ b.last=striker.id;b.lock=.24;b.inv=.11;b.cleanKick=false;b.links=1;
+ striker.fall=.10;
+ s.stats.passes[team]++;emit(s,'kickoff',{team,x:CX,y:CY});
+}
+function recycleAfterGoal(s,team){
+ // The conceding team restarts from center, but never toward its own goal.
+ // Lead with a broad wing pass instead of another shot through the middle.
+ const dir=sign(team),center={x:CX,y:CY};
+ const winger=s.z.filter(z=>z.team===team&&z.role===1&&z.stun<.15&&
+   Math.abs(z.x-CX)>=66&&(z.y-CY)*dir>=Math.abs(z.x-CX)*.28&&(z.y-CY)*dir<=Math.abs(z.x-CX)*.39)
+  .sort((a,b)=>dist(a,center)-dist(b,center))[0];
+ const flank=winger?Math.sign(winger.x-CX):rng(s)<.5?-1:1;
+ const outward=winger?Math.abs((winger.y-CY)/(winger.x-CX)):.32;
+ const b=s.balls[0]=ball(s,CX,CY,0,0,team);
+ setVelocity(b,flank,dir*outward,284);
+ b.inv=.10;b.cleanKick=false;b.links=1;
+ if(winger)b.pass={to:winger.id,end:s.tick+Math.ceil(dist(winger,center)/284*60)+17};
 }
 function make(seed=492324,seconds=240,heroes=[{id:'ace'},{id:'liam',speed:375,reach:49,power:2.2}]){
  const s={rng:seed>>>0||1,tick:0,time:seconds,phase:'kickoff',wait:KICKOFF_HOLD,score:[0,0],overtime:false,events:[],eventId:0,ballId:0,keep:[],z:[],balls:[],
@@ -328,7 +335,7 @@ function goal(s,b,team){
  const own=b.cleanKick===true&&b.playTeam===1-team;if(own)s.stats.own++;
  s.score[team]++;emit(s,own?'own':'goal',{team,x:b.x,y:b.y});
  if(s.overtime){s.phase='end';emit(s,'end');return;}
- kickoff(s,1-team);
+ recycleAfterGoal(s,1-team);
 }
 function stepBall(s,b){
  b.inv=Math.max(0,b.inv-DT);b.lock=Math.max(0,b.lock-DT);
@@ -384,7 +391,7 @@ function tick(s,commands=[]){
  if(s.phase==='end')return s;s.tick++;
  if(s.phase==='kickoff'){
   s.wait-=DT;
-  if(s.wait<=1e-8){s.wait=0;s.phase='play';kickoff(s,rng(s)<.5?0:1,true);}
+  if(s.wait<=1e-8){s.wait=0;s.phase='play';kickoff(s,rng(s)<.5?0:1);}
   // Keep both teams, the ball and the four-minute clock still until the whistle.
   return s;
  }else if(s.phase==='play'&&!s.overtime){

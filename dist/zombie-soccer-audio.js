@@ -50,25 +50,43 @@
   }
   return clip([data],.66);
  }
+ // Cartoon yelps, not throat rattle: a clean pitched reed bends between
+ // “oo” and “eh/ah” and a tiny rubber chirp moves with the syllable.
+ function cartoon(d,f0,seed,chant=false){
+  const random=noise(seed),result=new Float32Array(Math.ceil(d*RATE));
+  const oo=band(495,140),eh=band(890,220),ah=band(1510,375),reed=band(2080,440);
+  const bow=seed%3;let p=0,q=0,prev=0;
+  for(let i=0;i<result.length;i++){
+   const t=i/RATE,u=t/d,open=smooth((u-.20)/.36);
+   const scoop=chant?.40:.62+bow*.11;
+   const bend=1+scoop*Math.sin(Math.PI*Math.min(1,u*(chant?1:1.37)))-(chant?.12:.24)*u;
+   const wobble=1+.019*Math.sin(TAU*t*(chant?6.6:10.5));
+   const f=f0*bend*wobble;p=(p+f/RATE)%1;q+=(f*2.02)/RATE;
+   const pulse=p<.40?Math.sin(Math.PI*p/.40)**1.65:0;
+   const buzz=(pulse-prev)*.84+.018*random();prev=pulse;
+   const nasal=oo(buzz)*(1-.50*open)+eh(buzz)*(.40+.60*open)+ah(buzz)*(.20+.75*open)+reed(buzz)*.17;
+   const hop=env(t,d,.018,chant?.145:.071);
+   const accent=Math.sin(TAU*q)*.15*Math.exp(-u*(chant?5:3.6));
+   result[i]=hop*(nasal+.18*Math.sin(TAU*p)+accent);
+  }
+  return result;
+ }
  function crowd(away){
   const d=away?1.48:1.82,n=Math.ceil(d*RATE),left=new Float32Array(n),right=new Float32Array(n),rand=noise(away?533:882);
-  for(let i=0;i<15;i++){
-   const start=Math.floor((.018+(i/15)*.39+Math.abs(rand())*.14)*RATE);
-   const duration=.54+Math.abs(rand())*.69,pan=rand()*.91,f0=(away?96:115)+Math.abs(rand())*(i%4===0?150:78);
-   const v=voice(duration,f0,50+i+(away?80:0),[365+i%5*37,665+i%7*44,1100+i%4*120,away?.15:.40,.54]);
-   const l=Math.sqrt(.5-pan*.5),r=Math.sqrt(.5+pan*.5),echo=Math.floor((.058+i%3*.018)*RATE);
+  for(let i=0;i<16;i++){
+   // Loose, overlapping “oo-WAA!” in two waves, not a single long groan.
+   const lead=i<10,start=Math.floor(((lead?.018:.31)+Math.abs(rand())*(lead?.27:.22))*RATE);
+   const duration=(lead?.62:.43)+Math.abs(rand())*(lead?.45:.37),pan=rand()*.89;
+   const f0=(away?161:192)+Math.abs(rand())*(i%4===0?144:79);
+   const v=cartoon(duration,f0,55+i+(away?70:0),true),l=Math.sqrt(.5-pan*.5),r=Math.sqrt(.5+pan*.5);
+   const echo=Math.floor((.043+i%3*.017)*RATE);
    for(let j=0;j<v.length&&j+start<n;j++){
-    const k=j+start,x=v[j]*(.52+(.17*(i%3)));
+    const k=j+start,x=v[j]*(lead?.66:.47);
     left[k]+=x*l;right[k]+=x*r;
-    if(k+echo<n){left[k+echo]+=x*r*.16;right[k+echo]+=x*l*.16;}
+    if(k+echo<n){left[k+echo]+=x*r*.13;right[k+echo]+=x*l*.13;}
    }
   }
-  const wash=band(820,800);
-  for(let i=0;i<n;i++){
-   const t=i/RATE,air=wash(rand())*.027*env(t,d,.31,.43),e=env(t,d,.018,.18);
-   left[i]=e*(left[i]+air);right[i]=e*(right[i]+air);
-  }
-  return clip([left,right],away?.65:.78);
+  return clip([left,right],away?.63:.77);
  }
  const variants=(count,fn)=>Array.from({length:count},(_,i)=>fn(i));
  function build(ac){
@@ -77,7 +95,7 @@
    whistle:[put(whistle())],
    crowd:[put(crowd(false))],
    away:[put(crowd(true))],
-   groan:variants(6,i=>put(clip([voice(.23+i*.021,91+i*13,191+i,[315+i*12,626+i*20,1200+i*27,.19,.87])],.68))),
+   groan:variants(6,i=>put(clip([cartoon(.16+i*.017,196+i*18,191+i)],.68))),
    effortLow:variants(4,i=>put(clip([voice(.16+i*.022,150+i*15,370+i,[510,795+i*34,1360+i*62,.37,.23])],.70))),
    effortHigh:variants(4,i=>put(clip([voice(.145+i*.019,231+i*15,570+i,[610,980+i*45,1740+i*85,.33,.18])],.67)))
   };

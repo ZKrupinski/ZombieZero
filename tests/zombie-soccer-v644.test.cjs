@@ -55,6 +55,32 @@ const speed=q=>Math.hypot(q.vx,q.vy);
  assert.ok(s.time<time);assert.deepEqual([s.balls[0].x,s.balls[0].y],[S.CX,S.CY]);
  assert.ok(!s.events.some(e=>['reset','serve','half'].includes(e.type)));
 }
+// No one touches the restart: both ends used to concede again from
+// the automatic ball alone. Test both without a goalkeeper in the lane.
+for(const side of [0,1]){
+ const dir=side===0?-1:1,line=side===0?S.Y0:S.Y1;
+ for(let j=0;j<18;j++){
+  const s=iso();s.rng=j+31;
+  for(const k of s.keep)k.x=side===0?65:415;
+  s.z.forEach((z,i)=>{z.stun=3;z.x=z.hx=i%2?415:65;});
+  const wide=s.z.find(z=>z.team===1-side&&z.role===1);
+  if(j%3===0){wide.x=wide.hx=S.CX+109;wide.y=wide.hy=S.CY-dir*36;wide.stun=0;}
+  s.balls=[b(S.CX,line-dir,0,dir*510,{team:side,playTeam:side,cleanKick:true})];
+  for(let k=0;k<2;k++)run(s);
+  assert.equal(s.phase,'play');assert.equal(s.score[side],1);
+  const q=s.balls[0],time=s.time;
+  assert.deepEqual([q.x,q.y],[S.CX,S.CY]);
+  assert.ok(q.vy*dir<0,'restart goes away from the just-scored goal');
+  assert.ok(Math.abs(q.vx)>2.5*Math.abs(q.vy),'restart leads wide');
+  assert.equal(q.cleanKick,false);
+  assert.equal(q.team,1-side);
+  if(j%3===0)assert.equal(q.pass?.to,wide.id);
+  for(let k=0;k<72;k++)run(s);
+  assert.deepEqual(s.score,side===0?[1,0]:[0,1]);
+  assert.equal(s.events.filter(e=>e.type==='kickoff').length,0);
+  assert.ok(s.time<time-1.19);
+ }
+}
 {
  const s=iso();assert.equal(s.time,240);s.time=S.DT/3;s.score=[3,3];
  run(s);assert.equal(s.overtime,true);assert.equal(s.time,0);
@@ -219,7 +245,7 @@ assert.match(view,/g\.clearRect\(0,0,W,H\)/);
 assert.doesNotMatch(view,/g\.drawImage\(pitch,/);
 assert.match(view,/Z_TILE=192,Z_FOOT=158/);
 assert.match(html,/#pitch-tone\{[^}]+pointer-events:none[^}]+\.14[^}]+mask-composite:intersect/);
-assert.match(game,/\?v=661&lang=/);
+assert.match(game,/\?v=662&lang=/);
 assert.match(html,/soccer-white-bag-v660\.webp/);
 assert.match(view,/k===1&&sharpImage\(whiteBag\)\?whiteBag:roster/);
-console.log('PASS v661: existing soccer rules, exact shared board, immersive frame entry and return');
+console.log('PASS v662: existing soccer rules, exact shared board, immersive frame entry and return');
