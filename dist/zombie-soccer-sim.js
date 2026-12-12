@@ -102,7 +102,7 @@ function make(seed=492324,seconds=MATCH_SECONDS,heroes=[{id:'ace'},{id:'liam',sp
  const s={rng:seed>>>0||1,tick:0,time:seconds,phase:'kickoff',wait:KICKOFF_HOLD,score:[0,0],overtime:false,events:[],eventId:0,ballId:0,keep:[],z:[],balls:[],
   ai:{x:CX,next:0},claimAt:1.8,volleyAt:5.5,volley:null,lastComic:-1e3,shape:null,clubs:[],tackleAt:[0,0],
   support:[0,1].map(team=>({tackles:0,misses:0,shot:0,item:null,armed:null,lastGift:-900,drought:54,seq:0,lastBlock:-999,first:((seed>>>0)+team)%SUPERS.length})),
-  stats:{returns:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
+  stats:{returns:[0,0],bodyBumps:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
  for(let team=0;team<2;team++){
   const h=profile(heroes[team],team);
   const kind=CLUBS[pair[team]]&&pair[team]!==s.clubs[0]?pair[team]:clubIndices.find(i=>i!==s.clubs[0]);
@@ -181,15 +181,15 @@ const ZOMBIE_BANDS=[
  [[-17,17],[-18,18],[-15,15]],
  [[-17,17],[-19,18],[-15,15]]
 ];
-function sweptActor(q,b,px,py,keeper){
+function sweptActor(q,b,px,py,keeper,radius=BALL_R){
  const sx=q.prevX??q.x,sy=keeper?q.y:q.prevY??q.y;
  const x=px-sx,y=py-sy,ux=b.x-q.x,uy=b.y-q.y;
  const flip=keeper&&q.team===1,anchor=flip?AWAY_ANCHOR:0,art=keeper?q.artScale:1;
  const bands=keeper?(KEEPER_BANDS[q.profile.id]??KEEPER_BANDS.ace):ZOMBIE_BANDS[q.kind];
  const yy=keeper?KEEPER_Y:q.kind<3?[-42,-25,-9,5]:[ZOMBIE_TOP[q.kind],-27,-11,5],k=keeper?q.profile.coverage:1;
  const max=keeper?56:22;
- if(Math.min(x,ux)>max+BALL_R||Math.max(x,ux)<-max-BALL_R||
-    Math.min(y,uy)>yy.at(-1)*art+anchor+BALL_R||Math.max(y,uy)<yy[0]*art+anchor-BALL_R)return null;
+ if(Math.min(x,ux)>max+radius||Math.max(x,ux)<-max-radius||
+    Math.min(y,uy)>yy.at(-1)*art+anchor+radius||Math.max(y,uy)<yy[0]*art+anchor-radius)return null;
  let best=Infinity,box=null;
  for(let i=0;i<bands.length;i++){
   const [a,c]=bands[i];
@@ -197,7 +197,7 @@ function sweptActor(q,b,px,py,keeper){
   const r=Math.min(keeper?q.guardRight:Infinity,(flip?-a:c)*k*art);
   const t=Math.max(Y0-q.y,yy[i]*art+anchor),d=Math.min(Y1-q.y,yy[i+1]*art+anchor);
   if(t>=d)continue;
-  const hit=HeroPlay.sweepBox(x,y,ux,uy,l,t,r,d,BALL_R);
+  const hit=HeroPlay.sweepBox(x,y,ux,uy,l,t,r,d,radius);
   if(hit<best){best=hit;box={l,r,t,d};}
  }
  if(!box)return null;
@@ -465,6 +465,42 @@ function stepZombies(s){
   }
  }
 }
+// A compact zombie torso sweeps against the visible keeper body, not
+// against the ball. Keepers retain their position and steering at both ends.
+function keeperBodyContacts(s){
+ const b=s.balls[0];
+ for(const z of s.z){
+  if((z.y>Y0+115&&z.y<Y1-155)&&(z.prevY>Y0+115&&z.prevY<Y1-155))continue;
+  const k=s.keep[z.y<CY?1:0],forward=sign(k.team);
+  const radius=z.r*.78,torso=13;
+  const hit=sweptActor(k,{x:z.x,y:z.y-torso},z.prevX,z.prevY-torso,true,radius);
+  if(!hit)continue;
+  const side=Math.sign(hit.x-hit.cx)||Math.sign(k.vx)||z.spin;
+  const anchor=k.team?AWAY_ANCHOR:0;
+  const front=k.y+anchor+(k.team?0:KEEPER_Y[0]*k.artScale);
+  const outY=front+forward*(radius+1)+torso;
+  const outX=k.x+side*((side>0?k.guardRight:k.guardLeft)+radius+1);
+  // Resolve at the nearer free edge, with a fieldward exit by the boards.
+  if(outX>=X0+z.r&&outX<=X1-z.r&&Math.abs(outX-z.x)<Math.abs(outY-z.y))z.x=outX;
+  else z.y=forward>0?Math.max(z.y,outY):Math.min(z.y,outY);
+  if((z.bodyUntil??0)>s.tick)continue;
+  z.bodyUntil=s.tick+19;
+  // Brief, readable rebound (~40–60 court units), then resume formation.
+  const strafe=clamp(Math.abs(k.vx)*.38,0,112);
+  z.kx=side*(156+strafe);z.ky=forward*244;
+  z.fall=Math.max(z.fall,.48);z.stun=Math.max(z.stun,.31);z.spin=side;
+  if(s.volley?.z===z.id)s.volley=null;
+  if(b?.owner===z.id){
+   b.owner=null;b.carry=0;b.pass=null;b.special=null;b.links=0;
+   b.x=clamp(z.x+side*7,X0+BALL_R,X1-BALL_R);
+   b.y=clamp(z.y+forward*21,Y0+BALL_R,Y1-BALL_R);
+   setVelocity(b,side*.48,forward,270);
+   b.team=b.touchTeam=b.playTeam=-1;b.cleanKick=false;b.last=z.id;b.lock=.22;b.inv=.08;b.loose=0;b.boost=0;
+  }
+  s.stats.bodyBumps[k.team]++;
+  emit(s,'bodyBump',{team:k.team,x:hit.x,y:hit.y});
+ }
+}
 function powerPush(s,b,z,cross){
  const speed=Math.hypot(b.vx,b.vy)||1,ux=b.vx/speed,uy=b.vy/speed;
  const skill=b.special,x=cross.x,y=cross.y;
@@ -613,6 +649,7 @@ function tick(s,commands=[]){
  }
  moveKeeper(s,s.keep[0],commands[0]||{});moveKeeper(s,s.keep[1],commands[1]??keeperAI(s));
  stepZombies(s);
+ keeperBodyContacts(s);
  if(s.balls[0])stepBall(s,s.balls[0]);
  if(s.phase==='play')for(const team of [0,1])stepSupport(s,team);
  return s;

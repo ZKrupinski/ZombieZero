@@ -192,7 +192,7 @@ function originalCue(name,seed){
 }
 function cue(type,seed=0,e={}){
  if(muted||!ac||ac.state!=='running')return;
- const quiet=['wall','bump','return','volley','teamPass','tackle','receive'].includes(type);
+ const quiet=['wall','bump','bodyBump','return','volley','teamPass','tackle','receive'].includes(type);
  const gate=type==='return'?'return:'+e.team:type;
  if(ac.currentTime-(soundAt.get(gate)??-10)<(type==='bump'?.18:type==='return'?.14:quiet?.11:.22))return;
  soundAt.set(gate,ac.currentTime);
@@ -206,9 +206,9 @@ function cue(type,seed=0,e={}){
  }
  if(type==='superShot'&&originalCue({fire:'skillFire',pierce:'skillPierce',power:'skillPower'}[e.skill],seed))return;
  if(type==='superBreak'&&originalCue(e.skill==='fire'?'fire':e.skill==='power'?'powerhit':'pierceHit',seed))return;
- const main=({return:'hit',volley:'powerhit',bump:'trashHit',wall:'hit',teamPass:'hit',receive:'hit',intercept:'hit',tackle:'trashHit',shot:'hit'})[type];
+ const main=({return:'hit',volley:'powerhit',bump:'trashHit',bodyBump:'trashHit',wall:'hit',teamPass:'hit',receive:'hit',intercept:'hit',tackle:'trashHit',shot:'hit'})[type];
  if(main&&originalCue(main,seed))return;
- const patterns={superSupply:[510,680],superReady:[659,880,1047],superShot:[282,140,79],superBreak:[192,95],whistle:[920,1180],half:[680,890],reset:[485,410,295],serve:[290,490],wall:[444],bump:[154,93],return:[220,358],teamPass:[311,477],receive:[467],tackle:[96,53],dribble:[230,330],shot:[312,158],intercept:[235,416],goal:[392,523,659,784],own:[587,392,294],tumble:[308,198,117],whiff:[481,202],overtime:[555,800,1000],end:[840,630,450]};
+ const patterns={superSupply:[510,680],superReady:[659,880,1047],superShot:[282,140,79],superBreak:[192,95],whistle:[920,1180],half:[680,890],reset:[485,410,295],serve:[290,490],wall:[444],bump:[154,93],bodyBump:[190,101],return:[220,358],teamPass:[311,477],receive:[467],tackle:[96,53],dribble:[230,330],shot:[312,158],intercept:[235,416],goal:[392,523,659,784],own:[587,392,294],tumble:[308,198,117],whiff:[481,202],overtime:[555,800,1000],end:[840,630,450]};
  const f=patterns[type];if(!f)return;
  f.forEach((hz,i)=>{const t=ac.currentTime+.069*i,o=ac.createOscillator(),amp=ac.createGain();o.type=quiet?'triangle':'sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*((type==='mishap'||type==='whiff'||type==='tumble')?.67:.94),t+.077);amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(type==='goal'?.082:quiet?.026:.048,t+.011);amp.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(amp);amp.connect(sfxMaster);o.start(t);o.stop(t+.13);});
 }
@@ -313,7 +313,7 @@ function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return input
 function event(e){
  const words={teamPass:'패스!',tackle:'태클!',receive:'받았다!',volley:'발리슛!',goal:'골!',own:'자책골!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',shot:'슛!',intercept:'가로챘다!',overtime:'골든골'};
  const text=e.type==='superShot'?superName(e.skill):words[e.type]&&tr(e.type,words[e.type]);cue(e.type==='kickoff'?'whistle':e.type,e.id,e);
- if(e.type==='wall'||e.type==='superShot'||e.type==='return'||e.type==='bump'||e.type==='volley'||e.type==='tackle'||e.type==='kickoff'){
+ if(e.type==='wall'||e.type==='superShot'||e.type==='return'||e.type==='bump'||e.type==='bodyBump'||e.type==='volley'||e.type==='tackle'||e.type==='kickoff'){
   const x=Math.max(36,Math.min(W-36,e.x)),y=Math.max(31,Math.min(H-31,e.y));
   impactFX.push({x,y,t:0,id:e.id,kind:e.type,skill:e.skill});if(impactFX.length>36)impactFX.shift();
  }
@@ -327,7 +327,7 @@ function event(e){
   const show=big||e.type==='superShot'||!banners.some(b=>!b.big&&b.life>.39&&Math.hypot(b.x-e.x,b.y+42-e.y)<96);
   if(show){if(big)banners.length=0;banners.push({text,x:big?CX:Math.max(100,Math.min(W-100,e.x)),y:big?CY-87:(e.type==='superShot'&&e.team===1?Math.max(111,e.y+50):Math.max(25,e.y-39)),life:big?.82:.69,age:0,big,team:e.team,type:e.type,skill:e.skill,tilt:e.id%2?-.10:.10});if(banners.length>6)banners.shift()}
  }
- if(['wall','bump','goal','own','return','tumble','whiff','volley','teamPass','tackle','receive','intercept','shot','superShot','superBreak','superReady'].includes(e.type)){
+ if(['wall','bump','bodyBump','goal','own','return','tumble','whiff','volley','teamPass','tackle','receive','intercept','shot','superShot','superBreak','superReady'].includes(e.type)){
   const n=e.type==='goal'||e.type==='own'?16:e.type==='superShot'?20:e.type==='superBreak'?12:e.type==='wall'?5:e.type==='tumble'?10:6;
   const color=superArt[e.skill]?.[1]||colors[e.team]||'#ffe2a0';
   pulses.push({x:e.x,y:e.y,color,r:e.type==='wall'?12:e.type==='goal'?25:20,life:.24});
@@ -600,7 +600,7 @@ function drawImpactFX(){
   const sx=variant%4*size,sy=Math.floor(variant/4)*size;
   const exit=f.t>.201,shake=exit?0:Math.max(0,1-f.t/.165);
   const dir=Math.floor(f.t/.033)%2?-1:1,angle=(f.id%2?-.11:.11);
-  const w=f.kind==='superShot'?107:f.kind==='volley'?88:f.kind==='wall'?65:74;
+  const w=f.kind==='superShot'?107:f.kind==='volley'?88:f.kind==='bodyBump'?66:f.kind==='wall'?65:74;
   g.save();g.translate(f.x+dir*9*shake,f.y+dir*6*shake);g.scale(1,nativeY);
   if(exit){
    g.save();g.rotate(angle);g.globalAlpha=.23;
