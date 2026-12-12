@@ -91,7 +91,8 @@ function keeperSheets(id){
  return sheets.get(id);
 }
 match.forEach(h=>keeperSheets(h.id));
-let sfxBank=null,sfxMaster=null,sfxVoices=0;
+let sfxBank=null,sfxMaster=null,sfxVoices=0,matchBank=null;
+const matchVoices=new Set();
 const root=document.documentElement,mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/Android|iPhone|iPad/i.test(navigator.userAgent);
 if(mobile)root.classList.add('soc-mobile');
 let fullTried=false,fullPending=false;
@@ -123,12 +124,34 @@ window.addEventListener('zz-soccer-fullscreen',fitFull);window.addEventListener(
 function initSound(){
  if(muted)return;
  try{
-  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(!ac){ac=host('audio-context')||new (window.AudioContext||window.webkitAudioContext)();
    sfxMaster=ac.createGain();sfxMaster.gain.value=.39;sfxMaster.connect(ac.destination);
+   matchBank=window.ZZSoccerAudio?.build(ac);
    window.ZZAudioFXBank?.render(ac).then(bank=>{sfxBank=bank}).catch(()=>{});
   }
   if(ac.state==='suspended')void ac.resume().catch(()=>{});
  }catch{}
+}
+function syncMatchSound(){
+ if(sfxMaster)sfxMaster.gain.setTargetAtTime(muted||paused?0:.39,ac.currentTime,.008);
+ if(muted||paused)for(const {source} of matchVoices)try{source.stop(ac.currentTime+.024);}catch{}
+}
+function matchCue(name,seed,x,gain,priority=false){
+ const bank=matchBank?.[name];if(!bank)return false;
+ if(matchVoices.size>=4){
+  if(!priority)return false;
+  const old=[...matchVoices].find(v=>!v.priority)??matchVoices.values().next().value;
+  try{old.source.stop();}catch{}
+  matchVoices.delete(old);
+ }
+ const source=ac.createBufferSource(),level=ac.createGain(),voice={source,priority};
+ source.buffer=bank[seed%bank.length];level.gain.value=gain;
+ source.connect(level);
+ const pan=source.buffer.numberOfChannels===1&&ac.createStereoPanner?ac.createStereoPanner():null;
+ if(pan){pan.pan.value=Math.max(-.53,Math.min(.53,(x-CX)/W));level.connect(pan);pan.connect(sfxMaster);}
+ else level.connect(sfxMaster);
+ matchVoices.add(voice);source.onended=()=>{matchVoices.delete(voice);source.disconnect();level.disconnect();pan?.disconnect();};source.start();
+ return true;
 }
 function originalCue(name,seed){
  const b=sfxBank?.[name];
@@ -136,16 +159,24 @@ function originalCue(name,seed){
  const source=ac.createBufferSource();source.buffer=Array.isArray(b)?b[seed%b.length]:b;
  source.connect(sfxMaster);sfxVoices++;source.onended=()=>{sfxVoices--;source.disconnect()};source.start();return true;
 }
-function cue(type,seed=0){
+function cue(type,seed=0,e={}){
  if(muted||!ac||ac.state!=='running')return;
  const quiet=['wall','bump','return','volley','teamPass','tackle','receive'].includes(type);
- if(ac.currentTime-(soundAt.get(type)??-10)<(quiet?.11:.22))return;
+ if(ac.currentTime-(soundAt.get(type)??-10)<(type==='bump'?.18:type==='return'?.14:quiet?.11:.22))return;
  soundAt.set(type,ac.currentTime);
+ const x=e.x??CX;
+ if(type==='whistle'&&matchCue('whistle',seed,CX,.62,true))return;
+ if((type==='goal'||type==='own')&&matchCue(e.team===0?'crowd':'away',seed,CX,.90,true))return;
+ if(type==='bump')matchCue('groan',seed,x,.59);
+ if(type==='return'){
+  const id=match[e.team]?.id,bright=['ruby','liam','scarlet','luna','bunny','yuki','peach'].includes(id);
+  matchCue(bright?'effortHigh':'effortLow',seed,x,e.team===0?.74:.54);
+ }
  const main=({return:'hit',volley:'powerhit',bump:'trashHit',wall:'hit',teamPass:'hit',receive:'hit',intercept:'hit',tackle:'trashHit',shot:'hit'})[type];
  if(main&&originalCue(main,seed))return;
  const patterns={whistle:[920,1180],half:[680,890],reset:[485,410,295],serve:[290,490],wall:[444],bump:[154,93],return:[220,358],teamPass:[311,477],receive:[467],tackle:[96,53],dribble:[230,330],shot:[312,158],intercept:[235,416],goal:[392,523,659,784],own:[587,392,294],tumble:[308,198,117],whiff:[481,202],overtime:[555,800,1000],end:[840,630,450]};
  const f=patterns[type];if(!f)return;
- f.forEach((hz,i)=>{const t=ac.currentTime+.069*i,o=ac.createOscillator(),amp=ac.createGain();o.type=quiet?'triangle':'sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*((type==='mishap'||type==='whiff'||type==='tumble')?.67:.94),t+.077);amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(type==='goal'?.082:quiet?.026:.048,t+.011);amp.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(amp);amp.connect(ac.destination);o.start(t);o.stop(t+.13);});
+ f.forEach((hz,i)=>{const t=ac.currentTime+.069*i,o=ac.createOscillator(),amp=ac.createGain();o.type=quiet?'triangle':'sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*((type==='mishap'||type==='whiff'||type==='tumble')?.67:.94),t+.077);amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(type==='goal'?.082:quiet?.026:.048,t+.011);amp.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(amp);amp.connect(sfxMaster);o.start(t);o.stop(t+.13);});
 }
 const options=$('options-dialog'),langSelect=$('soc-language');
 function localize(){
@@ -158,7 +189,7 @@ function localize(){
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=659&return=soccer';fitFull();
+ $('back').href='./?v=661&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;
@@ -178,13 +209,14 @@ function start(){
  match=[chosen,matchRivals[Math.floor(Math.random()*matchRivals.length)]];
  match.forEach(h=>keeperSheets(h.id));
  state=S.make(Math.floor(Math.random()*4294967295)||1,240,match);
- seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
+ soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
 }
 function pause(force){
  if(!playing||state.phase==='end'||options.open)return;
  const next=force??!paused;
  if(next===paused)return;
  paused=next;keys.clear();inputX=null;ptr=null;acc=0;menu(paused?'pause':'play');
+ syncMatchSound();
  if(!paused){initSound();c.focus({preventScroll:true})}else $('start').focus({preventScroll:true});
 }
 let resumeOnClose=false;
@@ -202,7 +234,7 @@ $('options-close').onclick=()=>options.close();
 function returnToMain(){if(host('close')!==true)location.assign($('back').href);}
 $('pause-main-menu').onclick=returnToMain;
 $('back').addEventListener('click',e=>{if(embedded){e.preventDefault();returnToMain();}});
-$('sound').onclick=()=>{muted=!muted;localize();if(!muted)initSound();};
+$('sound').onclick=()=>{muted=!muted;localize();if(!muted)initSound();syncMatchSound();};
 const kickAccess=()=>{void screen();initSound();};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('button,a,select,dialog'))kickAccess();},{capture:true});
 const plays=new Set(['ArrowLeft','ArrowRight','KeyA','KeyD']);
@@ -241,7 +273,7 @@ touchZone.onlostpointercapture=touchZone.onpointercancel=e=>{if(e.pointerId===pt
 function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return inputX!==null?{x:inputX}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA')};}
 function event(e){
  const words={teamPass:'패스!',tackle:'태클!',receive:'받았다!',volley:'발리슛!',goal:'골!',own:'자책골!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',shot:'슛!',intercept:'가로챘다!',overtime:'골든골'};
- const text=words[e.type]&&tr(e.type,words[e.type]);cue(e.type==='kickoff'?'whistle':e.type,e.id);
+ const text=words[e.type]&&tr(e.type,words[e.type]);cue(e.type==='kickoff'?'whistle':e.type,e.id,e);
  if(e.type==='wall'||e.type==='return'||e.type==='bump'||e.type==='volley'||e.type==='tackle'||e.type==='kickoff'){
   const x=Math.max(36,Math.min(W-36,e.x)),y=Math.max(31,Math.min(H-31,e.y));
   impactFX.push({x,y,t:0,id:e.id,kind:e.type});if(impactFX.length>36)impactFX.shift();
@@ -387,7 +419,7 @@ function scoreboard(){
 function render(){
  if(sharpImage(pitch))g.clearRect(0,0,W,H);else fallbackField();
  paintGoals();
- const t=state.tick*DT;
+ const t=state.phase==='kickoff'?0:Math.max(0,state.tick*DT-S.KICKOFF_HOLD);
  for(const b of state.balls)paintBall(b);
  for(const q of [...state.z,...state.keep].sort((a,b)=>a.y-b.y))actor(q,q.id<2,t);
  for(const b of state.balls)paintBallFace(b);
@@ -464,5 +496,5 @@ function frame(now){
  if(!paused)for(let end=0;end<2;end++){const hit=netImpulse[end];if(hit&&(hit.age+=dt)>.52)netImpulse[end]=null;}
  render();requestAnimationFrame(frame);
 }
-localize();start();render();requestAnimationFrame(frame);
+localize();if(embedded)initSound();start();render();requestAnimationFrame(frame);
 })();

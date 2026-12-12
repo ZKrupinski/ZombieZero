@@ -7,7 +7,7 @@
 const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=12,MAX_BALLS=1;
 // Each club keeps two backs, two wide midfielders and one striker.
 const FORMATION=[[136,167],[344,167],[106,286],[374,348],[195,409]];
-const COUNT=10;
+const COUNT=10,KICKOFF_HOLD=.90;
 const CLUBS=[
  {code:'BLK',pace:.89,press:1.24},
  {code:'WHT',pace:.94,press:1.14},
@@ -39,7 +39,7 @@ function kickoff(s,team,opening=false){
  if(opening){
   striker.x=CX;striker.y=CY-sign(team)*22;
   const teammate=s.z.filter(z=>z.team===team&&z.role===1).sort((a,b)=>dist(a,{x:CX,y:CY})-dist(b,{x:CX,y:CY}))[0];
-  const b=s.balls[0]=ball(s,CX,CY,0,0,team);
+  const b=s.balls[0];b.team=b.touchTeam=b.playTeam=team;
   setVelocity(b,teammate.x-CX,teammate.y-CY,287);
   b.pass={to:teammate.id,end:s.tick+Math.ceil(Math.hypot(teammate.x-CX,teammate.y-CY)/287*60)+17};
   b.last=striker.id;b.lock=.24;b.inv=.11;b.cleanKick=false;b.links=1;
@@ -52,7 +52,7 @@ function kickoff(s,team,opening=false){
  }
 }
 function make(seed=492324,seconds=240,heroes=[{id:'ace'},{id:'liam',speed:375,reach:49,power:2.2}]){
- const s={rng:seed>>>0||1,tick:0,time:seconds,phase:'kickoff',wait:.42,score:[0,0],overtime:false,events:[],eventId:0,ballId:0,keep:[],z:[],balls:[],
+ const s={rng:seed>>>0||1,tick:0,time:seconds,phase:'kickoff',wait:KICKOFF_HOLD,score:[0,0],overtime:false,events:[],eventId:0,ballId:0,keep:[],z:[],balls:[],
   ai:{x:CX,next:0},claimAt:1.8,volleyAt:5.5,volley:null,lastComic:-1e3,shape:null,clubs:[],tackleAt:[0,0],
   stats:{returns:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
  for(let team=0;team<2;team++){
@@ -67,6 +67,7 @@ function make(seed=492324,seconds=240,heroes=[{id:'ace'},{id:'liam',speed:375,re
    s.z.push({id,kind,team,role,x:hx,y:hy,tx:hx,ty:hy,hx,hy,r:17,vx:0,vy:0,kx:0,ky:0,stun:0,fall:0,phase:rng(s)*7,spin:id%2?-1:1});
   });
  }
+ s.balls.push(ball(s,CX,CY,0,0));
  return s;
 }
 function wallX(x){
@@ -383,7 +384,9 @@ function tick(s,commands=[]){
  if(s.phase==='end')return s;s.tick++;
  if(s.phase==='kickoff'){
   s.wait-=DT;
-  if(s.wait<=0){s.phase='play';kickoff(s,rng(s)<.5?0:1,true);}
+  if(s.wait<=1e-8){s.wait=0;s.phase='play';kickoff(s,rng(s)<.5?0:1,true);}
+  // Keep both teams, the ball and the four-minute clock still until the whistle.
+  return s;
  }else if(s.phase==='play'&&!s.overtime){
   s.time=Math.max(0,s.time-DT);
   if(s.time<=1e-7){
@@ -396,5 +399,5 @@ function tick(s,commands=[]){
  if(s.balls[0])stepBall(s,s.balls[0]);
  return s;
 }
-return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,CLUBS,HERO_CLUB,make,tick};
+return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,CLUBS,HERO_CLUB,make,tick};
 });

@@ -181,17 +181,22 @@ function updateLabels(){
  function closeSoccer(undoEntry){
   const active=soccerHost;if(!active)return;
   soccerHost=null;active.host.remove();main.inert=active.wasInert;
+  void active.audio?.close().catch(()=>{});
   window.ZZSyncAudioWindow?.();
   if(undoEntry&&active.history&&window.history.state?.zzSoccer)window.history.back();
   fit();updateLabels();button('soccer-entry')?.focus({preventScroll:true});
  }
- window.ZZOpenSoccer=query=>{
+ window.ZZOpenSoccer=(query,soundEnabled=true)=>{
   if(soccerHost)return true;
   const host=document.createElement('div'),frame=document.createElement('iframe');
   host.id='zz-soccer-host';frame.title='Zombie Soccer';frame.setAttribute('allow','autoplay');
   frame.src='./zombie-soccer.html'+query+'&embedded=1';
   host.appendChild(frame);
-  soccerHost={host,frame,wasInert:main.inert,history:false};main.inert=true;
+  // Prime on the real mode-button gesture, before the new iframe exists.
+  // This context belongs to the match alone, never to main-game music.
+  let audio=null;
+  if(soundEnabled)try{audio=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}
+  soccerHost={host,frame,audio,wasInert:main.inert,history:false};main.inert=true;
   try{window.history.pushState({...window.history.state,zzSoccer:true},'');soccerHost.history=true;}catch{}
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(host);
   frame.focus({preventScroll:true});
@@ -201,6 +206,7 @@ function updateLabels(){
  window.ZZSoccerHost=(source,action)=>{
   if(!soccerHost||source!==soccerHost.frame.contentWindow)return null;
   if(action==='close'){closeSoccer(true);return true;}
+  if(action==='audio-context')return soccerHost.audio;
   if(action==='fullscreen-state')return fullState();
   if(action==='fullscreen-toggle'){
    const active=document.fullscreenElement||document.webkitFullscreenElement;
