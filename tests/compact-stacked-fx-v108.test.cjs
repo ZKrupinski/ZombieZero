@@ -23,8 +23,10 @@ for(const skills of [['fire'],['pierce'],['power'],['power','fire'],['power','pi
   if(reference===null)reference=serial;else assert.equal(serial,reference,skills+' must retain exact full detail');
   const floors=ops.filter(x=>x[0]==='floor');
   assert.equal(floors.length,Math.ceil((env.path.at(-1).s-4)/16)+1);assert(floors.every(a=>a[9]===undefined),'full core layer retained');
-  assert(!ops.some(x=>['bezierCurveTo','quadraticCurveTo','arc'].includes(x[0])),'no vector ornaments');
-  assert.equal(ops.filter(x=>x[0]==='stroke').length,skills.includes('fire')||skills.includes('pierce')?2:1,'ribbon plus at most one interior stroke');
+  assert(!ops.some(x=>['bezierCurveTo','arc'].includes(x[0])),'no detached ornaments');
+  assert(ops.filter(x=>x[0]==='quadraticCurveTo').length<=(skills.includes('fire')?6:0),'bounded Soccer flame tongues');
+  assert.equal(ops.filter(x=>x[0]==='fill').length,skills.includes('fire')?4:3,'three layers plus one joined flame fill');
+  assert.equal(ops.filter(x=>x[0]==='stroke').length,skills.includes('pierce')||skills.includes('power')?1:0,'at most one batched lightning/rib stroke');
  }
 }
 console.log('PASS v400: 84 skill/count/load combinations preserve identical paint operations and complete floor wake.');

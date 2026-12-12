@@ -10,6 +10,9 @@ const FORMATION=[[136,167],[344,167],[106,286],[374,348],[195,409]];
 const COUNT=10,KICKOFF_HOLD=.90,MATCH_SECONDS=90;
 const SUPERS=['fire','pierce','power'];
 const SUPPLY_FLIGHT=.7;
+const KEEPER_HEIGHT=94,AWAY_ANCHOR=22;
+const KEEPER_WIDTH={"ace":82.18,"ruby":83.13,"liam":80.26,"mechanic":83.68,"scarlet":85.8,"luna":87.44,"bunny":75.43,"zero":99.6,"riot":81.96,"yuki":94.0,"peach":67.06};
+const keeperWidth=id=>KEEPER_WIDTH[id]??KEEPER_WIDTH.ace;
 const CLUBS=[
  // Black bags press high and shoot early; white bags protect the goal
  // and connect short passes; bottles stretch the pitch and counter wide.
@@ -104,7 +107,14 @@ function make(seed=492324,seconds=MATCH_SECONDS,heroes=[{id:'ace'},{id:'liam',sp
   const h=profile(heroes[team],team);
   const kind=CLUBS[pair[team]]&&pair[team]!==s.clubs[0]?pair[team]:clubIndices.find(i=>i!==s.clubs[0]);
   s.clubs[team]=kind;
-  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,prevX:CX,hit:0,profile:h};
+  const width=keeperWidth(h.id),widthCap=team?Math.min(width,s.keep[0].widthCap):width;
+  const artScale=widthCap/width;
+  const bands=KEEPER_BANDS[h.id]??KEEPER_BANDS.ace;
+  const left=Math.min(widthCap*.5,-Math.min(...bands.map(b=>b[0]))*h.coverage*artScale);
+  const right=Math.min(widthCap*.5,Math.max(...bands.map(b=>b[1]))*h.coverage*artScale);
+  const guardLeft=team?Math.min(right,s.keep[0].guardRight):left;
+  const guardRight=team?Math.min(left,s.keep[0].guardLeft):right;
+  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,prevX:CX,hit:0,hitSpan:.18,profile:h,widthCap,artScale,guardLeft,guardRight};
   s.keep.push(k);
   FORMATION.forEach(([x,d],slot)=>{
    const role=slot<2?0:slot<4?1:2,club=CLUBS[kind];
@@ -174,16 +184,18 @@ const ZOMBIE_BANDS=[
 function sweptActor(q,b,px,py,keeper){
  const sx=q.prevX??q.x,sy=keeper?q.y:q.prevY??q.y;
  const x=px-sx,y=py-sy,ux=b.x-q.x,uy=b.y-q.y;
- const flip=keeper&&q.team===1,anchor=flip?22:0;
+ const flip=keeper&&q.team===1,anchor=flip?AWAY_ANCHOR:0,art=keeper?q.artScale:1;
  const bands=keeper?(KEEPER_BANDS[q.profile.id]??KEEPER_BANDS.ace):ZOMBIE_BANDS[q.kind];
  const yy=keeper?KEEPER_Y:q.kind<3?[-42,-25,-9,5]:[ZOMBIE_TOP[q.kind],-27,-11,5],k=keeper?q.profile.coverage:1;
  const max=keeper?56:22;
  if(Math.min(x,ux)>max+BALL_R||Math.max(x,ux)<-max-BALL_R||
-    Math.min(y,uy)>yy.at(-1)+anchor+BALL_R||Math.max(y,uy)<yy[0]+anchor-BALL_R)return null;
+    Math.min(y,uy)>yy.at(-1)*art+anchor+BALL_R||Math.max(y,uy)<yy[0]*art+anchor-BALL_R)return null;
  let best=Infinity,box=null;
  for(let i=0;i<bands.length;i++){
-  const [a,c]=bands[i],l=(flip?-c:a)*k,r=(flip?-a:c)*k;
-  const t=Math.max(Y0-q.y,yy[i]+anchor),d=Math.min(Y1-q.y,yy[i+1]+anchor);
+  const [a,c]=bands[i];
+  const l=Math.max(keeper?-q.guardLeft:-Infinity,(flip?-c:a)*k*art);
+  const r=Math.min(keeper?q.guardRight:Infinity,(flip?-a:c)*k*art);
+  const t=Math.max(Y0-q.y,yy[i]*art+anchor),d=Math.min(Y1-q.y,yy[i+1]*art+anchor);
   if(t>=d)continue;
   const hit=HeroPlay.sweepBox(x,y,ux,uy,l,t,r,d,BALL_R);
   if(hit<best){best=hit;box={l,r,t,d};}
@@ -264,7 +276,7 @@ function keeperReturn(s,k,b,px=b.x,py=b.y){
  const special=specialReturn(s,k,b,bend,offset,pace);
  if(!special)setVelocity(b,bend,dy,pace);
  if(special||Math.abs(bend)<.82)trackShot(s,k.team);
- k.hit=special?.27:.18;s.stats.returns[k.team]++;s.stats.lastTeam=k.team;
+ k.hit=k.hitSpan=special?.27:.18;s.stats.returns[k.team]++;s.stats.lastTeam=k.team;
  if(special)emit(s,'superShot',{...contact,skill:b.special.skill});
  else emit(s,'return',contact);return true;
 }
@@ -605,5 +617,5 @@ function tick(s,commands=[]){
  if(s.phase==='play')for(const team of [0,1])stepSupport(s,team);
  return s;
 }
-return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,SUPPLY_FLIGHT,supplySlot,CLUBS,pickClubs,make,tick};
+return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,SUPPLY_FLIGHT,supplySlot,KEEPER_HEIGHT,AWAY_ANCHOR,CLUBS,pickClubs,make,tick};
 });

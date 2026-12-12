@@ -1170,7 +1170,7 @@ function launchZombieSoccer(){
   power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
- let query='?v=668&lang='+encodeURIComponent(lang);
+ let query='?v=669&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
  if(window.ZZOpenSoccer?.(query,sound))return;
  window.location.assign('./zombie-soccer.html'+query);
@@ -5129,6 +5129,92 @@ function drawTrailEdgeHalo(b,r,path,bloomScale=1){
 // v107: a single broad body for elemental shots, independent of ball count.
 // Round, short strokes follow every history vertex, including reversal corners.
 // A coincident head/tail falls back to solid color instead of disappearing.
+// V669: Soccer's bright source-over ribbons, now shared by the four main
+// modes. The physics centerline and separately captured bloom are unchanged.
+const ARCADE_SKILL_TRAILS=[
+ null,
+ {colors:['#ff642d','#ffd461','#fff7d3'],half:17.8},
+ {colors:['#45bcff','#90ffff','#ebffff'],half:10.5},
+ {colors:['#ff642d','#90ffff','#fff7d3'],half:17.8},
+ {colors:['#dcaf36','#fff185','#fffbea'],half:15.8},
+ {colors:['#ff642d','#fff185','#fff7d3'],half:17.8},
+ {colors:['#dcaf36','#90ffff','#ebffff'],half:15.8},
+ {colors:['#ff642d','#90ffff','#fffbea'],half:17.8}
+];
+const ARCADE_TRAIL_LAYERS=[[1,.37],[.72,.73],[.28,.90]];
+function arcadeTrailEdge(path,r,mask){
+ if(path.arcadeSkillEdge?.mask===mask&&path.arcadeSkillEdge?.r===r)return path.arcadeSkillEdge;
+ const profile=ARCADE_SKILL_TRAILS[mask],n=path.length-1,length=path[n].s;
+ if(!profile||length<1.5)return null;
+ const edge=[],reach=Math.min(1,length/20),scale=r/(mask&4?12:8)*.86;
+ // Sample at most thirteen points along a straight trail. Keep steep/physical
+ // turns and split a reversal so the filled ribbon cannot cancel its own wake.
+ const stride=Math.ceil(n/12);
+ let reversal=false,turns=0;
+ for(let i=0;i<=n;i++){
+  const a=path[Math.max(0,i-1)],p=path[i],z=path[Math.min(n,i+1)];
+  const ax=p.x-a.x,ay=p.y-a.y,bx=z.x-p.x,by=z.y-p.y;
+  const turn=ax*bx+ay*by<0;
+  if(i!==0&&i!==n&&i%stride&&!(turn&&turns<4))continue;
+  if(turn)turns++;
+  if(turn)reversal=true;
+  let dx=z.x-a.x,dy=z.y-a.y,m=Math.hypot(dx,dy);
+  if(m<.05){dx=i===n?ax:bx;dy=i===n?ay:by;m=Math.hypot(dx,dy)||1;}
+  const half=scale*reach*(.35+profile.half*Math.pow(Math.max(0,1-p.s/length),.84));
+  edge.push({x:p.x,y:p.y,nx:-dy/m*half,ny:dx/m*half,turn});
+ }
+ return path.arcadeSkillEdge={edge,profile,reversal,mask,r};
+}
+function paintArcadeSkillRibbon(r,path,mask){
+ const geometry=arcadeTrailEdge(path,r,mask);if(!geometry)return;
+ const {edge,profile,reversal}=geometry,n=edge.length-1;
+ g.save();g.globalCompositeOperation='source-over';g.shadowBlur=0;
+ for(let layer=0;layer<ARCADE_TRAIL_LAYERS.length;layer++){
+  const [width,alpha]=ARCADE_TRAIL_LAYERS[layer];
+  g.fillStyle=profile.colors[layer];g.globalAlpha=alpha;g.beginPath();
+  let start=0;
+  for(let end=1;end<=n;end++){
+   if(end!==n&&(!reversal||!edge[end].turn))continue;
+   for(let j=start;j<=end;j++){const p=edge[j],x=p.x+p.nx*width,y=p.y+p.ny*width;if(j===start)g.moveTo(x,y);else g.lineTo(x,y);}
+   for(let j=end;j>=start;j--){const p=edge[j];g.lineTo(p.x-p.nx*width,p.y-p.ny*width);}
+   g.closePath();start=end;
+  }
+  g.fill();
+ }
+ g.restore();
+}
+function paintArcadeSkillAccent(r,path,mask){
+ const geometry=arcadeTrailEdge(path,r,mask);if(!geometry)return;
+ const {edge}=geometry;
+ g.save();g.globalCompositeOperation='source-over';g.shadowBlur=0;g.globalAlpha=.84;
+ g.lineWidth=Math.max(1,r*.22);g.lineCap='round';g.lineJoin='round';
+ if(mask&1){
+  // Alternate short flame tongues on the colored outside of the taper.
+  g.fillStyle=ARCADE_SKILL_TRAILS[1].colors[1];g.beginPath();
+  for(let j=2;j<Math.min(edge.length-1,8);j++){
+   const p=edge[j],q=edge[j+1];if(p.turn||q.turn)continue;
+   const d=j&1?-1:1;
+   g.moveTo(p.x-p.nx*.18*d,p.y-p.ny*.18*d);
+   g.quadraticCurveTo(p.x+p.nx*1.58*d,p.y+p.ny*1.58*d,q.x+q.nx*.94*d,q.y+q.ny*.94*d);
+   g.lineTo(p.x+p.nx*.47*d,p.y+p.ny*.47*d);g.closePath();
+  }
+  g.fill();
+ }
+ if(mask&6){
+  // One batched stroke for jagged ice-blue streaks or gold impact ribs;
+  // when stacked, alternate both shapes instead of compositing extra passes.
+  g.strokeStyle=mask&2?ARCADE_SKILL_TRAILS[2].colors[2]:ARCADE_SKILL_TRAILS[4].colors[1];
+  g.beginPath();
+  for(let j=1;j<Math.min(edge.length-1,13);j+=2){
+   const p=edge[j],q=edge[j+1];if(p.turn||q.turn)continue;
+   const zig=(mask&2)&&(!(mask&4)||j%4===1),a=zig?(j%4===1?1.25:-1.25):1.02;
+   g.moveTo(p.x+p.nx*a,p.y+p.ny*a);g.lineTo(q.x-q.nx*a*.27,q.y-q.ny*a*.27);
+   if(zig)g.lineTo(q.x+q.nx*a*.92,q.y+q.ny*a*.92);else g.lineTo(p.x-p.nx*a,p.y-p.ny*a);
+  }
+  g.stroke();
+ }
+ g.restore();
+}
 function drawElementalTrailBody(b,r,path,fire,pierce,bloomScale=1){
  const head=path[0],tail=path[path.length-1];
  const [tailColor,middle,color]=activeTrailRamp().stops;
@@ -5162,14 +5248,16 @@ function drawBallSkillTrail(b,r,path=buildBallTrailPath(b,r)){
  if(!fxEnabled||path.length<2)return;
  const fire=has('fire'),pierce=has('pierce'),power=has('power');
  if(!fire&&!pierce&&!power)return;
- drawElementalTrailBody(b,r,path,fire,pierce);
+ if(typeof paintArcadeSkillRibbon==='function'&&typeof g.quadraticCurveTo==='function')paintArcadeSkillRibbon(r,path,Number(fire)+2*Number(pierce)+4*Number(power));
+ else drawElementalTrailBody(b,r,path,fire,pierce);
 }
 // V411: at most ONE interior stroke, no detached ornaments. Fire is a
 // fine warm centerline; pierce is a subdued, widely spaced zigzag.
 // The ribbon/Bloom pass and physical ball tint remain unchanged.
 function drawSimpleSkillTrailAccent(b,r,path){
  if(!fxEnabled||!path||path.length<2)return;
- const fire=has('fire'),pierce=has('pierce');
+ const fire=has('fire'),pierce=has('pierce'),power=has('power');
+ if(typeof paintArcadeSkillAccent==='function'&&typeof g.quadraticCurveTo==='function'){paintArcadeSkillAccent(r,path,Number(fire)+2*Number(pierce)+4*Number(power));return;}
  if(!fire&&!pierce)return;
  const n=path.length-1,len=path[n].s;if(len<5)return;
  const head=path[0],tail=path[n],color=pierce?'#d9fdff':'#ffe19a';
