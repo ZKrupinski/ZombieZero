@@ -9,8 +9,8 @@ const speed=q=>Math.hypot(q.vx,q.vy);
  for(let i=0;i<53;i++)run(s,{dx:1,dy:-1,y:210,kick:true,skill:true},{dy:1,y:490});
  assert.equal(s.phase,'kickoff');assert.equal(s.keep[0].x,x);assert.deepEqual(s.z.map(z=>[z.x,z.y]),formation);
  assert.deepEqual([s.balls[0].x,s.balls[0].y,s.balls[0].vx,s.balls[0].vy],[S.CX,S.CY,0,0]);
- assert.equal(s.time,240);assert.equal(s.events.length,0);
- run(s,{dx:1});assert.equal(s.phase,'play');assert.equal(s.time,240);
+ assert.equal(s.time,90);assert.equal(s.events.length,0);
+ run(s,{dx:1});assert.equal(s.phase,'play');assert.equal(s.time,90);
  assert.deepEqual(s.events.map(e=>e.type),['kickoff']);
  assert.deepEqual([s.balls[0].x,s.balls[0].y],[S.CX,S.CY]);
  for(let i=0;i<9;i++)run(s,{dx:1,skill:true});
@@ -38,7 +38,7 @@ const speed=q=>Math.hypot(q.vx,q.vy);
 }
 {
  const s=iso(),p=s.z[0];p.x=p.hx=240;p.y=p.hy=270;p.stun=0;
- s.balls=[b(240,298,0,-530)];run(s);const old=p.y;
+ s.balls=[b(240,294,0,-530)];run(s);const old=p.y;
  assert.ok(s.balls[0].vy>0&&p.stun>0&&p.ky<0);assert.equal(s.z.length,10);
  for(let i=0;i<10;i++)run(s);
  assert.ok(p.y<old-16);
@@ -82,7 +82,7 @@ for(const side of [0,1]){
  }
 }
 {
- const s=iso();assert.equal(s.time,240);s.time=S.DT/3;s.score=[3,3];
+ const s=iso();assert.equal(s.time,90);s.time=S.DT/3;s.score=[3,3];
  run(s);assert.equal(s.overtime,true);assert.equal(s.time,0);
  for(let i=0;i<1500;i++)run(s);assert.notEqual(s.phase,'end');
  s.balls=[b(298,S.Y0+1,0,-430,{team:0})];run(s);run(s);assert.equal(s.phase,'end');assert.deepEqual(s.score,[4,3]);
@@ -174,7 +174,7 @@ function follow(s,t){
 let begun=0,tight=0,ticks=0;
 for(let seed=2;seed<42;seed++){
  const s=S.make(seed,70);let t=0;
- while(s.phase!=='end'&&t++<10000){
+ while(s.phase!=='end'&&t++<23500){
   S.tick(s,[follow(s,t)]);
   assert.ok(s.balls.length<=1);if(s.tick>30)assert.equal(s.balls.length,1);assert.equal(s.z.length,10);
   for(const b of s.balls)assert.ok(Number.isFinite(b.x)&&Number.isFinite(b.y)&&Math.hypot(b.vx,b.vy)<660);
@@ -245,10 +245,10 @@ assert.match(view,/g\.clearRect\(0,0,W,H\)/);
 assert.doesNotMatch(view,/g\.drawImage\(pitch,/);
 assert.match(view,/Z_TILE=192,Z_FOOT=158/);
 assert.match(html,/#pitch-tone\{[^}]+pointer-events:none[^}]+\.14[^}]+mask-composite:intersect/);
-assert.match(game,/\?v=664&lang=/);
+assert.match(game,/\?v=665&lang=/);
 assert.match(html,/soccer-white-bag-v660\.webp/);
 assert.match(view,/k===1&&sharpImage\(whiteBag\)\?whiteBag:roster/);
-console.log('PASS v664: existing soccer rules, exact shared board, immersive frame entry and return');
+console.log('PASS v665: existing soccer rules, exact shared board, immersive frame entry and return');
 // No-skill Soccer keeps one visual identity for every source of ball movement.
 const trailPath=Array.from({length:12},(_,i)=>({x:188+i*9,y:360}));
 let drawn=[];
@@ -270,3 +270,44 @@ for(const flags of [{pass:true,touchTeam:0},{pass:true,touchTeam:1},{boost:1,vx:
 }
 assert.deepEqual(streak({owner:2}),[]);
 assert.deepEqual(streak({x:420}),[]);
+
+// Sweep completely through each goalie at an exaggerated velocity. An
+// endpoint-only test fails all these even though rendering shows a hit.
+for(const id of Object.keys(S.HERO_CLUB))for(const team of [0,1]){
+ const s=S.make(717,90,[{id},{id}]),k=s.keep[team],direction=team?-1:1;
+ s.phase='play';s.z=[];s.balls=[b(k.x,k.y-direction*113,0,direction*11400,{inv:.3})];
+ run(s,{x:k.x},{x:k.x});
+ assert.equal(s.stats.returns[team],1,id+' goalie '+team);
+ assert.equal(s.balls[0].vy*direction<0,true);
+ assert.deepEqual(s.score,[0,0]);
+}
+for(const id of ['liam','ace','ruby']){
+ const s=S.make(52,90,[{id},{id:'peach'}]);s.phase='play';
+ const z=s.z[0];s.z=[z];z.x=z.hx=240;z.y=z.hy=350;
+ s.balls=[b(240,z.y+64,0,-7640)];run(s);
+ assert.equal(s.stats.bumps,1,id+' club zombie sweep');
+}
+const innate=require('../dist/hero-play-profiles.js');
+const heroIds=Object.keys(S.HERO_CLUB);
+assert.equal(new Set(heroIds.map(id=>JSON.stringify(innate.chassisFor(id)))).size,11);
+assert.equal(new Set(heroIds.map(id=>JSON.stringify(S.make(52,90,[{id},{}]).keep[0].profile))).size,11);
+assert.ok(innate.move(375,1000)<innate.move(720,0));
+assert.ok(innate.reach(46,'ruby',1000)<innate.reach(82,'ace',0));
+assert.ok(innate.serveSpeed('liam',385)>innate.serveSpeed('ruby',385)*1.1);
+const K=id=>S.make(3,90,[{id},{id:'ace'}]).keep[0].profile;
+const maxGear=S.make(3,90,[{id:'liam',speed:99999,reach:99999,power:99999},{id:'ace'}]).keep[0].profile;
+assert.ok(K('ruby').top>maxGear.top&&K('ace').r>K('ruby').r&&K('liam').force>K('ruby').force*1.2);
+assert.equal(innate.sweepBox(-75,610,75,610,-34,598,36,628,8)<.5,true);
+assert.equal(innate.sweepBox(-75,645,75,645,-34,598,36,628,8),Infinity);
+assert.equal(innate.sweepBox(-53,580,53,580,-34,598,36,628,8),Infinity);
+const clubSamples=['liam','ace','ruby'].map(id=>S.make(917,90,[{id},{id:'peach'}]));
+assert.deepEqual(clubSamples.map(s=>S.CLUBS[s.clubs[0]].code),['BLK','WHT','PET']);
+assert.ok(clubSamples[0].z[0].y<clubSamples[1].z[0].y,'black press line starts higher');
+assert.ok(clubSamples[2].z[2].x<clubSamples[1].z[2].x,'bottle midfield opens wider');
+assert.ok(S.CLUBS[1].links>S.CLUBS[0].links&&S.CLUBS[0].tackle<S.CLUBS[2].tackle);
+assert.match(view,/const RESULT_SECONDS=4/);
+assert.match(view,/clock=state.overtime\?'GG'/);
+assert.match(html,/1:30<\/output>/);
+assert.match(game,/const contactX=ox\+\(b.x-ox\)\*cross/);
+assert.match(game,/api.sweepBox\(ox-oldCx/);
+console.log('90s rules, golden goal, three club shapes, 11 natural profiles and 25 full-motion collision sweeps passed.');

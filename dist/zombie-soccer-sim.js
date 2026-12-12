@@ -1,24 +1,33 @@
 /* Zombie Soccer arcade. No DOM or wall clock: seed + fixed tick +
    two independent keeper commands reproduce the same match. */
 (function(root,factory){
- const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
-})(globalThis,function(){
+ const api=factory(typeof module==='object'&&module.exports?require('./hero-play-profiles.js'):root.ZZHeroPlay);if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
+})(globalThis,function(HeroPlay){
 'use strict';
 const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=12,MAX_BALLS=1;
 // Each club keeps two backs, two wide midfielders and one striker.
 const FORMATION=[[136,167],[344,167],[106,286],[374,348],[195,409]];
-const COUNT=10,KICKOFF_HOLD=.90;
+const COUNT=10,KICKOFF_HOLD=.90,MATCH_SECONDS=90;
 const CLUBS=[
- {code:'BLK',pace:.89,press:1.24},
- {code:'WHT',pace:.94,press:1.14},
- {code:'PET',pace:1.15,press:.89}
+ // Black bags press high and shoot early; white bags protect the goal
+ // and connect short passes; bottles stretch the pitch and counter wide.
+ {code:'BLK',pace:1.02,press:1.31,lanes:.88,shape:[15,21,19],hold:[0,9,22],
+  attack:[38,86,91],defend:[-24,-27,-16],passRange:251,passBias:.54,links:1,passPace:345,passWidth:.18,passUp:1.13,tackle:136,tacklePower:278,shot:1.10,volley:.66,volleyInterval:6.5},
+ {code:'WHT',pace:.94,press:1.04,lanes:.93,shape:[-15,-19,-14],hold:[-22,-26,-12],
+  attack:[18,51,55],defend:[-52,-94,-59],passRange:218,passBias:.94,links:3,passPace:304,passWidth:.22,passUp:.58,tackle:187,tacklePower:217,shot:.96,volley:.39,volleyInterval:10},
+ {code:'PET',pace:1.18,press:.94,lanes:1.19,shape:[0,15,4],hold:[0,0,3],
+  attack:[24,71,61],defend:[-36,-65,-47],passRange:329,passBias:.78,links:2,passPace:355,passWidth:.92,passUp:.81,tackle:210,tacklePower:201,shot:1.03,volley:.58,volleyInterval:7.8}
 ];
 const HERO_CLUB={ace:1,ruby:2,liam:0,mechanic:1,scarlet:1,luna:1,bunny:2,zero:0,riot:0,yuki:2,peach:0};
 function profile(h={},team=0){
- return {id:h.id||'ace',kind:HERO_CLUB[h.id]??(team?0:1),
-  top:(team?197:271)*clamp(Math.sqrt((Number(h.speed)||480)/480),.82,1.34),
-  r:clamp(22+((Number(h.reach)||82)-82)*.18,14.5,28),
-  force:clamp(1+((Number(h.power)||1)-1)*.063,.95,1.16)};
+ const id=h.id||'ace',innate=HeroPlay.get(id);
+ const pace=HeroPlay.soft((Number(h.speed)||innate.speed)/innate.speed-1,.15);
+ const guard=HeroPlay.soft((Number(h.reach)||innate.reach)-innate.reach,innate.reach*.21);
+ const force=HeroPlay.soft(((Number(h.power)||innate.power)/innate.power-1)*.30,.095);
+ const r=clamp(22+(innate.reach*innate.guard+guard-82)*.23,13,28);
+ return {id,kind:HERO_CLUB[id]??(team?0:1),top:(team?206:271)*Math.pow(innate.speed/480,.70)*(1+pace),
+  r,force:innate.force*(1+force),response:innate.response,curve:innate.curve,
+  coverage:1+Math.max(0,r-15)*.016};
 }
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const sign=t=>t===0?-1:1,base=t=>t===0?Y1:Y0;
@@ -58,7 +67,7 @@ function recycleAfterGoal(s,team){
  b.inv=.10;b.cleanKick=false;b.links=1;
  if(winger)b.pass={to:winger.id,end:s.tick+Math.ceil(dist(winger,center)/284*60)+17};
 }
-function make(seed=492324,seconds=240,heroes=[{id:'ace'},{id:'liam',speed:375,reach:49,power:2.2}]){
+function make(seed=492324,seconds=MATCH_SECONDS,heroes=[{id:'ace'},{id:'liam',speed:375,reach:49,power:2.2}]){
  const s={rng:seed>>>0||1,tick:0,time:seconds,phase:'kickoff',wait:KICKOFF_HOLD,score:[0,0],overtime:false,events:[],eventId:0,ballId:0,keep:[],z:[],balls:[],
   ai:{x:CX,next:0},claimAt:1.8,volleyAt:5.5,volley:null,lastComic:-1e3,shape:null,clubs:[],tackleAt:[0,0],
   stats:{returns:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
@@ -66,11 +75,11 @@ function make(seed=492324,seconds=240,heroes=[{id:'ace'},{id:'liam',speed:375,re
   const h=profile(heroes[team],team);
   if(team&&h.kind===s.clubs[0])h.kind=(h.kind+1)%CLUBS.length;
   s.clubs[team]=h.kind;
-  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,hit:0,profile:h};
+  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,prevX:CX,hit:0,profile:h};
   s.keep.push(k);
   FORMATION.forEach(([x,d],slot)=>{
-   const hx=team?W-x:x,hy=base(team)+sign(team)*d,id=2+s.z.length;
-   const kind=h.kind,role=slot<2?0:slot<4?1:2;
+   const kind=h.kind,role=slot<2?0:slot<4?1:2,club=CLUBS[kind];
+   const hx=CX+((team?W-x:x)-CX)*club.lanes,hy=base(team)+sign(team)*(d+club.shape[role]),id=2+s.z.length;
    s.z.push({id,kind,team,role,x:hx,y:hy,tx:hx,ty:hy,hx,hy,r:17,vx:0,vy:0,kx:0,ky:0,stun:0,fall:0,phase:rng(s)*7,spin:id%2?-1:1});
   });
  }
@@ -95,28 +104,74 @@ function moveKeeper(s,k,c){
  const dx=Number.isFinite(c.x)?(clamp(c.x,X0+24,X1-24)-k.x)*8:axis(c.dx)*k.profile.top;
  const cap=k.profile.top;
  k.hit=Math.max(0,k.hit-DT);
- k.vx=mix(k.vx,clamp(dx,-cap,cap),.41);k.vy=0;
+ k.prevX=k.x;k.vx=mix(k.vx,clamp(dx,-cap,cap),k.profile.response);k.vy=0;
  const prev=k.x;k.x=clamp(k.x+k.vx*DT,X0+24,X1-24);k.vx=(k.x-prev)/DT;k.y=keeperY(k.team);
 
 }
 function setVelocity(b,x,y,speed){
  const d=Math.hypot(x,y)||1;b.vx=x/d*speed;b.vy=y/d*speed;
 }
-function keeperReturn(s,k,b){
- if((b.last===k.id&&b.lock>0)||dist(k,b)>k.r+BALL_R+3-(k.team?4:0))return false;
- if(b.owner===null&&b.vy*sign(k.team)>22&&b.last===k.id&&Math.abs(b.y-k.y)>8)return false;
- const dy=sign(k.team),offset=clamp((b.x-k.x)/(k.r+13),-1,1);
+// Hand-tuned bands measured from the opaque pixels in the eight idle
+// atlas tiles (head, shoulders, hands/body, chassis). No transparent tile
+// margins. The upper player uses the same mirrored X and +22Y as its sprite.
+const KEEPER_BANDS={
+ ace:[[-20,22],[-29,26],[-32,33],[-37,36]],
+ ruby:[[-23,36],[-23,36],[-33,36],[-37,37]],
+ liam:[[-28,25],[-27,31],[-33,32],[-37,37]],
+ mechanic:[[-17,31],[-14,38],[-32,39],[-35,37]],
+ scarlet:[[-18,35],[-28,38],[-33,35],[-39,34]],
+ luna:[[-37,33],[-36,37],[-32,33],[-38,33]],
+ bunny:[[-13,29],[-30,34],[-19,29],[-27,27]],
+ zero:[[-45,34],[-34,36],[-28,40],[-34,36]],
+ riot:[[-22,28],[-32,31],[-27,33],[-36,28]],
+ yuki:[[-26,35],[-34,33],[-25,34],[-36,35]],
+ peach:[[-13,22],[-29,24],[-22,29],[-28,30]]
+};
+const KEEPER_Y=[-92,-67,-45,-22,0],ZOMBIE_Y=[-42,-25,-9,5];
+const ZOMBIE_BANDS=[
+ [[-16,15],[-16,16],[-16,16]],
+ [[-16,16],[-18,16],[-17,17]],
+ [[-15,14],[-16,15],[-15,15]]
+];
+function sweptActor(q,b,px,py,keeper){
+ const sx=q.prevX??q.x,sy=keeper?q.y:q.prevY??q.y;
+ const x=px-sx,y=py-sy,ux=b.x-q.x,uy=b.y-q.y;
+ const flip=keeper&&q.team===1,anchor=flip?22:0;
+ const bands=keeper?(KEEPER_BANDS[q.profile.id]??KEEPER_BANDS.ace):ZOMBIE_BANDS[q.kind];
+ const yy=keeper?KEEPER_Y:ZOMBIE_Y,k=keeper?q.profile.coverage:1;
+ const max=keeper?56:20;
+ if(Math.min(x,ux)>max+BALL_R||Math.max(x,ux)<-max-BALL_R||
+    Math.min(y,uy)>yy.at(-1)+anchor+BALL_R||Math.max(y,uy)<yy[0]+anchor-BALL_R)return null;
+ let best=Infinity,box=null;
+ for(let i=0;i<bands.length;i++){
+  const [a,c]=bands[i],l=(flip?-c:a)*k,r=(flip?-a:c)*k;
+  const t=Math.max(Y0-q.y,yy[i]+anchor),d=Math.min(Y1-q.y,yy[i+1]+anchor);
+  if(t>=d)continue;
+  const hit=HeroPlay.sweepBox(x,y,ux,uy,l,t,r,d,BALL_R);
+  if(hit<best){best=hit;box={l,r,t,d};}
+ }
+ if(!box)return null;
+ return {x:mix(px,b.x,best),y:mix(py,b.y,best),cx:mix(sx,q.x,best),cy:mix(sy,q.y,best),box};
+}
+function keeperReturn(s,k,b,px=b.x,py=b.y){
+ const dy=sign(k.team);
+ if((b.last===k.id&&b.lock>0)||b.goalMouth!=null||(py-base(k.team))*dy<0||
+    (b.owner===null&&b.vy*dy>22))return false;
+ const hit=sweptActor(k,b,px,py,true);
+ if(!hit)return false;
+ const offset=clamp((hit.x-hit.cx)/(k.r+13),-1,1);
  const incoming=Math.hypot(b.vx,b.vy);
  // Same left/right controls, but a moving bat transfers momentum continuously.
  // Head-on returns keep pace. Moving into the outgoing angle adds pace; moving
  // counter to it takes that contribution away, so a glancing save isn't a smash.
- const bend=clamp(offset*.93+k.vx*.00215+b.vx*.00032,-1.19,1.19);
+ const bend=clamp(offset*.93*k.profile.curve+k.vx*.00215+b.vx*.00032,-1.19,1.19);
  const face=Math.abs(b.vy)/Math.max(85,incoming),clean=1-Math.abs(offset);
  const along=k.vx*bend/Math.hypot(bend,dy);
  const drive=Math.abs(k.vx)*(.19+.12*clean)+clamp(along,-115,235)*.34;
  const pace=clamp((329+incoming*.19+42*face+22*clean+drive)*k.profile.force,330,630);
- const contact={team:k.team,x:b.x,y:b.y};
- b.pass=null;b.links=0;b.y=k.y+dy*(k.r+BALL_R+1);b.x=clamp(b.x,X0+BALL_R,X1-BALL_R);
+ const contact={team:k.team,x:hit.x,y:hit.y};
+ const front=k.y+(dy<0?hit.box.t:hit.box.d);
+ b.pass=null;b.links=0;b.y=front+dy*(BALL_R+1);b.x=clamp(hit.x,X0+BALL_R,X1-BALL_R);
  b.owner=null;b.team=k.team;b.touchTeam=k.team;b.playTeam=k.team;b.cleanKick=true;b.last=k.id;b.lock=.13;b.inv=.075;b.loose=0;b.boost=clamp((pace-390)/370,.18,.54);
  setVelocity(b,bend,dy,pace);
  k.hit=.18;s.stats.returns[k.team]++;s.stats.lastTeam=k.team;emit(s,'return',contact);return true;
@@ -134,12 +189,18 @@ function volleyPrep(s){
   for(const b of s.balls){
    if(b.pass||b.owner!==null||Math.abs(b.vy)<110||Math.abs(b.y-CY)>185)continue;
    const dx=b.x+b.vx*.224-z.x,dy=b.y+b.vy*.224-z.y,d=Math.hypot(dx,dy);
-   if(d<29||d>88||d>dist(z,b)+22||rng(s)>.52)continue;
+   if(d<29||d>88||d>dist(z,b)+22||rng(s)>CLUBS[z.kind].volley)continue;
    s.volley={z:z.id,b:b.id,prep:s.tick+9,end:s.tick+26,dir:Math.sign(b.vy)};
-   s.volleyAt=s.tick*DT+8+rng(s)*5;
+   s.volleyAt=s.tick*DT+(s.overtime?3.5:CLUBS[z.kind].volleyInterval)+rng(s)*(s.overtime?2.5:5);
    emit(s,'volleyReady',z);return;
   }
  }
+}
+function openGoalX(s,team){
+ const keeper=s.keep[1-team],corner=keeper.x<CX?G1-BALL_R-10:G0+BALL_R+10;
+ // Same aperture and physical return; read the keeper, not their input.
+ const loose=s.overtime?8:26;
+ return clamp(corner+(rng(s)-.5)*loose,G0+BALL_R+5,G1-BALL_R-5);
 }
 function volleyStep(s,z){
  const v=s.volley;if(v?.z!==z.id)return false;
@@ -148,10 +209,10 @@ function volleyStep(s,z){
  const dx=b.x+b.vx*.065-z.x,dy=b.y+b.vy*.065-z.y,d=Math.hypot(dx,dy)||1;
  const move=Math.min(d,552*DT);z.x=clamp(z.x+dx/d*move,X0+z.r,X1-z.r);z.y=clamp(z.y+dy/d*move,Y0+58,Y1-58);
  if(dist(z,b)>z.r+BALL_R+4)return true;
- const at={team:z.team,x:b.x,y:b.y},target=CX+(rng(s)-.5)*178,vy=sign(z.team);
- const steep=Math.max(.30,Math.min(.92,Math.abs((vy>0?Y1:Y0)-z.y)/295));
- const vx=clamp((target-z.x)/232+(rng(s)-.5)*.20,-.88,.88);
- setVelocity(b,vx,vy*steep,517+rng(s)*54);
+ const at={team:z.team,x:b.x,y:b.y},target=openGoalX(s,z.team),vy=sign(z.team);
+ const steep=1;
+ const vx=clamp((target-z.x)/Math.max(90,Math.abs(base(1-z.team)-z.y))+(rng(s)-.5)*.07,-1.45,1.45);
+ setVelocity(b,vx,vy*steep,(517+rng(s)*54)*CLUBS[z.kind].shot);
  b.x=clamp(b.x+Math.sign(b.vx)*2,X0+BALL_R,X1-BALL_R);
  b.y=z.y+vy*(z.r+BALL_R+2);b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.pass=null;b.lock=.24;b.inv=.14;b.boost=.28;
  z.stun=.10;z.fall=.16;s.volley=null;s.stats.volleys++;emit(s,'volley',at);return true;
@@ -177,7 +238,7 @@ function teamShape(s){
   if(z.stun>0||z===carrier||z===target)continue;
   const depth=(by-base(z.team))*sign(z.team);
   if((possession===null||z.team!==attack)&&(z.role!==0||depth<250)){
-   const cost=Math.hypot(z.x-bx,z.y-by)+Math.max(0,depth-330)*.22
+   const cost=Math.hypot(z.x-bx,z.y-by)/CLUBS[z.kind].press+Math.max(0,depth-330)*.22
       +(z.role===0?37:0)+(possession===null&&z.team===attack?34:0)-(s.shape?.press===z.id?22:0);
    if(cost<best){best=cost;press=z.id;}
   }
@@ -192,20 +253,20 @@ function teamTackle(s,z,b){
  if(!b||s.tick<s.tackleAt[z.team]||z.stun||b.carry>.62)return false;
  const owner=s.z.find(e=>e.id===b.owner);
  if(!owner||owner.team===z.team||dist(z,owner)>z.r+owner.r+3)return false;
- s.tackleAt[z.team]=s.tick+188;
+ const club=CLUBS[z.kind];s.tackleAt[z.team]=s.tick+club.tackle;
  const dx=owner.x-z.x,dy=owner.y-z.y,d=Math.hypot(dx,dy)||1;
  // A reckless lunge opens space instead of starting a stoppage.
  if(rng(s)<.19){z.stun=.43;z.fall=.57;s.stats.whiff++;emit(s,'whiff',z);return false;}
- owner.kx=dx/d*230;owner.ky=dy/d*230;owner.stun=.45;owner.fall=.63;
+ owner.kx=dx/d*club.tacklePower;owner.ky=dy/d*club.tacklePower;owner.stun=.45;owner.fall=.63;
  b.owner=z.id;b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carry=.54+rng(s)*.22;b.carryDir=sign(z.team);b.links=0;
  s.stats.tackles[z.team]++;emit(s,'tackle',z);return true;
 }
 function outlet(s,z,b){
- let best=null,rank=-Infinity;
+ const club=CLUBS[z.kind];let best=null,rank=-Infinity;
  for(const p of s.z){
   if(p.team!==z.team||p===z||p.stun>.12)continue;
   const d=dist(p,z),up=(p.y-z.y)*sign(z.team);
-  if(d<58||d>302||up< -94)continue;
+  if(d<58||d>club.passRange||up< -94)continue;
   // Avoid a pass that's immediately blocked; leave longer lanes interruptible.
   let blocked=false;
   const dx=p.x-z.x,dy=p.y-z.y;
@@ -215,16 +276,16 @@ function outlet(s,z,b){
    if(t>.18&&t<.66&&Math.hypot(z.x+dx*t-other.x,z.y+dy*t-other.y)<27){blocked=true;break;}
   }
   if(blocked)continue;
-  const value=up*.83+Math.abs(dx)*.37-d*.21+(p.role===2?36:0);
+  const value=up*club.passUp+Math.abs(dx)*club.passWidth-d*(club.code==='WHT'?.44:.21)+(p.role===2?30:0);
   if(value>rank){rank=value;best=p;}
  }
  return best;
 }
 function releaseCarry(s,z,b){
  b.owner=null;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.last=z.id;b.inv=.075;b.lock=.24;
- const ready=z.stun===0,p=ready&&(b.links||0)<2?outlet(s,z,b):null;
- if(p&&(z.role!==2||((z.y-CY)*sign(z.team)<12&&rng(s)<.55))){
-  const dx=p.x-z.x,dy=p.y-z.y,d=Math.hypot(dx,dy)||1,pace=322;
+ const club=CLUBS[z.kind],ready=z.stun===0,p=ready&&(b.links||0)<club.links?outlet(s,z,b):null;
+ if(p&&(z.role!==2||(z.y-CY)*sign(z.team)<12)&&rng(s)<club.passBias*(s.overtime?.66:1)){
+  const dx=p.x-z.x,dy=p.y-z.y,d=Math.hypot(dx,dy)||1,pace=club.passPace;
   b.x=z.x+dx/d*(z.r+BALL_R+1);b.y=z.y+dy/d*(z.r+BALL_R+1);
   setVelocity(b,dx,dy,pace);
   b.links=(b.links||0)+1;b.pass={to:p.id,end:s.tick+Math.ceil(d/pace*60)+17};
@@ -232,9 +293,9 @@ function releaseCarry(s,z,b){
  }
  b.pass=null;
  const sloppy=!ready||rng(s)<.11,dy=sign(z.team)*(sloppy?-1:1);
- const goalX=clamp((s.keep[1-z.team].x<CX?299:181)+(rng(s)-.5)*84,G0+12,G1-12);
+ const goalX=openGoalX(s,z.team);
  b.x=z.x;b.y=z.y+dy*(z.r+BALL_R+1);
- setVelocity(b,sloppy?(rng(s)-.5)*1.65:(goalX-z.x)/(Math.abs(base(1-z.team)-z.y)||1),dy,sloppy?276:z.role===2?455:387);
+ setVelocity(b,sloppy?(rng(s)-.5)*1.65:(goalX-z.x)/(Math.abs(base(1-z.team)-z.y)||1),dy,sloppy?276:(z.role===2?455:387)*club.shot);
  if(sloppy&&ready){z.stun=.42;z.fall=.6;s.stats.whiff++}else if(!sloppy)s.stats.shots[z.team]++;
  emit(s,sloppy?'whiff':'shot',z);
 }
@@ -242,7 +303,7 @@ function stepZombies(s){
  volleyPrep(s);teamShape(s);const loose=s.balls[0];
  for(const z of s.z){
   z.stun=Math.max(0,z.stun-DT);z.fall=Math.max(0,z.fall-DT);
-  z.vx=z.vy=0;
+  z.prevX=z.x;z.prevY=z.y;z.vx=z.vy=0;
   const carrier=loose?.owner===z.id?loose:null;
   if(carrier&&z.stun===0){
    const mark=s.z.find(q=>q.id===s.shape?.press);
@@ -258,7 +319,7 @@ function stepZombies(s){
   }
   if(volleyStep(s,z))continue;
   const t=s.tick*DT,shape=s.shape,press=shape?.press===z.id,assist=shape?.support===z.id,receive=shape?.target?.id===z.id;
-  const forward=sign(z.team),goal=base(z.team),home=(z.hy-goal)*forward;
+  const club=CLUBS[z.kind],forward=sign(z.team),goal=base(z.team),home=(z.hy-goal)*forward;
   let tx=z.hx+Math.sin(t*.83+z.phase)*5,depth=home,pace=73+z.role*10;
   if(shape){
    const ally=shape.attack===z.team,threat=shape.attack===1-z.team;
@@ -267,7 +328,8 @@ function stepZombies(s){
    tx+=(shape.bx-CX)*(z.role===0?.42:.22);
    // Backs cover a lane; outside mids overlap or fall back. The striker
    // stays available beyond midfield rather than joining a swarm around the ball.
-   depth+=lane+(ally?[24,61,60][z.role]:threat?[-43,-81,-54][z.role]:0);
+   depth+=lane+(ally?club.attack[z.role]:threat?club.defend[z.role]:0);
+   if(s.overtime&&z.role===0){depth+=42;tx=CX+(tx-CX)*1.17;}
    if(ally||threat)pace=112+z.role*21;
    if(receive){
     tx=z.x;depth=(z.y-goal)*forward;pace=38;
@@ -275,9 +337,9 @@ function stepZombies(s){
     tx=clamp(shape.bx,z.hx-171,z.hx+171);depth=ballDepth-(shape.carrier?9:0);
     pace=(shape.carrier?222:159)*CLUBS[z.kind].press;
    }else if(assist){
-    tx=shape.outletX;depth=ballDepth+73;pace=167;
+    tx=CX+(shape.outletX-CX)*club.lanes;depth=ballDepth+(club.code==='WHT'?56:club.code==='PET'?88:72);pace=167;
    }else if(ally&&z.role===2){
-    tx=CX+(shape.bx<CX?64:-64);depth=Math.max(377,ballDepth+124);pace=163;
+    tx=CX+(shape.bx<CX?64:-64);depth=Math.max(377+club.hold[2],ballDepth+124+club.hold[2]);pace=163;
    }
   }
   const lo=z.role===0?94:z.role===1?156:247;
@@ -299,11 +361,14 @@ function stepZombies(s){
   }
  }
 }
-function zombieContact(s,b){
+function zombieContact(s,b,px,py){
  if(b.inv>0)return;
  for(const z of s.z){
   if(z.stun>.19||b.last===z.id&&b.lock>0||s.volley?.z===z.id&&s.volley?.b===b.id)continue;
-  const dx=b.x-z.x,dy=b.y-z.y,d=Math.hypot(dx,dy);if(d>=z.r+BALL_R)continue;
+  const cross=sweptActor(z,b,px,py,false);
+  if(!cross)continue;
+  const {box,cx,cy}=cross,rx=cross.x-cx,ry=cross.y-cy;
+  const dx=rx-clamp(rx,box.l,box.r),dy=ry-clamp(ry,box.t,box.d),d=Math.hypot(dx,dy);
   const speed=Math.hypot(b.vx,b.vy);
   const receiving=b.pass&&b.pass.to===z.id&&b.pass.end>=s.tick;
   const intercept=b.pass&&!receiving&&z.team!==b.touchTeam&&speed<354;
@@ -325,8 +390,8 @@ function zombieContact(s,b){
   const drive=clamp(moveX*nx+moveY*ny,-60,165);
   const v=clamp(speed*(.83+.105*Math.abs(dot))+drive*.41,236,515);
   const vx=ux-f*nx+(rng(s)-.5)*.23,vy=uy-f*ny;
-  b.x=clamp(z.x+nx*(z.r+BALL_R+1),X0+BALL_R,X1-BALL_R);
-  b.y=clamp(z.y+ny*(z.r+BALL_R+1),Y0+1,Y1-1);
+  b.x=clamp(cross.x+nx*2,X0+BALL_R,X1-BALL_R);
+  b.y=clamp(cross.y+ny*2,Y0+1,Y1-1);
   setVelocity(b,vx,Math.abs(vy)<.16?(rng(s)<.5?-.26:.26):vy,v);
   b.inv=.045;return;
  }
@@ -361,6 +426,7 @@ function stepBall(s,b){
  // Enter through the aperture, not through the surrounding wall. Confirm
  // only once the trailing edge of the ball has cleared the goal line.
  const clearMouth=x=>x>=G0+BALL_R&&x<=G1-BALL_R;
+ if(b.goalMouth==null)for(const k of s.keep)if(keeperReturn(s,k,b,px,py))return;
  const crossed=b.vy<0&&py>=Y0&&b.y<Y0?0:b.vy>0&&py<=Y1&&b.y>Y1?1:null;
  if(crossed!==null){
   const line=crossed===0?Y0:Y1,x=px+(b.x-px)*((line-py)/(b.y-py));
@@ -382,8 +448,7 @@ function stepBall(s,b){
    emit(s,'wall',{team:b.team,x:b.x,y:top?Y0:Y1});
   }
  }
- for(const k of s.keep)if(keeperReturn(s,k,b))return;
- zombieContact(s,b);
+ zombieContact(s,b,px,py);
  if(Math.abs(b.vy)<65){b.loose+=DT;if(b.loose>.74){b.vy=(b.y<CY?1:-1)*171;b.loose=0;}}
  else b.loose=0;
 }
@@ -406,5 +471,5 @@ function tick(s,commands=[]){
  if(s.balls[0])stepBall(s,s.balls[0]);
  return s;
 }
-return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,CLUBS,HERO_CLUB,make,tick};
+return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,CLUBS,HERO_CLUB,make,tick};
 });

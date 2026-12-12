@@ -98,6 +98,11 @@ function riotBassImpact(x,y){
 }
 const gearBonus=id=>window.ZZGarage?.bonus(id)||0;
 const garageCombat=()=>window.ZZGarage?.combatStats?.()||{attack:0,guard:0,resist:0};
+function racketReach(ballRadius){
+ const h=hero(),bonus=growth('sweetSpot')*2+gearBonus('wide')+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0);
+ return (window.ZZHeroPlay?.reach(h.paddle,h.id,bonus)??(h.paddle+bonus))*(heroHordeArtScale()<1?.84:1)+ballRadius/2;
+}
+function heroRacketY(){const scale=heroHordeArtScale();return scale===1?PY:heroHordePivotY()+(PY-heroHordePivotY())*scale;}
 let filterReady=0;
 let touchUsed=false,lastBuzz=0,buzzLockedUntil=0,buzzPriority=0,lastCameraFeedback=0,bubbles=[],bubbleTimer=.25;
 const HERO_ATTACK_DURATION=.42;let heroAttackTime=0;
@@ -1165,7 +1170,7 @@ function launchZombieSoccer(){
   power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
- let query='?v=664&lang='+encodeURIComponent(lang);
+ let query='?v=665&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
  if(window.ZZOpenSoccer?.(query,sound))return;
  window.location.assign('./zombie-soccer.html'+query);
@@ -3244,7 +3249,7 @@ function backToSelection(){
 function serve(){unlockAudio();if(mode==='playing'&&balls[0]?.held){
  if(typeof finishTrailLightingWarmup==='function')finishTrailLightingWarmup();
  if(typeof runMode!=='undefined'&&runMode==='endless')endlessRunStarted=true;
- const speed=Math.hypot(125,365);
+ const speed=window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED)??BASE_BALL_CRUISE_SPEED;
  // Hidden outward fan: central hero launches straight, edge positions aim
  // progressively outward up to 38 degrees. Use the actual launch position.
  const center=W/2,angle=Math.max(-1,Math.min(1,(car-center)/(center-72)))*(38*Math.PI/180);
@@ -4003,7 +4008,7 @@ updatePoisonStatus(dt);
 const previousCar=car;
 if(groggyTime>0){target=car;}
 else{
- const driveSpeed=hero().speed*(1+(garageCombat().speed||0)/100)*yukiDriveMultiplier();
+ const driveSpeed=(window.ZZHeroPlay?.move(hero().speed,garageCombat().speed||0)??hero().speed)*yukiDriveMultiplier();
  if(keys.ArrowLeft||keys.a)target-=driveSpeed*dt;
  if(keys.ArrowRight||keys.d)target+=driveSpeed*dt;
  target=clamp(target,72,W-72);
@@ -4039,6 +4044,7 @@ for(const z of [...foes]){if(z.burn>0){
 // Resolve real-time avoidance before the ball's existing substep collider tests.
 tryReactiveDodges(dt);
 let ballGrid=foes.length>=32&&typeof makeFoeGrid==='function'?makeFoeGrid(foes):null;
+const racketY=heroRacketY();
 for(const b of [...balls]){updateBallSpin(b,dt);const cruise=ensureBallCruiseSpeed(b);b.bounceTime=Math.max(0,(b.bounceTime||0)-dt);const radius=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1)),steps=Math.max(1,Math.ceil(Math.max(cruise*dt,Math.abs(car-previousCar))/4)),d=dt/steps;
 for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b.x+=b.vx*d;b.y+=b.vy*d;if(b.x<ROAD_LEFT+radius){b.x=ROAD_LEFT+radius;b.vx=Math.abs(b.vx);ballImpact(b,'x',1,'wall');spawnContact(b,b.x,b.y,1,0,'wall');sfx('wall');feedback('wall')}if(b.x>ROAD_RIGHT-radius){b.x=ROAD_RIGHT-radius;b.vx=-Math.abs(b.vx);ballImpact(b,'x',-1,'wall');spawnContact(b,b.x,b.y,-1,0,'wall');sfx('wall');feedback('wall')}if(b.y<16+radius){b.y=16+radius;b.vy=Math.abs(b.vy);ballImpact(b,'y',1,'ceiling');spawnContact(b,b.x,b.y,0,1,'ceiling');sfx('wall');feedback('wall')}
  // Barricades reflect ALL balls, even pierce shots; only zombie bites
@@ -4078,8 +4084,22 @@ for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b
    break;
   }
  }
-if(b.vy>0&&oy+radius<=PY&&b.y+radius>=PY&&Math.abs(b.x-car)<hero().paddle+radius/2+growth('sweetSpot')*2+gearBonus('wide')+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0)){const overhead=overheadReturn(b.vx,b.vy),offset=clamp((b.x-car)/hero().paddle,-1,1),speed=Math.min(selectedHero===1?650:600,Math.hypot(b.vx,b.vy)+(selectedHero===1?35:7)),angle=window.ZZGarage?.strike(b,selectedHero,offset)??offset*1.06;b.vx=Math.sin(angle)*speed;b.vy=-Math.cos(angle)*speed;if(selectedHero===6&&typeof bunnyReturnSpeed==='function'){const boosted=bunnyReturnSpeed(b,speed);b.vx=Math.sin(angle)*boosted;b.vy=-Math.cos(angle)*boosted}b.y=PY-radius-1;ballImpact(b,'y',-1,'paddle');swing=.22;heroAttackTime=HERO_ATTACK_DURATION;if(typeof triggerHeroStrike==='function')triggerHeroStrike(b.x);combo=0;effect(b.x,PY,'#e8ff93',46);burst(b.x,PY,'#e4ff9c',13);sfx('racket');feedback('racket',false,overhead)}
-carCollision(b,radius,previousCar+(car-previousCar)*(s+1)/steps);
+const stepCar=previousCar+(car-previousCar)*(s+1)/steps,priorStepCar=previousCar+(car-previousCar)*s/steps;
+if(b.vy>0&&oy+radius<=racketY&&b.y+radius>=racketY){
+ const cross=clamp((racketY-radius-oy)/Math.max(1e-8,b.y-oy),0,1);
+ const contactX=ox+(b.x-ox)*cross,batX=priorStepCar+(stepCar-priorStepCar)*cross;
+ if(Math.abs(contactX-batX)<racketReach(radius)){
+  const overhead=overheadReturn(b.vx,b.vy),offset=clamp((contactX-batX)/(hero().paddle*(heroHordeArtScale()<1?.84:1)),-1,1);
+  const speed=window.ZZHeroPlay?.returnSpeed(hero().id,Math.hypot(b.vx,b.vy))??Math.min(selectedHero===1?650:600,Math.hypot(b.vx,b.vy)+(selectedHero===1?35:7));
+  const angle=window.ZZGarage?.strike(b,selectedHero,offset)??offset*1.06;
+  const outgoing=selectedHero===6?bunnyReturnSpeed(b,speed):speed;
+  b.x=contactX;b.vx=Math.sin(angle)*outgoing;b.vy=-Math.cos(angle)*outgoing;b.y=racketY-radius-1;
+  ballImpact(b,'y',-1,'paddle');swing=.22;heroAttackTime=HERO_ATTACK_DURATION;
+  if(typeof triggerHeroStrike==='function')triggerHeroStrike(b.x);
+  combo=0;effect(b.x,racketY,'#e8ff93',46);burst(b.x,racketY,'#e4ff9c',13);sfx('racket');feedback('racket',false,overhead);
+ }
+}
+carCollision(b,radius,stepCar,ox,oy,priorStepCar);
 if(has('shield')&&b.vy>0&&b.y+radius>=SHIELD_LINE_Y){b.y=SHIELD_LINE_Y-radius;b.vy=-Math.abs(b.vy);ballImpact(b,'y',-1,'shield');sfx('shield');feedback('shield');effect(b.x,SHIELD_LINE_Y,'#a1fbe6',75,'SAVE!');burst(b.x,SHIELD_LINE_Y,'#b9f684',10)}
 if(!has('shield'))citizenCollision(b,radius);
 if(b.y>H+20){lastLostBall={x:clamp(b.x,28,422),y:H-11};retireBall(b,'lost');balls.splice(balls.indexOf(b),1);hud();break}
@@ -4306,11 +4326,11 @@ function playerSprite(){
    frame=heroStrikeFrame(frame);
   }else{
    const radius=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1));
-   const reach=hero().paddle+radius/2+growth('sweetSpot')*2+gearBonus('wide')+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0);
+   const reach=racketReach(radius);
    let soonest=.20;
    for(const ball of balls){
     if(ball.held||ball.vy<=0)continue;
-    const until=(PY-radius-ball.y)/ball.vy;
+    const until=(heroRacketY()-radius-ball.y)/ball.vy;
     if(until>=0&&until<soonest&&Math.abs(ball.x+ball.vx*until-car)<reach){
      soonest=until;swinging=true;
     }
@@ -6243,7 +6263,29 @@ if(hapticsToggle){
 }
 function circleRect(x,y,r,box){const dx=x-clamp(x,box.x,box.x+box.w),dy=y-clamp(y,box.y,box.y+box.h);return dx*dx+dy*dy<=r*r}
 function upwardBounce(b,center,half,top,r){const speed=clamp(Math.hypot(b.vx,b.vy),350,600),angle=clamp((b.x-center)/half,-1,1)*.95;b.vx=Math.sin(angle)*speed;b.vy=-Math.max(210,Math.cos(angle)*speed);b.y=top-r-1;b.lastHit=null;b.hitLock=0;combo=0;b.trail=[];ballImpact(b,'y',-1,'citizen')}
-function carCollision(b,r,cx=car){const boxes=[{x:cx-52,y:621+VIEW_DELTA,w:104,h:33},{x:cx-57,y:626+VIEW_DELTA,w:13,h:24},{x:cx+44,y:626+VIEW_DELTA,w:13,h:24}];if(!boxes.some(box=>circleRect(b.x,b.y,r,box)))return false;const overhead=overheadReturn(b.vx,b.vy);upwardBounce(b,cx,57,621+VIEW_DELTA,r);swing=.18;heroAttackTime=HERO_ATTACK_DURATION;if(typeof triggerHeroStrike==='function')triggerHeroStrike(b.x);effect(b.x,623+VIEW_DELTA,'#fff49a',38,'NICE SAVE');burst(b.x,625+VIEW_DELTA,'#f8d87d',7);sfx('car');feedback('car',false,overhead);return true}
+// Match each saved-by-the-car contact to its own drawn chassis and
+// transform both across the same wheel pivot as the horde bitmap.
+function carCollision(b,r,cx=car,ox=b.x,oy=b.y,oldCx=cx){
+ if(b.vy<=0||Math.max(oy,b.y)+r<587+VIEW_DELTA)return false;
+ const api=window.ZZHeroPlay,scale=heroHordeArtScale(),pivot=scale===1?0:heroHordePivotY();
+ const ay=y=>pivot+(y+VIEW_DELTA-pivot)*scale;
+ if(Math.max(oy,b.y)+r<ay(590)||Math.min(oy,b.y)-r>ay(633))return false;
+ const chassis=api?.chassisFor(hero().id)??[[-37,598,36,628]];
+ let first=Infinity,top=0,half=0;
+ for(const [l,t,h,z] of chassis){
+  const left=(l-3)*scale,right=(h+3)*scale,upper=ay(t),lower=ay(z);
+  const hit=api?api.sweepBox(ox-oldCx,oy,b.x-cx,b.y,left,upper,right,lower,r):
+   circleRect(b.x,b.y,r,{x:cx+left,y:upper,w:right-left,h:lower-upper})?1:Infinity;
+  if(hit<first){first=hit;top=upper;half=Math.max(-left,right);}
+ }
+ if(!Number.isFinite(first))return false;
+ const overhead=overheadReturn(b.vx,b.vy);
+ b.x=ox+(b.x-ox)*first;
+ upwardBounce(b,oldCx+(cx-oldCx)*first,half,top,r);
+ swing=.18;heroAttackTime=HERO_ATTACK_DURATION;
+ if(typeof triggerHeroStrike==='function')triggerHeroStrike(b.x);
+ effect(b.x,top,'#ffb16f',38,'NICE SAVE');burst(b.x,top,'#f8d87d',7);sfx('car');feedback('car',false,overhead);return true;
+}
 function citizenCollision(b,r){if(b.vy<=0)return false;for(const p of citizens){if(!p.alive)continue;const box={x:p.x-10,y:p.y-13,w:20,h:34};if(!circleRect(b.x,b.y,r,box))continue;if(tryCitizenGuard(p)){upwardBounce(b,p.x,16,box.y,r);return true}p.alive=false;p.dying=.8;p.returning=0;p.absent=0;if(typeof onHeroCitizenDeath==='function')onHeroCitizenDeath();bubbles=bubbles.filter(q=>q.citizen!==p);upwardBounce(b,p.x,16,box.y,r);citizenCue(p,false);effect(p.x,box.y,'#ffb16f',65);burst(p.x,p.y-10,'#ffda86',22);sfx('citizen');feedback('citizen');return true}return false}
 // V124: Short arcade crowd reactions with dynamic speech width.
 // A measured approximation avoids per-frame canvas text measurement.

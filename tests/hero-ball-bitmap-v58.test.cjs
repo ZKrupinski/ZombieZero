@@ -32,7 +32,7 @@ assert(game.includes("ballImpact(b,'x'")&&game.includes("ballImpact(b,'y'"));
 assert(game.includes('drawHeroBallSprite(b,r,col)'));
 assert(game.includes('const index=0,spin=b.spinAngle||0'));
 assert(game.includes('g.drawImage(img,0,0,frameW,frameH'));
-assert(game.includes('Math.abs(b.x-car)<hero().paddle+radius/2'),'collision unchanged');
+assert(game.includes('Math.abs(contactX-batX)<racketReach(radius)'),'bitmap still uses the real swept racket');
 assert(html.indexOf('hero-balls-v58.js')<html.indexOf('game.js?v=93-multiball-light-cache'));
 for(const n of [...names,'hero-balls-v58.js'])assert(sw.includes("'./assets/ip/"+n+"'"));
 assert(sw.includes('zombie-zero-shell-v93-multiball-light-cache'));

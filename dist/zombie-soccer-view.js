@@ -1,7 +1,8 @@
 (() => {
 'use strict';
 const S=window.ZZSoccer,$=id=>document.getElementById(id),c=$('field'),g=c.getContext('2d');
-const {W,H,DT,CX,CY,Y1,BALL_R}=S;
+const {W,H,DT,CX,CY,Y1,BALL_R,MATCH_SECONDS}=S;
+const RESULT_SECONDS=4;
 // Same presentation resolution as the default campaign; retain the neutral
 // soccer sim coordinates and exact hit/goal positions without rescaling physics.
 g.setTransform(c.width/W,0,0,c.height/H,0,0);
@@ -36,7 +37,7 @@ const deviceLang=()=>[...(navigator.languages||[]),navigator.language].map(langB
 let langChoice='auto';try{const saved=localStorage.getItem(langKey);if(supported.includes(saved))langChoice=saved;}catch{}
 let lang=supported.includes(langBase(requested))?langBase(requested):langChoice==='auto'?deviceLang():langChoice;
 const teamWords={
- settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Rematch','再戦'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
+ settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Next match','次の試合'],nextMatch:['Next match in {0}s','次の試合まで {0} 秒'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
  shot:['SHOT!','シュート！'],intercept:['INTERCEPT!','カット！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],
  sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],teamPass:['PASS!','パス！'],tackle:['TACKLE!','タックル！'],receive:['ONE-TWO!','ワンツー！'],pass:['Passes','パス'],tackles:['Tackles','タックル'],fouls:['Fouls','ファウル'],fair:['Exhibition results do not affect your main game.','親善試合の結果は本編に影響しません。'],
  volley:['VOLLEY!','ボレー！'],goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
@@ -80,7 +81,8 @@ function fitRenderSurface(){
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitRenderSurface).observe(c);
 const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
-let match=[chosen,matchRivals[0]],state=S.make(492324,240,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,seen=0,previous=0,acc=0;
+let match=[chosen,matchRivals[0]],state=S.make(492324,MATCH_SECONDS,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,seen=0,previous=0,acc=0;
+let nextMatchAt=0,lastRival=null;
 let muted=linked?.sound===false,ac=null,comicBeat=0,previousHUD='';
 $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');
 $('sound').setAttribute('aria-pressed',String(!muted));
@@ -183,14 +185,14 @@ const options=$('options-dialog'),langSelect=$('soc-language');
 function localize(){
  document.documentElement.lang=lang;
  document.title=tr('title','좀비축구')+' | ZOMBIE ZERO';
- const labels={'title':tr('paused','일시정지'),'start':tr('resume','계속하기'),'pause-settings':tr('settings','설정'),'pause-main-menu':tr('mainMenu','메인 메뉴'),'play':tr('rematch','다시 경기'),'options-title':tr('options','게임 옵션'),'language-label':tr('language','언어 변경')};
+ const labels={'title':tr('paused','일시정지'),'start':tr('resume','계속하기'),'pause-settings':tr('settings','설정'),'pause-main-menu':tr('mainMenu','메인 메뉴'),'play':tr('rematch','다음 경기'),'options-title':tr('options','게임 옵션'),'language-label':tr('language','언어 변경')};
  for(const [id,text] of Object.entries(labels))$(id).textContent=text;
  $('pause').setAttribute('aria-label',tr('pause','일시정지'));$('options-toggle').setAttribute('aria-label',tr('options','게임 옵션 열기'));
  $('match-time').setAttribute('aria-label',tr('remaining','남은 경기 시간'));
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=664&return=soccer';fitFull();
+ $('back').href='./?v=665&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;
@@ -207,9 +209,13 @@ function menu(mode){
  $('note').textContent=tr('fair','친선 경기 결과는 본편 진행에 영향을 주지 않아요.');
 }
 function start(){
- match=[chosen,matchRivals[Math.floor(Math.random()*matchRivals.length)]];
+ let next=matchRivals.filter(h=>S.HERO_CLUB[h.id]!==S.HERO_CLUB[lastRival]);
+ if(!next.length)next=matchRivals.filter(h=>h.id!==lastRival);
+ if(!next.length)next=matchRivals;
+ const rival=next[Math.floor(Math.random()*next.length)];
+ match=[chosen,rival];lastRival=rival.id;nextMatchAt=0;
  match.forEach(h=>keeperSheets(h.id));
- state=S.make(Math.floor(Math.random()*4294967295)||1,240,match);
+ state=S.make(Math.floor(Math.random()*4294967295)||1,MATCH_SECONDS,match);
  soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
 }
 function pause(force){
@@ -426,7 +432,10 @@ function goalBoard(team,score){
  return scoreBoards[team]={im,score,width,height,density};
 }
 function scoreboard(){
- const sec=Math.max(0,Math.ceil(state.time-1e-7)),clock=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+ const sec=Math.max(0,Math.ceil(state.time-1e-7)),clock=state.overtime?'GG':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+ $('match-time').toggleAttribute('data-golden',state.overtime);
+ const timeLabel=state.overtime?tr('overtime','골든골'):tr('remaining','남은 경기 시간');
+ if($('match-time').getAttribute('aria-label')!==timeLabel)$('match-time').setAttribute('aria-label',timeLabel);
  if($('match-time').textContent!==clock)$('match-time').textContent=clock;
  const line=state.score.join(' : ');
  if(previousHUD!==line){$('match-status').textContent=line;previousHUD=line;}
@@ -492,12 +501,20 @@ function drawImpactFX(){
 }
 function frame(now){
  const dt=Math.min(.065,(now-(previous||now))/1000);previous=now;
+ if(nextMatchAt>0&&!document.hidden&&!options.open){
+  nextMatchAt=Math.max(0,nextMatchAt-dt);
+  if(!nextMatchAt)start();
+  else{
+   const label=tr('nextMatch','{0}초 후 다음 경기').replace('{0}',Math.ceil(nextMatchAt));
+   if($('next-match').textContent!==label)$('next-match').textContent=label;
+  }
+ }
  if(playing&&!paused){
   acc+=dt;
   while(acc>=DT&&playing){
    S.tick(state,[command()]);acc-=DT;
    for(const e of state.events){if(e.id>seen){event(e);seen=e.id}}
-   if(state.phase==='end'){playing=false;menu('end');break}
+   if(state.phase==='end'){playing=false;nextMatchAt=RESULT_SECONDS;$('next-match').textContent=tr('nextMatch','{0}초 후 다음 경기').replace('{0}',RESULT_SECONDS);menu('end');break}
    for(const b of state.balls){
     let d=paths.get(b.id);if(!d){d={path:[],spin:0,angle:Math.atan2(b.vy,b.vx),x:b.x,y:b.y};paths.set(b.id,d)}
     if(state.tick%2===0){if(b.owner===null){d.path.push({x:b.x,y:b.y});if(d.path.length>12)d.path.shift()}else d.path.length=0;}

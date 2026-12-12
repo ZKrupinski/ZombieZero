@@ -40,6 +40,8 @@ canvas:focus{outline:none}
 .stage #overlay::before{content:""}
 .dialog-tools a{white-space:normal}
 #end-card{z-index:3}
+#match-time[data-golden]{color:#ffe0a0;text-shadow:0 0 7px #ffb347aa}
+#next-match{min-height:1.4em;color:#e2dfc3;font-size:.83rem;margin:8px 0 0}
 #options-dialog{width:min(365px,calc(100vw - 24px));max-height:calc(var(--soc-vh,100dvh) - 20px);border:1px solid #ffffff2c;border-radius:12px;background:#152223;color:#f7f6ed;padding:16px;box-shadow:0 12px 24px #03090a70}
 #options-dialog::backdrop{background:#0b1719a0}
 .options-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
@@ -53,16 +55,16 @@ canvas:focus{outline:none}
 <img id="pitch-art" src="./soccer-park-goals.webp?v=653" width="960" height="1520" alt="" aria-hidden="true" fetchpriority="high">
 <div id="pitch-tone" aria-hidden="true"></div>
 <canvas id="field" width="450" height="710" tabindex="0" aria-label="좀비축구 경기장. 아래쪽 골키퍼를 좌우로 조종합니다."></canvas>
-<output id="match-time" aria-label="남은 경기 시간">4:00</output><div id="match-status" class="sr-only"></div>
+<output id="match-time" aria-label="남은 경기 시간">1:30</output><div id="match-status" class="sr-only"></div>
 <nav class="soc-toolbar" aria-label="경기 도구"><button id="pause" type="button" aria-label="일시정지" aria-controls="overlay">Ⅱ</button><button id="options-toggle" type="button" aria-label="게임 옵션 열기" aria-haspopup="dialog" aria-controls="options-dialog">☰</button></nav>
 <section id="overlay" class="overlay" data-title="false" data-screen="pause" role="dialog" aria-labelledby="title" hidden>
 <h2 id="title">PAUSED</h2><button id="start" type="button">RESUME</button><button id="pause-settings" type="button">SETTINGS</button><button id="pause-main-menu" type="button">MAIN MENU</button>
 </section>
 <section id="end-card" class="overlay" aria-label="경기 결과" hidden><div class="panel">
 <div id="tag" class="tag">FULL TIME</div><h1 id="headline"></h1><p id="caption"></p>
-<button type="button" id="play" class="primary">다시 경기</button><p class="note" id="note"></p>
-<nav class="dialog-tools"><a id="back" class="tool" href="./?v=664&amp;return=soccer">‹ ZOMBIE ZERO</a></nav>
+<button type="button" id="play" class="primary">다시 경기</button><p class="note" id="note"></p><p id="next-match" aria-live="off"></p>
+<nav class="dialog-tools"><a id="back" class="tool" href="./?v=665&amp;return=soccer">‹ ZOMBIE ZERO</a></nav>
 </div></section></div></div>
 <dialog id="options-dialog" aria-labelledby="options-title"><div class="options-head"><div><span class="tag">SETTINGS</span><h2 id="options-title">게임 옵션</h2></div><button id="options-close" class="tool" type="button" aria-label="옵션 닫기">×</button></div>
 <div class="options-actions"><button id="sound" type="button" aria-pressed="true">소리 켬</button><button id="fullscreen" type="button" aria-pressed="false">전체화면</button><label><span id="language-label">언어 변경</span><select id="soc-language"><option value="auto">기기 언어</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option></select></label></div>
-</dialog></main><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-audio.js?v=664"></script><script src="zombie-soccer-sim.js?v=662"></script><script src="zombie-soccer-view.js?v=664"></script></body></html>
+</dialog></main><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-audio.js?v=664"></script><script src="hero-play-profiles.js?v=665"></script><script src="zombie-soccer-sim.js?v=665"></script><script src="zombie-soccer-view.js?v=665"></script></body></html>

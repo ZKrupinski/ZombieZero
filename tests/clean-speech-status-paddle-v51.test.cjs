@@ -24,8 +24,8 @@ assert(player.includes('drawHeroBitmap(sprite.image,')&&source.includes('g.drawI
 assert(!player.includes('g.moveTo(car-hero().paddle,')&&
  !player.includes('g.moveTo(x-h.paddle,'),
  'both old long visual racket-range guide lines are removed');
-assert(source.includes('Math.abs(b.x-car)<hero().paddle+radius/2'),
- 'real racket collision width remains unchanged');
+assert(source.includes('Math.abs(contactX-batX)<racketReach(radius)'),
+ 'real racket retains a playable collision range');
 assert(bubble.includes('g.fillText(q.text,')&&source.includes('function citizenCue(p,back,text=null)'),
  'citizen speech is preserved');
 assert(toast.includes("el.textContent=''")&&toast.includes('el.style.opacity=0'),

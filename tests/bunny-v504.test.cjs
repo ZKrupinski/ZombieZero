@@ -10,7 +10,7 @@ assert.equal(b.bunnyReturns,1);assert.equal(a.bunnyReturns,5);
 eq(ctx.unboostedSplitSpeed(a,500),a.bunnyBaseSpeed);eq(ctx.unboostedSplitSpeed({},500),500);
 const fresh={};eq(ctx.bunnyReturnSpeed(fresh,600),624);
 for(let i=0;i<8;i++)ctx.bunnyReturnSpeed(fresh,600);eq(fresh.cruiseFloor,720);
-assert(s.includes("id:'bunny',name:'버니'"));assert(s.includes("if(selectedHero===6&&typeof bunnyReturnSpeed==='function')"));
+assert(s.includes("id:'bunny',name:'버니'"));assert(s.includes("selectedHero===6?bunnyReturnSpeed(b,speed):speed"));
 for(const kind of ['idle','attack','hurt','defeat','portrait','ball']){
  const id='bunny-'+(kind==='ball'?'ball-art':kind),tag=html.match(new RegExp('<img[^>]+id="'+id+'"[^>]+src="([^"]+)"'));
  assert(tag,'Missing Bunny image '+id);
