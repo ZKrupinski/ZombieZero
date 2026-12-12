@@ -189,7 +189,7 @@ function localize(){
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=662&return=soccer';fitFull();
+ $('back').href='./?v=663&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;
@@ -339,17 +339,36 @@ function actor(p,keeper,t){
  }
  g.restore();
 }
+// Soccer has no skill trails. Keep one neutral, continuous ribbon for passes,
+// volleys and returns alike; a taper gives the ball a clearly readable head.
 function paintBall(b){
- const path=paths.get(b.id)?.path??[];
- if(path.length<2)return;
- const fast=b.boost>0&&Math.hypot(b.vx,b.vy)>476;
- g.save();g.lineCap='round';g.lineJoin='round';
- for(let j=1;j<path.length;j++){
-  const a=j/path.length,p=path[j-1],q=path[j],l=Math.hypot(q.x-p.x,q.y-p.y);
-  if(l>36||l<.2)continue;
-  g.globalAlpha=.10+a*(fast?.56:.38);
-  g.strokeStyle=b.pass?(colors[b.touchTeam]||'#f9edb4'):'#ffe8a0';
-  g.lineWidth=1.2+a*(fast?6.2:4);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();
+ const path=paths.get(b.id)?.path;
+ if(!path?.length||b.owner!==null)return;
+ const points=[b];
+ let last=b,length=0;
+ for(let j=path.length-1;j>=0;j--){
+  const p=path[j],step=Math.hypot(p.x-last.x,p.y-last.y);
+  if(step>36)break; // Never draw across a restart or other discontinuity.
+  if(step<.2)continue;
+  length+=step;points.push(p);last=p;
+ }
+ if(length<1.5)return;
+ const reach=Math.min(1,length/20),edge=[];
+ let travelled=0;
+ for(let j=0;j<points.length;j++){
+  const p=points[j],front=points[Math.max(0,j-1)],rear=points[Math.min(points.length-1,j+1)];
+  if(j)travelled+=Math.hypot(front.x-p.x,front.y-p.y);
+  let dx=front.x-rear.x,dy=front.y-rear.y,dist=Math.hypot(dx,dy);
+  if(dist<.2){dx=front.x-p.x;dy=front.y-p.y;dist=Math.hypot(dx,dy);}
+  const r=reach*(.35+8.15*Math.pow(Math.max(0,1-travelled/length),.84))/(dist||1);
+  edge.push({x:p.x,y:p.y,nx:-dy*r,ny:dx*r});
+ }
+ g.save();
+ for(const [width,alpha,color] of [[1,.25,'#ffe8a0'],[.77,.46,'#ffe8a0'],[.40,.69,'#fff3ce']]){
+  g.globalAlpha=alpha;g.fillStyle=color;g.beginPath();
+  edge.forEach((p,j)=>{const x=p.x+p.nx*width,y=p.y+p.ny*width;if(j)g.lineTo(x,y);else g.moveTo(x,y)});
+  for(let j=edge.length-1;j>=0;j--){const p=edge[j];g.lineTo(p.x-p.nx*width,p.y-p.ny*width);}
+  g.closePath();g.fill();
  }
  g.restore();
 }
@@ -480,7 +499,7 @@ function frame(now){
    if(state.phase==='end'){playing=false;menu('end');break}
    for(const b of state.balls){
     let d=paths.get(b.id);if(!d){d={path:[],spin:0,angle:Math.atan2(b.vy,b.vx),x:b.x,y:b.y};paths.set(b.id,d)}
-    if(state.tick%2===0){if(b.owner===null){d.path.push({x:b.x,y:b.y});if(d.path.length>(b.boost>0?13:10))d.path.shift()}else d.path.length=0;}
+    if(state.tick%2===0){if(b.owner===null){d.path.push({x:b.x,y:b.y});if(d.path.length>12)d.path.shift()}else d.path.length=0;}
     const dx=b.x-d.x,dy=b.y-d.y,rolled=Math.hypot(dx,dy);
     if(rolled>.12){d.spin+=Math.min(1.2,rolled/BALL_R);d.angle=Math.atan2(dy,dx);}
     d.x=b.x;d.y=b.y;

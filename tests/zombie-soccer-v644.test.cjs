@@ -245,7 +245,28 @@ assert.match(view,/g\.clearRect\(0,0,W,H\)/);
 assert.doesNotMatch(view,/g\.drawImage\(pitch,/);
 assert.match(view,/Z_TILE=192,Z_FOOT=158/);
 assert.match(html,/#pitch-tone\{[^}]+pointer-events:none[^}]+\.14[^}]+mask-composite:intersect/);
-assert.match(game,/\?v=662&lang=/);
+assert.match(game,/\?v=663&lang=/);
 assert.match(html,/soccer-white-bag-v660\.webp/);
 assert.match(view,/k===1&&sharpImage\(whiteBag\)\?whiteBag:roster/);
-console.log('PASS v662: existing soccer rules, exact shared board, immersive frame entry and return');
+console.log('PASS v663: existing soccer rules, exact shared board, immersive frame entry and return');
+// No-skill Soccer keeps one visual identity for every source of ball movement.
+const trailPath=Array.from({length:12},(_,i)=>({x:188+i*9,y:360}));
+let drawn=[];
+const graphics={
+ save(){},restore(){},beginPath(){this.points=[]},
+ moveTo(x,y){this.points.push([x,y])},lineTo(x,y){this.points.push([x,y])},closePath(){},
+ fill(){drawn.push({points:this.points,alpha:this.globalAlpha,color:this.fillStyle})}
+};
+const trailContext=vm.createContext({paths:new Map([[1,{path:trailPath}]]),g:graphics});
+vm.runInContext(view.slice(view.indexOf('function paintBall(b)'),view.indexOf('function ballStamp(')),trailContext);
+const streak=(overrides={})=>{
+ drawn=[];trailContext.paintBall({id:1,x:300,y:360,owner:null,vx:550,vy:0,...overrides});return drawn;
+};
+const normal=streak();
+assert.equal(normal.length,3);
+assert.equal(normal[0].points[normal[0].points.length-1][1]-normal[0].points[0][1],-17);
+for(const flags of [{pass:true,touchTeam:0},{pass:true,touchTeam:1},{boost:1,vx:750},{vx:180}]){
+ assert.deepEqual(streak(flags),normal);
+}
+assert.deepEqual(streak({owner:2}),[]);
+assert.deepEqual(streak({x:420}),[]);
