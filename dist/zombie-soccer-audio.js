@@ -16,26 +16,46 @@
   let peak=0;for(const c of rateData)for(const x of c)peak=Math.max(peak,Math.abs(x));
   return rateData.map(c=>Float32Array.from(c,x=>x*level/(peak||1)));
  }
- function voice(d,f0,seed,traits){
-  const rand=noise(seed),samples=new Float32Array(Math.ceil(d*RATE));
-  const [low,open,high,fall,grit]=traits;
-  const resonators=[band(low,114),band(open,175),band(high,300),band(2930,490),band(580,380)];
-  let ph=(1+rand())*.5,old=0,air=0;
-  for(let i=0;i<samples.length;i++){
-   const t=i/RATE,u=t/d,n=rand();
-   const rattle=1+.027*Math.sin(TAU*t*(19+seed%9))+.043*Math.sin(TAU*t*(38+seed%11));
-   const f=f0*(1+fall*Math.sin(Math.PI*Math.min(1,u*1.54))-.23*u+.025*Math.sin(TAU*t*6.6))*rattle;
+ // Cast-specific, fictional kid voices. The two banks differ in vowel,
+ // articulation and timing as well as pitch; both use a light vocal source.
+ const EFFORTS=Object.freeze({
+  ace:'effortBoy',mechanic:'effortBoy',zero:'effortBoy',riot:'effortBoy',
+  ruby:'effortGirl',liam:'effortGirl',scarlet:'effortGirl',luna:'effortGirl',
+  bunny:'effortGirl',yuki:'effortGirl',peach:'effortGirl'
+ });
+ function effortCueForHero(id){
+  return Object.hasOwn(EFFORTS,id)?EFFORTS[id]:null;
+ }
+ function childEffort(girl,variant){
+  const rand=noise((girl?817:463)+variant*71);
+  const d=(girl?[.174,.203,.156,.192]:[.194,.169,.216,.182])[variant];
+  const f0=(girl?[356,378,348,367]:[255,277,268,284])[variant];
+  const data=new Float32Array(Math.ceil(d*RATE));
+  // Boy: rounded /hʌ/ opens into a clipped /a/. Girl: front /jɛ/
+  // opens into /a/ with a lighter, quicker onset and brighter resonance.
+  const resonances=(girl?[470,850,1810,2490,3370]:[410,792,1320,1850,2910])
+   .map((hz,i)=>band(hz+i*(variant-1)*16,[135,158,205,260,410][i]));
+  const breathBand=band(girl?2560:1820,1020);
+  let ph=.11+Math.abs(rand())*.5,old=0;
+  const onset=girl?.011:.020,end=girl?.037:.044;
+  for(let i=0;i<data.length;i++){
+   const t=i/RATE,u=t/d,open=smooth((u-(girl?.09:.17))/(girl?.26:.32));
+   const bend=girl?(.18*Math.sin(Math.PI*Math.min(1,u*1.5))-.17*u):
+    (.155*smooth(u/.22)-.25*smooth((u-.48)/.52));
+   const f=f0*(1+bend+.012*Math.sin(TAU*t*(girl?8.4:7.1)));
    ph=(ph+f/RATE)%1;
-   const glottal=ph<.36?Math.sin(Math.PI*ph/.36)**1.6+(.18*grit)*Math.sin(TAU*2*ph):0;
-   const dx=glottal-old;old=glottal;air+=.075*(n-air);
-   const breath=(n-air*.8)*(.015+grit*.09+.076*u);
-   const throat=(dx+breath)*(1+.15*grit*Math.sin(TAU*32*t));
-   const closed=resonators[0](throat),wide=resonators[1](throat),mouth=resonators[2](throat);
-   const a=smooth((u-.10)/.42)*smooth((1-u)/.18);
-   samples[i]=env(t,d,.022+d*.09,.067+d*.20)*
-    (closed*(.80-.42*a)+wide*(.22+.64*a)+mouth*(.28+.37*a)+resonators[3](throat)*.17+resonators[4](breath)*.23);
+   const aperture=girl?.49:.42;
+   const pulse=ph<aperture?Math.sin(Math.PI*ph/aperture)**(girl?1.38:1.65):0;
+   const air=breathBand(rand()),aspiration=Math.exp(-t/(girl?.025:.034));
+   const sing=smooth((t-onset)/.016)*(1-smooth((u-.84)/.16));
+   const voiced=(pulse-old)*sing;old=pulse;
+   const src=voiced+air*(.025+.15*aspiration+.043*smooth((u-.77)/.23));
+   const [closed,wide,central,front,shine]=resonances.map(q=>q(src));
+   data[i]=env(t,d,.012,end)*(closed*(.58-.49*open)+wide*(.22+.67*open)+
+    central*(girl?.22+.40*open:.61+.13*open)+front*(girl?.63-.35*open:.18+.23*open)+
+    shine*(girl?.32:.19)+air*aspiration*(girl?.24:.33)+voiced*.26);
   }
-  return samples;
+  return clip([data],girl?.69:.72);
  }
  function whistle(){
   const random=noise(661),data=new Float32Array(Math.ceil(.38*RATE));
@@ -96,9 +116,9 @@
    crowd:[put(crowd(false))],
    away:[put(crowd(true))],
    groan:variants(6,i=>put(clip([cartoon(.16+i*.017,196+i*18,191+i)],.68))),
-   effortLow:variants(4,i=>put(clip([voice(.16+i*.022,150+i*15,370+i,[510,795+i*34,1360+i*62,.37,.23])],.70))),
-   effortHigh:variants(4,i=>put(clip([voice(.145+i*.019,231+i*15,570+i,[610,980+i*45,1740+i*85,.33,.18])],.67)))
+   effortBoy:variants(4,i=>put(childEffort(false,i))),
+   effortGirl:variants(4,i=>put(childEffort(true,i)))
   };
  }
- return {build};
+ return {build,effortCueForHero};
 });

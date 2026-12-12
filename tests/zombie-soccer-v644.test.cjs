@@ -245,10 +245,10 @@ assert.match(view,/g\.clearRect\(0,0,W,H\)/);
 assert.doesNotMatch(view,/g\.drawImage\(pitch,/);
 assert.match(view,/Z_TILE=192,Z_FOOT=158/);
 assert.match(html,/#pitch-tone\{[^}]+pointer-events:none[^}]+\.14[^}]+mask-composite:intersect/);
-assert.match(game,/\?v=663&lang=/);
+assert.match(game,/\?v=664&lang=/);
 assert.match(html,/soccer-white-bag-v660\.webp/);
 assert.match(view,/k===1&&sharpImage\(whiteBag\)\?whiteBag:roster/);
-console.log('PASS v663: existing soccer rules, exact shared board, immersive frame entry and return');
+console.log('PASS v664: existing soccer rules, exact shared board, immersive frame entry and return');
 // No-skill Soccer keeps one visual identity for every source of ball movement.
 const trailPath=Array.from({length:12},(_,i)=>({x:188+i*9,y:360}));
 let drawn=[];

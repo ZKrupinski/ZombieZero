@@ -136,11 +136,11 @@ function syncMatchSound(){
  if(sfxMaster)sfxMaster.gain.setTargetAtTime(muted||paused?0:.39,ac.currentTime,.008);
  if(muted||paused)for(const {source} of matchVoices)try{source.stop(ac.currentTime+.024);}catch{}
 }
-function matchCue(name,seed,x,gain,priority=false){
+function matchCue(name,seed,x,gain,priority=0){
  const bank=matchBank?.[name];if(!bank)return false;
  if(matchVoices.size>=4){
-  if(!priority)return false;
-  const old=[...matchVoices].find(v=>!v.priority)??matchVoices.values().next().value;
+  const old=[...matchVoices].filter(v=>v.priority<priority).sort((a,b)=>a.priority-b.priority)[0];
+  if(!old)return false;
   try{old.source.stop();}catch{}
   matchVoices.delete(old);
  }
@@ -162,15 +162,16 @@ function originalCue(name,seed){
 function cue(type,seed=0,e={}){
  if(muted||!ac||ac.state!=='running')return;
  const quiet=['wall','bump','return','volley','teamPass','tackle','receive'].includes(type);
- if(ac.currentTime-(soundAt.get(type)??-10)<(type==='bump'?.18:type==='return'?.14:quiet?.11:.22))return;
- soundAt.set(type,ac.currentTime);
+ const gate=type==='return'?'return:'+e.team:type;
+ if(ac.currentTime-(soundAt.get(gate)??-10)<(type==='bump'?.18:type==='return'?.14:quiet?.11:.22))return;
+ soundAt.set(gate,ac.currentTime);
  const x=e.x??CX;
- if(type==='whistle'&&matchCue('whistle',seed,CX,.62,true))return;
- if((type==='goal'||type==='own')&&matchCue(e.team===0?'crowd':'away',seed,CX,.90,true))return;
+ if(type==='whistle'&&matchCue('whistle',seed,CX,.62,2))return;
+ if((type==='goal'||type==='own')&&matchCue(e.team===0?'crowd':'away',seed,CX,.90,2))return;
  if(type==='bump')matchCue('groan',seed,x,.49);
  if(type==='return'){
-  const id=match[e.team]?.id,bright=['ruby','liam','scarlet','luna','bunny','yuki','peach'].includes(id);
-  matchCue(bright?'effortHigh':'effortLow',seed,x,e.team===0?.74:.54);
+  const voice=window.ZZSoccerAudio?.effortCueForHero(match[e.team]?.id);
+  if(voice)matchCue(voice,seed,x,e.team===0?.80:.65,1);
  }
  const main=({return:'hit',volley:'powerhit',bump:'trashHit',wall:'hit',teamPass:'hit',receive:'hit',intercept:'hit',tackle:'trashHit',shot:'hit'})[type];
  if(main&&originalCue(main,seed))return;
@@ -189,7 +190,7 @@ function localize(){
  $('options-close').setAttribute('aria-label',tr('close','옵션 닫기'));
  langSelect.options[0].textContent=tr('device','기기 언어');langSelect.value=langChoice;
  $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');$('sound').setAttribute('aria-pressed',String(!muted));
- $('back').href='./?v=663&return=soccer';fitFull();
+ $('back').href='./?v=664&return=soccer';fitFull();
 }
 langSelect.onchange=()=>{
  langChoice=langSelect.value;
