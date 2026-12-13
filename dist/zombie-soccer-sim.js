@@ -67,7 +67,7 @@ const keeperY=team=>base(team)+sign(team)*39;
 const axis=v=>clamp(Number(v)||0,-1,1);
 function rng(s){let x=s.rng|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0;return s.rng/4294967296}
 function emit(s,type,p=null){
- s.events.push({id:++s.eventId,tick:s.tick,type,team:p?.team??null,x:p?.x??CX,y:p?.y??CY,...(p?.skill?{skill:p.skill}:{})});
+ s.events.push({id:++s.eventId,tick:s.tick,type,team:p?.team??null,x:p?.x??CX,y:p?.y??CY,...(p?.skill?{skill:p.skill}:{}),...(p?.ballId!=null?{ballId:p.ballId}:{}),...(p?.stacked?{stacked:true}:{})});
  if(s.events.length>36)s.events.shift();
 }
 function ball(s,x,y,vx,vy,team=-1){
@@ -293,6 +293,8 @@ function shotEffects(s,team){
  return {skill:pierce?'pierce':power?'power':'fire',fire,pierce,power,seconds:1.10,team,hits:(pierce?3:0)+(fire?1:0),hitIds:0};
 }
 function specialReturn(s,k,b,bend,offset,pace){
+ // Assign a fresh payload from the returning keeper, not the arriving shot.
+ // Multiple timers may stack within that side only; an unbuffed return clears it.
  b.special=shotEffects(s,k.team);
  if(!b.special)return false;
  const {fire,pierce,power}=b.special;
@@ -319,7 +321,7 @@ function keeperReturn(s,k,b,px=b.x,py=b.y){
  const along=k.vx*bend/Math.hypot(bend,dy);
  const drive=Math.abs(k.vx)*(.19+.12*clean)+clamp(along,-115,235)*.34;
  const pace=clamp((329+incoming*.19+42*face+22*clean+drive)*k.profile.force,330,630);
- const contact={team:k.team,x:hit.x,y:hit.y};
+ const contact={team:k.team,x:hit.x,y:hit.y,ballId:b.id};
  const front=k.y+(dy<0?hit.box.t:hit.box.d);
  b.pass=null;b.links=0;b.y=front+dy*(BALL_R+1);b.x=clamp(hit.x,X0+BALL_R,X1-BALL_R);
  b.owner=null;b.team=k.team;b.touchTeam=k.team;b.playTeam=k.team;b.cleanKick=true;b.last=k.id;b.lock=.13;b.inv=.075;b.loose=0;b.boost=clamp((pace-390)/370,.18,.54);
@@ -328,7 +330,10 @@ function keeperReturn(s,k,b,px=b.x,py=b.y){
  if(!special)setVelocity(b,bend,dy,pace);
  if(special||Math.abs(bend)<.82)trackShot(s,k.team);
  k.hit=k.hitSpan=special?.27:.18;s.stats.returns[k.team]++;s.stats.lastTeam=k.team;
- if(special)emit(s,'superShot',{...contact,skill:b.special.skill});
+ if(special){
+  const {skill,fire,pierce,power}=b.special;
+  emit(s,'superShot',{...contact,skill,stacked:Number(fire)+Number(pierce)+Number(power)>1});
+ }
  else emit(s,'return',contact);
  return true;
 }
@@ -610,7 +615,7 @@ function zombieContact(s,b,px,py){
   if((receiving||intercept||settling)&&b.owner===null&&!s.balls.some(p=>p.owner===z.id)){
    if(receiving){s.stats.receives[z.team]++;emit(s,'receive',z);}
    else{s.claimAt=s.tick*DT+2.7+rng(s)*2.1;s.stats.dribble++;b.links=0;emit(s,intercept?'intercept':'dribble',z);}
-   b.pass=null;b.owner=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carryDir=sign(z.team);
+   b.pass=null;b.special=null;b.owner=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carryDir=sign(z.team);
    b.carry=receiving?.32+rng(s)*.22:.61+rng(s)*.36;b.last=z.id;b.vx=b.vy=0;return;
   }
   const ux=b.vx/(speed||1),uy=b.vy/(speed||1);

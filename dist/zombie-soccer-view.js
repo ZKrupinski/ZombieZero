@@ -39,7 +39,7 @@ let lang=supported.includes(langBase(requested))?langBase(requested):langChoice=
 const teamWords={
  settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Next match','次の試合'],streak:['{0} WIN STREAK!','{0}連勝！'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
  shot:['SHOT!','シュート！'],intercept:['INTERCEPT!','カット！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],
- sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],teamPass:['PASS!','パス！'],tackle:['TACKLE!','タックル！'],receive:['ONE-TWO!','ワンツー！'],
+ comboShot:['COMBO SHOT!','コンボシュート！'],sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],teamPass:['PASS!','パス！'],tackle:['TACKLE!','タックル！'],receive:['ONE-TWO!','ワンツー！'],
  volley:['VOLLEY!','ボレー！'],goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
 };
 const tr=(k,ko)=>(lang==='en'?teamWords[k]?.[0]:lang==='ja'?teamWords[k]?.[1]:null)||ko;
@@ -327,9 +327,13 @@ touchZone.onpointerup=e=>{
 touchZone.onlostpointercapture=touchZone.onpointercancel=e=>{if(e.pointerId===ptr){ptr=null;inputX=null;}};
 function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return inputX!==null?{x:inputX}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA')};}
 function event(e){
+ // A replacement removes the old comic skill callout for this ball only.
+ if(e.ballId!=null&&(e.type==='return'||e.type==='superShot')){
+  for(let j=banners.length-1;j>=0;j--)if(banners[j].type==='superShot'&&banners[j].ballId===e.ballId)banners.splice(j,1);
+ }
  if(e.type==='superSupply')itemBirths?.add(e.x,e.y,40,superArt[e.skill][1],e.tick*DT);
  const words={teamPass:'패스!',tackle:'태클!',receive:'받았다!',volley:'발리슛!',goal:'골!',own:'자책골!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',shot:'슛!',intercept:'가로챘다!',overtime:'골든골'};
- const text=e.type==='superShot'?superName(e.skill):words[e.type]&&tr(e.type,words[e.type]);cue(e.type==='kickoff'?'whistle':e.type,e.id,e);
+ const text=e.type==='superShot'?(e.stacked?tr('comboShot','콤보 슛!'):superName(e.skill)):words[e.type]&&tr(e.type,words[e.type]);cue(e.type==='kickoff'?'whistle':e.type,e.id,e);
  if(e.type==='wall'||e.type==='superShot'||e.type==='return'||e.type==='bump'||e.type==='bodyBump'||e.type==='volley'||e.type==='tackle'||e.type==='kickoff'){
   const x=Math.max(36,Math.min(W-36,e.x)),y=Math.max(31,Math.min(H-31,e.y));
   impactFX.push({x,y,t:0,id:e.id,kind:e.type,skill:e.skill});if(impactFX.length>36)impactFX.shift();
@@ -343,7 +347,7 @@ function event(e){
   const big=['goal','own','overtime'].includes(e.type);
   const show=big||(e.type==='superShot'?!banners.some(b=>b.type==='superShot'&&b.team===e.team&&b.life>.20):
    !banners.some(b=>!b.big&&b.life>.39&&Math.hypot(b.x-e.x,b.y+42-e.y)<96));
-  if(show){if(big)banners.length=0;banners.push({text,x:big?CX:Math.max(100,Math.min(W-100,e.x)),y:big?CY-87:(e.type==='superShot'&&e.team===1?Math.max(111,e.y+50):Math.max(25,e.y-39)),life:big?.82:.69,age:0,big,team:e.team,type:e.type,skill:e.skill,tilt:e.id%2?-.10:.10});if(banners.length>6)banners.shift()}
+  if(show){if(big)banners.length=0;banners.push({text,x:big?CX:Math.max(100,Math.min(W-100,e.x)),y:big?CY-87:(e.type==='superShot'&&e.team===1?Math.max(111,e.y+50):Math.max(25,e.y-39)),life:big?.82:.69,age:0,big,team:e.team,type:e.type,skill:e.skill,ballId:e.ballId,tilt:e.id%2?-.10:.10});if(banners.length>6)banners.shift()}
  }
  if(['wall','bump','bodyBump','goal','own','return','tumble','whiff','volley','teamPass','tackle','receive','intercept','shot','superShot','superBreak','superReady'].includes(e.type)){
   const n=e.type==='goal'||e.type==='own'?16:state.balls.length>3?4:e.type==='superShot'?16:e.type==='superBreak'?10:e.type==='wall'?5:e.type==='tumble'?10:6;
@@ -422,7 +426,7 @@ function paintBall(b){
   length+=step;points.push(p);last=p;
  }
  if(length<1.5)return;
- const {skill}=b.special??{},mix=b.special?.fire&&skill!=='fire'?'fire':b.special?.power&&skill!=='power'?'power':null;
+ const {skill,team}=b.special??{},mix=b.special?.fire&&skill!=='fire'?'fire':b.special?.power&&skill!=='power'?'power':null;
  const reach=Math.min(1,length/20),edge=[];
  let travelled=0;
  for(let j=0;j<points.length;j++){
@@ -435,7 +439,7 @@ function paintBall(b){
  }
  g.save();
  const pal=skill&&superArt[skill];
- for(const [width,alpha,color] of pal?[[mix?1.22:1,.44,mix?superArt[mix][0]:pal[0]],[.72,.73,pal[1]],[.28,.90,pal[2]]]:[[1,.25,'#ffe8a0'],[.77,.46,'#ffe8a0'],[.40,.69,'#fff3ce']]){
+ for(const [width,alpha,color] of pal?[[mix?1.23:1.11,.72,colors[team]],[1,.48,mix?superArt[mix][0]:pal[0]],[.72,.73,pal[1]],[.28,.90,pal[2]]]:[[1,.25,'#ffe8a0'],[.77,.46,'#ffe8a0'],[.40,.69,'#fff3ce']]){
   g.globalAlpha=alpha;g.fillStyle=color;g.beginPath();
   edge.forEach((p,j)=>{const x=p.x+p.nx*width,y=p.y+p.ny*width;if(j)g.lineTo(x,y);else g.moveTo(x,y)});
   for(let j=edge.length-1;j>=0;j--){const p=edge[j];g.lineTo(p.x-p.nx*width,p.y-p.ny*width);}
@@ -487,7 +491,29 @@ function paintBallFace(b){
   g.restore();
  }
  ballStamp(b.x,b.y,d?.spin??0,d?.angle??0);
+ if(b.special)paintShotBadge(b);
 }
+const shotBadgeSkills=['fire','pierce','power'];
+function paintShotBadge(b){
+ const charge=b.special,col=colors[charge.team],ids=shotBadgeSkills.filter(id=>charge[id]);
+ if(!col||!ids.length)return;
+ g.save();
+ // Match scoreboard colors. Keep the element colors inside this team-colored frame.
+ ring(b.x,b.y,16,16,'#122034',4.5);
+ ring(b.x,b.y,16,16,col,2.7);
+ const w=ids.length*15+5,edge=w/2;
+ const x=Math.max(edge+3,Math.min(W-edge-3,b.x));
+ const y=b.y+(b.y>Y1-30?-25:26);
+ g.translate(x,y);g.scale(1,nativeY);
+ g.fillStyle='#101c2af2';g.strokeStyle=col;g.lineWidth=1.8;
+ g.beginPath();g.roundRect(-edge,-9,w,18,5);g.fill();g.stroke();
+ ids.forEach((id,i)=>{
+  g.save();g.translate((i-(ids.length-1)/2)*15,0);
+  drawSkillIcon(id,15);g.restore();
+ });
+ g.restore();
+}
+
 function paintGoals(){
  for(let end=0;end<2;end++){
   const y=end?S.Y0:Y1,net=goals[end],hit=netImpulse[end];
@@ -635,6 +661,13 @@ function drawImpactFX(){
   g.drawImage(im,sx,sy,size,size,-w/2,-w/2,w,w);g.restore();
  }
 }
+function trackBallPath(d,b,tick){
+ // Charge is a distinct payload per return. Never repaint the old path in
+ // the other keeper's colors or keep a charged trail after it wears off.
+ if(d.charge!==b.special){d.path.length=0;d.charge=b.special;}
+ if(b.owner!==null){d.path.length=0;return;}
+ if(tick%2===0){d.path.push({x:b.x,y:b.y});if(d.path.length>12)d.path.shift();}
+}
 function frame(now){
  const dt=Math.min(.065,(now-(previous||now))/1000);previous=now;
  if(nextMatchAt>0&&!document.hidden&&!options.open){
@@ -651,7 +684,7 @@ function frame(now){
    if(state.phase==='end'){playing=false;recordMatchResult(state.score);prepared=prepareNextClubs();nextMatchAt=RESULT_SECONDS;menu('end');break}
    for(const b of state.balls){
     let d=paths.get(b.id);if(!d){d={path:[],spin:0,angle:Math.atan2(b.vy,b.vx),x:b.x,y:b.y};paths.set(b.id,d)}
-    if(state.tick%2===0){if(b.owner===null){d.path.push({x:b.x,y:b.y});if(d.path.length>12)d.path.shift()}else d.path.length=0;}
+    trackBallPath(d,b,state.tick);
     const dx=b.x-d.x,dy=b.y-d.y,rolled=Math.hypot(dx,dy);
     if(rolled>.12){d.spin+=Math.min(1.2,rolled/BALL_R);d.angle=Math.atan2(dy,dx);}
     d.x=b.x;d.y=b.y;
