@@ -32,7 +32,7 @@ balls=[newBall(225,435,0,-450,false)];
 const ball=balls[0],beforeV=ball.vy;
 for(let i=0;i<45;i++)update(.016);
 check(ball.vy===beforeV,'piercing ball retains its direction through multiple zombies');
-check(targets.every(z=>z.hp===18),'3 separate enemies receive exactly 2x critical damage on one pass');
+check(targets.every(z=>Math.abs(z.hp-(20-2*hero().damage))<1e-9),'3 separate enemies receive exactly 2x critical damage on one pass');
 check(criticalPopups.filter(f=>f.pierce).length===1,'at most one live piercing critical announcement across the combo');
 check(targets.every(z=>foes.includes(z)),'piercing is not unintended instant one-shot kill');
 check(ball.pierceContacts.size<=1,'collision contacts are removed when the ball leaves a target');
@@ -41,12 +41,12 @@ check(has('pierce'),'piercing remains active for its full timed window');
 foes=[enemy(208.5,290),dummy];balls=[newBall(225,333,0,-190,false)];
 const overlap=foes[0];
 for(let i=0;i<8;i++)update(.016);
-check(overlap.hp===18,'staying inside one collider does not damage every substep');
+check(Math.abs(overlap.hp-(20-2*hero().damage))<1e-9,'staying inside one collider does not damage every substep');
 // Bosses receive critical *damage*, but are never auto-killed.
 const boss={...enemy(191,290),boss:true,form:3,max:100,hp:100,kind:4,w:66,h:88};
 foes=[boss,dummy];balls=[newBall(225,391,0,-360,false)];
 for(let i=0;i<16;i++)update(.016);
-check(boss.hp===98&&foes.includes(boss),'boss takes exactly one 2x critical hit per crossing');
+check(Math.abs(boss.hp-(100-2*hero().damage))<1e-9&&foes.includes(boss),'boss takes exactly one 2x critical hit per crossing');
 // Once the pickup times out, enemy hits return to ordinary bounce behavior.
 foes=[enemy(208.5,334),dummy];balls=[newBall(225,385,0,-420,false)];
 active.pierce=.001;

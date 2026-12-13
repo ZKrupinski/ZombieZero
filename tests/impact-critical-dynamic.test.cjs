@@ -46,11 +46,11 @@ screenShake.until=0;screenShake.hero=false;cameraKick=0;
 let z=testZombie(0),oldX=z.x,oldY=z.y;
 foes=[z,spare];Math.random=()=>.99;
 hit(z,{x:280,y:-200});
-check(z.hp===2,'ordinary full-health green survives one hit');
+check(Math.abs(z.hp-(z.max-hero().damage))<1e-9,'ordinary full-health green survives one hit');
 check(z.x>oldX&&z.y<oldY,'non-lethal hit causes directional knockback with space available');
 check(z.flash>.2&&hitFlashes.length>0,'impact flash is stronger and attached to struck target');
 check(screenShake.power>=2.6*1.15&&screenShake.power<=5.2*1.15,'non-lethal hit keeps a compact camera impulse');
-let nextHP=z.hp;hit(z,{x:280,y:-200});check(z.hp===nextHP-1,'another ordinary hit subtracts one HP');
+let nextHP=z.hp;hit(z,{x:280,y:-200});check(Math.abs(z.hp-(nextHP-hero().damage))<1e-9,'another ordinary hit subtracts base attack');
 hit(z,{x:280,y:-200});check(!foes.includes(z),'third ordinary hit kills');
 check(enemyDeaths[enemyDeaths.length-1].critical===false,'three-hit death uses normal animation');
 // Guaranteed critical die roll: full-health non-boss dies in exactly one blow.
@@ -73,7 +73,7 @@ damage(z,100,true);
 check(enemyDeaths[0].critical===false,'burn damage never displays critical death');
 let boss={...testZombie(0),boss:true,bossForm:0,hp:24,max:24,kind:4};
 enemyDeaths=[];foes=[boss,spare];Math.random=()=>0;
-hit(boss,{x:0,y:-300});check(boss.hp===23,'boss cannot be one-shot crit');
+hit(boss,{x:0,y:-300});check(Math.abs(boss.hp-(24-hero().damage))<1e-9,'boss cannot be one-shot crit');
 // Knockback is limited by occupied space and road boundaries.
 z=testZombie(0,ENEMY_LEFT_X,130);const adjacent=testZombie(0,ENEMY_LEFT_X+ENEMY_PITCH,130);
 foes=[z,adjacent,spare];

@@ -44,7 +44,7 @@ vm.createContext(sandbox);
 vm.runInContext(game+`
 function check(x,msg){if(!x)throw Error(msg)}
 start();serve();selectedHero=0;hud();
-check($('hud-heart-count').textContent==='×3','starting Ace has three big displayed lives');
+check($('hud-heart-count').textContent==='×4','starting Ace has four big displayed lives');
 check($('lives').textContent==='','footer no longer repeats hearts');
 selectedHero=2;lives=2;hud();
 check($('hud-heart-count').textContent==='×2','Liam life display follows selected hero');
