@@ -15,6 +15,7 @@ const state=new Function(`
  let enemyDeaths=[1],enemyPieces=[1],barrelBlasts=[1],hitFlashes=[1];
  let ballContactFX=[1],trashContactFX=[1];
  let junk=[1],bossTrashShots=[1],rockets=[1],bazookaBlasts=[1],items=[1];
+ const births=[1],itemBirths={clear(){births.length=0}};
  const dodgeGhosts=[1],standRetreat=[1];
  let clearBurst=8,cheerTime=9,swing=2,heroAttackTime=3,cameraKick=5;
  const screenShake={until:999,power:7};
@@ -26,7 +27,7 @@ const state=new Function(`
  return {
   queues:[particles,ballVanish,criticalPopups,itemPickupFX,fx,
    enemyDeaths,enemyPieces,barrelBlasts,hitFlashes,ballContactFX,trashContactFX,
-   junk,bossTrashShots,rockets,bazookaBlasts,items,dodgeGhosts,standRetreat],
+   junk,bossTrashShots,rockets,bazookaBlasts,items,births,dodgeGhosts,standRetreat],
   counters:[clearBurst,cheerTime,swing,heroAttackTime,cameraKick,
    screenShake.until,screenShake.power,poisonFlash,resistFlash],
   failureScene,citizens,fortressWalls,fortressStock

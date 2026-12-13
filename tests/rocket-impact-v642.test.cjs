@@ -13,7 +13,8 @@ const g={globalAlpha:1,save(){stacks++},restore(){stacks--},translate(x,y){motio
 const z=(x,y,extras={})=>({x:x-10,y:y-10,w:20,h:20,kind:0,form:0,hp:1,max:1,seed:1,...extras});
 const east=z(245,300),west=z(155,300),north=z(200,255),south=z(200,345),center=z(200,300),outside=z(340,300);
 const boss=z(210,290,{hp:10,max:10,boss:true});
-const ctx={W:450,H:710,g,mode:'playing',runMode:'campaign',score:0,combo:0,clock:1,fxEnabled:true,
+let itemBirthClears=0;
+const ctx={itemBirths:{clear(){itemBirthClears++}},W:450,H:710,g,mode:'playing',runMode:'campaign',score:0,combo:0,clock:1,fxEnabled:true,
  window:{ZZGreenDeath:{ready:true,draw:(_g,z)=>deaths.push(z)}},
  foes:[east,west,north,south,center,boss,outside],citizens:[],balls:[],items:[],hitFlashes:[],enemyDeaths:[],
  criticalPopups:[],fireWaves:[],active:{},TYPES:[{color:'#a9d67c'}],
@@ -66,7 +67,7 @@ assert.ok(frames.slice(0,5).flatMap(f=>f.cores).every(c=>c.r<=16&&c.stops.at(-1)
 assert.ok(frames.flatMap(f=>f.squares).every(s=>s.fill.stops?.length===3),'never a solid rectangular flash');
 assert.equal(frames.at(-1).sparks.length,0);
 assert.equal(stacks,0);
-run('clearSkills(true)');assert.equal(run('bazookaBlasts.length'),1);run('clearSkills()');assert.equal(run('bazookaBlasts.length'),0);
+run('clearSkills(true)');assert.equal(run('bazookaBlasts.length'),1);run('clearSkills()');assert.equal(run('bazookaBlasts.length'),0);assert.equal(itemBirthClears,2,'each skill reset clears item spawn effects');
 ctx.window.ZZGreenDeath.ready=false;
 ctx.foes=[z(200,300)];
 run('mode="playing";rockets=[{tx:200,ty:300,radius:64,t:0,duration:.01}];updateBazooka(.02)');
