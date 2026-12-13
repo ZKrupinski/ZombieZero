@@ -12,7 +12,7 @@ assert(title.includes('id="boot-start" class="boot-start" type="button" aria-lab
  'the same real start button is preserved for touch and Enter/Space');
 const startMarkup=title.match(/<button id="boot-start"[\s\S]*?<\/button>/)[0],startCSS=fs.readFileSync('dist/title-start-v568.css','utf8');
 assert.equal((startMarkup.match(/<img\b/g)||[]).length,1,'single stable raster prevents frame-size jumps');
-assert(startMarkup.includes('class="boot-idle"')&&!startMarkup.includes('boot-start-fallback')&&startCSS.includes('data-art-ready="true"'),'decoded raster only, no placeholder');
+assert(startMarkup.includes('class="boot-idle"')&&startMarkup.includes('boot-start-fallback')&&startCSS.includes('data-art-ready="true"'),'decoded raster and accessible backup label');
 assert(title.indexOf('boot-logo-image')<title.indexOf('id="boot-start"'),'button appears after logo');
 assert(!title.includes('INSERT COIN · TOUCH TO START'),'old duplicate coin text removed');
 assert(title.includes('NOVALIGHT x AHNDANTE x BLACKRAIN'),'copyright signature exactly matches');
@@ -41,6 +41,6 @@ assert(v125.includes('.boot-arcade-start{opacity:1!important}')&&v125.includes('
 assert(app.includes("bootStart.addEventListener('click',async()=>"),'native boot click retained');
 assert(app.includes("enterMobileFullscreen(); // One automatic attempt, before the first await."),
  'mobile fullscreen gesture remains synchronous');
-assert(app.includes("bootStart.setAttribute?.('aria-busy','true')")&&app.includes('await Promise.all([preloadInitialScene(),selectionStartReady])')&&!app.includes('bootStart.textContent='),'asset decode/loading retained without destroying button art');
+assert(app.includes("bootStart.setAttribute?.('aria-busy','true')")&&app.includes('await preloadInitialScene()')&&!app.includes('bootStart.textContent='),'asset decode/loading retained without destroying button art');
 assert(sw.includes('-v125-arcade-title'),'PWA cache version invalidates stale CSS');
 console.log('PASS v125: standalone title gradient, two-line exact copyright, alternating 8-bit text, responsive safe areas, intact native boot loading.');

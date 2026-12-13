@@ -247,7 +247,7 @@ function updateLabels(){
    if(!img||!img.src||typeof img.addEventListener!=='function'||found.has(img))return;
    found.add(img);images.push(img);
   };
-  for(const img of Array.from(document.images||[]))if(!img.hidden)add(img);
+  for(const img of Array.from(document.images||[]))if(!img.hidden&&img.dataset?.bootOptional!=='true')add(img);
   const hero=window.ZZHeroAnimationsV55;
   add(hero?.idle);add(hero?.attack);
   add(window.ZZHeroCarAttack?.image);
@@ -330,24 +330,21 @@ function updateLabels(){
  window.ZZHeroArtReady=id=>selectedHeroImages(id).every(img=>img.complete&&img.naturalWidth>0);
  window.ZZEnsureHeroArt=id=>Promise.all(selectedHeroImages(id).map(awaitDecodedImage));
  if(boot&&bootStart){
-  // Keep the fallback label until the browser has decoded the complete raster.
-  // Never replace the button's children during loading or retry.
+  // The text start control is usable immediately. Upgrade it to the approved
+  // bitmap only when decoding succeeds; decorative art never blocks play.
   const bootArt=bootStart.querySelector?.('.boot-idle');
   const prepareStartArt=async(img,onReady)=>{
    try{
     if(!img)return false;
     await awaitDecodedImage(img);
-    if(typeof img.decode==='function')await img.decode();
     if(!img.naturalWidth||!img.naturalHeight)return false;
     onReady();return true;
    }catch{return false}
   };
-  const bootArtReady=prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true');
-  bootArtReady.then(ok=>{if(bootArt&&!ok&&bootStatus){bootStatus.hidden=false;bootStatus.textContent=shellText('시작 이미지 로딩 실패 · 새로고침하여 다시 시도하세요.');}});
+  void prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true');
   const selectionStartArt=typeof Image==='function'?new Image():null;
   if(selectionStartArt)selectionStartArt.src='assets/ui/start-v567/idle.png';
-  const readySelection=()=>prepareStartArt(selectionStartArt,()=>{root.style.setProperty('--zz-selection-start-art','url('+JSON.stringify(selectionStartArt.src)+')');root.classList.add('zz-selection-start-art-ready');});
-  let selectionStartReady=readySelection();
+  void prepareStartArt(selectionStartArt,()=>{root.style.setProperty('--zz-selection-start-art','url('+JSON.stringify(selectionStartArt.src)+')');root.classList.add('zz-selection-start-art-ready');});
   let soccerReturn=false;try{soccerReturn=new URLSearchParams(location.search).get('return')==='soccer'&&!!sessionStorage.getItem('zz-soccer-v654')}catch{}
   bootStart.addEventListener('click',async()=>{
    if(sceneLoading||boot.hidden||bootStart.classList.contains('is-pressed'))return;
@@ -370,8 +367,7 @@ function updateLabels(){
    if(bootMeter)bootMeter.hidden=false;
    try{
     if(window.ZZFreshBoot)try{await window.ZZFreshBoot}catch(error){console.warn('Game freshness check:',error)}
-    const [,startArtOK]=await Promise.all([preloadInitialScene(),selectionStartReady]);
-    if(selectionStartArt&&!startArtOK){selectionStartReady=readySelection();throw new Error('GAME START 이미지 준비 실패');}
+    await preloadInitialScene();
     // Commit the scene swap only when the first play-ready frame is complete.
     boot.hidden=true;
     if(bootScene)bootScene.hidden=true;
@@ -379,7 +375,7 @@ function updateLabels(){
     root.classList.add('zz-scene-selection','zz-boot-complete');
     updateLabels();fit();
    }catch(err){
-    if(bootStatus)bootStatus.textContent=window.ZZLocale?.language!=='ko'&&window.ZZLocale?window.ZZLocale.t('loadError',''):'리소스 준비 실패 · '+(err?.message||'알 수 없는 오류')+' · 다시 시도하세요.';
+    if(bootStatus)bootStatus.textContent=window.ZZLocale?.language!=='ko'&&window.ZZLocale?window.ZZLocale.t('loadError',''):'리소스 준비 실패 · '+(err?.message||'알 수 없는 오류')+' · GAME START를 눌러 다시 시도하세요.';
     root.classList.remove('zz-scene-loading');
     root.classList.add('zz-scene-title');
     bootStart.disabled=false;
@@ -388,13 +384,13 @@ function updateLabels(){
    }finally{sceneLoading=false;bootStart.removeAttribute?.('aria-busy')}
   });
   if(desktopPopup||soccerReturn){
-   const begin=()=>{if(desktopPopup)restoreDesktopWindow();bootArtReady.then(()=>bootStart.click());};
-   if(document.readyState==='complete')setTimeout(begin,0);else window.addEventListener('load',begin,{once:true});
+   const begin=()=>{if(desktopPopup)restoreDesktopWindow();bootStart.click();};
+   setTimeout(begin,0);
   }
   window.addEventListener('keydown',e=>{
    if(!boot.hidden&&(e.code==='Space'||e.key==='Enter')){
     e.preventDefault();e.stopImmediatePropagation?.();
-    if(!e.repeat&&!sceneLoading&&(!bootArt||bootStart.dataset?.artReady==='true'))bootStart.click();
+    if(!e.repeat&&!sceneLoading)bootStart.click();
    }
   },true);
  }

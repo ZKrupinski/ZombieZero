@@ -8,10 +8,11 @@ assert(game.includes("button.classList.add('zz-start-activated')")&&game.include
 assert(/start-button-v567\.css\?v=\d+/.test(html));
 const markup=html.match(/<button id="boot-start"[\s\S]*?<\/button>/)[0];
 assert.equal((markup.match(/<img\b/g)||[]).length,1);
-assert(!markup.includes('boot-start-fallback')&&!boot.includes('boot-start-fallback')&&markup.includes('style="visibility:hidden"')&&boot.includes('visibility:hidden')&&boot.includes('data-art-ready="true"'));
-assert(html.includes('html:not(.zz-selection-start-art-ready)')&&css.includes('visibility:hidden;pointer-events:none')&&!css.includes('linear-gradient'));
+assert(markup.includes('boot-start-fallback')&&!markup.includes('style="visibility:hidden"'));
+assert(boot.includes('[data-art-ready="true"] .boot-start-fallback{display:none}'));
+assert(css.includes('visibility:visible;pointer-events:auto')&&css.includes('color:#fff0be!important'));
 assert(boot.includes('object-fit:contain!important')&&boot.includes('aspect-ratio:2048 / 682')&&boot.includes('overflow:hidden!important'));
 assert(html.indexOf('title-start-v568.css?')<html.indexOf('<body>'),'title layout loaded before display');
-assert(app.includes("await img.decode()")&&app.includes("bootStart.dataset.artReady='true'")&&app.includes('selectionStartReady'));
+assert(app.includes("Promise.race([img.decode()")&&app.includes("bootStart.dataset.artReady='true'")&&app.includes('void prepareStartArt(selectionStartArt'));
 assert(!app.includes("bootStart.textContent="),'preserve raster across loading and retry');
 console.log('PASS stable decoded title and selection start buttons with shared geometry and preserved loading state');
