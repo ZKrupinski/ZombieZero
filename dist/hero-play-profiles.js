@@ -6,17 +6,17 @@
  // Base move, coverage and damage come from the original roster. Profiles
  // below add distinct serve/return pace, steering response and rally angle.
  const data={
-  ace:      [500,86,1.1,1,1.00,1,.42,.96],
-  ruby:     [760,48,0.95,0.98,.89,1,.57,1.08],
-  liam:     [380,54,2.2,1.13,1.18,1,.29,.88],
-  mechanic: [540,60,1.15,1.04,1.00,1,.49,1.24],
-  scarlet:  [620,55,1.65,1.08,1.09,1,.35,1.07],
-  luna:     [530,58,1.05,0.95,.96,1,.47,1.01],
-  bunny:    [710,51,1.15,1.06,.94,1,.52,1.13],
-  zero:     [490,47,1.95,1.11,1.14,1,.36,.87],
-  riot:     [570,57,1.45,1.06,1.07,1,.40,1.17],
-  yuki:     [790,44,0.9,0.94,.90,1,.62,.89],
-  peach:    [440,72,1.25,0.93,.93,1,.32,1.04]
+  ace:      [510,68,1,1,1,1,0.43,0.98],
+  ruby:     [600,56,1.08,1.0,0.95,1,0.52,1.06],
+  liam:     [468,58,1.38,1.04,1.04,1,0.36,0.94],
+  mechanic: [525,63,1.16,1.04,1,1,0.48,1.3],
+  scarlet:  [545,56,1.58,1.18,1.23,1,0.42,1.03],
+  luna:     [515,59,1.08,0.96,0.96,1,0.46,1.01],
+  bunny:    [650,53,1.14,1.1,0.98,1,0.53,1.12],
+  zero:     [460,49,1.94,1.06,1.14,1,0.34,0.9],
+  riot:     [550,62,1.44,1.04,1.08,1,0.41,1.12],
+  yuki:     [790,44,0.92,0.94,0.9,1,0.62,0.89],
+  peach:    [440,84,1.18,0.93,0.93,1,0.32,1.04]
  };
  const profiles=Object.freeze(Object.fromEntries(Object.entries(data).map(([id,[speed,reach,power,shot,force,guard,response,curve]])=>
   [id,Object.freeze({speed,reach,power,shot,force,guard,response,curve})])));
@@ -26,8 +26,8 @@
  function reach(base,id,bonus){return base+Math.min(47,Math.max(0,Number(bonus)||0));}
  function serveSpeed(id,base,bonus=0){return base*get(id).shot*(1+Math.max(0,bonus)/100);}
  function returnSpeed(id,speed,bonus=0){
-  const p=get(id),ruby=id==='ruby',pace=p.shot*(1+Math.max(0,bonus)/100),cap=(ruby?650:600)*pace;
-  return Math.min(cap,Math.max(385*pace,speed+(ruby?35:7)*pace));
+  const p=get(id),ruby=id==='ruby',pace=p.shot*(1+Math.max(0,bonus)/100),cap=(ruby?620:600)*pace;
+  return Math.min(cap,Math.max(385*pace,speed+(ruby?14:7)*pace));
  }
  const chassis={
   ace:[[-35,598,35,612],[-37,612,36,628]],ruby:[[-33,598,34,612],[-34,612,34,628]],

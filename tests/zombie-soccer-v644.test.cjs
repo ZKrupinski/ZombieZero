@@ -296,10 +296,11 @@ assert.equal(new Set(heroIds.map(id=>JSON.stringify(innate.chassisFor(id)))).siz
 assert.equal(new Set(heroIds.map(id=>JSON.stringify(make(52,90,[{id},{}]).keep[0].profile))).size,11);
 assert.ok(innate.move(375,1000)<innate.move(720,0));
 assert.ok(innate.reach(46,'ruby',27)<innate.reach(82,'ace',0));
-assert.ok(innate.serveSpeed('liam',385)>innate.serveSpeed('ruby',385)*1.1);
+assert.ok(innate.serveSpeed('liam',385)>innate.serveSpeed('ruby',385));
+assert.ok(innate.serveSpeed('scarlet',385)>innate.serveSpeed('liam',385)*1.10);
 const K=id=>make(3,90,[{id},{id:'ace'}]).keep[0].profile;
 const maxGear=make(3,90,[{id:'liam',speed:99999,reach:99999,power:99999},{id:'ace'}]).keep[0].profile;
-assert.ok(K('ruby').top>maxGear.top&&K('ace').r>K('ruby').r&&K('liam').force>K('ruby').force*1.2);
+assert.ok(K('ruby').top>maxGear.top&&K('ace').r>K('ruby').r&&K('liam').force>K('ruby').force*1.05&&K('scarlet').force>K('liam').force*1.10);
 assert.equal(innate.sweepBox(-75,610,75,610,-34,598,36,628,8)<.5,true);
 assert.equal(innate.sweepBox(-75,645,75,645,-34,598,36,628,8),Infinity);
 assert.equal(innate.sweepBox(-53,580,53,580,-34,598,36,628,8),Infinity);

@@ -6,7 +6,7 @@
  const closeLabel=()=>{const close=$('garage-close'),label=L('차고 닫기');close?.setAttribute?.('aria-label',label);if(close)close.textContent=L('닫기 ×');};
  let panel,body,note,garageHero;
  const slots=['무기','공','차량'];
- const styles=["넓은 수비 범위 · 안정적인 코너 컨트롤","빠른 이동 · 중심 타격 넉백 · 스킬 +18%","최고 공격력 · 2회 리턴마다 연쇄 충격","넓은 반사각 · 벽 반사 후 연쇄 타격","3번째 리턴 프리즘 강타 · 스킬 +12%","스킬 +45% · 중첩 공격 최대 +32%","연속 리턴 속도 최대 +20%","약해진 적 마무리 · 보스 추가 피해","5회 타격마다 광역 넉백","최고 이동 속도 · 투사체 회피 가속","최고 체력·내성 · 적 감속 및 화염 확산"];
+ const styles=["균형형 · 안정적인 코너 수비","민첩한 이동 · 정타 넉백 · 스킬 +8%","묵직한 타격 · 2회 리턴마다 연쇄 충격","넓은 반사각 · 벽 반사 후 연쇄 타격","최고 공 속도 · 3번째 리턴 프리즘 강타","스킬 +45% · 중첩 공격 최대 +32%","연속 리턴 속도 최대 +20%","약해진 적 마무리 · 보스 추가 피해","5회 타격마다 광역 넉백","최고 이동 속도 · 투사체 회피 가속","가장 넓은 수비 · 높은 체력과 내성"];
  let activePart=system.parts[0],tab='parts',frame=0;
  // The first three survivors belong to the player from the start.
  // The tow mechanic joins the reel only after the radio actually recruits them.
