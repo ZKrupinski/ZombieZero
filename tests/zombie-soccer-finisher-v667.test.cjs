@@ -6,37 +6,26 @@ const put=(s,x,y,vx,vy,ext={})=>Object.assign(s.balls[0],{x,y,vx,vy,owner:null,l
 const launch=(s,team,dx=0)=>{const k=s.keep[team],d=team?1:-1;put(s,k.x+dx,k.y+d*30,0,-d*472);
  const c={dx:Math.sign(dx)};n(s,1,team?{}:c,team?c:{});return s.balls[0]};
 for(const team of [0,1]){
- const s=make(),a=s.support[team],other=s.support[1-team];a.tackles=2;
+ const s=make(),a=s.support[team],other=s.support[1-team];
+ a.tackles=1;a.contest={x:177,y:328,tick:s.tick};
  put(s,52,280,0,236);n(s,1);
- assert.ok(a.item&&!a.armed);assert.equal(other.item,null);
- assert.deepEqual({x:a.item.x,y:a.item.y},S.supplySlot(team));
+ assert.ok(a.item);assert.equal(other.item,null);
+ assert.deepEqual({x:a.item.x,y:a.item.y},{x:177,y:328});
  assert.equal(s.events.find(e=>e.type==='superSupply').team,team);
- const type=a.item.skill,slot={...a.item};
- n(s,12,{x:400},{x:400});n(s,12,{x:75},{x:75});
- assert.deepEqual(a.item,slot,'throw endpoint does not follow lateral movement');
- n(s,18,{x:75},{x:75});assert.equal(a.armed,type);
- const b=launch(s,team);
- assert.equal(b.special?.skill,type);assert.equal(b.special?.team,team);assert.equal(a.armed,null);
- assert.ok(team?b.vy>0:b.vy<0);assert.equal(s.balls.length,1);
- assert.equal(s.events.filter(e=>e.type==='superShot').at(-1).team,team);
-}
-for(const team of [0,1]){
- const s=make();
- for(let i=0;i<3;i++){launch(s,team);put(s,75,240,0,-238);n(s,151);}
- assert.equal(s.events.filter(e=>e.type==='superSupply'&&e.team===team).length,1);
- assert.equal(s.events.filter(e=>e.type==='superSupply'&&e.team!==team).length,0);
+ const type=a.item.skill,from={...a.item};
+ n(s,15,{x:400},{x:400});n(s,15,{x:75},{x:75});
+ assert.deepEqual(a.item,from,'the origin never moves with the keeper');
+ n(s,Math.ceil(S.SUPPLY_FLIGHT/S.DT)-30);
+ assert.ok(a.active[type]>s.tick);
+ assert.deepEqual(s.events.find(e=>e.type==='superReady').x,S.receivePoint(s.keep[team]).x);
 }
 {
  const s=make();put(s,55,330,0,260);n(s,1560);
- assert.equal(s.events.filter(e=>e.type==='superSupply').length,0);
- n(s,54+75,{x:420},{x:65});
- assert.equal(s.events.filter(e=>e.type==='superSupply').length,2);
- assert.ok(s.support.every(a=>a.armed));
- n(s,1600);assert.equal(s.events.filter(e=>e.type==='superSupply').length,2);
+ assert.equal(s.events.filter(e=>e.type==='superSupply').length,0,'no supply without a contest');
 }
 for(const skill of ['fire','pierce','power'])for(const team of [0,1]){
  const left=make(),right=make();
- left.support[team].armed=right.support[team].armed=skill;
+ left.support[team].active[skill]=right.support[team].active[skill]=500;
  const a=launch(left,team,-21),b=launch(right,team,21);
  assert.equal(a.special.skill,skill);assert.equal(b.special.skill,skill);
  assert.ok(Math.hypot(a.vx,a.vy)>630);
@@ -71,6 +60,6 @@ for(const shooting of [0,1]){
 }
 const view=fs.readFileSync('dist/zombie-soccer-view.js','utf8');
 assert.match(view,/window\.ZZItemIcons/);
-assert.doesNotMatch(view.slice(view.indexOf('function drawSuperSupport'),view.indexOf('function render')),/keeper|state\.keep|previewTarget/);
+assert.match(view,/S\.receivePoint\(state\.keep\[team\]\)/);
 assert.doesNotMatch(view,/MOON CURVE|\bcurve:'/);
-console.log('Two-sided supply and launch, fixed original icons, six aimed-goal cases, colliding area knockback vs piercing, both keepers can save.');
+console.log('Two-sided supply and launch, original icons and moving catch point, six aimed-goal cases, colliding area knockback vs piercing, both keepers can save.');

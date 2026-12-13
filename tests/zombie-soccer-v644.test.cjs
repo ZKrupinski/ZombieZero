@@ -178,7 +178,7 @@ for(let seed=2;seed<42;seed++){
  const s=make(seed,70);let t=0;
  while(s.phase!=='end'&&t++<23500){
   S.tick(s,[follow(s,t)]);
-  assert.ok(s.balls.length<=1);if(s.tick>30)assert.equal(s.balls.length,1);assert.equal(s.z.length,10);
+  assert.ok(s.balls.length>=1&&s.balls.length<=S.MAX_BALLS);assert.equal(s.z.length,10);
   for(const b of s.balls)assert.ok(Number.isFinite(b.x)&&Number.isFinite(b.y)&&Math.hypot(b.vx,b.vy)<970);
   for(const z of s.z)if(z.role===0&&!z.stun&&Math.abs(z.ky)<.1)assert.ok(z.team===0?z.y>S.CY-5:z.y<S.CY+5);
   if(s.shape&&t%12===0){
@@ -248,7 +248,7 @@ assert.match(view,/g\.clearRect\(0,0,W,H\)/);
 assert.doesNotMatch(view,/g\.drawImage\(pitch,/);
 assert.match(view,/Z_TILE=192,Z_FOOT=158/);
 assert.match(html,/#pitch-tone\{[^}]+pointer-events:none[^}]+\.14[^}]+mask-composite:intersect/);
-assert.match(game,/\?v=671&lang=/);
+assert.match(game,/\?v=672&lang=/);
 assert.match(html,/soccer-white-bag-v660\.webp/);
 assert.match(view,/k===1&&sharpImage\(whiteBag\)\?whiteBag:roster/);
 console.log('PASS v666: existing soccer rules, exact shared board, immersive frame entry and return');
