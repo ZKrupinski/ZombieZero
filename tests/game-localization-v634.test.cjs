@@ -8,7 +8,7 @@ const ctx={
  window:{ZZLocale:{language:'ko'}},
  g:{save(){},restore(){},fillText(...args){canvasLines.push(args)},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},stroke(){}},
  W:450,H:710,clock:0,introFadeAt:Infinity,INTRO_FADE_SECONDS:2,mode:'playing',
- runMode:'campaign',wave:1,enemyDeaths:[],
+ runMode:'campaign',wave:1,enemyDeaths:[],endlessShiftTime:.2,endlessShiftSpawned:false,
  arcadeGlowText(...args){announcementCalls.push(args)},
  drawStageAnnouncement(...args){announcementCalls.push(args)},
  citizenBubbleLayout:()=>({x:25,y:20,w:122,h:42}),
@@ -22,6 +22,7 @@ run(cut('const zzGameText=', 'const HEROES='));
 run(cut('const WAVE_QUIPS=', 'function pickWaveQuip'));
 run(cut('const CHEERS=', 'function resetCitizenSpeech'));
 run(cut('function drawStageIntro(){', '// Screen-space announcement:'));
+run('function endlessWaveNumber(){return Math.max(1,wave-50)}');
 run(cut('function drawBubbles(){', '// V159:'));
 const quips=run('WAVE_QUIPS');
 const citizenArea=cut('function citizenCue(', '// V129:')+
@@ -43,6 +44,14 @@ for(const language of ['ko','ja','en']){
   assert(announcementCalls[0][0].startsWith(language==='ja'?'ステージ ':'STAGE '));
   assert.equal(canvasLines[0][3],402);
  }
+ const stage=language==='ja'?'ステージ':'STAGE';
+ for(const [mode,wave,spawned,number] of [['playing',51,false,'01'],['endlessShift',51,false,'02'],['endlessShift',52,true,'02'],['playing',150,true,'100']]){
+  Object.assign(ctx,{runMode:'endless',mode,wave,endlessShiftSpawned:spawned});
+  canvasLines.length=announcementCalls.length=0;run('drawStageIntro()');
+  assert.deepEqual(announcementCalls,[[stage+' '+number,'#ffffff',32]]);
+  assert.deepEqual(canvasLines[0].slice(1),[225,389,402]);
+ }
+ Object.assign(ctx,{runMode:'campaign',mode:'playing',wave:1});
  for(const line of citizenLines){
   canvasLines.length=0;ctx.bubbles=[{event:'return',t:.8,life:2.1,text:line}];
   run('drawBubbles()');

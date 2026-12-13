@@ -7164,21 +7164,14 @@ function drawStageIntro(){
  g.save();
  g.globalAlpha=shifting?Math.min(1,endlessShiftTime/.24):fade*fade*(3-2*fade);
  g.textAlign='center';
- let subtitleY;
- if(runMode==='endless'){
-  const number=endlessWaveNumber()+(shifting&&!endlessShiftSpawned?1:0);
-  g.font='400 19px "Press Start 2P",monospace';g.fillStyle='#e9ffbd';
-  g.shadowColor='#132926';g.shadowBlur=8;
-  arcadeGlowText(zzGameText('WAVE')+' '+String(number).padStart(2,'0'),W/2,315,9);
-  subtitleY=338;
- }else{
-  if(window.ZZLocale?.language==='ja')drawStageAnnouncement(zzGameText('STAGE')+' '+String(wave).padStart(2,'0'),'#ffffff',32);
-  else drawStageAnnouncement('STAGE '+String(wave).padStart(2,'0'),'#ffffff',32);
-  subtitleY=H/2+34;
- }
+ // ENDLESS starts internally at 51; show its own stage count, but use
+ // exactly the same announcement typography and placement as other modes.
+ const number=runMode==='endless'?endlessWaveNumber()+(shifting&&!endlessShiftSpawned?1:0):wave;
+ const label=window.ZZLocale?.language==='ja'?zzGameText('STAGE'):'STAGE';
+ drawStageAnnouncement(label+' '+String(number).padStart(2,'0'),'#ffffff',32);
  g.font='bold 12px Arial, sans-serif';g.fillStyle='#d7e9e0';
  g.shadowColor='#132926';g.shadowBlur=8;
- g.fillText(zzGameText(waveQuip),W/2,subtitleY,W-48);
+ g.fillText(zzGameText(waveQuip),W/2,H/2+34,W-48);
  g.restore();
 }
 // Screen-space announcement: crisp black outline, bright face and a soft local bloom.
