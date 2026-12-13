@@ -8,8 +8,10 @@ const sw=fs.readFileSync('dist/sw.js','utf8');
 
 const scarlet=game.match(/if\(window\.ZZGarage\)HEROES\.push\(\{id:'scarlet'[^\n]+/);
 assert(scarlet,'Scarlet is a fifth hero, distinct from the existing four');
-assert(scarlet[0].includes('speed:620,paddle:55,damage:1.65,lives:3'),
- 'Scarlet has balanced speed, attack, guard and hearts');
+const P=require('../dist/hero-play-profiles.js'),h=P.get('scarlet');
+assert(scarlet[0].includes('speed:'+h.speed+',paddle:'+h.reach+',damage:'+h.power+',lives:3'),
+ 'Scarlet’s base stats agree across game and football without changing her sprite');
+assert(h.shot>P.get('liam').shot&&h.shot>P.get('zero').shot,'Scarlet specializes in ball speed');
 assert(scarlet[0].includes('프리즘 강타'),
  'Scarlet retains her original unique prism-hit identity');
 assert(game.includes('const size=112*.8,carSpriteBottom=579+112/2;'),
@@ -28,4 +30,4 @@ assert((css.match(/scale:\.8!important/g)||[]).length>=2,
  'both selection and garage/radio use the same 80% factor');
 assert(html.includes('v281-scarlet-80pct-stats')&&sw.includes('v281-scarlet-80pct-stats'),
  'new CSS and JS bypass old mobile and service worker caches');
-console.log('PASS v281: Scarlet 80% title / garage / gameplay size and 780 speed, 2 attack, 5 hearts');
+console.log('PASS v281: Scarlet 80% title / garage / gameplay size with prism identity and specialist ball speed');

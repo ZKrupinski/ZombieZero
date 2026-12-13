@@ -60,7 +60,8 @@ vm.runInContext(game+`
   citizen:p,t:.4,duration:1,arc:0,kind:0});
  for(const type of ['trash','spit']){bossTrashShots.push(make(type));updateBossTrashShots(.1)}
  check(!bossTrashShots.length&&p.alive,'hero physically blocks both kinds before citizen');
- check(poison===POISON_TRASH+POISON_SPIT,'different poison weights');
+ check(Math.abs(poison-(POISON_TRASH+POISON_SPIT)*(1-hero().resist/100))<1e-9,
+  'trash and spit retain their distinct poison weights after base resistance');
  bossTrashShots.push(make('spit'));updateBossTrashShots(.1);
  bossTrashShots.push(make('spit'));updateBossTrashShots(.1);
  check(groggyTime>1&&poison===100,'repeated blocks trigger groggy and fill gauge');
