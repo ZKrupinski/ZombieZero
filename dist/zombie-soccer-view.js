@@ -263,7 +263,7 @@ function start(){
  match.forEach(h=>keeperSheets(h.id));
  const {seed,pair}=prepared??prepareNextClubs();
  prepared=null;kickArtWait=0;lastClubs=pair;
- state=S.make(seed,MATCH_SECONDS,match,pair);
+ state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
  itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
 }
 function pause(force){
