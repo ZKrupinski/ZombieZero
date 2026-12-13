@@ -7,12 +7,13 @@
  const timers={click:.065,confirm:.09,close:.09,toggle:.09,denied:.22,trashThrow:.13,trashHit:.10,trashBreak:.13,wallHit:.15,wallBreak:.12,wallPlace:.07,wallRemove:.085,deviceHit:.12,saw:.22,ice:.18,lure:.19,mole:.17,hit:.065,kill:.065,fire:.15,powerhit:.068,bosshit:.082,pierceHit:.10};
  const weights={click:.66,close:.67,toggle:.66,confirm:.80,denied:.70,comicTurn:.72,stageReady:.82,trashHit:.93,trashBreak:.82,wallHit:.78,deviceHit:.79,saw:.83,ice:.86,lure:.82,mole:.85,hit:.68,kill:.83,powerhit:1,bosshit:.96,pierceHit:.77};
  const emphasis={confirm:[.10,.81],upgrade:[.19,.70],unlock:[.21,.68],trashHit:[.10,.83],wallBreak:[.12,.78],powerhit:[.12,.77],bosshit:[.14,.76],pierceHit:[.11,.84]};
- const urls=key=>new URL('assets/audio-v639/'+files[key]+'.mp3',document.baseURI);
+ const menuTracks=new Set(['title','garage','upgrade','claw']);
+ const urls=key=>new URL((menuTracks.has(key)?'assets/menu-audio-v675/':'assets/audio-v639/')+files[key]+'.mp3',document.baseURI);
  const ready=new Map(), phases=new Map(), previousVariant=new Map();
  const loopKeys=new Set(['title','upgrade','garage','claw','comic']);
  let ctx,master,bed,hits,stings,bank=null,scene=null,theme=null,request=0,canMusic=false,silent=false;
- const active=new Set(), last=new Map();
- let limiter=null, stinger=null, duckUntil=0, bankRequest=0;
+ const active=new Set(), retiring=new Set(), last=new Map();
+ let limiter=null, stinger=null, duckUntil=0, bankRequest=0, menuSilentAt=0;
  function decode(key){
   if(!files[key]||!ctx)return Promise.resolve(null);
   if(ready.has(key)){const cached=ready.get(key);ready.delete(key);ready.set(key,cached);return cached;}
@@ -30,7 +31,7 @@
   hush();
   for(const n of [bed,hits,stings,limiter])try{n?.disconnect()}catch{}
   ctx=context;master=output;ready.clear();phases.clear();active.clear();last.clear();previousVariant.clear();
-  bed=ctx.createGain();hits=ctx.createGain();stings=ctx.createGain();duckUntil=0;scene=null;bank=null;
+  bed=ctx.createGain();hits=ctx.createGain();stings=ctx.createGain();duckUntil=menuSilentAt=0;scene=null;bank=null;
   bed.gain.value=1;hits.gain.value=.91;stings.gain.value=.69;
   bed.connect(master);stings.connect(master);
   limiter=ctx.createDynamicsCompressor?.();
@@ -57,16 +58,37 @@
    gain.setTargetAtTime(0,t,Math.max(.005,seconds/4));node.src.stop(t+seconds+.02);
   }catch{}
  }
+ // Finish the previous music bed before the next one can start, including
+ // repeated scene changes during decoding, pause, and rapid back navigation.
+ function retireTheme(seconds=.095){
+  const t=ctx?.currentTime??0;
+  if(!seconds){
+   for(const node of retiring){
+    try{node.gain.disconnect();node.src.stop(t)}catch{}
+   }
+   retiring.clear();menuSilentAt=0;
+  }
+  if(!theme)return;
+  if(theme.started>t||!seconds){
+   try{theme.gain.disconnect();theme.src.stop(t)}catch{}
+  }else{
+   const node=theme,release=node.src.onended;
+   retiring.add(node);node.src.onended=()=>{retiring.delete(node);release?.()};
+   fade(node,seconds);
+   menuSilentAt=Math.max(menuSilentAt,t+seconds+.02);
+  }
+  theme=null;
+ }
  function stopAll(){
   for(const entry of active)try{entry.src.stop();}catch{}
   active.clear();
  }
  function hush(){
   request++; canMusic=false; silent=true; stopAll();
-  fade(theme,.08);fade(stinger,.06);theme=stinger=null;scene=null;
+  retireTheme(0);fade(stinger,.06);stinger=null;scene=null;
  }
- function sourceFor(buffer,dest,level,repeat,fadeIn,offset=0){
-  const src=ctx.createBufferSource(),gain=ctx.createGain(),t=ctx.currentTime;
+ function sourceFor(buffer,dest,level,repeat,fadeIn,offset=0,earliest=0){
+  const src=ctx.createBufferSource(),gain=ctx.createGain(),t=Math.max(ctx.currentTime,earliest);
   src.buffer=buffer;src.loop=repeat;gain.gain.value=fadeIn?0:level;
   if(fadeIn)gain.gain.setTargetAtTime(level,t,fadeIn/4);
   src.connect(gain);gain.connect(dest);
@@ -80,23 +102,24 @@
   silent=false;music=!!music;
   if(scene===next&&canMusic===music)return;
   scene=next;canMusic=music;const ticket=++request;
-  if(!canMusic){fade(theme,.08);fade(stinger,.07);theme=stinger=null;return;}
-  const key=next==='paused'?(theme?.key??'garage'):next==='building'?'garage':next;
+  if(!canMusic){retireTheme(0);fade(stinger,.07);stinger=null;return;}
+  const key=next==='paused'?theme?.key:next==='building'?'garage':next;
   const target=loopLevels[next]||0;
-  if(stinger&&next!=='battle'&&next!=='boss'&&next!=='stageReady'){fade(stinger,.12);stinger=null;}
-  if(theme?.key===key&&target){
-   theme.gain.gain.setTargetAtTime(target,ctx.currentTime,.085);
+  if(stinger&&next!=='battle'&&next!=='boss'&&next!=='stageReady'){fade(stinger,.09);stinger=null;if(target)menuSilentAt=Math.max(menuSilentAt,ctx.currentTime+.11);}
+  if(theme&&theme.key===key&&target){
+   const at=Math.max(ctx.currentTime,theme.started);
+   theme.gain.gain.cancelScheduledValues(at);theme.gain.gain.setTargetAtTime(target,at,.085);
    return;
   }
   if(theme?.key&&theme.src.buffer){
-   phases.set(theme.key,(theme.offset+ctx.currentTime-theme.started)%theme.src.buffer.duration);
+   phases.set(theme.key,(theme.offset+Math.max(0,ctx.currentTime-theme.started))%theme.src.buffer.duration);
   }
-  fade(theme);theme=null;
-  if(!target)return;
+  retireTheme(target&&key ? .095 : 0);
+  if(!target||!key)return;
   void decode(key).then(buffer=>{
    if(!buffer||ticket!==request||silent||!canMusic||document.hidden)return;
    const offset=Math.min(buffer.duration-.001,phases.get(key)??0);
-   theme={...sourceFor(buffer,bed,target,true,.075,offset),key};
+   theme={...sourceFor(buffer,bed,target,true,.055,offset,menuSilentAt),key};
   });
  }
  let requestStinger=0;

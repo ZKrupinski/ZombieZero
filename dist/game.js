@@ -7457,7 +7457,11 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   let guard=0;
   while(s.ambientNext<t+.10&&guard++<2){
    const k=s.ambientIndex++,a=s.ambientNext;
-   craneAmbientSlot(s,k,a);
+   if(window.ZZAudioDirector){
+    // The music bed owns pitched ambience. Keep only short cabinet clicks here;
+    // old attract melodies sounded like a second track over the main loop.
+    if(k%9===2||k%13===7)craneCabinetClick(s,a,k%3===0);
+   }else craneAmbientSlot(s,k,a);
    s.ambientNext+=.45+(k%4)*.06;
   }
   if(window.ZZAudioDirector&&s.phase!=='win'&&s.phase!=='miss')return;

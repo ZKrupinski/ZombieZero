@@ -1,0 +1,50 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
+const read=p=>fs.readFileSync('dist/'+p);
+const menus=['title','garage','upgrade','claw'];
+const hashes=menus.map(name=>{
+ const asset=read('assets/menu-audio-v675/'+name+'.mp3');
+ assert.ok(asset.length>120000&&asset.length<265000);
+ assert.ok(!asset.equals(read('assets/audio-v639/'+name+'.mp3')));
+ return crypto.createHash('sha256').update(asset).digest('hex');
+});
+assert.equal(new Set(hashes).size,4);
+const param=()=>({value:0,setTargetAtTime(){},cancelScheduledValues(){}});
+const node=()=>({gain:param(),connect(){},disconnect(){}});
+const tracks=[], held=new Map(), fetched=[];
+const context={currentTime:1,createGain:node,createBufferSource:()=>{
+ const src={...node(),start(t,offset){this.startTime=t;this.offset=offset;if(this.loop)tracks.push(this)},stop(t){this.stopTime=t;}};
+ return src;
+},decodeAudioData:async b=>({duration:25,key:b})};
+const w={window:{},URL,document:{hidden:false,baseURI:'https://example.test/zz/'},
+ fetch:async u=>{const url=String(u);fetched.push(url);return {ok:true,async arrayBuffer(){if(held.has(url))await held.get(url).promise;return url}}}};
+vm.runInNewContext(read('audio-director.js').toString(),w);
+const a=w.window.ZZAudioDirector;
+const flush=()=>new Promise(r=>setImmediate(r));
+const name=i=>tracks[i].buffer.key.split('/').at(-1);
+(async()=>{
+ a.bind(context,node());a.setScene('title',true,true);await flush();assert.equal(name(0),'title.mp3');
+ context.currentTime=1.6;a.setScene('garage',true,true);await flush();assert.equal(name(1),'garage.mp3');
+ assert.ok(tracks[1].startTime>=tracks[0].stopTime-1e-7);
+ context.currentTime=1.62;a.setScene('upgrade',true,true);await flush();assert.equal(name(2),'upgrade.mp3');
+ assert.ok(tracks[1].stopTime<tracks[1].startTime,'rapid switch cancels queued, not-yet-audible track');
+ assert.ok(tracks[2].startTime>=tracks[0].stopTime-1e-7);
+ context.currentTime=2;a.setScene('title',true,true);await flush();assert.equal(name(3),'title.mp3');
+ assert.ok(tracks[3].offset>.59&&tracks[3].offset<.61,'resume where prior menu loop left off');
+ assert.ok(tracks[3].startTime>=tracks[2].stopTime-1e-7);
+ context.currentTime=2.2;a.setScene('battle',true,true);await flush();const last=tracks.length;
+ assert.equal(tracks.at(-1).stopTime,2.2,'original battle begins only after menu bus stops');
+ a.setScene('paused',true,true);await flush();assert.equal(tracks.length,last,'no garage music injected on battle pause');
+ const k='https://example.test/zz/assets/audio-v639/stage-start.mp3';assert.ok(fetched.includes(k),'legacy jingles retained');
+ const bed='https://example.test/zz/assets/menu-audio-v675/claw.mp3';
+ assert.ok(fetched.includes(bed),'claw uses one arranged music bed');
+ const deferred='https://example.test/zz/assets/menu-audio-v675/garage.mp3';
+ const fresh={...context,currentTime:4};
+ a.bind(fresh,node());
+ let release;held.set(deferred,{promise:new Promise(r=>release=r)});
+ a.setScene('garage',true,true);await flush();a.setScene('claw',true,true);await flush();release();await flush();
+ assert.equal(tracks.at(-1).buffer.key,bed,'late garage decode cannot interrupt claw');
+ a.setScene('claw',false,true);
+ assert.equal(tracks.at(-1).stopTime,4,'BGM toggle kills even in-flight music');
+ console.log('PASS menu cues separated; stale decode, rapid scene changes, mute, and battle handoff');
+})().catch(e=>{console.error(e);process.exitCode=1});
