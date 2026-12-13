@@ -25,7 +25,7 @@ for(let rally=0;rally<42;rally++){
   garage.contact(ball,0,impact);
   const after=Math.hypot(ball.vx,ball.vy);
   assert(Math.abs(before-after)<1e-8,'heavy must not drain velocity at rally '+rally);
-  assert(impact.power>1.4,'heavy first-hit damage buff survives rally '+rally);
+  assert(Math.abs(impact.power-1.16)<1e-8,'heavy first-hit damage buff survives rally '+rally);
   assert(after+1e-8>=previous,'no slow drift between rallies');
   // Existing Ace paddle boosts speed by 7 per return and caps it at 600.
   const next=Math.min(600,after+7);
@@ -57,8 +57,8 @@ assert(Math.abs(vm.runInContext('ensureBallCruiseSpeed(ball)',physics)-Math.hypo
  'scripted low-speed colliders are not accelerated');
 assert.equal(physics.ball.vx,100,'scripted collision speed remains untouched');
 assert(game.includes('balls[0].cruiseFloor=speed')&&
- game.includes('extra.cruiseFloor=BASE_BALL_CRUISE_SPEED')&&
- game.includes('split.cruiseFloor=BASE_BALL_CRUISE_SPEED'),
+ game.includes('extra.cruiseFloor=(window.ZZHeroPlay?.serveSpeed')&&
+ game.includes('split.cruiseFloor=(window.ZZHeroPlay?.serveSpeed'),
  'actual serve and multi-ball launch set cruise floor');
 assert(game.includes('for(const b of [...balls]){updateBallSpin(b,dt);const cruise=ensureBallCruiseSpeed(b);'),
  'live update normalizes speed before collision substeps');

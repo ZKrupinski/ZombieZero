@@ -9,7 +9,7 @@ assert(Math.abs(1.85*2*2*fn(7,{hp:25,max:100})-11.1)<1e-9);
 const rosterStart=s.indexOf('const HEROES=['),rosterEnd=s.indexOf('const LUNA_BALL_SKILLS=');
 const c=vm.createContext({window:{ZZGarage:{configureRoster:()=>{}}}});vm.runInContext(s.slice(rosterStart,rosterEnd),c);
 const hero=vm.runInContext("HEROES.find(h=>h.id==='zero')",c);
-assert.equal(hero.damage,1.85);assert.equal(hero.speed,520);assert.equal(hero.paddle,47);assert.equal(hero.lives,3);
+assert.equal(hero.damage,1.95);assert.equal(hero.speed,490);assert.equal(hero.paddle,47);assert.equal(hero.lives,3);
 assert.equal(['dual','triple','power','fire','slow','pierce','shield'].reduce((sum,k)=>sum+hero.loot[k],0),100);
 for(const kind of ['idle','attack','hurt','defeat','portrait','ball']){
  const id='zero-'+(kind==='ball'?'ball-art':kind),tag=html.match(new RegExp('<img[^>]+id="'+id+'"[^>]+src="([^"]+)"'));

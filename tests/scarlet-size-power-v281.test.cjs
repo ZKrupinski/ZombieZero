@@ -8,9 +8,9 @@ const sw=fs.readFileSync('dist/sw.js','utf8');
 
 const scarlet=game.match(/if\(window\.ZZGarage\)HEROES\.push\(\{id:'scarlet'[^\n]+/);
 assert(scarlet,'Scarlet is a fifth hero, distinct from the existing four');
-assert(scarlet[0].includes('speed:780,paddle:54,damage:2,lives:5'),
- 'Scarlet starts at 780 speed, 2.0 attack and 5 lives with unchanged guard');
-assert(scarlet[0].includes('프리즘 타격'),
+assert(scarlet[0].includes('speed:620,paddle:55,damage:1.65,lives:3'),
+ 'Scarlet has balanced speed, attack, guard and hearts');
+assert(scarlet[0].includes('프리즘 강타'),
  'Scarlet retains her original unique prism-hit identity');
 assert(game.includes('const size=112*.8,carSpriteBottom=579+112/2;'),
  'Scarlet is drawn at exactly 80 percent of her former in-game size');

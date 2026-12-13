@@ -17,36 +17,24 @@ const stats=(id,level)=>{
  g.load(0,data);
  return {data,boost:g.combatStats(),rows:g.heroStats(hero,data,null,0),text:g.partBenefits(part,level)};
 };
-const groups={
- grip:['attack','guard'],
- wide:['attack','guard','resist'],
- cushion:['guard','resist'],
- heavy:['attack','guard'],
- steer:['attack','guard','speed'],
- filter:['resist','speed']
-};
+const groups={grip:['attack'],wide:['guard'],cushion:['shot'],heavy:['attack'],steer:['speed'],filter:['resist','lives']};
 for(const [id,attributes] of Object.entries(groups)){
- const x=stats(id,0);
- for(const key of attributes)assert(x.boost[key]>0,id+' should increase '+key+' at level 0');
- assert(x.text.stat.includes(' · '),id+' must advertise 2+ actual permanent buffs');
- assert(x.text.unique.length>5,id+' must preserve its original special ability');
- const higher=stats(id,5);
- assert(attributes.some(key=>higher.boost[key]>x.boost[key]),id+' must gain actual stats by upgrading');
+ const x=stats(id,0),higher=stats(id,5);
+ for(const key of attributes)assert(x.boost[key]>0,id+' increases '+key+' at level 0');
+ for(const key of ['attack','guard','shot','speed','resist','lives'])if(!attributes.includes(key))assert.equal(x.boost[key],0,id+' must not buff unrelated '+key);
+ assert(x.text.stat.includes('+')&&x.text.unique.length>5,id+' communicates real benefits');
+ assert(attributes.some(key=>higher.boost[key]>x.boost[key]),id+' grows with upgrades');
 }
-for(const [id,required] of [['wide',3],['cushion',3],['heavy',4],['filter',3]]){
- assert.equal(stats(id,required-1).boost.lives,0,id+' heart unlock cannot arrive early');
- const upgraded=stats(id,required);
- assert.equal(upgraded.boost.lives,1,id+' unlock grants 1 maximum heart');
- assert.equal(upgraded.rows[2].bonus,1,id+' must update visible health stat');
- assert(upgraded.text.stat.includes('체력 +1♥'),id+' inspector must show heart reward');
-}
+for(const id of Object.keys(groups))assert.equal(stats(id,5).boost.lives,Number(id==='filter'));
+assert.equal(stats('filter',0).rows[2].bonus,1);
+assert(stats('filter',0).text.stat.includes('체력 +1♥'));
 const data=g.blank();
 data.levels={wide:3,heavy:4,filter:3};
 data.loads[1]={0:'wide',1:'heavy',2:'filter'};
 g.load(1,data);
-assert.equal(g.combatStats().lives,3,'three equipped slots can each add one heart');
+assert.equal(g.combatStats().lives,1,'only armor grants one heart');
 const ruby=g.heroStats({speed:720,paddle:46,damage:1,lives:3},data,null,1);
-assert.equal(ruby[2].base+ruby[2].bonus,6,'character starts at base lives plus bonus');
+assert.equal(ruby[2].base+ruby[2].bonus,4,'character starts at base lives plus bonus');
 assert.equal(g.heroStats(hero,data,null,0)[2].bonus,0,'other heroes do not inherit heart gear');
 assert.equal(g.heroStatMarkup(hero,data,null,1).includes('체력(최대 하트)'),true);
 assert(game.includes('const maxHeroLives=()=>hero().lives+Math.max(0,garageCombat().lives||0)'),
@@ -59,10 +47,10 @@ assert(game.includes('ZZHeroPlay?.move(hero().speed,garageCombat().speed||0)'),
  'combined equipment speed must affect real movement');
 assert(game.includes('const moduleAttack=1+garageCombat().attack/100'),
  'combined attack must affect real damage');
-assert(game.includes('garageCombat().resist/100'),
+assert(game.includes('(hero().resist||0)+garageCombat().resist'),
  'combined resistance must affect real poison');
 assert(game.includes('combatStats?.()?.guard'),
  'combined guard must affect catch reach');
 assert(ui.includes('garage-part-stat-tags')&&ui.includes('최대 하트'),
  'garage visual interface must explain multiple stats and heart meaning');
-console.log('PASS v311: 6 equipment types with real multiple stat buffs; heart upgrades, per-hero loadouts, actual battle use');
+console.log('PASS v311: 6 focused equipment types; armor heart, per-hero loadouts, actual battle use');

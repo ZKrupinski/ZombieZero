@@ -4,7 +4,7 @@ const s=fs.readFileSync('dist/game.js','utf8');
 const serve=s.slice(s.indexOf('function serve(){'),s.indexOf('function overlay('));
 const input=s.slice(s.indexOf('let inputPointer=null'),s.indexOf("document.addEventListener('pointerdown',inputDown"));
 const make=()=>new Function("heroPlay",`
- const window={ZZHeroPlay:heroPlay},hero=()=>({id:"ace"}),BASE_BALL_CRUISE_SPEED=Math.hypot(125,365);
+ const window={ZZHeroPlay:heroPlay},hero=()=>({id:"ace"}),BASE_BALL_CRUISE_SPEED=Math.hypot(125,365),garageCombat=()=>({shot:0});
  const W=450,PY=584,HERO_ATTACK_DURATION=.42,c={getBoundingClientRect:()=>({width:225,left:0}),setPointerCapture(){}};
  let introFadeAt=Infinity,clock=0;
  let mode='playing',car=225,target=225,touchUsed=false,groggyTime=0,balls=[{held:true}],heroAttackTime=0,swing=0,launches=0;

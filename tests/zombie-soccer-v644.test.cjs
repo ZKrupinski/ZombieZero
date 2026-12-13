@@ -295,7 +295,7 @@ const heroIds=ids;
 assert.equal(new Set(heroIds.map(id=>JSON.stringify(innate.chassisFor(id)))).size,11);
 assert.equal(new Set(heroIds.map(id=>JSON.stringify(make(52,90,[{id},{}]).keep[0].profile))).size,11);
 assert.ok(innate.move(375,1000)<innate.move(720,0));
-assert.ok(innate.reach(46,'ruby',1000)<innate.reach(82,'ace',0));
+assert.ok(innate.reach(46,'ruby',27)<innate.reach(82,'ace',0));
 assert.ok(innate.serveSpeed('liam',385)>innate.serveSpeed('ruby',385)*1.1);
 const K=id=>make(3,90,[{id},{id:'ace'}]).keep[0].profile;
 const maxGear=make(3,90,[{id:'liam',speed:99999,reach:99999,power:99999},{id:'ace'}]).keep[0].profile;

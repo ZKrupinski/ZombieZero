@@ -83,7 +83,7 @@ garage.load(4,modern);
 ball.returns=2;
 garage.strike(ball,4,.2);
 const combined={x:250,y:-360};garage.contact(ball,4,combined);
-assert(Math.abs(combined.power-1.45*1.26)<1e-10,'DIVA unique ability stacks with gear upgrades');
+assert(Math.abs(combined.power-1.45*1.096)<1e-10,'DIVA unique ability stacks with gear upgrades');
 
 const legacy={mechanic:true,tickets:3,badges:2,best:{},levels:{heavy:1},
  loads:[{}, {1:'heavy'}, {}, {}],xp:[3,4,5,6]};

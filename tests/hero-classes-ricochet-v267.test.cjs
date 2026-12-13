@@ -62,30 +62,30 @@ gearData.loads[1][2]='filter';
 gearData.loads[2][0]='wide';
 gearData.loads[2][1]='heavy';
 const aceGear=garage.heroGearStats(gearData,0);
-assert.equal(aceGear[0].bonus,14,'Ace grip = 10 + 2*2 percent');
-assert.equal(aceGear[1].bonus,20,'Ace spring = 15 + 5 percent');
-assert.equal(aceGear[2].bonus,12,'Ace has equipped steering, not Ruby\'s filter');
-assert.equal(garage.heroGearStats(gearData,1)[2].bonus,48,'Ruby filter = 30 + 6*3 percent');
-assert.equal(garage.heroGearStats(gearData,2)[0].bonus,8,'Ria wide module does not inherit Ace grip');
-assert.equal(garage.heroStats({speed:480,paddle:82,damage:1,lives:3},gearData,null,0)[0].bonus,58,'steering affects only equipped driver speed');
-assert.equal(garage.heroStats({speed:375,paddle:49,damage:2.2,lives:2},gearData,null,2)[3].bonus,15,'Ria wide adds +8px reach +4px passive guard; heavy core adds +3px guard');
+assert.equal(aceGear[0].bonus,18,'Ace grip = 12 + 2*3 percent');
+assert.equal(aceGear[1].bonus,15,'Ace speed ball = 12 + 3 percent');
+assert.equal(aceGear[2].bonus,26,'Ace has equipped steering, not Ruby\'s filter');
+assert.equal(garage.heroGearStats(gearData,1)[2].bonus,32,'Ruby armor = 20 + 4*3 percent');
+assert.equal(garage.heroGearStats(gearData,2)[0].bonus,18,'Ria wide module does not inherit Ace grip');
+assert.equal(garage.heroStats({speed:480,paddle:82,damage:1,lives:3},gearData,null,0)[0].bonus,125,'steering affects only equipped driver speed');
+assert.equal(garage.heroStats({speed:375,paddle:49,damage:2.2,lives:2},gearData,null,2)[3].bonus,18,'Ria wide adds 18px; power ball does not add guard');
 assert(garage.heroStats({speed:375,paddle:49,damage:2.2,lives:2},gearData,null,2)[1].bonus>0,'Ria heavy core increases first impact');
 const aceMarkup=garage.heroStatMarkup({speed:480,paddle:82,damage:1,lives:3},gearData,null,0);
-assert(aceMarkup.includes('hero-gear-traits')&&aceMarkup.includes('정타 +14%')&&aceMarkup.includes('반사 +20%'));
+assert(aceMarkup.includes('hero-gear-traits')&&aceMarkup.includes('공격 +18%')&&aceMarkup.includes('공 속도 +15%'));
 assert(aceMarkup.includes('hero-mini-value boosted'),'final improved stat values have a persistent highlight');
 const rubyMarkup=garage.heroStatMarkup({speed:720,paddle:46,damage:1,lives:3},gearData,null,1);
-assert(rubyMarkup.includes('방독 +48%')&&!rubyMarkup.includes('정타 +14%'),'each hero display uses own loadout');
+assert(rubyMarkup.includes('내성 +32%')&&!rubyMarkup.includes('공격 +18%'),'each hero display uses own loadout');
 garage.load(0,gearData);
 const accurate=ball();
 garage.strike(accurate,0,.2);
 const boostedImpact={x:1,y:-1};
 garage.contact(accurate,0,boostedImpact);
-assert(Math.abs(boostedImpact.power-1.14)<.001,'grip buffs real precision damage for Ace, not just Ruby');
+assert(Math.abs(boostedImpact.power-1.18)<.001,'grip buffs real precision damage for Ace, not just Ruby');
 const pushed=ball();
 garage.strike(pushed,0,.5);pushed.bank=true;
 const pushImpact={x:1,y:-1};
 garage.contact(pushed,0,pushImpact);
-assert(Math.abs(pushImpact.push-1.2)<.001,'spring buffs actual first post-wall knockback');
+assert(Math.abs(pushImpact.push-1.15)<.001,'spring buffs actual first post-wall knockback');
 garage.load(1,gearData);
 const plainRuby=ball();garage.strike(plainRuby,1,.2);
 const rubyImpact={x:1,y:-1};garage.contact(plainRuby,1,rubyImpact);
@@ -109,7 +109,7 @@ const inspect=({slot,id,index})=>{
 const variants=[
  {slot:0,id:'grip',index:0,stat:1},
  {slot:0,id:'wide',index:1,stat:3},
- {slot:1,id:'cushion',index:2,stat:3},
+ {slot:1,id:'cushion',index:2,stat:5},
  {slot:1,id:'heavy',index:3,stat:1},
  {slot:2,id:'steer',index:0,stat:0},
  {slot:2,id:'filter',index:1,stat:4}
@@ -117,12 +117,12 @@ const variants=[
 for(const v of variants){
  const res=inspect(v);
  assert(res.rows[v.stat].bonus>0,v.id+' raises its matching core stat');
- assert(res.descript.stat.includes('+')&&/[+−-]/.test(res.descript.unique),v.id+' has both stat boost and unique effect');
+ assert(res.descript.stat.includes('+')&&res.descript.unique.length>5,v.id+' has both stat boost and unique effect');
 }
 const noGear=garage.blank();
 for(let i=0;i<4;i++)assert(garage.heroStats({speed:500,paddle:68,damage:1,lives:3},noGear,null,i).filter(row=>row.bonus>0).length===0,'bare hero should have no fake boost');
 assert(gameSource.includes('moduleAttack')&&gameSource.includes('garageCombat().attack/100'),'passive damage scales actual hits');
-assert(gameSource.includes('garageCombat().resist/100'),'passive filter resistance affects live poison');
+assert(gameSource.includes('(hero().resist||0)+garageCombat().resist'),'passive filter resistance affects live poison');
 assert(gameSource.includes('combatStats?.()?.guard'),'passive guard expands real catch and animation range');
 assert(css.includes('v270: garage fits a portrait viewport')&&css.includes('grid-template-columns:repeat(3,minmax(0,1fr))!important'),'all six parts occupy visible three-slot grid');
 assert(css.includes('#garage-dialog[open]')&&css.includes('overflow:hidden!important'),'garage dialog cannot scroll');

@@ -5,7 +5,7 @@ const functions=source.slice(source.indexOf('function multiCount()'),source.inde
 const newBall=source.slice(source.indexOf('function newBall('),source.indexOf('function resetBalls('));
 function run(count,active,key,held=false,random=.4,selectedHero=0){
  const math=Object.create(Math);math.random=()=>random;
- const env={Math:math,selectedHero,active:{...active},car:270,PY:600,heldBallOffset:()=>({x:-12,y:-45}),
+ const env={window:{},garageCombat:()=>({shot:0}),Math:math,selectedHero,active:{...active},car:270,PY:600,heldBallOffset:()=>({x:-12,y:-45}),
   SKILLS:{dual:{duration:16,color:'blue'},triple:{duration:16,color:'purple'},fire:{duration:10,color:'red'},pierce:{duration:10,color:'cyan'},power:{duration:14,color:'gold'},slow:{duration:14,color:'ice'},shield:{duration:18,color:'green'}},hero:()=>({duration:selectedHero===5?1.10:1}),
   has:k=>env.active[k]>0,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),hud(){},skillUI(){},retireBall(){},
   HERO_ATTACK_DURATION:.42,heroAttackTime:0,swing:0,sounds:[],sfx(k){this;env.sounds.push(k)},

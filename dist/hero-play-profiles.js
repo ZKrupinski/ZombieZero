@@ -22,8 +22,8 @@
   [id,Object.freeze({speed,reach,power,shot,force,guard,response,curve})])));
  const get=id=>Object.hasOwn(profiles,id)?profiles[id]:profiles.ace;
  const soft=(value,limit)=>{const n=Math.max(0,Number(value)||0);return n>0?limit/(1+limit/n):0;};
- function move(speed,bonusPct){return speed*(1+Math.max(0,Number(bonusPct)||0)/100);}
- function reach(base,id,bonus){return base+Math.max(0,Number(bonus)||0);}
+ function move(speed,bonusPct){return speed*(1+Math.min(38,Math.max(0,Number(bonusPct)||0))/100);}
+ function reach(base,id,bonus){return base+Math.min(47,Math.max(0,Number(bonus)||0));}
  function serveSpeed(id,base,bonus=0){return base*get(id).shot*(1+Math.max(0,bonus)/100);}
  function returnSpeed(id,speed,bonus=0){
   const p=get(id),ruby=id==='ruby',pace=p.shot*(1+Math.max(0,bonus)/100),cap=(ruby?650:600)*pace;

@@ -15,7 +15,7 @@ const ctx={
  POISON_MAX:100,POISON_SPIT:34,POISON_TRASH:20,POISON_GROGGY_SECONDS:1.85,
  poison:0,poisonGrace:0,poisonFlash:0,groggyTime:0,
  filterReady:0,clock:0,car:225,target:225,PY:584,
- has:()=>false,gearBonus:()=>0,garageCombat:()=>({resist:0}),
+ hero:()=>({resist:0}),has:()=>false,gearBonus:()=>0,garageCombat:()=>({resist:0}),
  growth:()=>0,effect:()=>{},burst:()=>{},sfx:()=>{},feedback:()=>{},Math
 };
 vm.createContext(ctx);

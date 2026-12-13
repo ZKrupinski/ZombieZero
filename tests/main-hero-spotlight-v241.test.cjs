@@ -20,7 +20,7 @@ for(const phrase of ["gear('steer')","gear('heavy')","gear('wide')",'sweetSpot']
  assert(garage.includes(phrase),'true equipment formula: '+phrase);
 }
 assert(game.includes("if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h)"),'compact meters on both selection and game-over retry screens');
-assert(game.includes("el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+zzGameText(h.role)+'</small><span>'+zzGameText(h.desc)+'</span>'"),
+assert(game.includes("el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+zzGameText(h.role)+'</small><span>'+(window.ZZWorkshopLocale?.t(h.desc)??zzGameText(h.desc))+'</span>'"),
  'original art, hero names and result text retained');
 assert(css.includes('v241 — full-height character spotlight on main selection ONLY'),'selection-specific styling');
 assert(css.includes('flex:1 1 auto!important'),'character reel consumes remaining vertical space');
