@@ -6,28 +6,28 @@
  // Base move, coverage and damage come from the original roster. Profiles
  // below add distinct serve/return pace, steering response and rally angle.
  const data={
-  ace:      [480,82,1.00,1.00,1.00,1.00,.42,.96],
-  ruby:     [720,46,1.00,.99,.89,.98,.57,1.08],
-  liam:     [375,49,2.20,1.13,1.18,1.00,.29,.88],
-  mechanic: [480,56,1.15,1.01,1.00,1.04,.49,1.24],
-  scarlet:  [780,54,2.00,1.08,1.09,.94,.35,1.07],
-  luna:     [550,58,1.25,.97,.96,1.10,.47,1.01],
-  bunny:    [690,50,1.10,1.02,.94,.96,.52,1.13],
-  zero:     [520,47,1.85,1.11,1.14,.96,.36,.87],
-  riot:     [570,54,1.45,1.06,1.07,.99,.40,1.17],
-  yuki:     [740,48,1.05,.94,.90,.91,.62,.89],
-  peach:    [460,66,1.30,.95,.93,1.15,.32,1.04]
+  ace:      [500,86,1.1,1,1.00,1,.42,.96],
+  ruby:     [760,48,0.95,0.98,.89,1,.57,1.08],
+  liam:     [380,54,2.2,1.13,1.18,1,.29,.88],
+  mechanic: [540,60,1.15,1.04,1.00,1,.49,1.24],
+  scarlet:  [620,55,1.65,1.08,1.09,1,.35,1.07],
+  luna:     [530,58,1.05,0.95,.96,1,.47,1.01],
+  bunny:    [710,51,1.15,1.06,.94,1,.52,1.13],
+  zero:     [490,47,1.95,1.11,1.14,1,.36,.87],
+  riot:     [570,57,1.45,1.06,1.07,1,.40,1.17],
+  yuki:     [790,44,0.9,0.94,.90,1,.62,.89],
+  peach:    [440,72,1.25,0.93,.93,1,.32,1.04]
  };
  const profiles=Object.freeze(Object.fromEntries(Object.entries(data).map(([id,[speed,reach,power,shot,force,guard,response,curve]])=>
   [id,Object.freeze({speed,reach,power,shot,force,guard,response,curve})])));
  const get=id=>Object.hasOwn(profiles,id)?profiles[id]:profiles.ace;
  const soft=(value,limit)=>{const n=Math.max(0,Number(value)||0);return n>0?limit/(1+limit/n):0;};
- function move(speed,bonusPct){return speed*(1+soft(bonusPct*.01,.22));}
- function reach(base,id,bonus){const natural=base*get(id).guard;return natural+soft(bonus,natural*.24);}
- function serveSpeed(id,base){return base*get(id).shot;}
- function returnSpeed(id,speed){
-  const p=get(id),ruby=id==='ruby',cap=(ruby?650:600)*p.shot;
-  return Math.min(cap,Math.max((id==='ace'?0:385*p.shot),speed+(ruby?35:7)+(p.shot-1)*83));
+ function move(speed,bonusPct){return speed*(1+Math.max(0,Number(bonusPct)||0)/100);}
+ function reach(base,id,bonus){return base+Math.max(0,Number(bonus)||0);}
+ function serveSpeed(id,base,bonus=0){return base*get(id).shot*(1+Math.max(0,bonus)/100);}
+ function returnSpeed(id,speed,bonus=0){
+  const p=get(id),ruby=id==='ruby',pace=p.shot*(1+Math.max(0,bonus)/100),cap=(ruby?650:600)*pace;
+  return Math.min(cap,Math.max(385*pace,speed+(ruby?35:7)*pace));
  }
  const chassis={
   ace:[[-35,598,35,612],[-37,612,36,628]],ruby:[[-33,598,34,612],[-34,612,34,628]],

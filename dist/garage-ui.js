@@ -6,7 +6,7 @@
  const closeLabel=()=>{const close=$('garage-close'),label=L('차고 닫기');close?.setAttribute?.('aria-label',label);if(close)close.textContent=L('닫기 ×');};
  let panel,body,note,garageHero;
  const slots=['무기','공','차량'];
- const styles=['가장 넓은 수비 판정과 정교한 코너 컨트롤. 안정적으로 방어합니다.','최고 이동 속도와 긴 스킬 시간. 중심에 맞히면 적을 강하게 밀어냅니다.','기본 화력 2.2. 두 번째 리턴마다 주변 적에게 충격이 전이됩니다.','가벼운 조작에도 크게 꺾이는 트릭샷. 벽 반사 후 첫 적을 강타하고 주변 2명까지 타격.','명품백으로 받아치고 3번째 리턴마다 보석빛 강타. 스킬 지속시간 +12%.','공 스킬 중첩당 공격 +8%, 최대 +32%. 아이템 획득 시 다른 활성 공 스킬 +1초.'];
+ const styles=["넓은 수비 범위 · 안정적인 코너 컨트롤","빠른 이동 · 중심 타격 넉백 · 스킬 +18%","최고 공격력 · 2회 리턴마다 연쇄 충격","넓은 반사각 · 벽 반사 후 연쇄 타격","3번째 리턴 프리즘 강타 · 스킬 +12%","스킬 +45% · 중첩 공격 최대 +32%","연속 리턴 속도 최대 +20%","약해진 적 마무리 · 보스 추가 피해","5회 타격마다 광역 넉백","최고 이동 속도 · 투사체 회피 가속","최고 체력·내성 · 적 감속 및 화염 확산"];
  let activePart=system.parts[0],tab='parts',frame=0;
  // The first three survivors belong to the player from the start.
  // The tow mechanic joins the reel only after the radio actually recruits them.
@@ -28,7 +28,7 @@
   // Keep the equipped indicator permanently visible while browsing the other part.
   const status=!owned?L('미보유'):L('강화 +{0}',level);
   const equipLine=equipped?'<small class="garage-equipped-line"><em class="garage-equip-badge" aria-hidden="true">'+L('✓ 장착')+'</em><b class="garage-equipped-level">+'+level+'</b></small>':'<small>'+status+'</small>';
-  const stats=L({grip:'공격 · 수비',wide:'수비 · 공격 · 내성',cushion:'수비 · 내성',heavy:'공격 · 수비',steer:'속도 · 수비 · 공격',filter:'내성 · 속도'}[p.id]||'');
+  const stats=L({grip:'공격',wide:'수비',cushion:'공 속도',heavy:'공격',steer:'속도',filter:'내성 · 체력'}[p.id]||'');
   return '<button data-part="'+p.id+'" data-equipped="'+String(equipped)+'" aria-pressed="'+(p===activePart)+'" aria-label="'+L(p.name)+', '+(equipped?L('장착 중, '):'')+status+', '+stats+'">'+
    icon(p.id)+'<span>'+L(p.name)+equipLine+'<small class="garage-part-stat-tags">'+stats+'</small></span></button>';
  }

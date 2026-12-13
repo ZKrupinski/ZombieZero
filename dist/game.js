@@ -31,18 +31,18 @@ try{best=+(localStorage.getItem('zr-best')||0)}catch{}
 const zzTranslate=(key,original,...args)=>window.ZZLocale?.t(key,original,...args)??original.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m);
 const zzGameText=(original,...args)=>window.ZZGameLocale?.text(original,...args)??(args.length?original.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m):original);
 const HEROES=[
- {id:'ace',name:'에이스',role:'GUARDIAN',className:'철벽 수비',trait:'와이드 커버',accent:'#99e49c',color:'#ed684c',hair:'#503627',skin:'#ffd4a0',speed:480,paddle:82,damage:1,lives:3,duration:1,desc:'넓은 라켓 · 코너 커버 · 안정적인 정타',stats:'GUARDIAN · 최대 수비 범위 · 정교한 코너 컨트롤'},
- {id:'ruby',name:'루비',role:'SPEEDSTER',className:'초고속 기동',trait:'센터 스매시',accent:'#78e4f6',color:'#5ecba7',hair:'#e7843c',skin:'#ffe0ba',speed:720,paddle:46,damage:1,lives:3,duration:1.35,desc:'스피드 720 · 정타 강타 · 스킬 +35%',stats:'SPEEDSTER · 중심 타격 넉백 · 스킬 +35%'},
- {id:'liam',name:'리아',role:'BREAKER',className:'파괴 화력',trait:'2타 충격파',accent:'#ff8c76',color:'#f0b84e',hair:'#ed6c34',skin:'#f1bc87',speed:375,paddle:49,damage:2.2,lives:2,duration:1,desc:'해머 · 공격 2.2 · 2회 리턴마다 연쇄 타격',stats:'BREAKER · 파괴력 2.2 · 반사 2회마다 연쇄 충격'}];
-if(window.ZZGarage)HEROES.push({id:'mechanic',name:'렌치',role:'TRICKSHOT',className:'반사각 특화',trait:'BANK SHOT',accent:'#ffdc75',color:'#ffae40',hair:'#273842',skin:'#ddb48c',speed:480,paddle:56,damage:1.15,lives:3,duration:1,desc:'스패너 · 넓은 반사각 · 벽 충전 연쇄 타격',stats:'TRICKSHOT · 특수 반사각 · 벽 반사 후 강화 및 연쇄 타격'});
+ {id:'ace',name:'에이스',role:'GUARDIAN',className:'철벽 수비',trait:'와이드 커버',accent:'#99e49c',color:'#ed684c',hair:'#503627',skin:'#ffd4a0',speed:500,paddle:86,damage:1.1,lives:4,resist:12,duration:1,desc:'넓은 수비 범위 · 안정적인 코너 컨트롤',stats:'넓은 수비 범위 · 안정적인 코너 컨트롤'},
+ {id:'ruby',name:'루비',role:'SPEEDSTER',className:'초고속 기동',trait:'센터 스매시',accent:'#78e4f6',color:'#5ecba7',hair:'#e7843c',skin:'#ffe0ba',speed:760,paddle:48,damage:0.95,lives:3,resist:8,duration:1.18,desc:'빠른 이동 · 중심 타격 넉백 · 스킬 +18%',stats:'빠른 이동 · 중심 타격 넉백 · 스킬 +18%'},
+ {id:'liam',name:'리아',role:'BREAKER',className:'파괴 화력',trait:'2타 충격파',accent:'#ff8c76',color:'#f0b84e',hair:'#ed6c34',skin:'#f1bc87',speed:380,paddle:54,damage:2.2,lives:2,resist:22,duration:0.9,desc:'최고 공격력 · 2회 리턴마다 연쇄 충격',stats:'최고 공격력 · 2회 리턴마다 연쇄 충격'}];
+if(window.ZZGarage)HEROES.push({id:'mechanic',name:'렌치',role:'TRICKSHOT',className:'반사각 특화',trait:'BANK SHOT',accent:'#ffdc75',color:'#ffae40',hair:'#273842',skin:'#ddb48c',speed:540,paddle:60,damage:1.15,lives:3,resist:15,duration:1,desc:'넓은 반사각 · 벽 반사 후 연쇄 타격',stats:'넓은 반사각 · 벽 반사 후 연쇄 타격'});
 // V274: Scarlett joins the owned cast with a luxury car, handbag and prism orb.
-if(window.ZZGarage)HEROES.push({id:'scarlet',name:'스칼렛',role:'DIVA',className:'프리즘 스타',trait:'다이아몬드 피니시',accent:'#ff9be7',color:'#da345c',hair:'#ffd76f',skin:'#ffddc3',speed:780,paddle:54,damage:2,lives:5,duration:1.12,desc:'명품백 · 속도 780 · 공격 2.0 · 체력 5 · 프리즘 강타',stats:'DIVA · 속도 780 · 공격 2.0 · 체력 5 · 3번째 리턴 프리즘 타격'});
-HEROES.push({id:'luna',name:'루나',role:'SPELL MIXER',className:'스킬 중첩 특화',trait:'MAGIC FAILURE',accent:'#c99bff',color:'#a36be5',hair:'#c29ae9',skin:'#ffddc3',speed:550,paddle:58,damage:1.25,lives:3,duration:1.10,desc:'별 마법봉 · 스킬 중첩마다 공격 +8% · 기존 공 스킬 연장',stats:'SPELL MIXER · 스킬 중첩 최대 +32% · 아이템 획득 시 공 스킬 +1초'});
-if(window.ZZGarage)HEROES.push({id:'bunny',name:'버니',role:'SPEED RACER',className:'연속 리턴 특화',trait:'BOUNCE FEVER',accent:'#ff79c5',color:'#f92d94',hair:'#f8379d',skin:'#ffddc3',speed:690,paddle:50,damage:1.10,lives:3,duration:1,desc:'당근 배트 · 연속 리턴마다 공 속도 +4% · 최대 +20%',stats:'SPEED RACER · 연속 리턴 속도 최대 +20% · 공마다 독립 적용',art:{portrait:'assets/ip/bunny-portrait-v504.webp'},loot:{dual:29,triple:33,power:8,fire:8,slow:7,pierce:10,shield:5,support:1,pity:3}});
-if(window.ZZGarage)HEROES.push({id:'zero',name:'제로',role:'EXECUTIONER',className:'마무리 일격',trait:'EXECUTION',accent:'#ff525c',color:'#30243d',hair:'#d6c8e5',skin:'#ffcfb8',speed:520,paddle:47,damage:1.85,lives:3,duration:1,desc:'흑염 대검 · 체력 25% 이하 적 공격 +50% · 보스 +25%',stats:'EXECUTION · 체력 25% 이하 적 추가 피해 · 파워/관통 특화',art:{portrait:'assets/ip/zero-portrait-v509.webp',atlas:true},loot:{dual:6,triple:6,power:34,fire:8,slow:7,pierce:34,shield:5,support:1,pity:3}});
-if(window.ZZGarage)HEROES.push({id:'riot',name:'라이엇',role:'ROCK STRIKER',className:'광역 넉백 특화',trait:'BASS IMPACT',accent:'#ff9b37',color:'#f57719',hair:'#ef3039',skin:'#ffcfb8',speed:570,paddle:54,damage:1.45,lives:3,duration:1,desc:'V자 기타 · 적 5회 타격마다 베이스 충격파로 주변 좀비 넉백',stats:'BASS IMPACT · 5회 타격마다 주변 좀비 밀어내기',art:{portrait:'assets/ip/riot-portrait-v512.webp',atlas:true},loot:{dual:18,triple:18,power:20,fire:16,slow:12,pierce:10,shield:6,support:1,pity:3}});
-if(window.ZZGarage)HEROES.push({id:'yuki',name:'유키',role:'SNOW RACER',className:'회피 기동 특화',trait:'NINJA PANIC',accent:'#51dfff',color:'#168be5',hair:'#e5e4f4',skin:'#ffcfb8',speed:740,paddle:48,damage:1.05,lives:3,duration:1.05,desc:'하키 스틱 · 적 투사체 접근 시 0.8초 속도 +35% · 재발동 4초',stats:'NINJA PANIC · 근접 투사체 회피 가속 · 질질볼 특화',art:{portrait:'assets/ip/yuki-portrait-v513.webp',atlas:true},loot:{dual:12,triple:12,power:10,fire:8,slow:39,pierce:10,shield:8,support:1,pity:3}});
-if(window.ZZGarage)HEROES.push({id:'peach',name:'피치',role:'BURGER CHEF',className:'감속·화염 특화',trait:'ALL YOU CAN EAT',accent:'#ffcc49',color:'#ffad35',hair:'#f59492',skin:'#ffdbc3',speed:460,paddle:66,damage:1.30,lives:4,duration:1.10,desc:'프라이팬 · 타격한 적 2초간 감속 30% · 화염 전염 반경 +20%',stats:'ALL YOU CAN EAT · 적 감속 · 화염 전염 범위 증가',art:{portrait:'assets/ip/peach-portrait-v516.webp',atlas:true},loot:{dual:10,triple:10,power:9,fire:35,slow:23,pierce:6,shield:7,support:1,pity:3}});
+if(window.ZZGarage)HEROES.push({id:'scarlet',name:'스칼렛',role:'DIVA',className:'프리즘 스타',trait:'다이아몬드 피니시',accent:'#ff9be7',color:'#da345c',hair:'#ffd76f',skin:'#ffddc3',speed:620,paddle:55,damage:1.65,lives:3,resist:10,duration:1.12,desc:'3번째 리턴 프리즘 강타 · 스킬 +12%',stats:'3번째 리턴 프리즘 강타 · 스킬 +12%'});
+HEROES.push({id:'luna',name:'루나',role:'SPELL MIXER',className:'스킬 중첩 특화',trait:'MAGIC FAILURE',accent:'#c99bff',color:'#a36be5',hair:'#c29ae9',skin:'#ffddc3',speed:530,paddle:58,damage:1.05,lives:3,resist:6,duration:1.45,desc:'스킬 +45% · 중첩 공격 최대 +32%',stats:'스킬 +45% · 중첩 공격 최대 +32%'});
+if(window.ZZGarage)HEROES.push({id:'bunny',name:'버니',role:'SPEED RACER',className:'연속 리턴 특화',trait:'BOUNCE FEVER',accent:'#ff79c5',color:'#f92d94',hair:'#f8379d',skin:'#ffddc3',speed:710,paddle:51,damage:1.15,lives:2,resist:8,duration:1,desc:'연속 리턴 속도 최대 +20%',stats:'연속 리턴 속도 최대 +20%',art:{portrait:'assets/ip/bunny-portrait-v504.webp'},loot:{dual:29,triple:33,power:8,fire:8,slow:7,pierce:10,shield:5,support:1,pity:3}});
+if(window.ZZGarage)HEROES.push({id:'zero',name:'제로',role:'EXECUTIONER',className:'마무리 일격',trait:'EXECUTION',accent:'#ff525c',color:'#30243d',hair:'#d6c8e5',skin:'#ffcfb8',speed:490,paddle:47,damage:1.95,lives:3,resist:18,duration:0.95,desc:'약해진 적 마무리 · 보스 추가 피해',stats:'약해진 적 마무리 · 보스 추가 피해',art:{portrait:'assets/ip/zero-portrait-v509.webp',atlas:true},loot:{dual:6,triple:6,power:34,fire:8,slow:7,pierce:34,shield:5,support:1,pity:3}});
+if(window.ZZGarage)HEROES.push({id:'riot',name:'라이엇',role:'ROCK STRIKER',className:'광역 넉백 특화',trait:'BASS IMPACT',accent:'#ff9b37',color:'#f57719',hair:'#ef3039',skin:'#ffcfb8',speed:570,paddle:57,damage:1.45,lives:4,resist:16,duration:1,desc:'5회 타격마다 광역 넉백',stats:'5회 타격마다 광역 넉백',art:{portrait:'assets/ip/riot-portrait-v512.webp',atlas:true},loot:{dual:18,triple:18,power:20,fire:16,slow:12,pierce:10,shield:6,support:1,pity:3}});
+if(window.ZZGarage)HEROES.push({id:'yuki',name:'유키',role:'SNOW RACER',className:'회피 기동 특화',trait:'NINJA PANIC',accent:'#51dfff',color:'#168be5',hair:'#e5e4f4',skin:'#ffcfb8',speed:790,paddle:44,damage:0.9,lives:2,resist:5,duration:1.05,desc:'최고 이동 속도 · 투사체 회피 가속',stats:'최고 이동 속도 · 투사체 회피 가속',art:{portrait:'assets/ip/yuki-portrait-v513.webp',atlas:true},loot:{dual:12,triple:12,power:10,fire:8,slow:39,pierce:10,shield:8,support:1,pity:3}});
+if(window.ZZGarage)HEROES.push({id:'peach',name:'피치',role:'BURGER CHEF',className:'감속·화염 특화',trait:'ALL YOU CAN EAT',accent:'#ffcc49',color:'#ffad35',hair:'#f59492',skin:'#ffdbc3',speed:440,paddle:72,damage:1.25,lives:5,resist:32,duration:1.1,desc:'최고 체력·내성 · 적 감속 및 화염 확산',stats:'최고 체력·내성 · 적 감속 및 화염 확산',art:{portrait:'assets/ip/peach-portrait-v516.webp',atlas:true},loot:{dual:10,triple:10,power:9,fire:35,slow:23,pierce:6,shield:7,support:1,pity:3}});
 const originalHeroNames=HEROES.map(h=>h.name);
 function updateHeroNames(){HEROES.forEach((h,i)=>h.name=window.ZZLocale?.t(h.id,originalHeroNames[i])??originalHeroNames[i]);}
 updateHeroNames();
@@ -99,7 +99,7 @@ function riotBassImpact(x,y){
 const gearBonus=id=>window.ZZGarage?.bonus(id)||0;
 const garageCombat=()=>window.ZZGarage?.combatStats?.()||{attack:0,guard:0,resist:0};
 function racketReach(ballRadius){
- const h=hero(),bonus=growth('sweetSpot')*2+gearBonus('wide')+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0);
+ const h=hero(),bonus=growth('sweetSpot')*2+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0);
  return (window.ZZHeroPlay?.reach(h.paddle,h.id,bonus)??(h.paddle+bonus))*(heroHordeArtScale()<1?.84:1)+ballRadius/2;
 }
 function heroRacketY(){const scale=heroHordeArtScale();return scale===1?PY:heroHordePivotY()+(PY-heroHordePivotY())*scale;}
@@ -1165,8 +1165,8 @@ function launchZombieSoccer(){
  const stats=garageCombat(),number=n=>Number(n)||0,lang=window.ZZLocale?.language||'ko';
  const roster=HEROES.map((h,i)=>({
   id:h.id,name:h.name,slot:i,accent:h.accent,
-  speed:h.speed*(1+(i===selectedHero?number(stats.speed)/100:0)),
-  reach:h.paddle+(i===selectedHero?growth('sweetSpot')*2+gearBonus('wide')+number(stats.guard)+number(window.ZZGarage?.masteryDefense?.()):0),
+  speed:window.ZZHeroPlay?.move(h.speed,i===selectedHero?number(stats.speed):0)??h.speed,
+  reach:h.paddle+(i===selectedHero?growth('sweetSpot')*2+number(stats.guard)+number(window.ZZGarage?.masteryDefense?.()):0),
   power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
@@ -3249,7 +3249,7 @@ function backToSelection(){
 function serve(){unlockAudio();if(mode==='playing'&&balls[0]?.held){
  if(typeof finishTrailLightingWarmup==='function')finishTrailLightingWarmup();
  if(typeof runMode!=='undefined'&&runMode==='endless')endlessRunStarted=true;
- const speed=window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED)??BASE_BALL_CRUISE_SPEED;
+ const speed=window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED,garageCombat().shot||0)??BASE_BALL_CRUISE_SPEED;
  // Hidden outward fan: central hero launches straight, edge positions aim
  // progressively outward up to 38 degrees. Use the actual launch position.
  const center=W/2,angle=Math.max(-1,Math.min(1,(car-center)/(center-72)))*(38*Math.PI/180);
@@ -3343,12 +3343,12 @@ function syncMulti(fromHero=false){if(!balls.length||balls[0].held)return;const 
      extra.bounceDuration=.17;extra.bounceTime=.17;
      extra.bounceAxis='y';extra.bounceDir=-1;
      extra.impactKind='serve';extra.impactStrength=.7;
-     extra.cruiseFloor=BASE_BALL_CRUISE_SPEED;
+     extra.cruiseFloor=(window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED,garageCombat().shot||0)??BASE_BALL_CRUISE_SPEED);
      balls.push(extra);
    }
    swing=.22;heroAttackTime=HERO_ATTACK_DURATION;if(typeof triggerHeroStrike==='function')triggerHeroStrike(car,false);sfx('serve');feedback('serve');
  }
- while(balls.length<n){const angles=[-1.1,...balls.map(b=>clamp(Math.atan2(b.vx,Math.abs(b.vy)),-1.1,1.1)),1.1].sort((a,b)=>a-b);let gap=0,a=0;for(let i=1;i<angles.length;i++)if(angles[i]-angles[i-1]>gap){gap=angles[i]-angles[i-1];a=(angles[i]+angles[i-1])/2}const sp=Math.max(350,typeof unboostedSplitSpeed==='function'?unboostedSplitSpeed(src,Math.hypot(src.vx,src.vy)):Math.hypot(src.vx,src.vy));const split=newBall(src.x,src.y,Math.sin(a)*sp,-Math.cos(a)*sp,false);split.cruiseFloor=BASE_BALL_CRUISE_SPEED;balls.push(split)}if(balls.length>n){for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}hud()}
+ while(balls.length<n){const angles=[-1.1,...balls.map(b=>clamp(Math.atan2(b.vx,Math.abs(b.vy)),-1.1,1.1)),1.1].sort((a,b)=>a-b);let gap=0,a=0;for(let i=1;i<angles.length;i++)if(angles[i]-angles[i-1]>gap){gap=angles[i]-angles[i-1];a=(angles[i]+angles[i-1])/2}const sp=Math.max(350,typeof unboostedSplitSpeed==='function'?unboostedSplitSpeed(src,Math.hypot(src.vx,src.vy)):Math.hypot(src.vx,src.vy));const split=newBall(src.x,src.y,Math.sin(a)*sp,-Math.cos(a)*sp,false);split.cruiseFloor=(window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED,garageCombat().shot||0)??BASE_BALL_CRUISE_SPEED);balls.push(split)}if(balls.length>n){for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}hud()}
 function activate(k,x=car,y=PY-24){
  active[k]=SKILLS[k].duration*hero().duration*(1+growth(k)*.06);
  if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06))}
@@ -4089,8 +4089,8 @@ if(b.vy>0&&oy+radius<=racketY&&b.y+radius>=racketY){
  const cross=clamp((racketY-radius-oy)/Math.max(1e-8,b.y-oy),0,1);
  const contactX=ox+(b.x-ox)*cross,batX=priorStepCar+(stepCar-priorStepCar)*cross;
  if(Math.abs(contactX-batX)<racketReach(radius)){
-  const overhead=overheadReturn(b.vx,b.vy),offset=clamp((contactX-batX)/(hero().paddle*(heroHordeArtScale()<1?.84:1)),-1,1);
-  const speed=window.ZZHeroPlay?.returnSpeed(hero().id,Math.hypot(b.vx,b.vy))??Math.min(selectedHero===1?650:600,Math.hypot(b.vx,b.vy)+(selectedHero===1?35:7));
+  const overhead=overheadReturn(b.vx,b.vy),offset=clamp((contactX-batX)/Math.max(1,racketReach(0)),-1,1);
+  const speed=window.ZZHeroPlay?.returnSpeed(hero().id,Math.hypot(b.vx,b.vy),garageCombat().shot||0)??Math.min(selectedHero===1?650:600,Math.hypot(b.vx,b.vy)+(selectedHero===1?35:7));
   const angle=window.ZZGarage?.strike(b,selectedHero,offset)??offset*1.06;
   const outgoing=selectedHero===6?bunnyReturnSpeed(b,speed):speed;
   b.x=contactX;b.vx=Math.sin(angle)*outgoing;b.vy=-Math.cos(angle)*outgoing;b.y=racketY-radius-1;
@@ -5995,12 +5995,12 @@ function renderHeroes(){
    host.insertBefore(el,host.querySelector('.reel-arrow[data-step="1"]'));
   }
   el.hidden=!canUseHero(i,data);
-  el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+zzGameText(h.role)+'</small><span>'+zzGameText(h.desc)+'</span>';
+  el.innerHTML=portrait(h)+'<b>'+h.name+'</b><small>'+zzGameText(h.role)+'</small><span>'+(window.ZZWorkshopLocale?.t(h.desc)??zzGameText(h.desc))+'</span>';
   if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h);
   el.setAttribute('aria-pressed',String(i===selectedHero));
   el.onclick=()=>{if(mode!=='menu'&&mode!=='over')return;if(!canUseHero(i))return;selectedHero=i;renderHeroes();draw()};
  }
- $('hero-stats').textContent=zzGameText(hero().stats);
+ $('hero-stats').textContent=(window.ZZWorkshopLocale?.t(hero().stats)??zzGameText(hero().stats));
  if(mode==='menu')$('start').textContent=zzGameText('GAME START');
  window.ZZRefreshHeroReel?.();
 }
@@ -6669,7 +6669,7 @@ function shotTouchesHero(shot,from,to,oldCar=car){
 function blockHostileShot(shot,x,y){
  const shielded=has('shield');
  if(!shielded&&groggyTime<=0){
-  const filtered=shot.type==='spit'&&clock>=filterReady?gearBonus('filter'):0;
+  const filtered=shot.type==='spit'&&clock>=filterReady?gearBonus('filter')*.5:0;
   if(filtered)filterReady=clock+8;
   // Filter's passive toxic resistance applies on EVERY blocked projectile;
   // the timed spit cleansing remains an additional unique effect.
@@ -6678,7 +6678,7 @@ function blockHostileShot(shot,x,y){
   // spit 34 -> 17, trash 20 -> 10, before resistance reductions.
   // Normal and endless shots keep their original enemyScale=1 damage.
   const toxicPayload=(shot.type==='spit'?POISON_SPIT:POISON_TRASH)*(shot.enemyScale??1);
-  poison=Math.min(POISON_MAX,poison+(1-filtered/100)*(1-garageCombat().resist/100)*toxicPayload*(1-growth('poisonResist')*.06));
+  poison=Math.min(POISON_MAX,poison+(1-filtered/100)*(1-Math.min(75,(hero().resist||0)+garageCombat().resist)/100)*toxicPayload*(1-growth('poisonResist')*.06));
   poisonGrace=2.35-growth('recover')*.22;poisonFlash=.26;
   if(poison>=POISON_MAX){
    poison=POISON_MAX;groggyTime=POISON_GROGGY_SECONDS-growth('mental')*.1;target=car;

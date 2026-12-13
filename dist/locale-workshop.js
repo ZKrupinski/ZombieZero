@@ -1,6 +1,31 @@
 'use strict';
 (()=>{
 const strings=Object.freeze({
+"공격 그립":["攻撃グリップ","Power Grip"],
+"와이드 라켓":["ワイドラケット","Wide Racket"],
+"스피드볼":["スピードボール","Speed Ball"],
+"파워볼":["パワーボール","Power Ball"],
+"터보 엔진":["ターボエンジン","Turbo Engine"],
+"방어 차체":["防御ボディ","Armor Chassis"],
+"공 속도":["球速","Ball Speed"],
+"이동 속도":["移動速度","Move Speed"],
+"공 속도 +{0}%":["球速 +{0}%","Ball speed +{0}%"],
+"내성 · 체력":["耐性・体力","Resistance · HP"],
+"정타 범위 확대 · 정타 추가 피해 +{0}%":["ジャスト範囲拡大・追加ダメージ +{0}%","Larger sweet spot · clean-hit damage +{0}%"],
+"놓치기 쉬운 옆 공까지 받아치기":["左右の球を広くカバー","Cover more balls to either side"],
+"첫 충돌 추가 피해 +{0}%":["初回衝突の追加ダメージ +{0}%","First-hit damage +{0}%"],
+"빠른 이동으로 멀리 있는 공 회수":["高速移動で遠い球を回収","Move faster to reach distant balls"],
+"넓은 수비 범위 · 안정적인 코너 컨트롤":["広い守備範囲・安定した角度制御","Wide coverage · reliable corner control"],
+"빠른 이동 · 중심 타격 넉백 · 스킬 +18%":["高速移動・中心打撃ノックバック・スキル +18%","Fast movement · centered knockback · skill +18%"],
+"최고 공격력 · 2회 리턴마다 연쇄 충격":["最高攻撃力・2回の返球ごとに連鎖衝撃","Highest attack · chain impact every second return"],
+"넓은 반사각 · 벽 반사 후 연쇄 타격":["広い反射角・壁反射後の連鎖打撃","Wide angles · chain hits after wall bounce"],
+"3번째 리턴 프리즘 강타 · 스킬 +12%":["3回目の返球でプリズム強打・スキル +12%","Prism strike every third return · skill +12%"],
+"스킬 +45% · 중첩 공격 최대 +32%":["スキル +45%・重複攻撃最大 +32%","Skill +45% · stacking attack up to +32%"],
+"연속 리턴 속도 최대 +20%":["連続返球速度最大 +20%","Rally speed up to +20%"],
+"약해진 적 마무리 · 보스 추가 피해":["弱った敵に追撃・ボス追加ダメージ","Finish weakened foes · bonus boss damage"],
+"5회 타격마다 광역 넉백":["5ヒットごとに広域ノックバック","Area knockback every five hits"],
+"최고 이동 속도 · 투사체 회피 가속":["最高移動速度・飛び道具回避加速","Highest move speed · projectile dodge boost"],
+"최고 체력·내성 · 적 감속 및 화염 확산":["最高体力・耐性・敵減速と炎拡散","Highest HP and resistance · slow and fire spread"],
  "무기": [
   "武器",
   "Weapon"

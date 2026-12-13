@@ -1,12 +1,12 @@
 'use strict';
 window.ZZGarage = (() => {
  const parts = [
-  {id:'grip',slot:0,name:'스위트스폿 그립',label:'정타 판정 폭',base:10,step:2,unit:'%'},
-  {id:'wide',slot:0,name:'접이식 확장판',label:'양쪽 수비 범위',base:4,step:2,unit:'px'},
-  {id:'cushion',slot:1,name:'반발 스프링',label:'벽 반사 넉백',base:15,step:5,unit:'%'},
-  {id:'heavy',slot:1,name:'헤비 코어',label:'첫 충돌 위력',base:20,step:6,unit:'%'},
-  {id:'steer',slot:2,name:'퀵 스티어링',label:'차량 응답 속도',base:8,step:2,unit:'%'},
-  {id:'filter',slot:2,name:'방독 필터',label:'8초마다 침 중독 감소',base:30,step:6,unit:'%'}
+  {id:'grip',slot:0,name:'공격 그립',label:'공격',base:12,step:3,unit:'%'},
+  {id:'wide',slot:0,name:'와이드 라켓',label:'수비',base:12,step:3,unit:'px'},
+  {id:'cushion',slot:1,name:'스피드볼',label:'공 속도',base:12,step:3,unit:'%'},
+  {id:'heavy',slot:1,name:'파워볼',label:'공격',base:20,step:4,unit:'%'},
+  {id:'steer',slot:2,name:'터보 엔진',label:'이동 속도',base:18,step:4,unit:'%'},
+  {id:'filter',slot:2,name:'방어 차체',label:'내성',base:20,step:4,unit:'%'}
  ];
  const prices=[10,25,45,75,120];
  const byId=Object.fromEntries(parts.map(p=>[p.id,p]));
@@ -69,45 +69,31 @@ window.ZZGarage = (() => {
   }
  }
 
- // v311: every equipped module improves multiple real core stats. Only
- // the three equipped slots count; unused inventory gives no passive buffs.
- // Each extra life is one additional missed ball, not a damage-reduction bar.
+ // Exactly one equipped part per slot. Each part has a clear primary stat.
  function statBoosts(gear){
-  const grip=gear('grip')||0,wide=gear('wide')||0;
-  const cushion=gear('cushion')||0,heavy=gear('heavy')||0;
-  const steer=gear('steer')||0,filter=gear('filter')||0;
-  return {
-   attack:Math.round((grip*.4+wide*.12+heavy*.25+steer*.18)*10)/10,
-   guard:Math.ceil(grip/6)+Math.ceil(wide/2)+Math.round(cushion/5)+Math.ceil(heavy/9)+Math.round(steer/3),
-   resist:Math.round(wide/4)+Math.round(cushion/4)+Math.round(filter/3),
-   speed:steer+Math.round(filter/10),
-   // Max hearts unlock at equipment level 3, except Heavy at level 4.
-   lives:Number(wide>=10)+Number(cushion>=30)+Number(heavy>=44)+Number(filter>=48)
-  };
+  const grip=gear('grip')||0,wide=gear('wide')||0,cushion=gear('cushion')||0,heavy=gear('heavy')||0,steer=gear('steer')||0,filter=gear('filter')||0;
+  return {attack:grip+heavy,guard:wide,resist:filter,speed:steer,shot:cushion,lives:Number(filter>0)};
  }
  function combatStats(){return statBoosts(id=>equipped[id]||0)}
- // The same formula powers detail descriptions, stat bars, and battle.
  const L=(value,...args)=>window.ZZWorkshopLocale?.t(value,...args)??value.replace(/\{(\d+)\}/g,(token,i)=>args[i]??token);
  function partBenefits(part,level){
   if(!part)return {stat:'',unique:''};
-  const n=value(part,level),b=statBoosts(id=>id===part.id?n:0);
-  const fmt=x=>String(Math.round(x*10)/10),stats=[];
-  if(b.attack)stats.push(L('공격 +{0}%',fmt(b.attack)));
-  if(b.guard||(part.id==='wide'&&n))stats.push(L('수비 +{0}px',b.guard+(part.id==='wide'?n:0)));
-  if(b.speed)stats.push(L('속도 +{0}%',fmt(b.speed)));
+  const n=value(part,level),b=statBoosts(id=>id===part.id?n:0),stats=[];
+  if(b.attack)stats.push(L('공격 +{0}%',b.attack));
+  if(b.guard)stats.push(L('수비 +{0}px',b.guard));
+  if(b.speed)stats.push(L('속도 +{0}%',b.speed));
+  if(b.shot)stats.push(L('공 속도 +{0}%',b.shot));
   if(b.resist)stats.push(L('내성 +{0}%',b.resist));
   if(b.lives)stats.push(L('체력 +{0}♥',b.lives));
   const uniques={
-   grip:L('정타 판정 +{0}% · 정타 추가 타격',n),
-   wide:L('양쪽 방어 +{0}px · 코너 정타 보정',n),
+   grip:L('정타 범위 확대 · 정타 추가 피해 +{0}%',n),
+   wide:L('놓치기 쉬운 옆 공까지 받아치기'),
    cushion:L('벽 반사 넉백 +{0}%',n),
-   heavy:L('첫 충돌 위력 +{0}%',n),
-   steer:L('차량 반응 속도 +{0}%',n),
-   filter:L('8초마다 독침 중독 -{0}%',n)
+   heavy:L('첫 충돌 추가 피해 +{0}%',Math.round(n*.4*10)/10),
+   steer:L('빠른 이동으로 멀리 있는 공 회수'),
+   filter:L('8초마다 독침 중독 -{0}%',n*.5)
   };
-  const unlock={wide:3,cushion:3,heavy:4,filter:3}[part.id];
-  const nextHeart=unlock!==undefined&&level<unlock?L(' · Lv.{0}부터 최대 하트 +1',unlock):'';
-  return {stat:stats.join(' · '),unique:(uniques[part.id]||L(part.label))+nextHeart};
+  return {stat:stats.join(' · '),unique:uniques[part.id]};
  }
  function reward(data,mode,stage,hero){
   data.xp[hero]=(data.xp[hero]||0)+1;
@@ -154,7 +140,7 @@ window.ZZGarage = (() => {
  function strike(ball,hero,offset){
   // Real class steering: Wrench's aim spreads more with ordinary offsets.
   ball.bank=false;ball.first=true;ball.returns=(ball.returns||0)+1;
-  const centered=Math.abs(offset)<=.28+(equipped.grip||0)/100+(equipped.wide||0)/400;
+  const centered=Math.abs(offset)<=.28+(equipped.grip||0)/100+0;
   // Grip is a real precision modifier for every hero, not just Ruby.
   // It widens the centered contact window and adds a conditional hit bonus.
   ball.precision=!!equipped.grip&&centered;
@@ -185,7 +171,7 @@ window.ZZGarage = (() => {
   if(ball.first!==false && equipped.heavy){
    // Heavy core boosts first contact damage only. Never drain the ball's
    // kinetic speed: a 4% penalty per rally compounded into late-game slow motion.
-   impact.power=(impact.power||1)*(1+equipped.heavy/100);
+   impact.power=(impact.power||1)*(1+equipped.heavy*.4/100);
   }
   if(hero===4&&ball.gemReady){
    impact.power=(impact.power||1)*1.45;
@@ -210,12 +196,14 @@ window.ZZGarage = (() => {
   const baseDamage=Number(hero?.damage)||1;
   const baseLives=Number(hero?.lives)||3;
   const basePaddle=Number(hero?.paddle)||60;
+  const baseResist=Number(hero?.resist)||0,baseShot=100*(window.ZZHeroPlay?.get(hero?.id)?.shot??1);
   return [
-   {id:'speed',icon:'⚡',name:L('속도'),base:baseSpeed,bonus:Math.round(baseSpeed*boosted.speed/100),cap:950,unit:''},
-   {id:'attack',icon:'✦',name:L('공격'),base:baseDamage,bonus:baseDamage*boosted.attack/100,cap:3.4,unit:'',precision:2},
+   {id:'speed',icon:'⚡',name:L('속도'),base:baseSpeed,bonus:Math.round(baseSpeed*boosted.speed/100),cap:1100,unit:''},
+   {id:'attack',icon:'✦',name:L('공격'),base:baseDamage,bonus:baseDamage*boosted.attack/100,cap:4,unit:'',precision:2},
    {id:'hp',icon:'♥',name:L('체력'),base:baseLives,bonus:boosted.lives,cap:Math.max(8,baseLives+boosted.lives),unit:''},
-   {id:'guard',icon:'↔',name:L('수비'),base:basePaddle,bonus:gear('wide')+boosted.guard+extraSweet+mastery(data?.xp?.[index]),cap:120,unit:'px'},
-   {id:'resist',icon:'✚',name:L('내성'),base:0,bonus:boosted.resist,cap:50,unit:'%'}
+   {id:'guard',icon:'↔',name:L('수비'),base:basePaddle,bonus:boosted.guard+extraSweet+mastery(data?.xp?.[index]),cap:135,unit:'px'},
+   {id:'resist',icon:'✚',name:L('내성'),base:baseResist,bonus:Math.min(75-baseResist,boosted.resist),cap:75,unit:'%'},
+    {id:'shot',icon:'●',name:L('공 속도'),base:baseShot,bonus:baseShot*boosted.shot/100,cap:160,unit:'%'}
   ];
  }
  // Secondary effects are conditional in combat and must not be misrepresented
@@ -225,7 +213,7 @@ window.ZZGarage = (() => {
   const slotLabels=['무기','공','차량'];
   return slotLabels.map((slot,idx)=>{
    const part=byId[loads[idx]],active=!!part&&Number.isInteger(levels[part.id]);
-   const label=active?({grip:'정타',wide:'확장',cushion:'반사',heavy:'첫타',steer:'조향',filter:'방독'}[part.id]):slot;
+   const label=active?({grip:'공격',wide:'수비',cushion:'공 속도',heavy:'공격',steer:'속도',filter:'내성'}[part.id]):slot;
    return {id:active?part.id:'slot'+idx,name:L(label),
     bonus:active?value(part,levels[part.id]):0,unit:active?part.unit:'',
     description:active?L(part.label)+L(' · 추가 기본 스탯 강화 적용'):L('장착한 장비 없음')};
@@ -238,7 +226,7 @@ window.ZZGarage = (() => {
    const baseSegments=Math.min(segments,Math.round(row.base/row.cap*segments));
    const bonusSegments=row.bonus>0?Math.max(1,Math.ceil(row.bonus/row.cap*segments)):0;
    const maxBonus=Math.min(segments-baseSegments,bonusSegments);
-   const suffix=row.id==='resist'?'%':'';
+   const suffix=row.unit==='%'?'%':'';
    const desc=(row.id==='hp'?L('체력(최대 하트)'):row.name)+L(' 기본 {0}',rounded(row.base)+suffix)+(row.bonus>0?L(' 강화 +{0}',rounded(row.bonus)+(row.id==='hp'?'♥':suffix)):'');
    const blocks=Array.from({length:segments},(_,n)=>{
     const kind=n<baseSegments?'base':n<baseSegments+maxBonus?'boost':'empty';
