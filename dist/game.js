@@ -1170,7 +1170,7 @@ function launchZombieSoccer(){
   power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
- let query='?v=673&lang='+encodeURIComponent(lang);
+ let query='?v=674&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
  if(window.ZZOpenSoccer?.(query,sound))return;
  window.location.assign('./zombie-soccer.html'+query);
@@ -3012,7 +3012,7 @@ function beginClear(){
  const locked=progression?.modeUnlocked?Object.keys(MODE_UNLOCK_GUIDE).filter(id=>!progression.modeUnlocked(id)):[];
  const awarded=window.ZZProgression?.grant?.('wave',wave,10,selectedHero);
  stageUnlockPending=awarded?locked.find(id=>progression.modeUnlocked(id))||null:null;
- mode='clearing';clearTime=0;clearBurst=0;items=[];
+ mode='clearing';clearTime=0;clearBurst=0;items=[];itemBirths?.clear();
  // Begin downloading only the next campaign background at STAGE CLEAR.
  // The 2.8s result celebration is the loading/decoding window.
  if(wave<50){window.ZZStageArt?.load?.(stageArtForWave(wave+1));prepareStageArt(wave+1)}
@@ -3028,7 +3028,7 @@ function clearStageVisuals(){
  particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];
  enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];
  ballContactFX=[];trashContactFX.length=0;
- junk=[];bossTrashShots.length=0;rockets=[];bazookaBlasts=[];items=[];
+ junk=[];bossTrashShots.length=0;rockets=[];bazookaBlasts=[];items=[];itemBirths?.clear();
  dodgeGhosts.length=0;standRetreat.length=0;
  clearBurst=0;cheerTime=0;swing=0;heroAttackTime=0;
  cameraKick=0;screenShake.until=0;screenShake.zoom=0;screenShake.power=0;
@@ -3177,7 +3177,7 @@ function resetBalls(){
  // stagger and knockback timers unchanged; only clear cosmetic flashes.
  for(const z of foes){z.flash=0;z.bankFlashUntil=0;z.fortressBossFlashUntil=0;delete z.fortressContactCel}
  if(typeof heroStrikeVisual!=='undefined')heroStrikeVisual=null;killCombo=0;killTimer=0;comboPop=0;comboDisplayTime=0;balls=[newBall()];combo=0;hud()}
-function clearSkills(keepRocketVisual=false){active={};items=[];rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
+function clearSkills(keepRocketVisual=false){active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
 function start(selectedMode='campaign'){
@@ -3414,7 +3414,7 @@ function updateEmergencySupport(dt){
  if(supportDangerTime<3||items.length>=lootVisibleLimit())return;
  const pos=pickupLocation(car,PY-119);
  if(!pos)return;
- items.push({...pos,k:'bazooka',phase:0});lastSupportAt=clock;
+ spawnFallingItem(pos,'bazooka',0);lastSupportAt=clock;
  supportDropsThisWave++;supportDangerTime=0;toast('긴급 지원! · 바주카를 받아주세요');sfx('item');
 }
 // Controlled loot: a few meaningful, non-duplicate pickups per wave.
@@ -3524,7 +3524,7 @@ function drop(z){
  if(items.some(item=>item.k===k))return;
  const pos=pickupLocation(z.x+z.w/2,z.y+z.h/2);
  if(!pos)return;
- items.push({...pos,k,phase:Math.random()*6});
+ spawnFallingItem(pos,k,Math.random()*6);
  stageLootCount++;
  if(!stageLootKinds.includes(k))stageLootKinds.push(k);
  recentLootKinds.push(k);
@@ -4624,6 +4624,7 @@ function paintOriginalZombie(z){
   window.ZZGreenDeath.draw(g,z,false,0);
  // No generic rectangle/cube placeholder. The source sprite is mandatory.
 }
+const itemBirths=window.ZZItemDropFX?.createBirths();
 const ITEM_ICON_KEYS=['bazooka','dual','triple','power','fire','slow','pierce','shield'];
 function drawItemArtwork(k,x,y,size=24){
  const atlas=window.ZZItemIcons,ix=ITEM_ICON_KEYS.indexOf(k);
@@ -4636,7 +4637,12 @@ function drawItemArtwork(k,x,y,size=24){
 // Falling pickups are collectibles, NOT the 17px equipped status symbols.
 // Render approved item bitmap without a fuzzy duplicated additive border.
 const FALLING_ITEM_SIZE=46;
+function spawnFallingItem(pos,k,phase){
+ items.push({...pos,k,phase});
+ itemBirths?.add(pos.x,pos.y,FALLING_ITEM_SIZE,SKILLS[k].color,clock);
+}
 function drawFallingItem(item){
+ window.ZZItemDropFX?.halo(g,item.x,item.y,FALLING_ITEM_SIZE,SKILLS[item.k].color,clock,item.phase);
  drawHardGroundShadow(item.x+2,item.y+FALLING_ITEM_SIZE*.48,30,6,true,.27);
  g.save();g.translate(item.x,item.y);
  g.rotate(Math.sin(clock*3+item.phase)*.055);
@@ -5860,7 +5866,7 @@ function draw(){recordSlowEchoHistory();trailRenderFrame++;
   for(const z of foes)drawStruckZombie(z);drawBurningOverlays();drawFireWaves();drawEnemyDeaths();
   if(structureMode&&!buildingStructures)fortress?.drawAttackForeground?.(g);
  }
- drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();for(const item of items)drawFallingItem(item);drawItemPickupFX();
+ drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();itemBirths?.paint(g,clock,fxEnabled);for(const item of items)drawFallingItem(item);drawItemPickupFX();
 drawKillCombo();drawBarrelBlasts();
  // v101: This is set once per render to avoid extra has()/ball-count checks
  // inside each spark and flame loop; standalone legacy tests default to false.

@@ -21,11 +21,12 @@ class AudioMock{
  createOscillator(){return{frequency:{setValueAtTime:noop,exponentialRampToValueAtTime:noop},connect:noop,start:noop,stop:noop}}
 }
 const image={naturalWidth:1024,naturalHeight:128};
-const sandbox={navigator:{},document:{getElementById:el,addEventListener:noop},
+const sandbox={navigator:{},document:{getElementById:el,addEventListener:noop,createElement:()=>({getContext:()=>({createRadialGradient:()=>({addColorStop:noop}),fillRect:noop})})},
  window:{ZZItemIcons:{ready:true,image},AudioContext:AudioMock,addEventListener:noop},
  localStorage:{getItem:()=>0,setItem:noop},Path2D:class{},requestAnimationFrame:noop,
  setTimeout:()=>0,clearTimeout:noop,Math:Object.create(Math),console,images,rings,blends};
 vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync('dist/item-drop-fx.js','utf8')+';window.ZZItemDropFX=globalThis.ZZItemDropFX;',sandbox);
 vm.runInContext(src+`
 function check(v,m){if(!v)throw Error(m)}
 start();serve();mode='playing';car=210;
@@ -36,8 +37,8 @@ const sizes=images.map(a=>a[7]);
 check(sizes.includes(46),'normal falling bitmap grows from 34 to 46 logical pixels');
 check(!sizes.includes(50),'no duplicate 50px halo bitmap');
 check(!blends.includes('lighter'),'falling icon avoids ADD haze');
-check(images.every(a=>a[0]===window.ZZItemIcons.image),'original transparent bitmap remains the source');
-const baseCount=images.length;
+check(images.filter(a=>a[0]===window.ZZItemIcons.image).length===1,'original icon is drawn once, clean and sharp');
+check(images.filter(a=>a[0]!==window.ZZItemIcons.image).length===1,'one centered, softly pulsing cached background glow');
 images.length=0;active.pierce=10;
 drawActiveItemIcons();
 check(images.length===1&&images[0][7]===22,'equipped premium icon is larger and readable below car');
@@ -58,5 +59,5 @@ check(itemPickupFX.length===0,'pickup FX clears itself after ~0.62 seconds');
 // A new run must never carry stale pickup FX over.
 activate('dual',100,300);check(itemPickupFX.length===1,'secondary item also flashes');
 start();check(itemPickupFX.length===0,'new game clears lingering pickup effect');
-console.log('PASS: falling collectible 46px with clean sharp alpha, no halo/crosshair; real pickup image burst, 22px car status readable');
+console.log('PASS: falling collectible 46px with crisp alpha, one soft halo and no crosshair; real pickup image burst, 22px car status readable');
 `,sandbox);

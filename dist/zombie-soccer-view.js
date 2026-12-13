@@ -68,7 +68,7 @@ function clubImage(kind){
  return regularClubs.get(kind);
 }
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
-const impactFX=[];
+const impactFX=[],itemBirths=window.ZZItemDropFX?.createBirths();
 const campaignRatio=W/450;
 // Width, opaque height and wheel baseline read from each shipped bitmap cell.
 const keeperPose={
@@ -264,7 +264,7 @@ function start(){
  const {seed,pair}=prepared??prepareNextClubs();
  prepared=null;kickArtWait=0;lastClubs=pair;
  state=S.make(seed,MATCH_SECONDS,match,pair);
- soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
+ itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
 }
 function pause(force){
  if(!playing||state.phase==='end'||options.open)return;
@@ -327,6 +327,7 @@ touchZone.onpointerup=e=>{
 touchZone.onlostpointercapture=touchZone.onpointercancel=e=>{if(e.pointerId===ptr){ptr=null;inputX=null;}};
 function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return inputX!==null?{x:inputX}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA')};}
 function event(e){
+ if(e.type==='superSupply')itemBirths?.add(e.x,e.y,40,superArt[e.skill][1],e.tick*DT);
  const words={teamPass:'패스!',tackle:'태클!',receive:'받았다!',volley:'발리슛!',goal:'골!',own:'자책골!',tumble:'우당탕!',whiff:'헛발질!',dribble:'공을 잡았다고?!',shot:'슛!',intercept:'가로챘다!',overtime:'골든골'};
  const text=e.type==='superShot'?superName(e.skill):words[e.type]&&tr(e.type,words[e.type]);cue(e.type==='kickoff'?'whistle':e.type,e.id,e);
  if(e.type==='wall'||e.type==='superShot'||e.type==='return'||e.type==='bump'||e.type==='bodyBump'||e.type==='volley'||e.type==='tackle'||e.type==='kickoff'){
@@ -553,23 +554,13 @@ function drawSkillIcon(id,size){
  g.fillText({fire:'F',pierce:'P',power:'+',dual:'×2',triple:'×3'}[id],0,0);
 }
 function drawSuperSupport(){
+ const now=state.tick*DT;itemBirths?.paint(g,now);
  for(const [team,{item,active}] of state.support.entries()){
-  const keeper=state.keep[team],dir=team===0?1:-1;
+  const keeper=state.keep[team];
   if(item){
-   const {skill,x,y,start}=item,[edge,light]=superArt[skill];
-   const trail=Math.min(38,(state.tick-start)*DT*S.SUPPLY_SPEED),gate=S.receivePoint(keeper).y;
-   const left=(gate-y)*dir;
-   g.save();
-   // The marker stays in the spawn lane, even during a keeper strafe.
-   if(left>3){
-    g.globalAlpha=.29;g.strokeStyle=light;g.lineWidth=1.35;
-    g.setLineDash([4,6]);g.beginPath();g.moveTo(x,y+dir*20);g.lineTo(x,gate);g.stroke();g.setLineDash([]);
-    g.beginPath();g.moveTo(x-6,gate-dir*5);g.lineTo(x,gate);g.lineTo(x+6,gate-dir*5);g.stroke();
-   }
-   g.globalAlpha=.63;g.strokeStyle=edge;g.lineWidth=6;g.lineCap='round';
-   g.beginPath();g.moveTo(x,y-dir*trail);g.lineTo(x,y);g.stroke();
-   g.globalAlpha=.94;g.strokeStyle=light;g.lineWidth=2.1;g.stroke();
-   g.translate(x,y);g.scale(1,nativeY);g.globalAlpha=1;
+   const {skill,x,y,start}=item;
+   window.ZZItemDropFX?.halo(g,x,y,40,superArt[skill][1],now,start*.017+team);
+   g.save();g.translate(x,y);g.scale(1,nativeY);
    drawSkillIcon(skill,40);g.restore();
   }
   const keys=S.SUPERS.filter(id=>(active[id]||0)>state.tick);
