@@ -491,29 +491,17 @@ function paintBallFace(b){
   g.restore();
  }
  ballStamp(b.x,b.y,d?.spin??0,d?.angle??0);
- if(b.special)paintShotBadge(b);
+ if(b.special)paintShotTeamRing(b);
 }
-const shotBadgeSkills=['fire','pierce','power'];
-function paintShotBadge(b){
- const charge=b.special,col=colors[charge.team],ids=shotBadgeSkills.filter(id=>charge[id]);
- if(!col||!ids.length)return;
+function paintShotTeamRing(b){
+ const charge=b.special,col=colors[charge.team];
+ if(!col)return;
  g.save();
- // Match scoreboard colors. Keep the element colors inside this team-colored frame.
+ // Match the score colors; skill icons stay on the item and keeper timers.
  ring(b.x,b.y,16,16,'#122034',4.5);
  ring(b.x,b.y,16,16,col,2.7);
- const w=ids.length*15+5,edge=w/2;
- const x=Math.max(edge+3,Math.min(W-edge-3,b.x));
- const y=b.y+(b.y>Y1-30?-25:26);
- g.translate(x,y);g.scale(1,nativeY);
- g.fillStyle='#101c2af2';g.strokeStyle=col;g.lineWidth=1.8;
- g.beginPath();g.roundRect(-edge,-9,w,18,5);g.fill();g.stroke();
- ids.forEach((id,i)=>{
-  g.save();g.translate((i-(ids.length-1)/2)*15,0);
-  drawSkillIcon(id,15);g.restore();
- });
  g.restore();
 }
-
 function paintGoals(){
  for(let end=0;end<2;end++){
   const y=end?S.Y0:Y1,net=goals[end],hit=netImpulse[end];
