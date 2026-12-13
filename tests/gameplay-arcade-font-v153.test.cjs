@@ -42,7 +42,17 @@ assert.equal(title.x,225,'stage intro centered');
 const gap=bang.x-bang.maxWidth/2-(clear.x+clear.maxWidth/2);
 assert(gap>0&&gap<28*.65,'exclamation gap smaller than a full glyph, not touching');
 assert(Math.abs((clear.x-clear.maxWidth/2+bang.x+bang.maxWidth/2)/2-225)<.001,'clear group centered');
-assert(game.includes("drawStageAnnouncement('STAGE '+String(wave).padStart(2,'0'),'#ffffff',32)"),'intro uses reduced size');
+const introSource=game.slice(game.indexOf('function drawStageIntro(){'),stageStart);
+const introCalls=[];
+const introContext={g:stageG,W:450,H:710,window:{},mode:'stageNumber',runMode:'campaign',
+ wave:1,clock:0,introFadeAt:0,INTRO_FADE_SECONDS:1,waveQuip:'',
+ zzGameText:word=>word,endlessWaveNumber:()=>1,
+ drawStageAnnouncement:(...args)=>introCalls.push(args)};
+vm.runInNewContext(introSource+";drawStageIntro()",introContext,{timeout:1000});
+Object.assign(introContext,{runMode:'endless',wave:51});
+vm.runInNewContext(introSource+";drawStageIntro()",introContext,{timeout:1000});
+assert.deepEqual(introCalls,[['STAGE 01','#ffffff',32],['STAGE 01','#ffffff',32]],
+ 'Campaign and Endless use the same reduced-size stage intro');
 // A limited canvas context must never crash the clearing transition.
 const noMetrics={save(){},restore(){},measureText(){},fillText(word,x,y,width){assert(Number.isFinite(x+y+width))},strokeText(word,x,y,width){assert(Number.isFinite(x+y+width))}};
 vm.runInNewContext(stageSource+';drawClear()',{g:noMetrics,W:450,H:710,fxEnabled:true,enemyDeaths:[]},{timeout:1000});
