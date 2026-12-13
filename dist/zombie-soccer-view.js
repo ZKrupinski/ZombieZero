@@ -554,28 +554,37 @@ function drawSkillIcon(id,size){
 }
 function drawSuperSupport(){
  for(const [team,{item,active}] of state.support.entries()){
-  const slot=S.supplySlot(team),dir=team===0?-1:1;
+  const keeper=state.keep[team],dir=team===0?1:-1;
   if(item){
-   const {skill,x,y}=item,[edge,light]=superArt[skill],end=S.receivePoint(state.keep[team]);
-   const u=Math.max(0,Math.min(1,(state.tick-item.start)*DT/S.SUPPLY_FLIGHT)),v=u*.72+u*u*.28;
-   const dx=end.x-x,dy=end.y-y,fx=x+dx*v,fy=y+dy*v;
-   const tail=Math.max(0,v-.13);
+   const {skill,x,y,start}=item,[edge,light]=superArt[skill];
+   const trail=Math.min(38,(state.tick-start)*DT*S.SUPPLY_SPEED),gate=S.receivePoint(keeper).y;
+   const left=(gate-y)*dir;
    g.save();
-   g.globalAlpha=.73;g.strokeStyle=edge;g.lineWidth=7;g.lineCap='round';
-   g.beginPath();g.moveTo(x+dx*tail,y+dy*tail);g.lineTo(fx,fy);g.stroke();
-   g.globalAlpha=.93;g.strokeStyle=light;g.lineWidth=2.8;g.stroke();
-   g.translate(fx,fy);g.rotate(Math.sin(u*Math.PI)*dir*.24);g.scale(1,nativeY);g.globalAlpha=1;
-   drawSkillIcon(skill,43+8*Math.sin(u*Math.PI));g.restore();
+   // The marker stays in the spawn lane, even during a keeper strafe.
+   if(left>3){
+    g.globalAlpha=.29;g.strokeStyle=light;g.lineWidth=1.35;
+    g.setLineDash([4,6]);g.beginPath();g.moveTo(x,y+dir*20);g.lineTo(x,gate);g.stroke();g.setLineDash([]);
+    g.beginPath();g.moveTo(x-6,gate-dir*5);g.lineTo(x,gate);g.lineTo(x+6,gate-dir*5);g.stroke();
+   }
+   g.globalAlpha=.63;g.strokeStyle=edge;g.lineWidth=6;g.lineCap='round';
+   g.beginPath();g.moveTo(x,y-dir*trail);g.lineTo(x,y);g.stroke();
+   g.globalAlpha=.94;g.strokeStyle=light;g.lineWidth=2.1;g.stroke();
+   g.translate(x,y);g.scale(1,nativeY);g.globalAlpha=1;
+   drawSkillIcon(skill,40);g.restore();
   }
-  let n=0;
-  for(const id of S.SUPERS){
-   const left=(active[id]||0)-state.tick;if(left<=0)continue;
-   const [edge,light]=superArt[id],ratio=Math.min(1,left*DT/S.SKILL_SECONDS[id]);
-   g.save();g.translate(slot.x,slot.y+dir*n++*31);g.scale(1,nativeY);
-   g.globalAlpha=.93;g.fillStyle='#0a1927';g.fillRect(-15,-14,30,28);
-   g.strokeStyle=team?'#d88088':'#74cffa';g.lineWidth=1.2;g.strokeRect(-15,-14,30,28);
-   drawSkillIcon(id,31);
-   g.fillStyle='#102132';g.fillRect(-13,10,26,2.75);g.fillStyle=light;g.fillRect(-13,10,26*ratio,2.75);
+  const keys=S.SUPERS.filter(id=>(active[id]||0)>state.tick);
+  if(!keys.length)continue;
+  const step=25,half=(keys.length-1)*step*.5,y=keeper.y+(team?S.AWAY_ANCHOR:0)*nativeY+18;
+  const center=Math.max(half+16,Math.min(W-half-16,keeper.x));
+  for(const [i,id] of keys.entries()){
+   const left=active[id]-state.tick,ratio=Math.min(1,left*DT/S.SKILL_SECONDS[id]),[edge,light]=superArt[id];
+   g.save();g.translate(center-half+i*step,y);g.scale(1,nativeY);
+   g.globalAlpha=.96;
+   ring(0,0,12.2,12.2,'#101f2bd9',0);
+   drawSkillIcon(id,21);
+   ring(0,0,12.2,12.2,'#607183c0',1.45);
+   g.strokeStyle=light;g.lineWidth=1.8;g.lineCap='round';
+   g.beginPath();g.arc(0,0,12.2,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio);g.stroke();
    g.restore();
   }
  }

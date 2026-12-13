@@ -12,12 +12,14 @@ for(const team of [0,1]){
  assert.ok(a.item);assert.equal(other.item,null);
  assert.deepEqual({x:a.item.x,y:a.item.y},{x:177,y:328});
  assert.equal(s.events.find(e=>e.type==='superSupply').team,team);
- const type=a.item.skill,from={...a.item};
- n(s,15,{x:400},{x:400});n(s,15,{x:75},{x:75});
- assert.deepEqual(a.item,from,'the origin never moves with the keeper');
- n(s,Math.ceil(S.SUPPLY_FLIGHT/S.DT)-30);
+ const type=a.item.skill,from={...a.item},dir=team?-1:1;
+ n(s,32,{x:395},{x:395});
+ assert.equal(a.item.x,from.x,'x stays at the contest');
+ assert.ok(Math.abs(a.item.y-from.y-dir*S.SUPPLY_SPEED*S.DT*32)<.001);
+ const steer={x:from.x};
+ for(let i=0;i<180&&a.item;i++)n(s,1,team?{x:395}:steer,team?steer:{x:395});
  assert.ok(a.active[type]>s.tick);
- assert.deepEqual(s.events.find(e=>e.type==='superReady').x,S.receivePoint(s.keep[team]).x);
+ assert.equal(s.events.find(e=>e.type==='superReady').x,from.x);
 }
 {
  const s=make();put(s,55,330,0,260);n(s,1560);
@@ -60,6 +62,6 @@ for(const shooting of [0,1]){
 }
 const view=fs.readFileSync('dist/zombie-soccer-view.js','utf8');
 assert.match(view,/window\.ZZItemIcons/);
-assert.match(view,/S\.receivePoint\(state\.keep\[team\]\)/);
+assert.match(view,/g\.arc\(0,0,12\.2[^\n]+ratio/);
 assert.doesNotMatch(view,/MOON CURVE|\bcurve:'/);
-console.log('Two-sided supply and launch, original icons and moving catch point, six aimed-goal cases, colliding area knockback vs piercing, both keepers can save.');
+console.log('Two-sided supply and launch, original icons and vertical manual catches, six aimed-goal cases, colliding area knockback vs piercing, both keepers can save.');

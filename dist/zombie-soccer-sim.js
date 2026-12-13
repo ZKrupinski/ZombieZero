@@ -10,7 +10,7 @@ const FORMATION=[[136,167],[344,167],[106,286],[374,348],[195,409]];
 const COUNT=10,KICKOFF_HOLD=.90,MATCH_SECONDS=90;
 const SUPERS=['fire','pierce','dual','triple','power'];
 const SKILL_SECONDS={fire:8,pierce:8,power:9,dual:8,triple:7};
-const SUPPLY_FLIGHT=.62,SUPPLY_COOLDOWN=300;
+const SUPPLY_SPEED=162,SUPPLY_COOLDOWN=300,CATCH_DEPTH=13;
 const KEEPER_HEIGHT=94,AWAY_ANCHOR=22;
 const KEEPER_WIDTH={"ace":82.18,"ruby":83.13,"liam":80.26,"mechanic":83.68,"scarlet":85.8,"luna":87.44,"bunny":75.43,"zero":99.6,"riot":81.96,"yuki":94.0,"peach":67.06};
 const keeperWidth=id=>KEEPER_WIDTH[id]??KEEPER_WIDTH.ace;
@@ -142,7 +142,15 @@ function keeperAI(s){
  if(alert){
   const t=clamp((k.y-b.y)/b.vy,0,.76);
   a.x=clamp(wallX(b.x+b.vx*t)+(rng(s)-.5)*(b.special?79:43),X0+28,X1-28);
- }else a.x=CX+clamp(((b?.x??CX)-CX)*.31,-48,48);
+ }else{
+  const item=s.support[1].item,laneY=receivePoint(k).y;
+  const eta=item?(item.y-laneY)/SUPPLY_SPEED:Infinity;
+  // The rival has to move onto the same vertical lane. A credible shot
+  // takes priority, but it can still be caught out during a pickup run.
+  const travel=item?Math.abs(item.x-k.x)/k.profile.top+.28:0;
+  a.x=item&&eta>=-.065&&eta<=Math.max(.48,travel)?item.x:
+   CX+clamp(((b?.x??CX)-CX)*.31,-48,48);
+ }
  a.next=s.tick+(alert?10:14)+Math.floor(rng(s)*7);
  return a;
 }
@@ -230,7 +238,6 @@ function contested(s,z,b){
 function hasSkill(s,team,skill){return (s.support[team].active[skill]||0)>s.tick;}
 function teamBallCount(s,team){return (hasSkill(s,team,'dual')?2:1)*(hasSkill(s,team,'triple')?3:1);}
 function multiCount(s){return Math.max(teamBallCount(s,0),teamBallCount(s,1));}
-function supplySlot(team){return {x:372,y:team===0?646:112};}
 function receivePoint(k){return {x:k.x,y:k.y+(k.team?22:-31)};}
 function fillExtraBalls(s,k){
  const target=multiCount(s),p=receivePoint(k),d=sign(k.team);
@@ -249,16 +256,27 @@ function stepSupport(s,team){
  const a=s.support[team],k=s.keep[team];
  if(a.shot&&s.tick>=a.shot)loseShot(s,team);
  if(a.item){
-  if((s.tick-a.item.start)*DT>=SUPPLY_FLIGHT){
-   const {skill}=a.item;a.active[skill]=s.tick+SKILL_SECONDS[skill]*60;a.item=null;
-   emit(s,'superReady',{team,skill,...receivePoint(k)});
-   if(skill==='dual'||skill==='triple')fillExtraBalls(s,k);
+  const item=a.item,dir=-sign(team),p=receivePoint(k),from=(item.y-p.y)*dir;
+  item.y+=dir*SUPPLY_SPEED*DT;
+  const to=(item.y-p.y)*dir;
+  if(from<=CATCH_DEPTH&&to>=-CATCH_DEPTH){
+   const low=clamp((-CATCH_DEPTH-from)/(SUPPLY_SPEED*DT),0,1),high=clamp((CATCH_DEPTH-from)/(SUPPLY_SPEED*DT),0,1);
+   const x1=mix(k.prevX,k.x,low),x2=mix(k.prevX,k.x,high);
+   const left=Math.max(22,k.guardLeft*.72)+8,right=Math.max(22,k.guardRight*.72)+8;
+   if(item.x>=Math.min(x1,x2)-left&&item.x<=Math.max(x1,x2)+right){
+    const {skill,x,y}=item;a.active[skill]=s.tick+SKILL_SECONDS[skill]*60;a.item=null;
+    emit(s,'superReady',{team,skill,x,y});
+    if(skill==='dual'||skill==='triple')fillExtraBalls(s,k);
+   }
   }
+  if(a.item&&(item.y<Y0-12||item.y>Y1+12))a.item=null;
   return;
  }
  if(s.tick-a.lastGift<SUPPLY_COOLDOWN||!a.contest||s.tick-a.contest.tick>67)return;
  if(a.tackles<1&&a.misses<2&&a.clashes<2)return;
- const skill=SUPERS[(a.first+a.seq++)%SUPERS.length],{x,y}=a.contest;
+ const {x,y}=a.contest;
+ if((y-receivePoint(k).y)*-sign(team)>-CATCH_DEPTH-10)return;
+ const skill=SUPERS[(a.first+a.seq++)%SUPERS.length];
  a.item={skill,start:s.tick,x,y};
  a.lastGift=s.tick;a.contest=null;a.clashes=a.tackles=a.misses=0;
  emit(s,'superSupply',{team,skill,x,y});
@@ -712,5 +730,5 @@ function tick(s,commands=[]){
  if(s.phase==='play')for(const team of [0,1])stepSupport(s,team);
  return s;
 }
-return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,SUPPLY_FLIGHT,SKILL_SECONDS,SUPERS,supplySlot,receivePoint,KEEPER_HEIGHT,AWAY_ANCHOR,CLUBS,pickClubs,make,tick};
+return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,SUPPLY_SPEED,CATCH_DEPTH,SKILL_SECONDS,SUPERS,receivePoint,KEEPER_HEIGHT,AWAY_ANCHOR,CLUBS,pickClubs,make,tick};
 });
