@@ -8,7 +8,9 @@ for(const id of ['headline','result-score','score-player','score-rival','win-str
 assert.doesNotMatch(card,/FULL TIME|id="(?:note|caption|next-match|tag)"/);
 assert.doesNotMatch(js,/Exhibition results|친선 경기 결과/);
 const streakCode=js.slice(js.indexOf('const winStreakKey='),js.indexOf('\n}',js.indexOf('function recordMatchResult'))+2);
-const menuCode=js.slice(js.indexOf('function menu(mode)'),js.indexOf('\nfunction start()'));
+const menuFrom=js.indexOf('function menu(mode)'),menuTo=js.indexOf('\n// Hold a plan',menuFrom);
+assert(menuFrom>=0&&menuTo>menuFrom);
+const menuCode=js.slice(menuFrom,menuTo);
 const key='zz-soccer-win-streak-v1';
 function check(store){
  const els={};

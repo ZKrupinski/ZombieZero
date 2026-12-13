@@ -37,7 +37,7 @@ const deviceLang=()=>[...(navigator.languages||[]),navigator.language].map(langB
 let langChoice='auto';try{const saved=localStorage.getItem(langKey);if(supported.includes(saved))langChoice=saved;}catch{}
 let lang=supported.includes(langBase(requested))?langBase(requested):langChoice==='auto'?deviceLang():langChoice;
 const teamWords={
- settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Next match','次の試合'],streak:['{0} WIN STREAK!','{0}連勝！'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
+ artLoading:['Preparing match…','試合を準備中…'],artFailed:['Could not load the match artwork.','試合の画像を読み込めませんでした。'],retry:['Try again','再試行'],settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Next match','次の試合'],streak:['{0} WIN STREAK!','{0}連勝！'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
  shot:['SHOT!','シュート！'],intercept:['INTERCEPT!','カット！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],
  comboShot:['COMBO SHOT!','コンボシュート！'],sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],teamPass:['PASS!','パス！'],tackle:['TACKLE!','タックル！'],receive:['ONE-TWO!','ワンツー！'],
  volley:['VOLLEY!','ボレー！'],goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
@@ -59,22 +59,21 @@ const colors=['#70d5ff','#ff7777'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
 const pitch=$('pitch-art'),ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
-const roster=art('./soccer-roster.webp?v=659'),whiteBag=art('./soccer-white-bag-v660.webp');
+let roster=null,whiteBag=null;
 // A compact, independent copy of the same campaign frames keeps both sides
 // visible if a full-resolution sheet or its geometry is delayed or unavailable.
-const clubStandby=art('./soccer-club-standby-v682.webp'),CLUB_THUMB=80;
+const clubStandby=null,CLUB_THUMB=80;
 const regularClubs=new Map();
 function clubImage(kind){
  const spec=S.CLUBS[kind];
- if(!spec?.asset)return kind===1?whiteBag:roster;
+ if(!spec?.asset)return kind===1?(whiteBag??=art('./soccer-white-bag-v660.webp')):(roster??=art('./soccer-roster.webp?v=659'));
  if(!regularClubs.has(kind)){
-  const im=art('assets/ip/v2/'+spec.asset+'.png'),src=im.src;
-  im.onerror=()=>{im.onerror=null;im.src=src+'?retry=v682';};
-  regularClubs.set(kind,im);
+  regularClubs.set(kind,art('assets/ip/v2/'+spec.asset+'.png'));
  }
  return regularClubs.get(kind);
 }
-const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
+const impactHD=art('assets/fx/impact-bursts-v457-approved.png');
+let impactSmall=null,matchImpact=null;
 const impactFX=[],itemBirths=window.ZZItemDropFX?.createBirths();
 const campaignRatio=W/450;
 // Width, opaque height and wheel baseline read from each shipped bitmap cell.
@@ -112,10 +111,10 @@ function fitRenderSurface(){
  g.imageSmoothingQuality='medium';
 }
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitRenderSurface).observe(c);
-const idle=art('assets/ip/hero-idle-v55.png'),attack=art('assets/ip/hero-attack-v55.png');
+let idle=null,attack=null;
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
 let match=[chosen,matchRivals[0]],state=S.make(492324,MATCH_SECONDS,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,seen=0,previous=0,acc=0;
-let nextMatchAt=0,lastRival=null,prepared=null,kickArtWait=0,lastClubs=[];
+let nextMatchAt=0,lastRival=null,prepared=null,lastClubs=[],wantsMatch=false,hasMatch=false;
 const winStreakKey='zz-soccer-win-streak-v1';
 let winStreak=0;
 try{
@@ -128,7 +127,6 @@ function recordMatchResult([player,rival]){
 }
 function prepareNextClubs(){
  const seed=(Math.random()*4294967295)>>>0||1,pair=S.pickClubs(seed,lastClubs);
- for(const k of pair)clubImage(k);
  return {seed,pair};
 }
 let muted=linked?.sound===false,ac=null,comicBeat=0,previousHUD='';
@@ -136,11 +134,11 @@ $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');
 $('sound').setAttribute('aria-pressed',String(!muted));
 const sheets=new Map();
 function keeperSheets(id){
- const spec=heroArt[id]||heroArt.ace;if(typeof spec[0]==='number')return [idle,attack,spec[0]];
+ const spec=heroArt[id]||heroArt.ace;if(typeof spec[0]==='number')return [idle??=art('assets/ip/hero-idle-v55.png'),attack??=art('assets/ip/hero-attack-v55.png'),spec[0]];
  if(!sheets.has(id))sheets.set(id,[...spec.map(f=>art('assets/ip/'+f)),-1]);
  return sheets.get(id);
 }
-match.forEach(h=>keeperSheets(h.id));
+
 let sfxBank=null,sfxMaster=null,sfxVoices=0,matchBank=null;
 const matchVoices=new Set();
 const root=document.documentElement,mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -262,16 +260,107 @@ function menu(mode){
  $('win-streak').hidden=!won;
  $('win-streak').textContent=won?tr('streak','{0}연승!').replace('{0}',winStreak):'';
 }
-function start(){
- let next=matchRivals.filter(h=>h.id!==lastRival);
- if(!next.length)next=matchRivals;
- const rival=next[Math.floor(Math.random()*next.length)];
- match=[chosen,rival];lastRival=rival.id;nextMatchAt=0;
- match.forEach(h=>keeperSheets(h.id));
- const {seed,pair}=prepared??prepareNextClubs();
- prepared=null;kickArtWait=0;lastClubs=pair;
+// Hold a plan for exactly one match. Nothing is painted or simulated until
+// all of its original visual resources have decoded, including the scoreboard.
+const assetSources=new WeakMap(),decodedAssets=new WeakSet();
+let assetRetry=0,arcadeReady=null;
+function deadline(work,ms){
+ let timeout;
+ return Promise.race([work,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Soccer asset timed out')),ms)})])
+  .finally(()=>clearTimeout(timeout));
+}
+function waitImage(im){
+ let cleanup=()=>{};
+ const loaded=new Promise((resolve,reject)=>{
+  if(im.complete){sharpImage(im)?resolve():reject(new Error(im.src));return;}
+  const onLoad=()=>sharpImage(im)?resolve():reject(new Error(im.src));
+  const onError=()=>reject(new Error(im.src));
+  cleanup=()=>{im.removeEventListener('load',onLoad);im.removeEventListener('error',onError);};
+  im.addEventListener('load',onLoad);im.addEventListener('error',onError);
+ });
+ return deadline(loaded.then(()=>typeof im.decode==='function'?im.decode():undefined),6500).finally(cleanup);
+}
+async function matchImage(im,retry=true){
+ if(!im||!im.src)throw new Error('Missing soccer artwork');
+ if(decodedAssets.has(im)&&sharpImage(im))return im;
+ const src=assetSources.get(im)||im.src;assetSources.set(im,src);
+ for(let i=0;i<(retry?2:1);i++){
+  try{
+   if(i||im.complete&&!sharpImage(im)){
+    const url=new URL(src,location.href);url.searchParams.set('socRetry','v684-'+Date.now()+'-'+(++assetRetry));im.src=url.href;
+   }
+   await waitImage(im);if(!sharpImage(im))throw new Error(src);
+   decodedAssets.add(im);return im;
+  }catch(err){if(!retry||i)throw err;}
+ }
+}
+function matchFont(){
+ return arcadeReady??=(async()=>{
+  if(!document.fonts)throw new Error('Soccer font unavailable');
+  try{
+   const faces=await deadline(document.fonts.load(scoreFont,'0123456789:GG'),3800);
+   if(!faces.length)throw new Error('Soccer font missing');
+  }catch(error){
+   if(typeof FontFace!=='function')throw error;
+   const source='./assets/fonts/press-start-2p-latin-v657.woff2?socRetry='+Date.now();
+   const font=await deadline(new FontFace('Press Start 2P','url("'+source+'")',{weight:'400'}).load(),3800);
+   document.fonts.add(font);
+  }
+ })().catch(err=>{arcadeReady=null;throw err});
+}
+function loadingUI(){
+ const error=prepared?.status==='failed',busy=wantsMatch&&!error;
+ $('soc-load-text').textContent=error?tr('artFailed','경기 리소스를 불러오지 못했어요.'):tr('artLoading','경기 준비 중…');
+ $('soc-retry').hidden=!error;
+ $('soc-retry').textContent=tr('retry','다시 시도');
+ $('soc-loading-back').textContent=tr('mainMenu','메인 메뉴');
+ const play=$('play');
+ play.disabled=busy;play.toggleAttribute('aria-busy',busy);
+ play.textContent=error?tr('retry','다시 시도'):busy?tr('artLoading','경기 준비 중…'):tr('rematch','다음 경기');
+ $('soc-rematch-status').hidden=!error;
+ $('soc-rematch-status').textContent=error?tr('artFailed','경기 리소스를 불러오지 못했어요.'):'';
+}
+function prepareMatch(){
+ if(!prepared){
+  let next=matchRivals.filter(h=>h.id!==lastRival);
+  if(!next.length)next=matchRivals;
+  prepared=prepareNextClubs();
+  prepared.heroes=[chosen,next[Math.floor(Math.random()*next.length)]];
+ }
+ const plan=prepared;
+ if(plan.status==='loading'||plan.status==='ready')return;
+ plan.status='loading';loadingUI();
+ (async()=>{
+  const atlas=window.ZZItemIcons,clubs=plan.pair;
+  if(clubs.some(k=>S.CLUBS[k].asset&&!window.ZZSpriteGeometry?.[S.CLUBS[k].asset]?.walkUnion))
+   throw new Error('Missing soccer sprite geometry');
+  const images=new Set([pitch,ballArt,...goals,atlas?.image,...clubs.map(clubImage),
+     ...plan.heroes.flatMap(h=>keeperSheets(h.id).slice(0,2))]);
+  const impacts=matchImage(impactHD,false)
+    .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
+  const [effects]=await Promise.all([impacts,matchFont(),Promise.all([...images].map(im=>matchImage(im)))]);
+  if(!atlas?.ready||S.SUPERS.some(skill=>!atlas.keys.includes(skill)))throw new Error('Missing soccer item icons');
+  plan.impact=effects;plan.status='ready';loadingUI();
+ })().catch(error=>{plan.status='failed';console.warn('Soccer match assets:',error);loadingUI();});
+}
+function start(retry=false){
+ nextMatchAt=0;wantsMatch=true;
+ if(prepared?.status!=='failed'||retry)prepareMatch();
+ loadingUI();
+}
+function revealMatch(){
+ const plan=prepared;
+ if(!wantsMatch||plan?.status!=='ready'||document.hidden||options.open)return;
+ const {seed,pair,heroes,impact}=plan;
+ match=heroes;lastRival=heroes[1].id;lastClubs=pair;matchImpact=impact;
+ prepared=null;wantsMatch=false;hasMatch=true;
  state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
- itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;menu('play');c.focus({preventScroll:true});
+ itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;
+ acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;
+ scoreBoards.fill(null);fitRenderSurface();render();
+ menu('play');loadingUI();root.dataset.socVisible='true';
+ c.closest('.stage').removeAttribute('aria-hidden');$('soc-loading').hidden=true;
+ c.focus({preventScroll:true});
 }
 function pause(force){
  if(!playing||state.phase==='end'||options.open)return;
@@ -289,12 +378,14 @@ function showOptions(){
  options.showModal();
 }
 options.addEventListener('close',()=>{if(resumeOnClose){resumeOnClose=false;pause(false);}else if(paused)$('pause-settings').focus();});
-$('play').onclick=()=>{void screen();initSound();start()};
+$('play').onclick=()=>{void screen();initSound();start(true)};
 $('pause').onclick=()=>pause();$('start').onclick=()=>pause(false);
 $('options-toggle').onclick=$('pause-settings').onclick=showOptions;
 $('options-close').onclick=()=>options.close();
 function returnToMain(){if(host('close')!==true)location.assign($('back').href);}
 $('pause-main-menu').onclick=returnToMain;
+$('soc-loading-back').onclick=returnToMain;
+$('soc-retry').onclick=()=>{void screen();initSound();start(true)};
 $('back').addEventListener('click',e=>{if(embedded){e.preventDefault();returnToMain();}});
 $('sound').onclick=()=>{muted=!muted;localize();if(!muted)initSound();syncMatchSound();};
 const kickAccess=()=>{void screen();initSound();};
@@ -551,7 +642,7 @@ function paintGoals(){
 // Bake the glow only when a goal changes the number or the local font
 // becomes available. Regular frames just draw the two small board textures.
 const scoreBoards=[null,null],scoreFont='400 27px "Press Start 2P", monospace';
-document.fonts?.load(scoreFont,'0123456789').then(()=>scoreBoards.fill(null)).catch(()=>{});
+
 function goalBoard(team,score){
  const old=scoreBoards[team],density=Math.max(1,Math.min(3,Math.ceil(renderScale)));
  if(old?.score===score&&old.density===density)return old;
@@ -655,7 +746,7 @@ function render(){
 }
 // Original campaign hit bubbles, including the stepped trailing silhouette.
 function drawImpactFX(){
- const im=sharpImage(impactHD)?impactHD:sharpImage(impactSmall)?impactSmall:null;
+ const im=matchImpact;
  if(!im)return;
  const size=im.naturalWidth/4;
  for(const f of impactFX){
@@ -688,14 +779,13 @@ function frame(now){
   nextMatchAt=Math.max(0,nextMatchAt-dt);
   if(!nextMatchAt)start();
  }
+ revealMatch();
  if(playing&&!paused){
-  const loading=state.phase==='kickoff'&&kickArtWait<1.55&&state.clubs.some(k=>S.CLUBS[k].asset&&!clubImage(k).complete);
-  if(loading)kickArtWait+=dt;
-  acc+=loading?0:dt;
+  acc+=dt;
   while(acc>=DT&&playing){
    S.tick(state,[command()]);acc-=DT;
    for(const e of state.events){if(e.id>seen){event(e);seen=e.id}}
-   if(state.phase==='end'){playing=false;recordMatchResult(state.score);prepared=prepareNextClubs();nextMatchAt=RESULT_SECONDS;menu('end');break}
+   if(state.phase==='end'){playing=false;recordMatchResult(state.score);nextMatchAt=RESULT_SECONDS;menu('end');prepareMatch();break}
    for(const b of state.balls){
     let d=paths.get(b.id);if(!d){d={path:[],spin:0,angle:Math.atan2(b.vy,b.vx),x:b.x,y:b.y};paths.set(b.id,d)}
     trackBallPath(d,b,state.tick);
@@ -712,7 +802,7 @@ function frame(now){
   for(let j=banners.length-1;j>=0;j--){banners[j].life-=dt;banners[j].age+=dt;if(banners[j].life<=0)banners.splice(j,1)}
  }
  if(!paused)for(let end=0;end<2;end++){const hit=netImpulse[end];if(hit&&(hit.age+=dt)>.52)netImpulse[end]=null;}
- render();requestAnimationFrame(frame);
+ if(hasMatch)render();requestAnimationFrame(frame);
 }
-localize();if(embedded)initSound();start();render();requestAnimationFrame(frame);
+localize();if(embedded)initSound();start();requestAnimationFrame(frame);
 })();
