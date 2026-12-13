@@ -60,11 +60,18 @@ const art=src=>Object.assign(new Image(),{src});
 const pitch=$('pitch-art'),ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
 const roster=art('./soccer-roster.webp?v=659'),whiteBag=art('./soccer-white-bag-v660.webp');
+// A compact, independent copy of the same campaign frames keeps both sides
+// visible if a full-resolution sheet or its geometry is delayed or unavailable.
+const clubStandby=art('./soccer-club-standby-v682.webp'),CLUB_THUMB=80;
 const regularClubs=new Map();
 function clubImage(kind){
  const spec=S.CLUBS[kind];
  if(!spec?.asset)return kind===1?whiteBag:roster;
- if(!regularClubs.has(kind))regularClubs.set(kind,art('assets/ip/v2/'+spec.asset+'.png'));
+ if(!regularClubs.has(kind)){
+  const im=art('assets/ip/v2/'+spec.asset+'.png'),src=im.src;
+  im.onerror=()=>{im.onerror=null;im.src=src+'?retry=v682';};
+  regularClubs.set(kind,im);
+ }
  return regularClubs.get(kind);
 }
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png'),impactSmall=art('assets/fx/impact-bursts-mono-v123.png');
@@ -393,25 +400,44 @@ function actor(p,keeper,t){
  }else{
   const vx=p.tx-p.x,k=p.kind??0,id=S.CLUBS[k].asset;
   const pose=(p.stun||lunge)&&k!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
-  if(id){
-   // Directly use the current campaign original, not the retired Soccer art.
-   const im=clubImage(k),geom=window.ZZSpriteGeometry?.[id];
-   if(sharpImage(im)&&geom){
-    const group=['down','left','right','hurt'][pose];
-    const [l,y,w,h]=geom[group],[,,aw,ah]=geom.walkUnion;
-    const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%(pose===3?2:8);
-    const n=Math.min(55/ah,43/aw)*campaignRatio;
-    g.drawImage(im,f*128+l,pose*128+y,w,h,-w*n/2,5-h*n,w*n,h*n);
-   }
-  }else{
-   const f=Math.floor(t*(p.stun?5:7.2)+p.id*1.73)%4,im=k===1&&sharpImage(whiteBag)?whiteBag:roster;
-   if(sharpImage(im)){
-    const n=campaignZombie[k]*campaignRatio*Z_TILE/zombieBody[k];
-    g.drawImage(im,f*Z_TILE,((im===whiteBag?0:k*4)+pose)*Z_TILE,Z_TILE,Z_TILE,-n/2,5-n*Z_FOOT/Z_TILE,n,n);
-   }
-  }
+  drawClubZombie(p,k,id,pose,t);
  }
  g.restore();
+}
+function drawClubZombie(p,k,id,pose,t){
+ const step=Math.floor(t*(p.stun?5:7.2)+p.id*1.73);
+ if(id){
+  const im=clubImage(k),geom=window.ZZSpriteGeometry?.[id];
+  const group=['down','left','right','hurt'][pose];
+  const box=geom?.[group],walk=geom?.walkUnion;
+  if(sharpImage(im)&&box&&walk){
+   const [l,y,w,h]=box,[,,aw,ah]=walk;
+   const f=step%(pose===3?2:8),n=Math.min(55/ah,43/aw)*campaignRatio;
+   g.drawImage(im,f*128+l,pose*128+y,w,h,-w*n/2,5-h*n,w*n,h*n);
+   return;
+  }
+  if(sharpImage(clubStandby)){
+   const [,,aw,ah]=walk??[0,0,100,118];
+   const n=Math.min(55/ah,43/aw)*campaignRatio;
+   const baseline=box?box[1]+box[3]:125,size=128*n;
+   g.drawImage(clubStandby,(step%4)*CLUB_THUMB,((k-3)*4+pose)*CLUB_THUMB,
+     CLUB_THUMB,CLUB_THUMB,-size/2,5-baseline*n,size,size);
+   return;
+  }
+ }else{
+  const f=step%4,im=k===1&&sharpImage(whiteBag)?whiteBag:roster;
+  if(sharpImage(im)){
+   const n=campaignZombie[k]*campaignRatio*Z_TILE/zombieBody[k];
+   g.drawImage(im,f*Z_TILE,((im===whiteBag?0:k*4)+pose)*Z_TILE,Z_TILE,Z_TILE,-n/2,5-n*Z_FOOT/Z_TILE,n,n);
+   return;
+  }
+ }
+ // Last resort if all bitmap requests fail: keep the actual collision target
+ // visible and distinguish the sides without adding overhead team markers.
+ g.fillStyle='#63764e';g.fillRect(-13,-9,9,13);g.fillRect(4,-9,9,13);
+ g.fillStyle=p.team?'#79534f':'#46666b';g.fillRect(-20,-41,40,32);
+ g.fillStyle='#ecf2c7';g.fillRect(-12,-31,9,6);g.fillRect(3,-31,9,6);
+ g.fillStyle='#512f29';g.fillRect(-6,-20,12,5);
 }
 // Only a real charged shot changes the trail. Normal football stays ivory.
 function paintBall(b){
