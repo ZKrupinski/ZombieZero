@@ -15,5 +15,21 @@ const child=harness({query:'?zzGameWindow=1'});assert.equal(child.run('openDeskt
 const phone=harness({ua:'Android Chrome',touch:1,fine:false});assert.equal(phone.run('openDesktopGame()'),false);assert.equal(phone.opened.length,0);phone.run('fit()');assert(Math.abs(parseFloat(phone.vars['--board-height'])-900)<1e-6);
 const blocked=harness({blocked:true});assert.equal(blocked.run('openDesktopGame()'),false);assert.equal(blocked.vars['--board-width'],'450px');
 assert(!app.includes('scheduleDesktopRestore')&&app.includes("window.addEventListener('resize',fit)"),'resize never requests another OS window resize');
-assert(app.includes('if(openDesktopGame())return;')&&app.includes("window.addEventListener('load',begin,{once:true})"),'popup automatically enters existing loading gate');
+assert(app.includes('if(openDesktopGame())return;'),'launcher still opens the child synchronously');
+const autoStartAt=app.indexOf('  if(desktopPopup||soccerReturn){');
+const autoStartTo=app.indexOf("  window.addEventListener('keydown'",autoStartAt);
+assert(autoStartAt>=0&&autoStartTo>autoStartAt);
+const autoStart=app.slice(autoStartAt,autoStartTo);
+for(const [desktopPopup,soccerReturn] of [[true,false],[false,true],[false,false]]){
+ const queue=[],calls=[];
+ vm.runInNewContext(autoStart,{desktopPopup,soccerReturn,
+  restoreDesktopWindow(){calls.push('resize')},bootStart:{click(){calls.push('click')}},
+  setTimeout(fn,delay){assert.equal(delay,0);queue.push(fn)}});
+ assert.deepEqual(calls,[],'auto-start lets the current script finish first');
+ assert.equal(queue.length,desktopPopup||soccerReturn?1:0);
+ for(const callback of queue)callback();
+ assert.deepEqual(calls,desktopPopup?['resize','click']:soccerReturn?['click']:[],
+  'popup and Soccer return can start without window load or decorative artwork');
+}
 console.log('PASS v566: desktop popup, fixed native board, fullscreen return, mobile and blocked-popup fallback');
+
