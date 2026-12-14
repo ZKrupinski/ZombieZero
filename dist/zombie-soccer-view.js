@@ -519,14 +519,30 @@ function fallbackField(){
  for(let y=S.Y0,i=0;y<Y1;y+=46,i++){g.fillStyle=i%2?'#2d6459':'#286055';g.fillRect(S.X0,y,S.X1-S.X0,Math.min(46,Y1-y))}
  g.strokeStyle='#afc6a9';g.lineWidth=2;g.strokeRect(S.X0,S.Y0,S.X1-S.X0,Y1-S.Y0);g.strokeRect(S.X0,CY,S.X1-S.X0,1);ring(CX,CY,59,59,'#afc6a9',2);
 }
-function actor(p,keeper,t){
+function zombieTilt(z){
+ const lunge=state.volley?.z===z.id&&state.tick>=state.volley.prep?-4:0;
+ const fall=z.fall>0?Math.sin(Math.min(Math.PI/2,z.fall*2.6)):0,dir=z.spin||1;
+ return {dx:dir*5*fall,dy:lunge-2*fall,angle:dir*.72*fall};
+}
+function ballBehindZombie(b,zombiePoses){
+ if(b.goalMouth!=null)return false;
+ for(const [z,pose] of zombiePoses){
+  const x=b.x-z.x-pose.dx,y=(b.y-z.y)/nativeY-pose.dy;
+  if(Math.abs(x)>56||y>35||y< -84)continue;
+  const c=Math.cos(pose.angle),s=Math.sin(pose.angle);
+  // When a piercing ball or a pileup still intersects a body, occlude just
+  // the part behind the sprite instead of painting the ball over its torso.
+  if(S.zombieBallOverlap(z.kind,x*c+y*s,y*c-x*s,ballStampSize(b)*.45))return true;
+ }
+ return false;
+}
+function actor(p,keeper,t,pose=null){
  g.save();g.translate(p.x,p.y);g.scale(1,nativeY);
  const col=colors[p.team],lunge=state.volley?.z===p.id&&!keeper;
- if(lunge&&state.tick>=state.volley.prep)g.translate(0,-4);
- if(!keeper&&p.fall>0){
-  const fall=Math.sin(Math.min(Math.PI/2,p.fall*2.6)),dir=p.spin||1;
+ if(!keeper){
+  const {dx,dy,angle}=pose??zombieTilt(p);
   // Rigid pose only: never stretch/squash campaign sprites.
-  g.translate(dir*5*fall,-2*fall);g.rotate(dir*.72*fall);
+  g.translate(dx,dy);if(angle)g.rotate(angle);
  }
  if(keeper){
   const id=match[p.team].id,[idleSheet,strikeSheet,row]=keeperSheets(id);
@@ -963,10 +979,14 @@ function render(){
  for(const f of fading)paintBall(f.b,trailGlow,f);
  for(const b of visibleBalls)paintBall(b,trailGlow);
  compositeTrailLight(trailGlow);
- for(const q of [...state.z,...state.keep].sort((a,b)=>a.y-b.y))actor(q,q.id<2,t);
+ const zombiePoses=new Map(state.z.map(z=>[z,zombieTilt(z)]));
+ const fieldBalls=[],occludedBalls=[];
+ for(const b of visibleBalls)(ballBehindZombie(b,zombiePoses)?occludedBalls:fieldBalls).push(b);
+ for(const b of occludedBalls)paintBallFace(b);
+ for(const q of [...state.z,...state.keep].sort((a,b)=>a.y-b.y))actor(q,q.id<2,t,zombiePoses.get(q));
  drawSuperSupport();
  for(const f of fading)paintRetiredBall(f);
- for(const b of visibleBalls)paintBallFace(b);
+ for(const b of fieldBalls)paintBallFace(b);
  for(const p of pulses){
   g.save();g.globalAlpha=p.life*2.35;const r=p.r*(1.6-p.life*3);
   ring(p.x,p.y,r,r*.76,p.color,1.8);g.restore();

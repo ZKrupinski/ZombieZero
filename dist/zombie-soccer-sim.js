@@ -211,12 +211,51 @@ const ZOMBIE_BANDS=[
  [[-17,17],[-18,18],[-15,15]],
  [[-17,17],[-19,18],[-15,15]]
 ];
+// Reuse the sprite-calibrated bands for clearance as well as swept contact.
+const ZOMBIE_ROWS=ZOMBIE_TOP.map((top,i)=>i<3?[-42,-25,-9,5]:[top,-27,-11,5]);
+function zombieBallOverlap(kind,x,y,r=BALL_R){
+ const bands=ZOMBIE_BANDS[kind]??ZOMBIE_BANDS[0],rows=ZOMBIE_ROWS[kind]??ZOMBIE_ROWS[0];
+ for(let i=0;i<bands.length;i++){
+  const [l,h]=bands[i],dx=x-clamp(x,l,h),dy=y-clamp(y,rows[i],rows[i+1]);
+  if(dx*dx+dy*dy<r*r)return true;
+ }
+ return false;
+}
+function clearZombieBall(z,b,dx,dy){
+ const m=Math.hypot(dx,dy);
+ const nx=m>.001?dx/m:(z.spin||1),ny=m>.001?dy/m:0;
+ const x=b.x-z.x,y=b.y-z.y,r=BALL_R+2;
+ if(!zombieBallOverlap(z.kind,x,y,r))return;
+ const bands=ZOMBIE_BANDS[z.kind]??ZOMBIE_BANDS[0],rows=ZOMBIE_ROWS[z.kind]??ZOMBIE_ROWS[0];
+ let exit=0;
+ // Walk out along the exit/rebound direction, not through the sprite's
+ // center. All bands share this pad, including narrow feet and taller heads.
+ for(let i=0;i<bands.length;i++){
+  const [l,h]=bands[i],a=l-r,c=h+r,d=rows[i]-r,e=rows[i+1]+r;
+  if(Math.abs(nx)<1e-6&&(x<a||x>c)||Math.abs(ny)<1e-6&&(y<d||y>e))continue;
+  const tx=Math.abs(nx)<1e-6?[-Infinity,Infinity]:[(a-x)/nx,(c-x)/nx];
+  const ty=Math.abs(ny)<1e-6?[-Infinity,Infinity]:[(d-y)/ny,(e-y)/ny];
+  const t0=Math.max(0,Math.min(...tx),Math.min(...ty)),t1=Math.min(Math.max(...tx),Math.max(...ty));
+  if(t1>=t0)exit=Math.max(exit,t1);
+ }
+ b.x=clamp(b.x+nx*(exit+.2),X0+BALL_R,X1-BALL_R);
+ b.y=clamp(b.y+ny*(exit+.2),Y0+1,Y1-1);
+}
+function placeCarryBall(s,z,b){
+ let side=b.carrySide??((b.x-z.x>3?1:b.x-z.x< -3?-1:z.spin)||1);
+ // Keep touches on one foot; switch only when the touch would hit a sidewall.
+ if(z.x+side*35<X0+BALL_R||z.x+side*35>X1-BALL_R)side=-side;
+ b.carrySide=side;
+ const bob=Math.sin(s.tick*.25)*2.1,forward=b.carryDir??sign(z.team);
+ b.x=z.x;b.y=z.y;
+ clearZombieBall(z,b,side,forward*(.32+bob*.022));
+}
 function sweptActor(q,b,px,py,keeper,radius=BALL_R){
  const sx=q.prevX??q.x,sy=keeper?q.y:q.prevY??q.y;
  const x=px-sx,y=py-sy,ux=b.x-q.x,uy=b.y-q.y;
  const flip=keeper&&q.team===1,anchor=flip?AWAY_ANCHOR:0,art=keeper?q.artScale:1;
- const bands=keeper?(KEEPER_BANDS[q.profile.id]??KEEPER_BANDS.ace):ZOMBIE_BANDS[q.kind];
- const yy=keeper?KEEPER_Y:q.kind<3?[-42,-25,-9,5]:[ZOMBIE_TOP[q.kind],-27,-11,5],k=keeper?q.profile.coverage:1;
+ const bands=keeper?(KEEPER_BANDS[q.profile.id]??KEEPER_BANDS.ace):(ZOMBIE_BANDS[q.kind]??ZOMBIE_BANDS[0]);
+ const yy=keeper?KEEPER_Y:(ZOMBIE_ROWS[q.kind]??ZOMBIE_ROWS[0]),k=keeper?q.profile.coverage:1;
  const max=keeper?56:22;
  if(Math.min(x,ux)>max+radius||Math.max(x,ux)<-max-radius||
     Math.min(y,uy)>yy.at(-1)*art+anchor+radius||Math.max(y,uy)<yy[0]*art+anchor-radius)return null;
@@ -391,7 +430,7 @@ function volleyStep(s,z){
  const vx=clamp((target-z.x)/Math.max(90,Math.abs(base(1-z.team)-z.y))+(rng(s)-.5)*.07,-1.45,1.45);
  setVelocity(b,vx,vy*steep,(517+rng(s)*54)*CLUBS[z.kind].shot*s.difficulty.zombie[z.team].shot);
  b.x=clamp(b.x+Math.sign(b.vx)*2,X0+BALL_R,X1-BALL_R);
- b.y=z.y+vy*(z.r+BALL_R+2);b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.pass=null;b.lock=.24;b.inv=.14;b.boost=.28;
+ b.y=z.y+vy*(z.r+BALL_R+2);clearZombieBall(z,b,b.vx,b.vy);b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.pass=null;b.lock=.24;b.inv=.14;b.boost=.28;
  z.stun=.10;z.fall=.16;s.volley=null;s.stats.volleys++;trackShot(s,z.team);emit(s,'volley',at);return true;
 }
 // In open play exactly one defender closes down. The other backs stay
@@ -435,7 +474,7 @@ function teamTackle(s,z,b){
  // A reckless lunge opens space instead of starting a stoppage.
  if(rng(s)<mix(.41,.19,tune.read)){z.stun=.43;z.fall=.57;s.stats.whiff++;emit(s,'whiff',z);return false;}
  owner.kx=dx/d*club.tacklePower;owner.ky=dy/d*club.tacklePower;owner.stun=.45;owner.fall=.63;
- b.owner=z.id;b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carry=.54+rng(s)*.22;b.carryDir=sign(z.team);b.links=0;
+ b.owner=z.id;b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carry=.54+rng(s)*.22;b.carryDir=sign(z.team);b.links=0;b.carrySide=null;placeCarryBall(s,z,b);
  s.stats.tackles[z.team]++;contestAt(s,z.team,{x:(z.x+owner.x)*.5,y:(z.y+owner.y)*.5},true);loseShot(s,1-z.team);emit(s,'tackle',z);return true;
 }
 function outlet(s,z,b){
@@ -464,7 +503,7 @@ function releaseCarry(s,z,b){
  if(p&&(z.role!==2||(z.y-CY)*sign(z.team)<12)&&rng(s)<club.passBias*tune.pass*(s.overtime?.66:1)){
   const dx=p.x-z.x,dy=p.y-z.y,d=Math.hypot(dx,dy)||1,pace=club.passPace;
   b.x=z.x+dx/d*(z.r+BALL_R+1);b.y=z.y+dy/d*(z.r+BALL_R+1);
-  setVelocity(b,dx,dy,pace);
+  setVelocity(b,dx,dy,pace);clearZombieBall(z,b,dx,dy);
   b.links=(b.links||0)+1;b.pass={to:p.id,end:s.tick+Math.ceil(d/pace*60)+17};
   s.stats.passes[z.team]++;emit(s,'teamPass',z);return;
  }
@@ -473,6 +512,7 @@ function releaseCarry(s,z,b){
  const goalX=openGoalX(s,z.team);
  b.x=z.x;b.y=z.y+dy*(z.r+BALL_R+1);
  setVelocity(b,sloppy?(rng(s)-.5)*1.65:(goalX-z.x)/(Math.abs(base(1-z.team)-z.y)||1),dy,sloppy?276:(z.role===2?455:387)*club.shot*tune.shot);
+ clearZombieBall(z,b,b.vx,b.vy);
  if(sloppy&&ready){z.stun=.42;z.fall=.6;s.stats.whiff++}else if(!sloppy){s.stats.shots[z.team]++;trackShot(s,z.team);}
  emit(s,sloppy?'whiff':'shot',z);
 }
@@ -567,7 +607,7 @@ function keeperBodyContacts(s){
    b.owner=null;b.carry=0;b.pass=null;b.special=null;b.links=0;
    b.x=clamp(z.x+side*7,X0+BALL_R,X1-BALL_R);
    b.y=clamp(z.y+forward*21,Y0+BALL_R,Y1-BALL_R);
-   setVelocity(b,side*.48,forward,270);
+   setVelocity(b,side*.48,forward,270);clearZombieBall(z,b,b.vx,b.vy);
    b.team=b.touchTeam=b.playTeam=-1;b.cleanKick=false;b.last=z.id;b.lock=.22;b.inv=.08;b.loose=0;b.boost=0;
   }
   s.stats.bodyBumps[k.team]++;
@@ -591,6 +631,7 @@ function powerPush(s,b,z,cross){
  const side=Math.sign((cross.cx-x)*(-uy)+(cross.cy-y)*ux)||z.spin;
  b.x=clamp(x-ux*2,X0+BALL_R,X1-BALL_R);b.y=clamp(y-uy*2,Y0+1,Y1-1);
  const push=.10+Math.min(2,count-1)*.028;
+ clearZombieBall(z,b,-ux,-uy);
  setVelocity(b,ux+uy*side*push,uy-ux*side*push,speed*Math.max(.62,.82-.045*(count-1)));
  b.last=z.id;b.lock=.16;b.inv=.028;
  skill.seconds-=.12;
@@ -632,7 +673,7 @@ function zombieContact(s,b,px,py){
    if(receiving){s.stats.receives[z.team]++;emit(s,'receive',z);}
    else{s.claimAt=s.tick*DT+2.7+rng(s)*2.1;s.stats.dribble++;b.links=0;emit(s,intercept?'intercept':'dribble',z);}
    b.pass=null;b.special=null;b.owner=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carryDir=sign(z.team);
-   b.carry=receiving?.32+rng(s)*.22:.61+rng(s)*.36;b.last=z.id;b.vx=b.vy=0;return;
+   b.carry=receiving?.32+rng(s)*.22:.61+rng(s)*.36;b.last=z.id;b.vx=b.vy=0;b.carrySide=null;placeCarryBall(s,z,b);return;
   }
   const ux=b.vx/(speed||1),uy=b.vy/(speed||1);
   const hit=clamp(102+speed*.36,168,324),moveX=z.vx,moveY=z.vy;
@@ -646,6 +687,7 @@ function zombieContact(s,b,px,py){
   const vx=ux-f*nx+(rng(s)-.5)*.23,vy=uy-f*ny;
   b.x=clamp(cross.x+nx*2,X0+BALL_R,X1-BALL_R);
   b.y=clamp(cross.y+ny*2,Y0+1,Y1-1);
+  clearZombieBall(z,b,nx,ny);
   setVelocity(b,vx,Math.abs(vy)<.16?(rng(s)<.5?-.26:.26):vy,v);
   b.special=null;b.inv=.045;return;
  }
@@ -670,7 +712,7 @@ function stepBall(s,b){
  if(b.owner!==null){
   const z=s.z.find(p=>p.id===b.owner);
   if(z){
-   b.x=z.x+Math.sin(s.tick*.25)*10;b.y=z.y+22*b.carryDir;b.carry-=DT;
+   placeCarryBall(s,z,b);b.carry-=DT;
    if(b.carry>0&&z.stun===0){for(const k of s.keep)if(keeperReturn(s,k,b))return;return;}
    releaseCarry(s,z,b);return;
   }
@@ -758,5 +800,5 @@ function tick(s,commands=[]){
  if(s.phase==='play')for(const team of [0,1])stepSupport(s,team);
  return s;
 }
-return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,SUPPLY_SPEED,CATCH_DEPTH,SKILL_SECONDS,SUPERS,receivePoint,KEEPER_HEIGHT,AWAY_ANCHOR,CLUBS,pickClubs,difficultyForStreak,make,tick};
+return {W,H,X0,X1,Y0,Y1,CX,CY,G0,G1,DT,BALL_R,MAX_BALLS,COUNT,KICKOFF_HOLD,MATCH_SECONDS,SUPPLY_SPEED,CATCH_DEPTH,SKILL_SECONDS,SUPERS,receivePoint,KEEPER_HEIGHT,AWAY_ANCHOR,CLUBS,pickClubs,difficultyForStreak,zombieBallOverlap,make,tick};
 });
