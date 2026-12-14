@@ -325,7 +325,7 @@ let prev=[];const combinations=new Set(),homeCounts=Array(11).fill(0),awayCounts
 for(let seed=1;seed<=1100;seed++){
  const pair=S.pickClubs(seed,prev);
  assert.deepEqual(pair,S.pickClubs(seed,prev));
- assert.notEqual(pair[0],pair[1]);
+ assert.notEqual(S.CLUBS[pair[0]].kit,S.CLUBS[pair[1]].kit);
  assert.notEqual(pair[0],prev[0]);assert.notEqual(pair[1],prev[1]);
  const h=S.make(seed,90,[{id:'ace'},{id:'liam'}],pair),v=S.make(seed,90,[{id:'peach'},{id:'yuki'}],pair);
  assert.deepEqual(h.clubs,v.clubs);assert.deepEqual(h.clubs,pair);
@@ -334,9 +334,9 @@ for(let seed=1;seed<=1100;seed++){
  }
  combinations.add(pair.join(':'));homeCounts[pair[0]]++;awayCounts[pair[1]]++;prev=pair;
 }
-assert.equal(combinations.size,110);assert.ok([...homeCounts,...awayCounts].every(n=>n>=65));
+assert.equal(combinations.size,94);assert.ok([...homeCounts,...awayCounts].every(n=>n>=65));
 assert.match(view,/S\.pickClubs\(seed,lastClubs\)/);
 assert.match(view,/prepared=prepareNextClubs\(\)/);
 assert.match(view,/art\('assets\/ip\/v2\/'\+spec.asset\+'\.png'\)/);
 assert.match(html,/assets\/ip\/v2\/sprite-geometry\.js/);
-console.log('11 current sprite families, 110 ordered club pairings, no same-team match or side repeat.');
+console.log('11 current sprite families, 94 contrast-safe pairings, no kit clash or side repeat.');
