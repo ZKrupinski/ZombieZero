@@ -2,7 +2,8 @@
 'use strict';
 const S=window.ZZSoccer,$=id=>document.getElementById(id),c=$('field'),g=c.getContext('2d');
 const {W,H,DT,CX,CY,Y1,BALL_R,MATCH_SECONDS}=S;
-const RESULT_SECONDS=4;
+const RESULT_SECONDS=4,GOAL_STRIKE=.095,GOAL_VISUAL=.56;
+const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 // Same presentation resolution as the default campaign; retain the neutral
 // soccer sim coordinates and exact hit/goal positions without rescaling physics.
 g.setTransform(c.width/W,0,0,c.height/H,0,0);
@@ -57,8 +58,11 @@ const superArt={
 const superName=id=>superArt[id]?.[lang==='en'?4:lang==='ja'?5:3];
 const colors=['#70d5ff','#ff7777'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
-const pitch=$('pitch-art'),ballArt=art('./soccer-ball.webp?v=653');
+let pitch=$('pitch-art');
+const ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
+let resultHold=0,goldenBallId=null,lastGoalBuzz=-Infinity;
+const scoredBalls=[];
 let roster=null,whiteBag=null;
 // A compact, independent copy of the same campaign frames keeps both sides
 // visible if a full-resolution sheet or its geometry is delayed or unavailable.
@@ -248,7 +252,7 @@ langSelect.onchange=()=>{
  lang=langChoice==='auto'?deviceLang():langChoice;
  try{if(langChoice==='auto')localStorage.removeItem(langKey);else localStorage.setItem(langKey,langChoice);}catch{}
  localize();
- if(state.phase==='end')menu('end');
+ if(state.phase==='end'&&!resultHold)menu('end');
 };
 function menu(mode){
  $('overlay').hidden=mode!=='pause';$('end-card').hidden=mode!=='end';
@@ -263,6 +267,27 @@ function menu(mode){
 // Hold a plan for exactly one match. Nothing is painted or simulated until
 // all of its original visual resources have decoded, including the scoreboard.
 const assetSources=new WeakMap(),decodedAssets=new WeakSet();
+const pitchIds=['park','junkyard','rooftop','frost','desert','sewer','temple','neon','moon','harbor'];
+let pitchDeck=[],lastPitchId=null;
+function nextPitch(){
+ if(!pitchDeck.length){
+  pitchDeck=pitchIds.slice();
+  for(let i=pitchDeck.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [pitchDeck[i],pitchDeck[j]]=[pitchDeck[j],pitchDeck[i]];
+  }
+  if(pitchDeck.at(-1)===lastPitchId)[pitchDeck[0],pitchDeck[pitchDeck.length-1]]=[pitchDeck.at(-1),pitchDeck[0]];
+ }
+ const id=pitchDeck.pop(),src=id==='park'?'./soccer-park-goals.webp?v=653':'./soccer-pitches/'+id+'.webp?v=685';
+ return {id,image:art(src)};
+}
+function commitPitch(next){
+ const im=next.image;
+ im.id='pitch-art';im.width=960;im.height=1520;im.alt='';
+ im.setAttribute('aria-hidden','true');
+ pitch.replaceWith(im);
+ pitch=im;lastPitchId=next.id;root.dataset.socPitch=lastPitchId;
+}
 let assetRetry=0,arcadeReady=null;
 function deadline(work,ms){
  let timeout;
@@ -325,6 +350,7 @@ function prepareMatch(){
   let next=matchRivals.filter(h=>h.id!==lastRival);
   if(!next.length)next=matchRivals;
   prepared=prepareNextClubs();
+  prepared.pitch=nextPitch();
   prepared.heroes=[chosen,next[Math.floor(Math.random()*next.length)]];
  }
  const plan=prepared;
@@ -334,7 +360,7 @@ function prepareMatch(){
   const atlas=window.ZZItemIcons,clubs=plan.pair;
   if(clubs.some(k=>S.CLUBS[k].asset&&!window.ZZSpriteGeometry?.[S.CLUBS[k].asset]?.walkUnion))
    throw new Error('Missing soccer sprite geometry');
-  const images=new Set([pitch,ballArt,...goals,atlas?.image,...clubs.map(clubImage),
+  const images=new Set([plan.pitch.image,ballArt,...goals,atlas?.image,...clubs.map(clubImage),
      ...plan.heroes.flatMap(h=>keeperSheets(h.id).slice(0,2))]);
   const impacts=matchImage(impactHD,false)
     .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
@@ -352,10 +378,11 @@ function revealMatch(){
  const plan=prepared;
  if(!wantsMatch||plan?.status!=='ready'||document.hidden||options.open)return;
  const {seed,pair,heroes,impact}=plan;
+ commitPitch(plan.pitch);
  match=heroes;lastRival=heroes[1].id;lastClubs=pair;matchImpact=impact;
  prepared=null;wantsMatch=false;hasMatch=true;
  state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
- itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);pulses.length=sparks.length=banners.length=impactFX.length=0;
+ itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);scoredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=banners.length=impactFX.length=0;
  acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;
  scoreBoards.fill(null);fitRenderSurface();render();
  menu('play');loadingUI();root.dataset.socVisible='true';
@@ -424,6 +451,17 @@ touchZone.onpointerup=e=>{
 };
 touchZone.onlostpointercapture=touchZone.onpointercancel=e=>{if(e.pointerId===ptr){ptr=null;inputX=null;}};
 function command(){const on=(a,b)=>Number(keys.has(a)||keys.has(b));return inputX!==null?{x:inputX}:{dx:on('ArrowRight','KeyD')-on('ArrowLeft','KeyA')};}
+function buzzGoal(team){
+ if(document.hidden||typeof navigator.vibrate!=='function')return;
+ try{
+  const saved=localStorage.getItem('zz-device-haptics-mode');
+  const mode=['off','player','full'].includes(saved)?saved:
+   ({'0':'off','1':'full'})[localStorage.getItem('zz-device-haptics-enabled')]||'player';
+  const now=performance.now();
+  if(mode==='off'||(mode==='player'&&team!==0)||now-lastGoalBuzz<140)return;
+  if(navigator.vibrate(team===0?[32,25,44]:41))lastGoalBuzz=now;
+ }catch{}
+}
 function event(e){
  // A replacement removes the old comic skill callout for this ball only.
  if(e.ballId!=null&&(e.type==='return'||e.type==='superShot')){
@@ -438,7 +476,12 @@ function event(e){
  }
  if(e.type==='goal'||e.type==='own'){
   const end=e.y<CY?1:0;
-  netImpulse[end]={age:0,start:Math.abs(e.y-(end?S.Y0:Y1)),x:e.x,lane:e.x<CX-31?0:e.x>CX+31?2:1};
+  const oldPath=paths.get(e.ballId),angle=oldPath?.angle??(end?-Math.PI/2:Math.PI/2);
+  const hit={age:0,end,start:Math.abs(e.y-(end?S.Y0:Y1)),x:e.x,lane:e.x<CX-31?0:e.x>CX+31?2:1,
+   spin:oldPath?.spin??0,angle,drift:Math.cos(angle)*12,color:colors[e.team],ballId:e.ballId};
+  netImpulse[end]=hit;
+  scoredBalls.push(hit);if(scoredBalls.length>8)scoredBalls.shift();
+  buzzGoal(e.team);
  }
  if(['goal','own','return','volley'].includes(e.type))comicBeat=e.type==='return'||e.type==='volley'?.15:.43;
  if(text){
@@ -626,18 +669,58 @@ function paintGoals(){
    const j=end?-22:22;g.strokeStyle=colors[end];g.lineWidth=4;
    g.beginPath();g.moveTo(S.G0,y);g.lineTo(S.G0+4,y+j);g.lineTo(S.G1-4,y+j);g.lineTo(S.G1,y);g.stroke();continue;
   }
-  // A goal already counted in the sim keeps a short visual copy: the
-  // same ball crosses the opening, strikes the back net, and drops inside.
-  if(hit&&hit.age<.43){
-   const side=end?-1:1,travel=hit.age<.113?hit.start+(37-hit.start)*Math.pow(hit.age/.113,.78):37-12*(1-Math.exp(-(hit.age-.113)*18));
-   const depth=travel,x=hit.x+5*Math.sin(Math.min(1,hit.age/.19)*.92);
-   g.save();g.globalAlpha=Math.min(1,(.43-hit.age)/.12);
-   ballStamp(x,y+side*depth,hit.age*28,side*1.57,25);
+  // Keep the scoring ball visible between crossing the line and settling
+  // against the net. Multiple scored balls can settle in the same opening.
+  for(const b of scoredBalls)if(b.end===end){
+   const recoil=Math.max(0,b.age-GOAL_STRIKE),side=end?-1:1;
+   const inward=b.age<GOAL_STRIKE?b.start+(36-b.start)*(1-Math.pow(1-b.age/GOAL_STRIKE,1.7)):
+    36-14*(1-Math.exp(-10*recoil))+13*Math.min(1,recoil/.32);
+   const x=goalImpactX(b);
+   g.save();g.globalAlpha=Math.min(1,(GOAL_VISUAL-b.age)/.16);
+   ballStamp(x,y+side*inward,b.spin+2.8*(1-Math.exp(-10*b.age)),b.angle,27);
    g.restore();
   }
-  const col=hit&&hit.age>=.10?Math.min(7,Math.floor((hit.age-.10)/.058)+1):0;
-  g.drawImage(net,col*496,(hit?.lane??1)*256,496,256,CX-124,y-64,248,128);
+  const age=hit?hit.age-GOAL_STRIKE:-1;
+  const col=age>=0?Math.min(7,Math.floor(age/.056)+1):0;
+  const jolt=age>=0&&!reducedMotion?.matches?Math.exp(-age*15)*Math.cos(age*49):0;
+  const dx=(hit?.lane===0?-1:hit?.lane===2?1:.32)*4.5*jolt,dy=(end?-1:1)*5.5*jolt;
+  const srcX=col*496,srcY=(hit?.lane??1)*256,dstX=CX-124+dx,dstY=y-64+dy;
+  g.drawImage(net,srcX,srcY,496,256,dstX,dstY,248,128);
+  if(age>=0&&age<.14){
+   // The flash follows the existing transparent net sprite, not the screen.
+   g.save();g.globalCompositeOperation='screen';
+   g.globalAlpha=(reducedMotion?.matches ? .14 : .55)*(1-age/.14);
+   g.drawImage(net,srcX,srcY,496,256,dstX,dstY,248,128);g.restore();
+  }
+  for(const b of scoredBalls)if(b.end===end)paintGoalStrike(b,y+(end?-36:36));
  }
+}
+function goalImpactX(hit){
+ return Math.max(S.G0+BALL_R,Math.min(S.G1-BALL_R,hit.x+hit.drift*Math.min(1,hit.age/GOAL_STRIKE)));
+}
+function paintGoalStrike(hit,y){
+ const age=hit.age-GOAL_STRIKE;
+ if(age<0||age>.32)return;
+ const x=goalImpactX(hit),p=age/.32,f=1-p,calm=reducedMotion?.matches;
+ g.save();g.translate(x,y);g.scale(1,nativeY);g.globalCompositeOperation='screen';
+ const r=19+28*p;
+ g.globalAlpha=(calm ? .28 : .82)*f*f;
+ const glow=g.createRadialGradient(0,0,0,0,0,r);
+ glow.addColorStop(0,'#fffdf5');glow.addColorStop(.24,'#fff2c8');
+ glow.addColorStop(.46,hit.color);glow.addColorStop(1,'transparent');
+ g.fillStyle=glow;g.fillRect(-r,-r,r*2,r*2);
+ if(!calm){
+  g.globalAlpha=.57*f;ring(0,0,12+37*p,8+21*p,hit.color,1.6);
+  g.globalAlpha=.87*f*f;g.strokeStyle='#fff4d6';g.lineWidth=2;g.lineCap='round';
+  g.beginPath();
+  for(let i=0;i<7;i++){
+   const a=i*2.39996+(hit.lane-.5)*.35,d=9+24*p,l=4+(i%3)*4;
+   const u=Math.cos(a),v=Math.sin(a)*.69;
+   g.moveTo(u*d,v*d);g.lineTo(u*(d+l),v*(d+l));
+  }
+  g.stroke();
+ }
+ g.restore();
 }
 // Bake the glow only when a goal changes the number or the local font
 // becomes available. Regular frames just draw the two small board textures.
@@ -715,10 +798,11 @@ function render(){
  if(sharpImage(pitch))g.clearRect(0,0,W,H);else fallbackField();
  paintGoals();
  const t=state.phase==='kickoff'?0:Math.max(0,state.tick*DT-S.KICKOFF_HOLD);
- for(const b of state.balls)paintBall(b);
+ const visibleBalls=goldenBallId===null?state.balls:state.balls.filter(b=>b.id!==goldenBallId);
+ for(const b of visibleBalls)paintBall(b);
  for(const q of [...state.z,...state.keep].sort((a,b)=>a.y-b.y))actor(q,q.id<2,t);
  drawSuperSupport();
- for(const b of state.balls)paintBallFace(b);
+ for(const b of visibleBalls)paintBallFace(b);
  for(const p of pulses){
   g.save();g.globalAlpha=p.life*2.35;const r=p.r*(1.6-p.life*3);
   ring(p.x,p.y,r,r*.76,p.color,1.8);g.restore();
@@ -775,6 +859,10 @@ function trackBallPath(d,b,tick){
 }
 function frame(now){
  const dt=Math.min(.065,(now-(previous||now))/1000);previous=now;
+ if(resultHold>0&&!document.hidden&&!options.open){
+  resultHold=Math.max(0,resultHold-dt);
+  if(!resultHold){menu('end');nextMatchAt=RESULT_SECONDS;}
+ }
  if(nextMatchAt>0&&!document.hidden&&!options.open){
   nextMatchAt=Math.max(0,nextMatchAt-dt);
   if(!nextMatchAt)start();
@@ -785,7 +873,12 @@ function frame(now){
   while(acc>=DT&&playing){
    S.tick(state,[command()]);acc-=DT;
    for(const e of state.events){if(e.id>seen){event(e);seen=e.id}}
-   if(state.phase==='end'){playing=false;recordMatchResult(state.score);nextMatchAt=RESULT_SECONDS;menu('end');prepareMatch();break}
+   if(state.phase==='end'){
+    playing=false;recordMatchResult(state.score);
+    const goldenStrike=state.overtime?scoredBalls.find(hit=>hit.age===0):null;
+    if(goldenStrike){goldenBallId=goldenStrike.ballId;resultHold=GOAL_VISUAL;}else{nextMatchAt=RESULT_SECONDS;menu('end');}
+    prepareMatch();break;
+   }
    for(const b of state.balls){
     let d=paths.get(b.id);if(!d){d={path:[],spin:0,angle:Math.atan2(b.vy,b.vx),x:b.x,y:b.y};paths.set(b.id,d)}
     trackBallPath(d,b,state.tick);
@@ -801,7 +894,10 @@ function frame(now){
   for(let j=pulses.length-1;j>=0;j--){if((pulses[j].life-=dt)<=0)pulses.splice(j,1)}
   for(let j=banners.length-1;j>=0;j--){banners[j].life-=dt;banners[j].age+=dt;if(banners[j].life<=0)banners.splice(j,1)}
  }
- if(!paused)for(let end=0;end<2;end++){const hit=netImpulse[end];if(hit&&(hit.age+=dt)>.52)netImpulse[end]=null;}
+ if(!paused&&!document.hidden){
+  for(let j=scoredBalls.length-1;j>=0;j--)if((scoredBalls[j].age+=dt)>=GOAL_VISUAL)scoredBalls.splice(j,1);
+  for(let end=0;end<2;end++)if(netImpulse[end]?.age>=GOAL_VISUAL)netImpulse[end]=null;
+ }
  if(hasMatch)render();requestAnimationFrame(frame);
 }
 localize();if(embedded)initSound();start();requestAnimationFrame(frame);

@@ -36,5 +36,21 @@ assert.deepEqual(x.finish(1,0),['승리',1,0,false,'1연승!']);
 assert.deepEqual(x.finish(2,2),['무승부',2,2,true,'']);
 assert.deepEqual(check({getItem(){throw Error()},setItem(){throw Error()}}).finish(1,0),['승리',1,0,false,'1연승!']);
 assert.equal((js.match(/recordMatchResult\(state\.score\)/g)||[]).length,1);
-assert.match(js,/if\(state\.phase==='end'\)\{playing=false;recordMatchResult\(state\.score\)/);
+const end=js.slice(js.indexOf("if(state.phase==='end'){",js.indexOf('function frame')),js.indexOf('for(const b of state.balls)',js.indexOf('function frame')));
+const hold=js.slice(js.indexOf('if(resultHold>0',js.indexOf('function frame')),js.indexOf('revealMatch();',js.indexOf('function frame')));
+const vmClose=(events)=>{
+ let records=0,shown=0,plans=0;
+ const c=vm.createContext({state:{phase:'end',score:[2,1],overtime:events.length>0},scoredBalls:events,playing:true,resultHold:0,GOAL_VISUAL:.56,goldenBallId:null,
+  nextMatchAt:0,recordMatchResult:()=>records++,menu:()=>shown++,prepareMatch:()=>plans++,
+  RESULT_SECONDS:4,dt:.56,document:{hidden:false},options:{open:false},wantsMatch:false,start(){}});
+ vm.runInContext('do{'+end+'}while(false);',c);
+ assert.equal(c.playing,false);assert.equal(records,1);assert.equal(plans,1);
+ assert.equal(shown,events.length?0:1);
+ if(events.length){
+  assert.equal(c.resultHold,.56);assert.equal(c.nextMatchAt,0);
+  vm.runInContext(hold,c);assert.equal(shown,1);assert.ok(c.nextMatchAt>0);
+ }
+};
+vmClose([]);vmClose([{age:0,ballId:1}]);
+
 console.log('Soccer results: outcome, ordered scores, persisted/reset streak, safe repeated renders');

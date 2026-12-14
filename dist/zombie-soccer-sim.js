@@ -653,7 +653,7 @@ function goal(s,b,team){
  const own=b.cleanKick===true&&b.playTeam===1-team;if(own)s.stats.own++;
  Object.assign(s.support[team],{misses:0,shot:0});
  loseShot(s,1-team);
- s.score[team]++;emit(s,own?'own':'goal',{team,x:b.x,y:b.y});
+ s.score[team]++;emit(s,own?'own':'goal',{team,x:b.x,y:b.y,ballId:b.id});
  if(s.overtime){s.phase='end';emit(s,'end');return;}
  const at=s.balls.indexOf(b);
  if(at===0)recycleAfterGoal(s,1-team);
