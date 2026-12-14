@@ -7,7 +7,7 @@ assert.match(html,/<progress id="soc-load-meter"[^>]+max="100"/);
 assert.match(html,/<progress id="soc-rematch-meter"/);
 assert.match(html,/src="data:image\/webp;base64,/);
 assert.match(html,/loading-shell-ready/);
-assert.match(html,/<script defer src="zombie-soccer-view\.js\?v=689"/);
+assert.match(html,/<script defer src="zombie-soccer-view\.js\?v=\d{3}"/);
 assert(!html.includes('rel="preload" as="image" href="./soccer-roster')&&!html.includes('rel="preload" as="image" href="./soccer-white-bag'));
 const img=name=>({src:'https://example.test/'+name,complete:true,naturalWidth:128,decode:async()=>{}});
 const pitch={replaceWith(next){replaced.push(next.src);}},replaced=[],ballArt=img('ball'),goals=['a','b'].map(img),impactHD=img('impact');

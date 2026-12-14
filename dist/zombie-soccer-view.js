@@ -484,7 +484,7 @@ function buzzGoal(team){
    ({'0':'off','1':'full'})[localStorage.getItem('zz-device-haptics-enabled')]||'player';
   const now=performance.now();
   if(mode==='off'||(mode==='player'&&team!==0)||now-lastGoalBuzz<140)return;
-  if(navigator.vibrate(team===0?[32,25,44]:41))lastGoalBuzz=now;
+  if(navigator.vibrate(team===0?[62,28,70]:[60,28,42]))lastGoalBuzz=now;
  }catch{}
 }
 function event(e){
@@ -707,43 +707,56 @@ function paintGoals(){
   }
   const age=hit?hit.age-GOAL_STRIKE:-1;
   const col=age>=0?Math.min(7,Math.floor(age/.056)+1):0;
-  const jolt=age>=0&&!reducedMotion?.matches?Math.exp(-age*15)*Math.cos(age*49):0;
-  const dx=(hit?.lane===0?-1:hit?.lane===2?1:.32)*4.5*jolt,dy=(end?-1:1)*5.5*jolt;
+  const jolt=age>=0&&!reducedMotion?.matches?Math.exp(-age*10)*Math.cos(age*40):0;
+  const dx=(hit?.lane===0?-1:hit?.lane===2?1:.36)*11*jolt,dy=(end?-1:1)*13*jolt;
   const srcX=col*496,srcY=(hit?.lane??1)*256,dstX=CX-124+dx,dstY=y-64+dy;
   g.drawImage(net,srcX,srcY,496,256,dstX,dstY,248,128);
-  if(age>=0&&age<.14){
-   // The flash follows the existing transparent net sprite, not the screen.
+  if(age>=0&&age<.25){
+   // One strong exposure on the goal frame, followed by a smooth decay.
+   // No screen-wide fill, strobe, or camera movement.
    g.save();g.globalCompositeOperation='screen';
-   g.globalAlpha=(reducedMotion?.matches ? .14 : .55)*(1-age/.14);
+   const quiet=reducedMotion?.matches;
+   g.globalAlpha=(quiet?.20:.96)*Math.pow(1-age/.25,1.55);
+   g.filter=quiet?'brightness(1.20)':'brightness(2.05) saturate(.72)';
    g.drawImage(net,srcX,srcY,496,256,dstX,dstY,248,128);g.restore();
   }
-  for(const b of scoredBalls)if(b.end===end)paintGoalStrike(b,y+(end?-36:36));
+  // One accent per net even when several balls score on the same tick.
+  if(hit)paintGoalStrike(hit,y+(end?-32:32));
  }
 }
 function goalImpactX(hit){
  return Math.max(S.G0+BALL_R,Math.min(S.G1-BALL_R,hit.x+hit.drift*Math.min(1,hit.age/GOAL_STRIKE)));
 }
 function paintGoalStrike(hit,y){
- const age=hit.age-GOAL_STRIKE;
- if(age<0||age>.32)return;
- const x=goalImpactX(hit),p=age/.32,f=1-p,calm=reducedMotion?.matches;
+ const age=hit.age-GOAL_STRIKE,calm=reducedMotion?.matches;
+ if(age<0||age>.43)return;
+ const x=goalImpactX(hit),p=age/.43,f=1-p,dir=hit.end?1:-1;
+ const hot=Math.pow(1-Math.min(1,age/.18),2);
  g.save();g.translate(x,y);g.scale(1,nativeY);g.globalCompositeOperation='screen';
- const r=19+28*p;
- g.globalAlpha=(calm ? .28 : .82)*f*f;
- const glow=g.createRadialGradient(0,0,0,0,0,r);
- glow.addColorStop(0,'#fffdf5');glow.addColorStop(.24,'#fff2c8');
- glow.addColorStop(.46,hit.color);glow.addColorStop(1,'transparent');
- g.fillStyle=glow;g.fillRect(-r,-r,r*2,r*2);
+ // A tapered flare and a small white contact core make the impact read
+ // from a distance without flattening the pitch to one white frame.
+ const rx=66+58*p,ry=34+46*p;
+ g.save();g.scale(1,ry/rx);
+ const glow=g.createRadialGradient(0,0,0,0,0,rx);
+ glow.addColorStop(0,'#ffffff');glow.addColorStop(.18,'#fff4cc');
+ glow.addColorStop(.47,hit.color);glow.addColorStop(1,'transparent');
+ g.globalAlpha=(calm?.38:.94)*Math.pow(f,1.6);
+ g.fillStyle=glow;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();
  if(!calm){
-  g.globalAlpha=.57*f;ring(0,0,12+37*p,8+21*p,hit.color,1.6);
-  g.globalAlpha=.87*f*f;g.strokeStyle='#fff4d6';g.lineWidth=2;g.lineCap='round';
-  g.beginPath();
-  for(let i=0;i<7;i++){
-   const a=i*2.39996+(hit.lane-.5)*.35,d=9+24*p,l=4+(i%3)*4;
-   const u=Math.cos(a),v=Math.sin(a)*.69;
-   g.moveTo(u*d,v*d);g.lineTo(u*(d+l),v*(d+l));
+  g.globalAlpha=.85*f;ring(0,12*dir,22+87*p,10+47*p,hit.color,4.8*f+.8);
+  g.globalAlpha=.55*f;ring(0,17*dir,14+63*p,7+31*p,'#fff3bc',2.2);
+  g.globalAlpha=.95*hot;g.fillStyle='#fff8dc';g.beginPath();
+  g.moveTo(-54,0);g.lineTo(-9,-5);g.lineTo(0,-28);g.lineTo(10,-5);
+  g.lineTo(53,0);g.lineTo(9,5);g.lineTo(0,23);g.lineTo(-9,5);g.closePath();g.fill();
+  g.lineCap='round';
+  for(let i=0;i<13;i++){
+   // Fan sparks back out onto the pitch so they stay visible at either end.
+   const a=(i/12-.5)*2.96,d=9+(42+i%4*8)*(1-Math.pow(f,2.1));
+   const vx=Math.sin(a),vy=dir*Math.cos(a),length=8+i%4*5;
+   g.globalAlpha=(i%3===0?.94:.73)*Math.pow(f,1+i%3*.44);
+   g.strokeStyle=i%3===0?'#fff5c7':hit.color;g.lineWidth=i%3===0?3.8:2.4;
+   g.beginPath();g.moveTo(vx*d,vy*d);g.lineTo(vx*(d+length),vy*(d+length));g.stroke();
   }
-  g.stroke();
  }
  g.restore();
 }
@@ -777,6 +790,14 @@ function scoreboard(){
  for(const [team,y] of [[0,25],[1,726]]){
   const {im,width,height}=goalBoard(team,String(state.score[team]));
   g.save();g.translate(CX,y);g.scale(1,nativeY);
+  const age=netImpulse[team===0?1:0]?.age??1;
+  if(age<.31){
+   const strength=Math.pow(1-age/.31,1.5);
+   const pop=reducedMotion?.matches?1:1+.23*strength;
+   g.scale(pop,pop);g.shadowBlur=19*strength;g.shadowColor=colors[team];
+   g.strokeStyle=colors[team];g.lineWidth=1+3*strength;
+   g.beginPath();g.roundRect(-width/2,-height/2,width,height,6);g.stroke();
+  }
   g.drawImage(im,-width/2,-height/2,width,height);g.restore();
  }
 }

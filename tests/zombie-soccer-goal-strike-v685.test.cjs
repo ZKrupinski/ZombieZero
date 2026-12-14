@@ -27,7 +27,7 @@ let mode='full',now=1000;
 const rings=[],ballStamps=[];
 const g=new Proxy({},{
  get:(obj,k)=>obj[k]??((...args)=>{
-  calls.push({k,args,op:obj.globalCompositeOperation});
+  calls.push({k,args,op:obj.globalCompositeOperation,alpha:obj.globalAlpha});
   if(k==='createRadialGradient')return {addColorStop(){}};
  })
 });
@@ -52,9 +52,14 @@ assert.ok(!calls.some(c=>c.k==='createRadialGradient'),'no premature net strike'
 calls.length=0;ballStamps.length=0;scoredBalls[0].age=.115;ctx.paintGoals();
 const hot=calls.filter(c=>c.k==='drawImage'&&c.args[0]===goals[1]);
 assert.ok(hot[0].args[1]>=496,'struck net selects animation frame');
-assert.notEqual(hot[0].args[6],S.Y0-64,'goal mouth moves at strike');
-assert.ok(hot.length===2&&hot[1].op==='screen','localized extra net brightness');
-assert.ok(calls.some(c=>c.k==='createRadialGradient'));
+assert.ok(Math.abs(hot[0].args[6]-(S.Y0-64))>=6,'first mesh recoil is visually clear');
+assert.ok(hot.length===2&&hot[1].op==='screen'&&hot[1].alpha>.75,'single stronger flash on the net');
+assert.ok(calls.some(c=>c.k==='createRadialGradient'&&c.args.at(-1)>=66),'broad localized bloom');
+assert.ok(calls.filter(c=>c.k==='stroke').length>=13,'directional impact sparks');
+scoredBalls[0].age=.40;calls.length=0;ctx.paintGoals();
+assert.equal(calls.filter(c=>c.k==='drawImage'&&c.args[0]===goals[1]).length,1,'bright flash does not repeat');
+assert.ok(calls.some(c=>c.k==='fillRect'&&c.op==='screen'&&c.alpha<.3),'only faint afterglow remains');
+scoredBalls[0].age=.115;
 assert.ok(ballStamps[0][1]<top.e.y,'ball continues into net after score');
 ctx.reducedMotion.matches=true;calls.length=0;ctx.paintGoals();
 const quiet=calls.find(c=>c.k==='drawImage'&&c.args[0]===goals[1]);
