@@ -38,7 +38,7 @@ const deviceLang=()=>[...(navigator.languages||[]),navigator.language].map(langB
 let langChoice='auto';try{const saved=localStorage.getItem(langKey);if(supported.includes(saved))langChoice=saved;}catch{}
 let lang=supported.includes(langBase(requested))?langBase(requested):langChoice==='auto'?deviceLang():langChoice;
 const teamWords={
- artLoading:['Preparing match…','試合を準備中…'],artFailed:['Could not load the match artwork.','試合の画像を読み込めませんでした。'],retry:['Try again','再試行'],settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Next match','次の試合'],firstWin:['1 WIN','1勝'],streak:['{0} WIN STREAK!','{0}連勝！'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
+ artLoading:['Preparing match…','試合を準備中…'],loadHeading:['Preparing match','試合の準備中'],loadDetail:['Getting the players and pitch ready.','選手とピッチを準備しています。'],loadFailedHeading:['Match not ready','試合を開始できません'],artFailed:['Could not load the match artwork.','試合の画像を読み込めませんでした。'],retry:['Try again','再試行'],settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Next match','次の試合'],firstWin:['1 WIN','1勝'],streak:['{0} WIN STREAK!','{0}連勝！'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
  shot:['SHOT!','シュート！'],intercept:['INTERCEPT!','カット！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],
  comboShot:['COMBO SHOT!','コンボシュート！'],sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],teamPass:['PASS!','パス！'],tackle:['TACKLE!','タックル！'],receive:['ONE-TWO!','ワンツー！'],
  volley:['VOLLEY!','ボレー！'],goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
@@ -115,7 +115,7 @@ function fitRenderSurface(){
  g.imageSmoothingQuality='medium';
 }
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitRenderSurface).observe(c);
-let idle=null,attack=null;
+
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
 let match=[chosen,matchRivals[0]],state=S.make(492324,MATCH_SECONDS,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,seen=0,previous=0,acc=0;
 let nextMatchAt=0,lastRival=null,prepared=null,lastClubs=[],wantsMatch=false,hasMatch=false;
@@ -137,8 +137,14 @@ $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');
 $('sound').setAttribute('aria-pressed',String(!muted));
 const sheets=new Map();
 function keeperSheets(id){
- const spec=heroArt[id]||heroArt.ace;if(typeof spec[0]==='number')return [idle??=art('assets/ip/hero-idle-v55.png'),attack??=art('assets/ip/hero-attack-v55.png'),spec[0]];
- if(!sheets.has(id))sheets.set(id,[...spec.map(f=>art('assets/ip/'+f)),-1]);
+ const spec=heroArt[id]||heroArt.ace;
+ if(!sheets.has(id)){
+  if(typeof spec[0]==='number'){
+   // A single lossless sheet holds this keeper’s original frames, idle above swing.
+   const im=art('assets/ip/soccer-keeper-'+(heroArt[id]?id:'ace')+'-v689.webp');
+   sheets.set(id,[im,im,0]);
+  }else sheets.set(id,[...spec.map(f=>art('assets/ip/'+f)),-1]);
+ }
  return sheets.get(id);
 }
 
@@ -334,7 +340,17 @@ function matchFont(){
 }
 function loadingUI(){
  const error=prepared?.status==='failed',busy=wantsMatch&&!error;
- $('soc-load-text').textContent=error?tr('artFailed','경기 리소스를 불러오지 못했어요.'):tr('artLoading','경기 준비 중…');
+ const progress=prepared?.progress;
+ const percent=progress?.total?Math.floor(100*progress.done/progress.total):null;
+ $('soc-load-heading').textContent=error?tr('loadFailedHeading','경기 준비 실패'):tr('loadHeading','경기 준비 중');
+ $('soc-load-text').textContent=error?tr('artFailed','경기 리소스를 불러오지 못했어요.'):tr('loadDetail','선수와 경기장을 준비하고 있어요.');
+ $('soc-load-meter-wrap').hidden=error;
+ for(const id of ['soc-load-meter','soc-rematch-meter']){
+  const meter=$(id);
+  if(percent===null)meter.toggleAttribute('value',false);else meter.value=percent;
+ }
+ $('soc-load-percent').textContent=percent===null?'':percent+'%';
+ $('soc-rematch-meter').hidden=!(hasMatch&&wantsMatch&&!error);
  $('soc-retry').hidden=!error;
  $('soc-retry').textContent=tr('retry','다시 시도');
  $('soc-loading-back').textContent=tr('mainMenu','메인 메뉴');
@@ -354,6 +370,14 @@ function prepareMatch(){
  }
  const plan=prepared;
  if(plan.status==='loading'||plan.status==='ready')return;
+ const attempt=plan.progress={done:0,total:0};
+ const track=job=>Promise.resolve(job).then(value=>{
+  if(plan.progress===attempt&&plan.status==='loading'){
+   attempt.done++;
+   if(prepared===plan&&wantsMatch)loadingUI();
+  }
+  return value;
+ });
  plan.status='loading';loadingUI();
  (async()=>{
   const atlas=window.ZZItemIcons,clubs=plan.pair;
@@ -363,7 +387,9 @@ function prepareMatch(){
      ...plan.heroes.flatMap(h=>keeperSheets(h.id).slice(0,2))]);
   const impacts=matchImage(impactHD,false)
     .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
-  const [effects]=await Promise.all([impacts,matchFont(),Promise.all([...images].map(im=>matchImage(im)))]);
+  attempt.total=images.size+2; // selected bitmap sheets plus impact atlas and scoreboard font
+  loadingUI();
+  const [effects]=await Promise.all([track(impacts),track(matchFont()),...Array.from(images,im=>track(matchImage(im)))]);
   if(!atlas?.ready||S.SUPERS.some(skill=>!atlas.keys.includes(skill)))throw new Error('Missing soccer item icons');
   plan.impact=effects;plan.status='ready';loadingUI();
  })().catch(error=>{plan.status='failed';console.warn('Soccer match assets:',error);loadingUI();});
@@ -522,7 +548,7 @@ function actor(p,keeper,t){
   const frame=busy?Math.max(0,Math.min(7,Math.floor((1-p.hit/p.hitSpan)*8))):Math.floor(t*7+p.team*3)%8;
   if(sharpImage(im)){
    if(p.team)g.scale(-1,1);
-   const sx=(row>=0?frame:frame%4)*192,sy=(row>=0?row:Math.floor(frame/4))*192;
+   const sx=(row>=0?frame:frame%4)*192,sy=(row>=0?(busy?1:0):Math.floor(frame/4))*192;
    const [w,h,base]=(keeperPose[id]||keeperPose.ace)[busy?1:0][frame];
    const n=Math.min(S.KEEPER_HEIGHT*p.artScale/h,p.widthCap/w);
    const draw=192*n,origin=(p.team?S.AWAY_ANCHOR:0)-base*n;

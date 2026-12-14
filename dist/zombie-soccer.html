@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101624"><title>좀비축구 | ZOMBIE ZERO</title>
-<link rel="stylesheet" href="./pause-v620.css">
+<link rel="stylesheet" href="./pause-v620.css" media="print" onload="this.media='all'">
 <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/press-start-2p-latin-v657.woff2" crossorigin>
 <style>
 @font-face{font-family:"Press Start 2P";font-weight:400;font-style:normal;font-display:swap;src:url("./assets/fonts/press-start-2p-latin-v657.woff2") format("woff2")}
@@ -56,8 +56,28 @@ canvas:focus{outline:none}
 .options-actions label{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .options-actions select{font:inherit;border-radius:4px;padding:5px;max-width:60%}
 html:not([data-soc-visible="true"]) .stage{visibility:hidden;pointer-events:none}
-#soc-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:1rem;background:#121825}
-#soc-load-text,#soc-rematch-status{color:#e1e8ec;margin:0;font-size:14px}
+#soc-loading{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;text-align:center;padding:12px;background:radial-gradient(ellipse at 50% 35%,#1b3541 0%,#101725 68%)}
+.soc-load-panel{width:min(100%,302px);padding:clamp(10px,3vh,22px) 18px;border:1px solid #37525b;border-radius:15px;background:linear-gradient(155deg,#192734,#101725 78%);box-shadow:0 15px 38px #050b13aa;display:grid;justify-items:center;gap:8px}
+.soc-load-mark{width:62px;height:62px;display:grid;place-items:center;border:1px solid #52796c;border-radius:18px;background:radial-gradient(circle,#346254,#1c3540 73%);box-shadow:inset 0 0 14px #9cdf7d28,0 3px 0 #0b1724}
+.soc-load-mark img{display:block;width:48px;height:48px;filter:drop-shadow(0 3px 1px #0b1724)}
+.soc-load-tag{font:700 9px/1.25 ui-monospace,monospace;letter-spacing:.20em;color:#9cdf7d}
+.soc-load-title{margin:0;color:#f4f8f2;font-size:clamp(15px,5vw,23px);line-height:1.15;letter-spacing:-.015em}
+#soc-load-text,#soc-rematch-status{color:#c5d5dc;margin:0;font-size:12px}
+.soc-load-meter{display:grid;width:100%;gap:4px;text-align:right}
+.soc-load-meter output{display:block;min-height:12px;font:700 10px/1.2 ui-monospace,monospace;color:#a8e88e}
+.soc-progress{width:100%;appearance:none;-webkit-appearance:none;height:8px;border:0;border-radius:10px;background:#0c1320;color:#9cdf7d;overflow:hidden;box-shadow:0 0 0 1px #344b55}
+.soc-progress::-webkit-progress-bar{background:#0c1320;border-radius:10px}
+.soc-progress::-webkit-progress-value{background:linear-gradient(90deg,#60bba0,#b2e883);border-radius:10px;transition:width .14s ease-out}
+.soc-progress::-moz-progress-bar{background:linear-gradient(90deg,#60bba0,#b2e883);border-radius:10px}
+.soc-progress:indeterminate{background:#0c1320 linear-gradient(90deg,#0c1320,#47786a,#0c1320) 0 0/60% 100% no-repeat;animation:soc-wait 1.6s linear infinite}
+.soc-progress:indeterminate::-webkit-progress-bar{background:transparent}
+@keyframes soc-wait{0%{background-position:-80% 0}100%{background-position:180% 0}}
+.soc-load-actions{display:flex;justify-content:center;gap:7px;margin-top:3px}
+.soc-load-actions .tool{min-height:42px;padding-inline:12px}
+#soc-retry{background:#9cdf7d;color:#142919;border-color:#bee3a6}
+#soc-rematch-meter{width:min(100%,220px)}
+@media(prefers-reduced-motion:reduce){.soc-progress:indeterminate{animation:none;background-position:50% 0}.soc-progress::-webkit-progress-value{transition:none}}
+@media(max-height:290px){.soc-load-mark{height:44px;width:44px}.soc-load-mark img{width:34px;height:34px}.soc-load-panel{gap:5px}}
 </style></head>
 <body><main>
 <div class="stage" aria-hidden="true"><div class="board">
@@ -71,14 +91,20 @@ html:not([data-soc-visible="true"]) .stage{visibility:hidden;pointer-events:none
 </section>
 <section id="end-card" class="overlay" aria-labelledby="headline" hidden><div class="panel result-panel">
 <h1 id="headline"></h1><p id="result-score"><span id="score-player">0</span><span>:</span><span id="score-rival">0</span></p>
-<p id="win-streak" hidden></p><button type="button" id="play" class="primary">다음 경기</button><p id="soc-rematch-status" role="status" hidden></p>
+<p id="win-streak" hidden></p><button type="button" id="play" class="primary">다음 경기</button><p id="soc-rematch-status" role="status" hidden></p><progress id="soc-rematch-meter" class="soc-progress" max="100" aria-labelledby="play" hidden></progress>
 <nav class="dialog-tools"><a id="back" class="tool" href="./?v=666&amp;return=soccer">‹ ZOMBIE ZERO</a></nav>
 </div></section></div></div>
-<section id="soc-loading" aria-label="경기 준비">
-<p id="soc-load-text" role="status">경기 준비 중…</p>
-<button id="soc-retry" class="tool" type="button" hidden>다시 시도</button>
-<button id="soc-loading-back" class="tool" type="button">메인 메뉴</button>
+<section id="soc-loading" aria-labelledby="soc-load-heading">
+<div class="soc-load-panel">
+<div class="soc-load-mark" aria-hidden="true"><img alt="" width="48" height="48" src="data:image/webp;base64,UklGRhwFAABXRUJQVlA4WAoAAAAQAAAALwAALwAAQUxQSGIBAAABCrjVti1r3t9iresOQM0QqbylgpJpYq1WbJAs4e5ZAQ0O//dkged9v4hw4DaSIlUNZJnuuvsNTOEgjL2PzHuvFHer6djbcKREyJl8qXhxSStqfkbIxAUicnlz/7faHrL/5eay0FKvDWS2fN1W1eaQVVWNsxKEadfu3Le10fzTEaY31fuddCuN6yd90rHuwwlTtJiZJ20NUAqgPmUkHsu573a9ndr1ts+NwZDZ93ZDHWzKrISjWJdeB9kFjeEINJ4OshtyxCrjXr+7Nw61IJx/azfd5fVtPmRfiZSbgFnVPCXpz7J8058R0w0lEEbcUMisauoZkWbHfyjRR9bD6d/2H0bUXy9BKPkqqKvSm4QxS+0mSl5LjD0LSBUYR6wgVaEZr5DiP8jwC/hd8CfC/07wv0P47xz/P8L/T+FxAB9n4HEMHifxcRge5+F5BJ6n4HkQnmfheRxdJ8DrkH+uc+B1FAFWUDgglAMAAFARAJ0BKjAAMAA+bS6RRiQioaEuOAswgA2JQBdmYHAStAexnXMX1X8N/NXxm+rD+OK4eWZyd8D/VcZOkC+ReVv6eOdJ8v/wv/S9wb+U/1b/Z9ir0e/2KZg+Ql30yOfoAytc6EVyEFStJBQpse7S1zrC3/r9EMVe7U+RiT0svPd2Hjq06OvHoCGffc8sL0yDb50jAAD+/9isd/kN6hlshFyB0MlgNWtDz0ZdNC/9X/xraJV9MsCvwgdRE8aiDcCBCe16kL5FboX2vMzag0N6+0YIXe9Lf98PX/BZSLJJkmg6TmF+7BsMPBav8NETtVUfvxC4twFRe36byCvJhskonL4trt7Dh0DNSUfpRm3cvxv4jdP/kOY/P/wS27WqivxVibz4jCgBglHR9JKddNK3GYf/eoldBiW8/HI8g3ebGjETqJft835PhwxPfzVOGapLv0LNPRp7DAmaUToSs/653Q29YHhV0T5ogx2iO7L/LNoYZB+quPE0HxcOZr8UT1YsBpQ8jtrXoPW+LtT/7yD6mJAj8ZVtnwEOA0/FN2Mq3V4LrUahj4cYoaEyrAmJg8IUVxbf7OJPW9UPf9uV1dh9rQCmd57kgx3zHTDpW3NO80HJBLLhshMl5TcenrdLqH6AUqluKuWc1r2c4UmZaQ//F7Cyya9ukH6YGKbqVxRWkcrczAzUbsevBgPghoxhIC8SykYb3s1Pxr3rBYnPgsoLG3rx2Vz2jKumDoTP21DQVcZLfaid3UGpQ6HFMbKMjTvbCfV1P1lWxa2UTeIzoM8DDurWF7fZjF7O6hXt8S2tqtwsMQWVE3K4skVtv+a5wi1Q4sXJ3yYG1285dHxbxw5hc6Ud8duAEKBHpxXsGOyCaWX8kRZ160ff8eY/VjMD4h7swI1DmCfd9cXeS3iJHipTjbUmvqyZM/+UP1HGc2qu0oDgGfsp1N3dfxbr3dZZwYnk6YMr8Zv39nGz0q3U2dljURr15Q//1vG3L6MYI5HFcNX0meSGUwa9PlDK9F1hFK9B5pOXlO84N+bO6EBi8jHb9FE5cE1hPJhfpHn01pHKUPBj6STzE9moY2tpEuPRlWLNtjgEZ0iYieWf/CkSrl4UVxL2IdSm1gXBt9Dc+11dvCE1yKkrGLSR0ZNkp2cLdKXIAZ84SjCrYmKY1FTg+Jgc5/ql8P0LnLFOb6Wb+B21IKUtCqS1VfYBHdmCsHDwtIIKE8ruAAA="></div>
+<span class="soc-load-tag" aria-hidden="true">ZOMBIE ZERO / SOCCER</span>
+<h1 class="soc-load-title" id="soc-load-heading">경기 준비 중</h1>
+<p id="soc-load-text" role="status">선수와 경기장을 준비하고 있어요.</p>
+<div id="soc-load-meter-wrap" class="soc-load-meter"><progress id="soc-load-meter" class="soc-progress" max="100" aria-labelledby="soc-load-heading"></progress><output id="soc-load-percent" aria-hidden="true">&nbsp;</output></div>
+<div class="soc-load-actions"><button id="soc-retry" class="tool" type="button" hidden>다시 시도</button><button id="soc-loading-back" class="tool" type="button">메인 메뉴</button></div>
+</div>
 </section>
+<script>try{if(parent!==window&&new URLSearchParams(location.search).get('embedded')==='1')parent.ZZSoccerHost?.(window,'loading-shell-ready')}catch{}</script>
 <dialog id="options-dialog" aria-labelledby="options-title"><div class="options-head"><div><span class="tag">SETTINGS</span><h2 id="options-title">게임 옵션</h2></div><button id="options-close" class="tool" type="button" aria-label="옵션 닫기">×</button></div>
 <div class="options-actions"><button id="sound" type="button" aria-pressed="true">소리 켬</button><button id="fullscreen" type="button" aria-pressed="false">전체화면</button><label><span id="language-label">언어 변경</span><select id="soc-language"><option value="auto">기기 언어</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option></select></label></div>
-</dialog></main><script src="audio-fx.js?v=639"></script><script src="zombie-soccer-audio.js?v=664"></script><script src="hero-play-profiles.js?v=665-v679-hero-gear-identity-v680-rarity-balance"></script><script src="zombie-soccer-sim.js?v=686"></script><script src="assets/ip/v2/sprite-geometry.js"></script><script src="assets/ip/item-icons.js?v=56-premium-clean-alpha"></script><script src="item-drop-fx.js?v=674"></script><script src="zombie-soccer-view.js?v=688"></script></body></html>
+</dialog></main><script defer src="audio-fx.js?v=639"></script><script defer src="zombie-soccer-audio.js?v=664"></script><script defer src="hero-play-profiles.js?v=665-v679-hero-gear-identity-v680-rarity-balance"></script><script defer src="zombie-soccer-sim.js?v=686"></script><script defer src="assets/ip/v2/sprite-geometry.js"></script><script defer src="assets/ip/item-icons.js?v=56-premium-clean-alpha"></script><script defer src="item-drop-fx.js?v=674"></script><script defer src="zombie-soccer-view.js?v=689"></script></body></html>

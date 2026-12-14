@@ -192,11 +192,14 @@ function updateLabels(){
   host.id='zz-soccer-host';frame.title='Zombie Soccer';frame.setAttribute('allow','autoplay');
   frame.src='./zombie-soccer.html'+query+'&embedded=1';
   host.appendChild(frame);
+  const loading=window.ZZLaunchCover?.soccer(()=>closeSoccer(true));
+  if(loading)host.appendChild(loading);
+  frame.addEventListener?.('load',()=>loading?.remove(),{once:true});
   // Prime on the real mode-button gesture, before the new iframe exists.
   // This context belongs to the match alone, never to main-game music.
   let audio=null;
   if(soundEnabled)try{audio=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}
-  soccerHost={host,frame,audio,wasInert:main.inert,history:false};main.inert=true;
+  soccerHost={host,frame,audio,loading,wasInert:main.inert,history:false};main.inert=true;
   try{window.history.pushState({...window.history.state,zzSoccer:true},'');soccerHost.history=true;}catch{}
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(host);
   frame.focus({preventScroll:true});
@@ -206,6 +209,7 @@ function updateLabels(){
  window.ZZSoccerHost=(source,action)=>{
   if(!soccerHost||source!==soccerHost.frame.contentWindow)return null;
   if(action==='close'){closeSoccer(true);return true;}
+  if(action==='loading-shell-ready'){soccerHost.loading?.remove();return true;}
   if(action==='audio-context')return soccerHost.audio;
   if(action==='fullscreen-state')return fullState();
   if(action==='fullscreen-toggle'){
@@ -465,4 +469,5 @@ if(selectionLogo&&typeof ResizeObserver!=='undefined'){
 window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastFitKey='';if(desktopPopup&&!document.fullscreenElement){desktopSizeApplied=false;restoreDesktopWindow();}fit();updateLabels()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
 if('serviceWorker' in navigator){if(!window.ZZFreshBoot)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 fit();updateLabels();requestAnimationFrame(fit);
+window.ZZLaunchCover?.ready();
 })();

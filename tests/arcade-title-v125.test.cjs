@@ -19,7 +19,8 @@ assert(title.includes('NOVALIGHT x AHNDANTE x BLACKRAIN'),'copyright signature e
 assert(title.includes('2027 All Rights Reserved.'),'copyright second line matches');
 assert(html.includes('style.css?v=90-reduced-title-logo-v125-arcade-title'),
  'fresh stylesheet URL avoids a stale mobile title');
-assert(html.includes('family=Press+Start+2P'),'pixel arcade webfont requested');
+assert.match(html,/@font-face\{font-family:"Press Start 2P";src:url\("\.\/assets\/fonts\/press-start-2p-latin-v657\.woff2"\)/);
+assert(!html.includes('fonts.googleapis.com'),'title no longer waits for a third-party font stylesheet');
 const v125=css.slice(css.indexOf('/* v125: independent arcade title scene'),css.indexOf('/* v126: Restore authored title hierarchy'));
 assert(v125.length>1000,'title override present at the end of stylesheet');
 for(const c of ['#693339','#84452f','#050506'])
