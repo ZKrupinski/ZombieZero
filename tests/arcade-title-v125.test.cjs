@@ -42,6 +42,6 @@ assert(v125.includes('.boot-arcade-start{opacity:1!important}')&&v125.includes('
 assert(app.includes("bootStart.addEventListener('click',async()=>"),'native boot click retained');
 assert(app.includes("enterMobileFullscreen(); // One automatic attempt, before the first await."),
  'mobile fullscreen gesture remains synchronous');
-assert(app.includes("bootStart.setAttribute?.('aria-busy','true')")&&app.includes('await preloadInitialScene()')&&!app.includes('bootStart.textContent='),'asset decode/loading retained without destroying button art');
+assert(app.includes("bootStart.setAttribute?.('aria-busy','true')")&&app.includes('await preloadInitialScene(visuals)')&&!app.includes('bootStart.textContent='),'asset decode/loading retained without destroying button art');
 assert(sw.includes('-v125-arcade-title'),'PWA cache version invalidates stale CSS');
 console.log('PASS v125: standalone title gradient, two-line exact copyright, alternating 8-bit text, responsive safe areas, intact native boot loading.');

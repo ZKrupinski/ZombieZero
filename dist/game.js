@@ -3197,6 +3197,15 @@ function start(selectedMode='campaign'){
    console.warn('Selected hero art:',error);
   });return;
  }
+ if(window.ZZGameplayArtReady&&window.ZZEnsureGameplayArt&&!window.ZZGameplayArtReady()){
+  waitingForStart=true;unlockAudio();
+  const control=$(selectedMode==='endless'?'endless':selectedMode==='mini'?'mini-horde':selectedMode==='fortress'?'fortress-horde':'start');
+  const previous=control?.innerHTML;if(control)control.textContent=zzGameText('스테이지 준비 중…');
+  const restore=()=>{waitingForStart=false;if(control)control.innerHTML=previous};
+  window.ZZEnsureGameplayArt().then(()=>{restore();if(window.ZZGameplayArtReady()&&HEROES[selectedHero]?.id===artId)start(selectedMode);else if(!window.ZZGameplayArtReady())throw Error('Ball art dimensions')}).catch(error=>{
+   restore();$('message').textContent=zzGameText('캐릭터 리소스 준비 실패')+' · '+zzGameText('다시 시작하세요.');console.warn('Ball art:',error);
+  });return;
+ }
  const first=selectedMode==='endless'?51:1;
  preparedStage=null;
  const plan=prepareStageArt(first,selectedMode),bg=stageArtForWave(first);

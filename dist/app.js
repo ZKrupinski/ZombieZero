@@ -251,11 +251,10 @@ function updateLabels(){
    if(!img||!img.src||typeof img.addEventListener!=='function'||found.has(img))return;
    found.add(img);images.push(img);
   };
-  for(const img of Array.from(document.images||[]))if(!img.hidden&&img.dataset?.bootOptional!=='true')add(img);
+  for(const img of Array.from(document.images||[]))if(!img.hidden&&img.dataset?.bootOptional!=='true'&&!img.closest?.('#heroes'))add(img);
   const hero=window.ZZHeroAnimationsV55;
   add(hero?.idle);add(hero?.attack);
   add(window.ZZHeroCarAttack?.image);
-  for(const img of window.ZZHeroBallsV58?.images||[])add(img);
   add(window.ZZCitizenCast?.cheer);add(window.ZZCitizenCast?.attack);
   add(window.ZZGreenWalk?.image);
   add(window.ZZItemIcons?.image);
@@ -265,7 +264,7 @@ function updateLabels(){
   add(window.ZZStageArt?.images?.[0]);
   return images;
  }
- function awaitDecodedImage(img){
+ function awaitDecodedImage(img,strict=false){
   // Reload the SAME image object on failure so the original loader's onload
   // handler updates its ready flags and restores approved sprite art.
   const source=img.src;
@@ -289,12 +288,13 @@ function updateLabels(){
   return (async()=>{
    for(let attempt=0;attempt<3;attempt++){
     if(attempt){
-     img.src=source+(source.includes('?')?'&':'?')+'zz_scene_retry='+attempt+'_'+Date.now();
+     if(strict){img.removeAttribute?.('src');img.src=source;}
+     else img.src=source+(source.includes('?')?'&':'?')+'zz_scene_retry='+attempt+'_'+Date.now();
     }
     try{
      await oneTry();
      if(typeof img.decode==='function'){
-      let timer;try{await Promise.race([img.decode(),new Promise(resolve=>{timer=setTimeout(resolve,2000)})]);}catch(error){if(!img.naturalWidth)throw error}finally{if(timer)clearTimeout(timer)}
+      let timer;try{await Promise.race([img.decode(),new Promise((resolve,reject)=>{timer=setTimeout(()=>strict?reject(new Error('이미지 디코딩 대기 초과')):resolve(),strict?8000:2000)})]);}catch(error){if(strict||!img.naturalWidth)throw error}finally{if(timer)clearTimeout(timer)}
      }
      if(img.naturalWidth>0)return;
     }catch(error){
@@ -303,8 +303,8 @@ function updateLabels(){
    }
   })();
  }
- async function preloadInitialScene(){
-  const assets=collectInitialImages();
+ async function preloadInitialScene(extraImages=[]){
+  const assets=[...new Set([...collectInitialImages(),...extraImages])],visible=new Set(extraImages);
   let loaded=0;
   const progress=()=>{
    const percent=assets.length?Math.round(100*loaded/assets.length):100;
@@ -312,8 +312,7 @@ function updateLabels(){
    if(bootFill)bootFill.style.width=percent+'%';
   };
   progress();
-  await Promise.all(assets.map(img=>awaitDecodedImage(img).then(()=>{loaded++;progress()})));
-  if(document.fonts?.ready){let timer;try{await Promise.race([document.fonts.ready,new Promise(resolve=>{timer=setTimeout(resolve,1200)})]);}catch{}finally{if(timer)clearTimeout(timer)}}
+  await Promise.all(assets.map(img=>awaitDecodedImage(img,visible.has(img)).then(()=>{loaded++;progress()})));
   // Image decode and original sprite onload handlers both complete before
   // the selection cards become visible. Do not expose procedural placeholders.
   const required=[
@@ -333,6 +332,36 @@ function updateLabels(){
  const selectedHeroImages=id=>heroAssetIds(id).map(id=>document.getElementById(id)).filter(img=>img?.src);
  window.ZZHeroArtReady=id=>selectedHeroImages(id).every(img=>img.complete&&img.naturalWidth>0);
  window.ZZEnsureHeroArt=id=>Promise.all(selectedHeroImages(id).map(awaitDecodedImage));
+ const selectionStartUrl='assets/ui/start-v567/idle-v690.webp';
+ const selectionCritical=[
+  selectionStartUrl,'assets/ui/mode-icons-v654.webp',
+  ...['garage','upgrade','claw'].map(name=>'assets/ui/dock-v556/'+name+'.webp')
+ ];
+ const uiImages=new Map();
+ function getUIArt(url,priority='high'){
+  const src=new URL(url,document.baseURI).href;
+  if(!uiImages.has(src)){
+   const image=new Image();image.decoding='async';image.fetchPriority=priority;image.src=src;uiImages.set(src,image);
+  }
+  return uiImages.get(src);
+ }
+ function selectionVisibleImages(){
+  const found=new Set(selectionCritical.map(url=>getUIArt(url)));
+  if(typeof window.getComputedStyle!=='function')return [...found];
+  const targets='#heroes .hero-reel-proxy .hero-vehicle-portrait,#overlay .overlay-logo,#overlay .zz-chip-mark';
+  for(const node of document.querySelectorAll(targets)){
+   if(node.closest?.('[data-reel-offset="-3"],[data-reel-offset="3"]'))continue;
+   if(node.tagName==='IMG'&&node.src)found.add(node);
+   for(const style of [window.getComputedStyle(node),window.getComputedStyle(node,'::before'),window.getComputedStyle(node,'::after')]){
+    for(const m of style.backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g))found.add(getUIArt(m[1]));
+   }
+  }
+  return [...found];
+ }
+ let gameplayArtPromise;
+ window.ZZGameplayArtReady=()=>window.ZZHeroBallsV58?.ready?.every(Boolean)??true;
+ window.ZZEnsureGameplayArt=()=>gameplayArtPromise??=(Promise.all((window.ZZHeroBallsV58?.images||[]).map(img=>awaitDecodedImage(img,true))).finally(()=>{gameplayArtPromise=null}));
+ let titleArtwork=Promise.resolve();
  if(boot&&bootStart){
   // The text start control is usable immediately. Upgrade it to the approved
   // bitmap only when decoding succeeds; decorative art never blocks play.
@@ -345,10 +374,18 @@ function updateLabels(){
     onReady();return true;
    }catch{return false}
   };
-  void prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true');
-  const selectionStartArt=typeof Image==='function'?new Image():null;
-  if(selectionStartArt)selectionStartArt.src='assets/ui/start-v567/idle.png';
-  void prepareStartArt(selectionStartArt,()=>{root.style.setProperty('--zz-selection-start-art','url('+JSON.stringify(selectionStartArt.src)+')');root.classList.add('zz-selection-start-art-ready');});
+  const titleLogo=bootScene?.querySelector?.('.boot-logo-image');
+  titleArtwork=Promise.all([
+   prepareStartArt(bootArt,()=>bootStart.dataset.artReady='true'),
+   prepareStartArt(titleLogo,()=>{}).then(ok=>{
+    if(!ok&&titleLogo){titleLogo.hidden=true;const label=bootScene.querySelector('.boot-text-logo');if(label)label.hidden=false;}
+   })
+  ]);
+  if(typeof Image==='function'&&document.baseURI){
+   const selectionStartArt=getUIArt(selectionStartUrl);
+   void prepareStartArt(selectionStartArt,()=>root.classList.add('zz-selection-start-art-ready'));
+   for(const url of selectionCritical.slice(1))getUIArt(url,'auto');
+  }
   let soccerReturn=false;try{soccerReturn=new URLSearchParams(location.search).get('return')==='soccer'&&!!sessionStorage.getItem('zz-soccer-v654')}catch{}
   bootStart.addEventListener('click',async()=>{
    if(sceneLoading||boot.hidden||bootStart.classList.contains('is-pressed'))return;
@@ -370,8 +407,16 @@ function updateLabels(){
    if(bootStatus)bootStatus.hidden=false;
    if(bootMeter)bootMeter.hidden=false;
    try{
-    if(window.ZZFreshBoot)try{await window.ZZFreshBoot}catch(error){console.warn('Game freshness check:',error)}
-    await preloadInitialScene();
+    // Stage the exact final CSS beneath the title cover so the initial portraits
+    // and CSS-only dock artwork are fetched and decoded before any reveal.
+    root.classList.add('zz-scene-selection');
+    const visuals=typeof Image==='function'&&document.baseURI?selectionVisibleImages():[];
+    await preloadInitialScene(visuals);
+    if(visuals.length){
+     // The first car sheet may just have installed its corrected portrait URL.
+     await Promise.all(selectionVisibleImages().map(img=>awaitDecodedImage(img,true)));
+     root.classList.add('zz-selection-start-art-ready');
+    }
     // Commit the scene swap only when the first play-ready frame is complete.
     boot.hidden=true;
     if(bootScene)bootScene.hidden=true;
@@ -381,6 +426,7 @@ function updateLabels(){
    }catch(err){
     if(bootStatus)bootStatus.textContent=window.ZZLocale?.language!=='ko'&&window.ZZLocale?window.ZZLocale.t('loadError',''):'리소스 준비 실패 · '+(err?.message||'알 수 없는 오류')+' · GAME START를 눌러 다시 시도하세요.';
     root.classList.remove('zz-scene-loading');
+    root.classList.remove('zz-scene-selection');
     root.classList.add('zz-scene-title');
     bootStart.disabled=false;
     bootStart.removeAttribute?.('aria-busy');
@@ -469,5 +515,5 @@ if(selectionLogo&&typeof ResizeObserver!=='undefined'){
 window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastFitKey='';if(desktopPopup&&!document.fullscreenElement){desktopSizeApplied=false;restoreDesktopWindow();}fit();updateLabels()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
 if('serviceWorker' in navigator){if(!window.ZZFreshBoot)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 fit();updateLabels();requestAnimationFrame(fit);
-window.ZZLaunchCover?.ready();
+void titleArtwork.finally(()=>window.ZZLaunchCover?.ready());
 })();

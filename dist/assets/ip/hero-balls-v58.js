@@ -6,7 +6,7 @@
  const images=[],ready=[false,false,false];
  window.ZZHeroBallsV58={images,ready,columns:4,rows:2,count:8,version:58};
  files.forEach((file,i)=>{
-  const img=new Image();images[i]=img;img.decoding='async';
+  const img=new Image();images[i]=img;img.decoding='async';img.fetchPriority='low';
   img.onload=()=>{ready[i]=img.naturalWidth===1774&&img.naturalHeight===887};
   img.onerror=()=>{ready[i]=false};
   img.src='assets/ip/'+file+'?v=58-3d-bitmap-balls';

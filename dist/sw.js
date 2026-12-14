@@ -23,6 +23,8 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
  event.respondWith((async()=>{
   if(request.mode==='navigate')await purgeGameCaches();
+  if(request.mode==='navigate')return fetch(request,{cache:'no-cache'});
+  if(request.destination==='image'||request.destination==='font'||/\.(?:webp|png|jpe?g|woff2?)$/i.test(u.pathname))return fetch(request);
   return fetch(request,{cache:'no-store'});
  })());
 });

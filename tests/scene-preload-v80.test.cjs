@@ -32,11 +32,11 @@ const classes=new Set(['zz-scene-title']);
 const root={classList:{add(k){classes.add(k)},remove(k){classes.delete(k)},toggle(k,v){v?classes.add(k):classes.delete(k)},contains(k){return classes.has(k)}},
  style:{setProperty(){}},requestFullscreen(){fullscreenCalls++;doc.fullscreenElement=root;return Promise.resolve()}};
 let fullscreenCalls=0;
-const doc={documentElement:root,fullscreenElement:null,images:[waiting,titleImage],fonts:{ready:Promise.resolve()},
+const doc={baseURI:'https://example.org/ZombieZero/',documentElement:root,fullscreenElement:null,images:[waiting,titleImage],fonts:{ready:Promise.resolve()},
  getElementById:mk,querySelector:q=>({name:q}),addEventListener(){}};
 const win={innerWidth:390,innerHeight:844,matchMedia:()=>({matches:false}),addEventListener(){}};
 mk('boot-start').querySelector=()=>titleImage;mk('boot-start').dataset={};
-const env={Image:SelectionImage,document:doc,window:win,navigator:{maxTouchPoints:1,userAgent:'Android'},
+const env={URL,Image:SelectionImage,document:doc,window:win,navigator:{maxTouchPoints:1,userAgent:'Android'},
  requestAnimationFrame:fn=>fn(),resizeCanvas(){},setTimeout,clearTimeout,Date,console,Promise,mode:'menu',pause(){}};
 vm.runInNewContext(app,env);
 mk('boot-start').click();
@@ -50,7 +50,7 @@ assert.equal(mk('boot-screen').hidden,false,'title visible while image pending')
  waiting.complete=true;waiting.naturalWidth=192;waiting.fire('load');
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(mk('boot-start').dataset.artReady,'true','title raster decoded before visible');
- assert.equal(mk('boot-screen').hidden,true,'decorative selection button decode cannot block entry');
+ assert.equal(mk('boot-screen').hidden,false,'first selection frame stays covered until all visible artwork decodes');
  releaseSelection();await new Promise(resolve=>setImmediate(resolve));
  assert(classes.has('zz-selection-start-art-ready'),'selection raster is ready');
  assert.equal(mk('boot-screen').hidden,true,'title released after image decoded');

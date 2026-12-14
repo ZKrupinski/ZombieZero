@@ -13,7 +13,7 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
 }
 html:is(.portrait-play,.landscape-game,:root).zz-selection-start-art-ready .stage #overlay[data-screen="selection"]>#start{
  visibility:visible!important;pointer-events:auto;
- background:transparent var(--zz-selection-start-art,url('assets/ui/start-v567/idle.png')) center/contain no-repeat!important;
+ background:transparent var(--zz-selection-start-art,url('assets/ui/start-v567/idle-v690.webp')) center/contain no-repeat!important;
  border:0!important;border-radius:0!important;font-size:0!important;color:transparent!important;text-shadow:none!important;
  animation:zz-start-neon-idle 1.65s linear infinite;
 }
