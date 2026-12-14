@@ -12,7 +12,9 @@ assert(markup.includes('boot-start-fallback')&&!markup.includes('style="visibili
 assert(boot.includes('[data-art-ready="true"] .boot-start-fallback{display:none}'));
 assert(css.includes('visibility:visible;pointer-events:auto')&&css.includes('color:#fff0be!important'));
 assert(boot.includes('object-fit:contain!important')&&boot.includes('aspect-ratio:2048 / 682')&&boot.includes('overflow:hidden!important'));
-assert(html.indexOf('title-start-v568.css?')<html.indexOf('<body>'),'title layout loaded before display');
+const loadingCover=html.indexOf('id="zz-launch-cover"'),titleCss=html.indexOf('title-start-v568.css?'),titleScene=html.indexOf('id="boot-screen"');
+assert(loadingCover>=0&&titleCss>loadingCover&&titleCss<titleScene,
+ 'inline startup scene paints first; title stylesheet precedes the dedicated title');
 assert(app.includes("Promise.race([img.decode()")&&app.includes("bootStart.dataset.artReady='true'")&&app.includes('void prepareStartArt(selectionStartArt'));
 assert(!app.includes("bootStart.textContent="),'preserve raster across loading and retry');
 console.log('PASS stable decoded title and selection start buttons with shared geometry and preserved loading state');
