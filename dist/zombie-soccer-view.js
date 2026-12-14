@@ -598,8 +598,59 @@ function drawClubZombie(p,k,id,pose,t){
  g.fillStyle='#ecf2c7';g.fillRect(-12,-31,9,6);g.fillRect(3,-31,9,6);
  g.fillStyle='#512f29';g.fillRect(-6,-20,12,5);
 }
+// All football trails share one small bloom layer. The core and face still
+// render at native resolution, with no per-ball filters on the main canvas.
+let trailLight=null;
+function beginTrailLight(){
+ if(!trailLight){
+  const im=document.createElement('canvas');im.width=W/3;im.height=Math.ceil(H/3);
+  const ctx=im.getContext('2d');if(!ctx)return null;
+  const soft=document.createElement('canvas');soft.width=im.width;soft.height=im.height;
+  const blur=soft.getContext('2d');
+  trailLight={im,ctx,used:false,soft,blur:typeof blur?.filter==='string'?blur:null};
+ }
+ const {ctx,im}=trailLight;
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,im.width,im.height);
+ ctx.setTransform(im.width/W,0,0,im.height/H,0,0);
+ trailLight.used=false;
+ return trailLight;
+}
+function shadeBallTrail(layer,edge,pal,skill){
+ const {ctx}=layer;
+ const halo=pal?.[0]??'#fff0c6';
+ const bright=pal?.[1]??'#fff9e6';
+ const width=skill==='pierce'?2.45:pal?1.72:2.18;
+ // Blurred outer light plus a softer inner envelope. Engines without
+ // Canvas filters still get the same two falloff bands, not a missing glow.
+ for(const [spread,alpha,color] of [
+  [width,pal ? .49 : .36,halo],
+  [width*.63,pal ? .62 : .40,bright]
+ ]){
+  ctx.globalAlpha=alpha;ctx.fillStyle=color;
+  ctx.beginPath();
+  for(let j=0;j<edge.length;j++){
+   const p=edge[j],x=p.x+p.nx*spread,y=p.y+p.ny*spread;
+   if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+  }
+  for(let j=edge.length-1;j>=0;j--){
+   const p=edge[j];ctx.lineTo(p.x-p.nx*spread,p.y-p.ny*spread);
+  }
+  ctx.closePath();ctx.fill();
+ }
+ layer.used=true;
+}
+function compositeTrailLight(layer){
+ if(!layer?.used)return;
+ const {im,soft,blur}=layer;
+ if(blur){
+  blur.clearRect(0,0,soft.width,soft.height);
+  blur.filter='blur(2.45px)';blur.drawImage(im,0,0);blur.filter='none';
+ }
+ g.save();g.globalCompositeOperation='screen';g.globalAlpha=.87;
+ g.drawImage(blur?soft:im,0,0,W,H);g.restore();
+}
 // Only a real charged shot changes the trail. Normal football stays ivory.
-function paintBall(b){
+function paintBall(b,glow){
  const path=paths.get(b.id)?.path;
  if(!path?.length||b.owner!==null)return;
  const points=[b];
@@ -624,6 +675,7 @@ function paintBall(b){
  }
  g.save();
  const pal=skill&&superArt[skill];
+ if(glow)shadeBallTrail(glow,edge,pal,skill);
  for(const [width,alpha,color] of pal?[[mix?1.23:1.11,.72,colors[team]],[1,.48,mix?superArt[mix][0]:pal[0]],[.72,.73,pal[1]],[.28,.90,pal[2]]]:[[1,.25,'#ffe8a0'],[.77,.46,'#ffe8a0'],[.40,.69,'#fff3ce']]){
   g.globalAlpha=alpha;g.fillStyle=color;g.beginPath();
   edge.forEach((p,j)=>{const x=p.x+p.nx*width,y=p.y+p.ny*width;if(j)g.lineTo(x,y);else g.moveTo(x,y)});
@@ -845,7 +897,9 @@ function render(){
  paintGoals();
  const t=state.phase==='kickoff'?0:Math.max(0,state.tick*DT-S.KICKOFF_HOLD);
  const visibleBalls=goldenBallId===null?state.balls:state.balls.filter(b=>b.id!==goldenBallId);
- for(const b of visibleBalls)paintBall(b);
+ const trailGlow=visibleBalls.some(b=>b.owner===null&&paths.get(b.id)?.path.length)?beginTrailLight():null;
+ for(const b of visibleBalls)paintBall(b,trailGlow);
+ compositeTrailLight(trailGlow);
  for(const q of [...state.z,...state.keep].sort((a,b)=>a.y-b.y))actor(q,q.id<2,t);
  drawSuperSupport();
  for(const b of visibleBalls)paintBallFace(b);

@@ -262,7 +262,7 @@ const graphics={
  fill(){drawn.push({points:this.points,alpha:this.globalAlpha,color:this.fillStyle})}
 };
 const trailContext=vm.createContext({paths:new Map([[1,{path:trailPath}]]),g:graphics});
-vm.runInContext(view.slice(view.indexOf('function paintBall(b)'),view.indexOf('function ballStamp(')),trailContext);
+vm.runInContext(view.slice(view.indexOf('function paintBall('),view.indexOf('function ballStamp(')),trailContext);
 const streak=(overrides={})=>{
  drawn=[];trailContext.paintBall({id:1,x:300,y:360,owner:null,vx:550,vy:0,...overrides});return drawn;
 };
