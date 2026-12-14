@@ -41,7 +41,9 @@ assert.match(view,/e\.type==='superSupply'\)itemBirths\?\.add\(e\.x,e\.y/);
 const drop=view.split('function drawSuperSupport(){')[1].split('const keys=S.SUPERS')[0];
 assert.match(drop,/ZZItemDropFX\?\.halo\(g,x,y,40/);
 assert.doesNotMatch(drop,/lineTo|setLineDash|receivePoint|SUPPLY_SPEED/,'no falling trail or guide line');
-assert.match(view,/function paintBall\(b\)/,'ball trail stays intact');
+const trail=view.split('function paintBall(')[1].split('function ballStamp(')[0];
+assert.match(trail,/paths.get\(b.id\)\?\.path/,'ball still uses its own path');
+assert.match(view,/for\(const b of visibleBalls\)paintBall\(b,trailGlow\)/,'separate ball trail pass stays active');
 for(const [page,entry] of [['index.html','game.js'],['zombie-soccer.html','zombie-soccer-view.js']]){
  const html=read(page);assert.ok(html.indexOf('item-drop-fx.js?v=674')>=0&&html.indexOf('item-drop-fx.js?v=674')<html.indexOf(entry+'?'));
 }
