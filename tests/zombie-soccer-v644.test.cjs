@@ -261,14 +261,16 @@ const graphics={
  moveTo(x,y){this.points.push([x,y])},lineTo(x,y){this.points.push([x,y])},closePath(){},
  fill(){drawn.push({points:this.points,alpha:this.globalAlpha,color:this.fillStyle})}
 };
-const trailContext=vm.createContext({paths:new Map([[1,{path:trailPath}]]),g:graphics});
+const trailContext=vm.createContext({nativeY:1,paths:new Map([[1,{path:trailPath}]]),g:graphics});
 vm.runInContext(view.slice(view.indexOf('function paintBall('),view.indexOf('function ballStamp(')),trailContext);
 const streak=(overrides={})=>{
  drawn=[];trailContext.paintBall({id:1,x:300,y:360,owner:null,vx:550,vy:0,...overrides});return drawn;
 };
 const normal=streak();
 assert.equal(normal.length,3);
-assert.equal(normal[0].points[normal[0].points.length-1][1]-normal[0].points[0][1],-17);
+const headWidth=f=>f.points[0][1]-f.points.at(-1)[1];
+assert.ok(headWidth(normal[0])>15&&headWidth(normal[0])<24.47);
+assert.ok(Math.abs(headWidth(streak({visualScale:1.5})[0])/headWidth(normal[0])-1.5)<1e-9);
 for(const flags of [{pass:true,touchTeam:0},{pass:true,touchTeam:1},{boost:1,vx:750},{vx:180}]){
  assert.deepEqual(streak(flags),normal);
 }

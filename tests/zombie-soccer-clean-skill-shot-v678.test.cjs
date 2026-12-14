@@ -3,7 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('nod
 const view=fs.readFileSync('dist/zombie-soccer-view.js','utf8');
 const render=view.slice(view.indexOf('function paintBallFace('),view.indexOf('function paintGoals('));
 const balls=[];
-const paint=vm.runInNewContext(render+';paintBallFace',{paths:new Map(),ballStamp:(...xs)=>balls.push(xs)});
+const paint=vm.runInNewContext(render+';paintBallFace',{paths:new Map(),ballStampSize:()=>27,ballStamp:(...xs)=>balls.push(xs)});
 for(const [team,skill] of [[0,'fire'],[1,'pierce'],[0,'power']]){
  const charge={team,skill,[skill]:true};paint({id:1,x:50,y:65,special:charge});
  assert.equal(balls.at(-1).at(-1),charge,'base sprite receives the current charge');

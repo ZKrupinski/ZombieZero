@@ -3,10 +3,10 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const src=fs.readFileSync('dist/zombie-soccer-view.js','utf8');
 const take=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 const fills=[],composites=[],blurs=[];
-const fake=kind=>({save(){},restore(){},setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},quadraticCurveTo(){},stroke(){},filter:'none',
+const fake=kind=>({save(){},restore(){},setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},quadraticCurveTo(){},stroke(){},filter:'none',
  fill(){fills.push({kind,color:this.fillStyle})},drawImage(...args){(kind==='main'?composites:blurs).push({filter:this.filter,args})}});
 let count=0;
-const vmctx=vm.createContext({W:480,H:760,paths:new Map(),state:{balls:new Array(6)},colors:['blue','red'],g:fake('main'),
+const vmctx=vm.createContext({W:480,H:760,nativeY:1,paths:new Map(),state:{balls:new Array(6)},colors:['blue','red'],g:fake('main'),
  superArt:{fire:['#ff642d','#ffd461','#fff7d3'],pierce:['#45bcff','#90ffff','#ebffff'],power:['#dcaf36','#fff185','#fffbea']},
  document:{createElement(){const cx=fake(++count===1?'light':'soft');return {getContext(){return cx}}}}});
 vm.runInContext(take('let trailLight=null;','function ballStamp('),vmctx);

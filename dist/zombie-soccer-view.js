@@ -593,35 +593,29 @@ function beginTrailLight(){
   const ctx=im.getContext('2d');if(!ctx)return null;
   const soft=document.createElement('canvas');soft.width=im.width;soft.height=im.height;
   const blur=soft.getContext('2d');
-  trailLight={im,ctx,used:false,soft,blur:typeof blur?.filter==='string'?blur:null};
+  trailLight={im,ctx,used:false,soft,edges:[],blur:typeof blur?.filter==='string'?blur:null};
  }
  const {ctx,im}=trailLight;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,im.width,im.height);
  ctx.setTransform(im.width/W,0,0,im.height/H,0,0);
- trailLight.used=false;
+ trailLight.used=false;trailLight.edges.length=0;
  return trailLight;
 }
 function shadeBallTrail(layer,edge,pal,skill,opacity=1){
  const {ctx}=layer;
  const halo=pal?.[0]??'#fff0c6';
  const bright=pal?.[1]??'#fff9e6';
- const width=skill==='pierce'?2.45:pal?1.72:2.18;
+ const width=skill==='pierce' ? .82 : .88;
+ layer.edges.push(edge);
  // Blurred outer light plus a softer inner envelope. Engines without
  // Canvas filters still get the same two falloff bands, not a missing glow.
  for(const [spread,alpha,color] of [
-  [width,pal ? .49 : .36,halo],
+  [width,pal ? .49 : .44,halo],
   [width*.63,pal ? .62 : .40,bright]
  ]){
   ctx.globalAlpha=alpha*opacity;ctx.fillStyle=color;
   ctx.beginPath();
-  for(let j=0;j<edge.length;j++){
-   const p=edge[j],x=p.x+p.nx*spread,y=p.y+p.ny*spread;
-   if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);
-  }
-  for(let j=edge.length-1;j>=0;j--){
-   const p=edge[j];ctx.lineTo(p.x-p.nx*spread,p.y-p.ny*spread);
-  }
-  ctx.closePath();ctx.fill();
+  traceTrailRibbon(ctx,edge,spread);ctx.fill();
  }
  layer.used=true;
 }
@@ -629,8 +623,14 @@ function compositeTrailLight(layer){
  if(!layer?.used)return;
  const {im,soft,blur}=layer;
  if(blur){
-  blur.clearRect(0,0,soft.width,soft.height);
-  blur.filter='blur(2.45px)';blur.drawImage(im,0,0);blur.filter='none';
+  blur.clearRect(0,0,soft.width,soft.height);blur.save();
+  // Blurring may soften light INSIDE the limit, never grow the silhouette.
+  blur.setTransform(soft.width/W,0,0,soft.height/H,0,0);
+  blur.beginPath();
+  for(const edge of layer.edges)traceTrailRibbon(blur,edge,1);
+  blur.clip();
+  blur.setTransform(1,0,0,1,0,0);
+  blur.filter='blur(2.45px)';blur.drawImage(im,0,0);blur.restore();blur.filter='none';
  }
  g.save();g.globalCompositeOperation='screen';g.globalAlpha=.87;
  g.drawImage(blur?soft:im,0,0,W,H);g.restore();
@@ -651,35 +651,35 @@ function paintBall(b,glow,retired=null){
  if(length<1.5)return;
  const {skill,team}=b.special??{},mix=b.special?.fire&&skill!=='fire'?'fire':b.special?.power&&skill!=='power'?'power':null;
  const reach=Math.min(1,length/20),edge=[];
+ const halfWidth=trailHalfWidth(retired?.size??ballStampSize(b));
  let travelled=0;
  for(let j=0;j<points.length;j++){
   const p=points[j],front=points[Math.max(0,j-1)],rear=points[Math.min(points.length-1,j+1)];
   if(j)travelled+=Math.hypot(front.x-p.x,front.y-p.y);
-  let dx=front.x-rear.x,dy=front.y-rear.y,dist=Math.hypot(dx,dy);
-  if(dist<.2){dx=front.x-p.x;dy=front.y-p.y;dist=Math.hypot(dx,dy);}
-  const r=reach*(.35+(skill==='fire'?17.8:skill==='pierce'?10.5:skill==='power'?15.8:8.15)*Math.pow(Math.max(0,1-travelled/length),.84))/(dist||1);
-  edge.push({x:p.x,y:p.y,nx:-dy*r,ny:dx*r});
+  let dx=front.x-rear.x,dy=(front.y-rear.y)/nativeY,dist=Math.hypot(dx,dy);
+  if(dist<.2){dx=front.x-p.x;dy=(front.y-p.y)/nativeY;dist=Math.hypot(dx,dy);}
+  const r=reach*halfWidth*Math.pow(Math.max(0,1-travelled/length),.84)/(dist||1);
+  edge.push({x:p.x,y:p.y,nx:-dy*r,ny:dx*r*nativeY});
  }
  g.save();
  const pal=skill&&superArt[skill];
  if(glow)shadeBallTrail(glow,edge,pal,skill,opacity);
- for(const [width,alpha,color] of pal?[[mix?1.23:1.11,.72,colors[team]],[1,.48,mix?superArt[mix][0]:pal[0]],[.72,.73,pal[1]],[.28,.90,pal[2]]]:[[1,.25,'#ffe8a0'],[.77,.46,'#ffe8a0'],[.40,.69,'#fff3ce']]){
+ const core=skill==='pierce'?.60:skill==='fire'?.75:skill==='power'?.73:.77;
+ for(const [width,alpha,color] of pal?[[core*(mix?1.13:1.04),.72,colors[team]],[core,.48,mix?superArt[mix][0]:pal[0]],[core*.72,.73,pal[1]],[core*.28,.90,pal[2]]]:[[core,.25,'#ffe8a0'],[core*.77,.46,'#ffe8a0'],[core*.40,.69,'#fff3ce']]){
   g.globalAlpha=alpha*opacity;g.fillStyle=color;g.beginPath();
-  edge.forEach((p,j)=>{const x=p.x+p.nx*width,y=p.y+p.ny*width;if(j)g.lineTo(x,y);else g.moveTo(x,y)});
-  for(let j=edge.length-1;j>=0;j--){const p=edge[j];g.lineTo(p.x-p.nx*width,p.y-p.ny*width);}
-  g.closePath();g.fill();
+  traceTrailRibbon(g,edge,width);g.fill();
  }
  if(pal&&state.balls.length<=3){
-  g.globalAlpha=.84*opacity;g.fillStyle=pal[1];g.strokeStyle=pal[1];g.lineCap='round';g.lineWidth=2.6;
+  g.globalAlpha=.84*opacity;g.fillStyle=pal[1];g.strokeStyle=pal[1];g.lineCap='round';g.lineWidth=halfWidth*.16;
   if(skill==='fire'){
    edge.slice(2,8).forEach((p,j)=>{const side=j%2?1:-1,tail=edge[j+3]??p;g.beginPath();
     g.moveTo(p.x-p.nx*.18*side,p.y-p.ny*.18*side);
-    g.quadraticCurveTo(p.x+p.nx*1.58*side,p.y+p.ny*1.58*side,tail.x+tail.nx*.94*side,tail.y+tail.ny*.94*side);
+    g.quadraticCurveTo(p.x+p.nx*.96*side,p.y+p.ny*.96*side,tail.x+tail.nx*.70*side,tail.y+tail.ny*.70*side);
     g.lineTo(p.x+p.nx*.47*side,p.y+p.ny*.47*side);g.fill();
    });
   }else{
    for(let j=1;j<edge.length-1;j+=2){
-    const p=edge[j],q=edge[j+1],a=skill==='pierce'?(j%4===1?1.25:-1.25):1.02;
+    const p=edge[j],q=edge[j+1],a=skill==='pierce'?(j%4===1?.84:-.84):.82;
     g.beginPath();g.moveTo(p.x+p.nx*a,p.y+p.ny*a);
     g.lineTo(q.x-q.nx*a*.27,q.y-q.ny*a*.27);
     if(skill==='pierce')g.lineTo(q.x+q.nx*a*.92,q.y+q.ny*a*.92);else g.lineTo(p.x-p.nx*a,p.y-p.ny*a);g.stroke();
@@ -688,7 +688,26 @@ function paintBall(b,glow,retired=null){
  }
  g.restore();
 }
-function ballStamp(x,y,spin,angle,size=27,skill=null){
+function traceTrailRibbon(ctx,edge,width){
+ for(let j=0;j<edge.length;j++){
+  const p=edge[j],x=p.x+p.nx*width,y=p.y+p.ny*width;
+  if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+ }
+ for(let j=edge.length-1;j>=0;j--){
+  const p=edge[j];ctx.lineTo(p.x-p.nx*width,p.y-p.ny*width);
+ }
+ ctx.closePath();
+}
+function ballStampSize(b){
+ const scale=b?.visualScale;
+ return 27*(Number.isFinite(scale)&&scale>0?scale:1);
+}
+function trailHalfWidth(size){
+ // All twelve 64 px ball frames have a 58 px opaque silhouette.
+ // The full trail, including glow, tops out at 91% of that diameter.
+ return size*(58/64)*.91*.5;
+}
+function ballStamp(x,y,spin,angle,size=ballStampSize(),skill=null){
  if(!sharpImage(ballArt)){
   ring(x,y,size*.45,size*.45,'#f3eee0',0);ring(x,y,size*.17,size*.17,'#1b334c',0);return;
  }
@@ -702,11 +721,11 @@ function ballStamp(x,y,spin,angle,size=27,skill=null){
 }
 function paintBallFace(b){
  const d=paths.get(b.id);
- ballStamp(b.x,b.y,d?.spin??0,d?.angle??0,27,b.special);
+ ballStamp(b.x,b.y,d?.spin??0,d?.angle??0,ballStampSize(b),b.special);
 }
 function rememberRetiredBall(e){
  const d=paths.get(e.ballId);
- retiredBalls.push({age:0,ball:{id:e.ballId,x:e.x,y:e.y,owner:e.owner,special:e.special},
+ retiredBalls.push({age:0,ball:{id:e.ballId,x:e.x,y:e.y,owner:e.owner,special:e.special,visualScale:d?.visualScale},
   vx:e.vx||0,vy:e.vy||0,spin:d?.spin??0,angle:d?.angle??Math.atan2(e.vy||0,e.vx||0),
   path:d?.path.slice(-12)??[]});
  if(retiredBalls.length>10)retiredBalls.shift();
@@ -717,7 +736,7 @@ function retiredBallPose(f){
  const DX=Math.max(-18,Math.min(18,f.vx*drift)),DY=Math.max(-18,Math.min(18,f.vy*drift));
  const calm=reducedMotion?.matches;
  return {b:{...f.ball,x:f.ball.x+(calm?0:DX),y:f.ball.y+(calm?0:DY)},
-  angle:f.angle,spin:f.spin+(calm?0:p*.9),size:27*(calm?1:1-.64*p*p),
+  angle:f.angle,spin:f.spin+(calm?0:p*.9),size:ballStampSize(f.ball)*(calm?1:1-.64*p*p),
   path:calm?f.path:f.path.slice(Math.floor(p*p*f.path.length)),fade:a*a*(1+2*p),p};
 }
 function paintRetiredBall(f){
@@ -970,7 +989,7 @@ function frame(now){
     trackBallPath(d,b,state.tick);
     const dx=b.x-d.x,dy=b.y-d.y,rolled=Math.hypot(dx,dy);
     if(rolled>.12){d.spin+=Math.min(1.2,rolled/BALL_R);d.angle=Math.atan2(dy,dx);}
-    d.x=b.x;d.y=b.y;
+    d.x=b.x;d.y=b.y;d.visualScale=b.visualScale;
    }
    for(const id of paths.keys())if(!state.balls.some(b=>b.id===id))paths.delete(id);
   }

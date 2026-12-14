@@ -20,7 +20,7 @@ const retired=s.events.filter(e=>e.type==='ballRetire');
 assert.equal(retired.length,5);assert.deepEqual(retired.map(e=>e.ballId),[100,101,102,103,104]);
 const paths=new Map([[100,{spin:2,angle:.3,path:[{x:128,y:315},{x:137,y:315}]}]]),retiredBalls=[];
 const ctx={paths,retiredBalls,RETIRE_SECONDS:.55,reducedMotion:{matches:false}};
-const f=vm.runInNewContext(view.slice(view.indexOf('function rememberRetiredBall('),view.indexOf('function paintRetiredBall('))+';({rememberRetiredBall,retiredBallPose})',ctx);
+const f=vm.runInNewContext(view.slice(view.indexOf('function ballStampSize('),view.indexOf('function trailHalfWidth('))+view.slice(view.indexOf('function rememberRetiredBall('),view.indexOf('function paintRetiredBall('))+';({rememberRetiredBall,retiredBallPose})',ctx);
 f.rememberRetiredBall(retired[0]);paths.clear();
 const ghost=retiredBalls[0],start=f.retiredBallPose(ghost);assert.equal(start.fade,1);assert.equal(start.size,27);assert.equal(start.path.length,2);
 ghost.age=.275;const mid=f.retiredBallPose(ghost);
