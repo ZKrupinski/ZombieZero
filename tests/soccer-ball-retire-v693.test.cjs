@@ -19,13 +19,13 @@ S.tick(s,[{},{}]);assert.equal(s.balls.length,1,'extra goals/collisions stop imm
 const retired=s.events.filter(e=>e.type==='ballRetire');
 assert.equal(retired.length,5);assert.deepEqual(retired.map(e=>e.ballId),[100,101,102,103,104]);
 const paths=new Map([[100,{spin:2,angle:.3,path:[{x:128,y:315},{x:137,y:315}]}]]),retiredBalls=[];
-const ctx={paths,retiredBalls,RETIRE_SECONDS:.36,reducedMotion:{matches:false}};
+const ctx={paths,retiredBalls,RETIRE_SECONDS:.55,reducedMotion:{matches:false}};
 const f=vm.runInNewContext(view.slice(view.indexOf('function rememberRetiredBall('),view.indexOf('function paintRetiredBall('))+';({rememberRetiredBall,retiredBallPose})',ctx);
 f.rememberRetiredBall(retired[0]);paths.clear();
 const ghost=retiredBalls[0],start=f.retiredBallPose(ghost);assert.equal(start.fade,1);assert.equal(start.size,27);assert.equal(start.path.length,2);
-ghost.age=.18;const mid=f.retiredBallPose(ghost);
+ghost.age=.275;const mid=f.retiredBallPose(ghost);
 assert(mid.fade<1&&mid.fade>0&&mid.size<27&&mid.b.x>start.b.x);
 ctx.reducedMotion.matches=true;
 assert.equal(f.retiredBallPose(ghost).b.x,start.b.x);
-ghost.age=.36;assert.equal(f.retiredBallPose(ghost).fade,0);
+ghost.age=.55;assert.equal(f.retiredBallPose(ghost).fade,0);
 console.log('PASS common skill palettes, exact removal tick, saved path fades and reduced motion');

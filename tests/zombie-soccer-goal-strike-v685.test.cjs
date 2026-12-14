@@ -56,7 +56,7 @@ assert.ok(Math.abs(hot[0].args[6]-(S.Y0-64))>=6,'first mesh recoil is visually c
 assert.ok(hot.length===2&&hot[1].op==='screen'&&hot[1].alpha>.75,'single stronger flash on the net');
 assert.ok(calls.some(c=>c.k==='createRadialGradient'&&c.args.at(-1)>=66),'broad localized bloom');
 assert.ok(calls.filter(c=>c.k==='stroke').length>=13,'directional impact sparks');
-scoredBalls[0].age=.40;calls.length=0;ctx.paintGoals();
+scoredBalls[0].age=.47;calls.length=0;ctx.paintGoals();
 assert.equal(calls.filter(c=>c.k==='drawImage'&&c.args[0]===goals[1]).length,1,'bright flash does not repeat');
 assert.ok(calls.some(c=>c.k==='fillRect'&&c.op==='screen'&&c.alpha<.3),'only faint afterglow remains');
 scoredBalls[0].age=.115;
