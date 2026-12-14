@@ -38,7 +38,7 @@ const deviceLang=()=>[...(navigator.languages||[]),navigator.language].map(langB
 let langChoice='auto';try{const saved=localStorage.getItem(langKey);if(supported.includes(saved))langChoice=saved;}catch{}
 let lang=supported.includes(langBase(requested))?langBase(requested):langChoice==='auto'?deviceLang():langChoice;
 const teamWords={
- artLoading:['Preparing match…','試合を準備中…'],artFailed:['Could not load the match artwork.','試合の画像を読み込めませんでした。'],retry:['Try again','再試行'],settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Next match','次の試合'],streak:['{0} WIN STREAK!','{0}連勝！'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
+ artLoading:['Preparing match…','試合を準備中…'],artFailed:['Could not load the match artwork.','試合の画像を読み込めませんでした。'],retry:['Try again','再試行'],settings:['Settings','設定'],options:['Game options','ゲーム設定'],close:['Close options','設定を閉じる'],mainMenu:['Main Menu','メインメニュー'],language:['Language','言語'],device:['Device language','端末の言語'],attack:['ATTACK','攻撃'],defend:['DEFEND','守備'], remaining:['Time remaining','残り時間'], title:['Zombie Soccer','ゾンビサッカー'],home:['YOU','自分'],ready:['Kick off','キックオフ'],resume:['Resume','再開'],rematch:['Next match','次の試合'],firstWin:['1 WIN','1勝'],streak:['{0} WIN STREAK!','{0}連勝！'],pause:['Pause','一時停止'],paused:['Paused','一時停止'],win:['Victory','勝利'],lose:['Defeat','敗北'],draw:['Draw','引き分け'],
  shot:['SHOT!','シュート！'],intercept:['INTERCEPT!','カット！'],dribble:['IT TOOK THE BALL!','ボールを取った！'],
  comboShot:['COMBO SHOT!','コンボシュート！'],sndOn:['Sound on','音あり'],sndOff:['Sound off','消音'],save:['Save','セーブ'],teamPass:['PASS!','パス！'],tackle:['TACKLE!','タックル！'],receive:['ONE-TWO!','ワンツー！'],
  volley:['VOLLEY!','ボレー！'],goal:['GOAL!','ゴール！'],own:['OWN GOAL!','オウンゴール！'],foul:['Foul · Advantage','ファウル · アドバンテージ'],mishap:['WHOOPS!','うわっ！'],tumble:['PILEUP!','どたばた！'],whiff:['WHIFF!','空振り！'],wrong:['Wrong goal!','ゴールが逆だ！'],overtime:['Golden goal','ゴールデンゴール'],whistle:['Kickoff','キックオフ']
@@ -119,15 +119,14 @@ let idle=null,attack=null;
 const keys=new Set(),banners=[],sparks=[],paths=new Map(),pulses=[],soundAt=new Map();
 let match=[chosen,matchRivals[0]],state=S.make(492324,MATCH_SECONDS,match),playing=false,paused=false,inputX=null,ptr=null,lastPointerX=0,seen=0,previous=0,acc=0;
 let nextMatchAt=0,lastRival=null,prepared=null,lastClubs=[],wantsMatch=false,hasMatch=false;
-const winStreakKey='zz-soccer-win-streak-v1';
+// A run is the current Soccer entry, not other visits on this device.
 let winStreak=0;
-try{
- const saved=Number(localStorage.getItem(winStreakKey));
- if(Number.isSafeInteger(saved)&&saved>0)winStreak=saved;
-}catch{}
-function recordMatchResult([player,rival]){
+const finishedMatches=new WeakSet();
+function recordMatchResult(result){
+ if(finishedMatches.has(result))return;
+ finishedMatches.add(result);
+ const [player,rival]=result.score;
  winStreak=player>rival?Math.min(Number.MAX_SAFE_INTEGER,winStreak+1):0;
- try{localStorage.setItem(winStreakKey,String(winStreak));}catch{}
 }
 function prepareNextClubs(){
  const seed=(Math.random()*4294967295)>>>0||1,pair=S.pickClubs(seed,lastClubs);
@@ -262,7 +261,7 @@ function menu(mode){
  $('score-player').textContent=player;$('score-rival').textContent=rival;
  $('result-score').toggleAttribute('data-wide',player>=100||rival>=100);
  $('win-streak').hidden=!won;
- $('win-streak').textContent=won?tr('streak','{0}연승!').replace('{0}',winStreak):'';
+ $('win-streak').textContent=won?(winStreak===1?tr('firstWin','1승'):tr('streak','{0}연승!').replace('{0}',winStreak)):'';
 }
 // Hold a plan for exactly one match. Nothing is painted or simulated until
 // all of its original visual resources have decoded, including the scoreboard.
@@ -874,7 +873,7 @@ function frame(now){
    S.tick(state,[command()]);acc-=DT;
    for(const e of state.events){if(e.id>seen){event(e);seen=e.id}}
    if(state.phase==='end'){
-    playing=false;recordMatchResult(state.score);
+    playing=false;recordMatchResult(state);
     const goldenStrike=state.overtime?scoredBalls.find(hit=>hit.age===0):null;
     if(goldenStrike){goldenBallId=goldenStrike.ballId;resultHold=GOAL_VISUAL;}else{nextMatchAt=RESULT_SECONDS;menu('end');}
     prepareMatch();break;

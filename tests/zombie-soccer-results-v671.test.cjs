@@ -7,7 +7,7 @@ const card=html.match(/<section id="end-card"[\s\S]*?<\/section>/)[0];
 for(const id of ['headline','result-score','score-player','score-rival','win-streak','play','back'])assert.match(card,new RegExp('id="'+id+'"'));
 assert.doesNotMatch(card,/FULL TIME|id="(?:note|caption|next-match|tag)"/);
 assert.doesNotMatch(js,/Exhibition results|친선 경기 결과/);
-const streakCode=js.slice(js.indexOf('const winStreakKey='),js.indexOf('\n}',js.indexOf('function recordMatchResult'))+2);
+const streakCode=js.slice(js.indexOf('let winStreak=0;'),js.indexOf('\n}',js.indexOf('function recordMatchResult'))+2);
 const menuFrom=js.indexOf('function menu(mode)'),menuTo=js.indexOf('\n// Hold a plan',menuFrom);
 assert(menuFrom>=0&&menuTo>menuFrom);
 const menuCode=js.slice(menuFrom,menuTo);
@@ -17,25 +17,26 @@ function check(store){
  const ctx=vm.createContext({localStorage:store,state:{score:[0,0]},$:k=>els[k]??=( {toggleAttribute(){} }),tr:(_,ko)=>ko});
  vm.runInContext(streakCode+'\n'+menuCode,ctx);
  const finish=(player,rival)=>{
-  ctx.state.score=[player,rival];ctx.recordMatchResult(ctx.state.score);
+  ctx.state={score:[player,rival]};ctx.recordMatchResult(ctx.state);ctx.recordMatchResult(ctx.state);
   ctx.menu('end');ctx.menu('end');
   return [els.headline.textContent,els['score-player'].textContent,els['score-rival'].textContent,els['win-streak'].hidden,els['win-streak'].textContent];
  };
  return {finish};
 }
-const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+const m=new Map([[key,'2'],['unrelated-save','keep']]),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
 let x=check(store);
-assert.deepEqual(x.finish(3,1),['승리',3,1,false,'1연승!']);
+assert.deepEqual(x.finish(3,1),['승리',3,1,false,'1승']);
 assert.deepEqual(x.finish(2,0),['승리',2,0,false,'2연승!']);
+assert.deepEqual(x.finish(4,0),['승리',4,0,false,'3연승!']);
 assert.strictEqual(m.get(key),'2');
 x=check(store);
-assert.deepEqual(x.finish(6,2),['승리',6,2,false,'3연승!']);
+assert.deepEqual(x.finish(6,2),['승리',6,2,false,'1승']);
 assert.deepEqual(x.finish(0,5),['패배',0,5,true,'']);
-assert.strictEqual(m.get(key),'0');
-assert.deepEqual(x.finish(1,0),['승리',1,0,false,'1연승!']);
+assert.strictEqual(m.get(key),'2');
+assert.deepEqual(x.finish(1,0),['승리',1,0,false,'1승']);
 assert.deepEqual(x.finish(2,2),['무승부',2,2,true,'']);
-assert.deepEqual(check({getItem(){throw Error()},setItem(){throw Error()}}).finish(1,0),['승리',1,0,false,'1연승!']);
-assert.equal((js.match(/recordMatchResult\(state\.score\)/g)||[]).length,1);
+assert.deepEqual(check({getItem(){throw Error()},setItem(){throw Error()}}).finish(1,0),['승리',1,0,false,'1승']);
+assert.equal((js.match(/recordMatchResult\(state\)/g)||[]).length,1);
 const end=js.slice(js.indexOf("if(state.phase==='end'){",js.indexOf('function frame')),js.indexOf('for(const b of state.balls)',js.indexOf('function frame')));
 const hold=js.slice(js.indexOf('if(resultHold>0',js.indexOf('function frame')),js.indexOf('revealMatch();',js.indexOf('function frame')));
 const vmClose=(events)=>{
@@ -51,6 +52,7 @@ const vmClose=(events)=>{
   vm.runInContext(hold,c);assert.equal(shown,1);assert.ok(c.nextMatchAt>0);
  }
 };
+assert.equal(m.get('unrelated-save'),'keep');
 vmClose([]);vmClose([{age:0,ballId:1}]);
 
-console.log('Soccer results: outcome, ordered scores, persisted/reset streak, safe repeated renders');
+console.log('Soccer results: outcome, ordered scores, per-entry streak, legacy save ignored, idempotent result, safe repeated renders');
