@@ -62,7 +62,7 @@ let pitch=$('pitch-art');
 const ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
 let resultHold=0,goldenBallId=null,lastGoalBuzz=-Infinity;
-const scoredBalls=[];
+const scoredBalls=[],retiredBalls=[],RETIRE_SECONDS=.36;
 let roster=null,whiteBag=null;
 // A compact, independent copy of the same campaign frames keeps both sides
 // visible if a full-resolution sheet or its geometry is delayed or unavailable.
@@ -407,7 +407,7 @@ function revealMatch(){
  match=heroes;lastRival=heroes[1].id;lastClubs=pair;matchImpact=impact;
  prepared=null;wantsMatch=false;hasMatch=true;
  state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
- itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);scoredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=banners.length=impactFX.length=0;
+ itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);scoredBalls.length=retiredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=banners.length=impactFX.length=0;
  acc=0;comicBeat=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;
  scoreBoards.fill(null);fitRenderSurface();render();
  menu('play');loadingUI();root.dataset.socVisible='true';
@@ -488,6 +488,7 @@ function buzzGoal(team){
  }catch{}
 }
 function event(e){
+ if(e.type==='ballRetire'){rememberRetiredBall(e);return;}
  // A replacement removes the old comic skill callout for this ball only.
  if(e.ballId!=null&&(e.type==='return'||e.type==='superShot')){
   for(let j=banners.length-1;j>=0;j--)if(banners[j].type==='superShot'&&banners[j].ballId===e.ballId)banners.splice(j,1);
@@ -615,7 +616,7 @@ function beginTrailLight(){
  trailLight.used=false;
  return trailLight;
 }
-function shadeBallTrail(layer,edge,pal,skill){
+function shadeBallTrail(layer,edge,pal,skill,opacity=1){
  const {ctx}=layer;
  const halo=pal?.[0]??'#fff0c6';
  const bright=pal?.[1]??'#fff9e6';
@@ -626,7 +627,7 @@ function shadeBallTrail(layer,edge,pal,skill){
   [width,pal ? .49 : .36,halo],
   [width*.63,pal ? .62 : .40,bright]
  ]){
-  ctx.globalAlpha=alpha;ctx.fillStyle=color;
+  ctx.globalAlpha=alpha*opacity;ctx.fillStyle=color;
   ctx.beginPath();
   for(let j=0;j<edge.length;j++){
    const p=edge[j],x=p.x+p.nx*spread,y=p.y+p.ny*spread;
@@ -650,8 +651,9 @@ function compositeTrailLight(layer){
  g.drawImage(blur?soft:im,0,0,W,H);g.restore();
 }
 // Only a real charged shot changes the trail. Normal football stays ivory.
-function paintBall(b,glow){
- const path=paths.get(b.id)?.path;
+function paintBall(b,glow,retired=null){
+ const path=retired?.path??paths.get(b.id)?.path;
+ const opacity=retired?.fade??1;
  if(!path?.length||b.owner!==null)return;
  const points=[b];
  let last=b,length=0;
@@ -675,15 +677,15 @@ function paintBall(b,glow){
  }
  g.save();
  const pal=skill&&superArt[skill];
- if(glow)shadeBallTrail(glow,edge,pal,skill);
+ if(glow)shadeBallTrail(glow,edge,pal,skill,opacity);
  for(const [width,alpha,color] of pal?[[mix?1.23:1.11,.72,colors[team]],[1,.48,mix?superArt[mix][0]:pal[0]],[.72,.73,pal[1]],[.28,.90,pal[2]]]:[[1,.25,'#ffe8a0'],[.77,.46,'#ffe8a0'],[.40,.69,'#fff3ce']]){
-  g.globalAlpha=alpha;g.fillStyle=color;g.beginPath();
+  g.globalAlpha=alpha*opacity;g.fillStyle=color;g.beginPath();
   edge.forEach((p,j)=>{const x=p.x+p.nx*width,y=p.y+p.ny*width;if(j)g.lineTo(x,y);else g.moveTo(x,y)});
   for(let j=edge.length-1;j>=0;j--){const p=edge[j];g.lineTo(p.x-p.nx*width,p.y-p.ny*width);}
   g.closePath();g.fill();
  }
  if(pal&&state.balls.length<=3){
-  g.globalAlpha=.84;g.fillStyle=pal[1];g.strokeStyle=pal[1];g.lineCap='round';g.lineWidth=2.6;
+  g.globalAlpha=.84*opacity;g.fillStyle=pal[1];g.strokeStyle=pal[1];g.lineCap='round';g.lineWidth=2.6;
   if(skill==='fire'){
    edge.slice(2,8).forEach((p,j)=>{const side=j%2?1:-1,tail=edge[j+3]??p;g.beginPath();
     g.moveTo(p.x-p.nx*.18*side,p.y-p.ny*.18*side);
@@ -701,43 +703,41 @@ function paintBall(b,glow){
  }
  g.restore();
 }
-function ballStamp(x,y,spin,angle,size=27){
+function ballStamp(x,y,spin,angle,size=27,skill=null){
  if(!sharpImage(ballArt)){
   ring(x,y,size*.45,size*.45,'#f3eee0',0);ring(x,y,size*.17,size*.17,'#1b334c',0);return;
  }
  const col=((Math.floor(spin*12/(2*Math.PI))%12)+12)%12;
  g.save();g.translate(x,y);g.scale(1,nativeY);g.rotate(angle);
  g.drawImage(ballArt,col*64,0,64,64,-size/2,-size/2,size,size);
+ const skin=window.ZZBallSkin,ramp=skin?.rampFor(skill);
+ const emission=ramp&&skin.frame(ballArt,col*64,0,64,64,ramp);
+ if(emission){g.globalCompositeOperation='lighter';g.drawImage(emission,-size/2,-size/2,size,size);}
  g.restore();
 }
 function paintBallFace(b){
  const d=paths.get(b.id);
- if(b.special){
-  const [outer,inner]=superArt[b.special.skill],a=d?.angle??0;
-  g.save();g.translate(b.x,b.y);g.rotate(a);g.globalAlpha=.68;
-  if(b.special.skill==='fire'){
-   ring(-3,0,23,16,outer,0);ring(4,0,15,14,inner,2.7);
-  }else if(b.special.skill==='pierce'){
-   g.lineWidth=2.7;g.strokeStyle=inner;g.beginPath();g.moveTo(-24,-17);g.lineTo(12,0);g.lineTo(-24,17);g.stroke();
-  }else{
-   g.strokeStyle=inner;g.lineWidth=3.4;
-   g.beginPath();g.ellipse(0,0,18,20,0,-1.23,1.23);g.stroke();
-   g.globalAlpha=.41;g.beginPath();g.ellipse(0,0,24,26,0,-1.02,1.02);g.stroke();
-  }
-  if(b.special.power&&b.special.pierce){g.globalAlpha=.56;ring(0,0,21,20,superArt.power[1],2);}
-  g.restore();
- }
- ballStamp(b.x,b.y,d?.spin??0,d?.angle??0);
- if(b.special)paintShotTeamRing(b);
+ ballStamp(b.x,b.y,d?.spin??0,d?.angle??0,27,b.special);
 }
-function paintShotTeamRing(b){
- const charge=b.special,col=colors[charge.team];
- if(!col)return;
- g.save();
- // Match the score colors; skill icons stay on the item and keeper timers.
- ring(b.x,b.y,16,16,'#122034',4.5);
- ring(b.x,b.y,16,16,col,2.7);
- g.restore();
+function rememberRetiredBall(e){
+ const d=paths.get(e.ballId);
+ retiredBalls.push({age:0,ball:{id:e.ballId,x:e.x,y:e.y,owner:e.owner,special:e.special},
+  vx:e.vx||0,vy:e.vy||0,spin:d?.spin??0,angle:d?.angle??Math.atan2(e.vy||0,e.vx||0),
+  path:d?.path.slice(-12)??[]});
+ if(retiredBalls.length>10)retiredBalls.shift();
+}
+function retiredBallPose(f){
+ const p=Math.min(1,f.age/RETIRE_SECONDS),a=1-p;
+ const drift=.067*(1-a*a);
+ const DX=Math.max(-18,Math.min(18,f.vx*drift)),DY=Math.max(-18,Math.min(18,f.vy*drift));
+ const calm=reducedMotion?.matches;
+ return {b:{...f.ball,x:f.ball.x+(calm?0:DX),y:f.ball.y+(calm?0:DY)},
+  angle:f.angle,spin:f.spin+(calm?0:p*.7),size:27*(calm?1:1-.48*p*p),
+  path:f.path,fade:a*a*(1+2*p)};
+}
+function paintRetiredBall(f){
+ g.save();g.globalAlpha=f.fade;
+ ballStamp(f.b.x,f.b.y,f.spin,f.angle,f.size,f.b.special);g.restore();
 }
 function paintGoals(){
  for(let end=0;end<2;end++){
@@ -897,11 +897,14 @@ function render(){
  paintGoals();
  const t=state.phase==='kickoff'?0:Math.max(0,state.tick*DT-S.KICKOFF_HOLD);
  const visibleBalls=goldenBallId===null?state.balls:state.balls.filter(b=>b.id!==goldenBallId);
- const trailGlow=visibleBalls.some(b=>b.owner===null&&paths.get(b.id)?.path.length)?beginTrailLight():null;
+ const fading=retiredBalls.map(retiredBallPose);
+ const trailGlow=(fading.some(f=>f.path.length&&f.b.owner===null)||visibleBalls.some(b=>b.owner===null&&paths.get(b.id)?.path.length))?beginTrailLight():null;
+ for(const f of fading)paintBall(f.b,trailGlow,f);
  for(const b of visibleBalls)paintBall(b,trailGlow);
  compositeTrailLight(trailGlow);
  for(const q of [...state.z,...state.keep].sort((a,b)=>a.y-b.y))actor(q,q.id<2,t);
  drawSuperSupport();
+ for(const f of fading)paintRetiredBall(f);
  for(const b of visibleBalls)paintBallFace(b);
  for(const p of pulses){
   g.save();g.globalAlpha=p.life*2.35;const r=p.r*(1.6-p.life*3);
@@ -995,6 +998,7 @@ function frame(now){
   for(let j=banners.length-1;j>=0;j--){banners[j].life-=dt;banners[j].age+=dt;if(banners[j].life<=0)banners.splice(j,1)}
  }
  if(!paused&&!document.hidden){
+  for(let j=retiredBalls.length-1;j>=0;j--)if((retiredBalls[j].age+=dt)>=RETIRE_SECONDS)retiredBalls.splice(j,1);
   for(let j=scoredBalls.length-1;j>=0;j--)if((scoredBalls[j].age+=dt)>=GOAL_VISUAL)scoredBalls.splice(j,1);
   for(let end=0;end<2;end++)if(netImpulse[end]?.age>=GOAL_VISUAL)netImpulse[end]=null;
  }

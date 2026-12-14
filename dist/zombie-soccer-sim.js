@@ -68,7 +68,7 @@ const keeperY=team=>base(team)+sign(team)*39;
 const axis=v=>clamp(Number(v)||0,-1,1);
 function rng(s){let x=s.rng|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0;return s.rng/4294967296}
 function emit(s,type,p=null){
- s.events.push({id:++s.eventId,tick:s.tick,type,team:p?.team??null,x:p?.x??CX,y:p?.y??CY,...(p?.skill?{skill:p.skill}:{}),...(p?.ballId!=null?{ballId:p.ballId}:{}),...(p?.stacked?{stacked:true}:{})});
+ s.events.push({id:++s.eventId,tick:s.tick,type,team:p?.team??null,x:p?.x??CX,y:p?.y??CY,...(p?.skill?{skill:p.skill}:{}),...(p?.ballId!=null?{ballId:p.ballId}:{}),...(p?.stacked?{stacked:true}:{}),...(type==='ballRetire'?{vx:p.vx,vy:p.vy,owner:p.owner,special:p.special}:{} )});
  if(s.events.length>36)s.events.shift();
 }
 function ball(s,x,y,vx,vy,team=-1){
@@ -737,7 +737,12 @@ function tick(s,commands=[]){
   }
  }
  const cap=multiCount(s);
- if(s.balls.length>cap)s.balls.length=cap;
+ if(s.balls.length>cap){
+  for(const b of s.balls.splice(cap)){
+   // View-only exit event. The ball stops scoring and colliding on this tick.
+   emit(s,'ballRetire',{ballId:b.id,x:b.x,y:b.y,vx:b.vx,vy:b.vy,owner:b.owner,special:b.special});
+  }
+ }
  for(const a of s.support)for(const skill of Object.keys(a.active))if(a.active[skill]<=s.tick)delete a.active[skill];
  s.cpuRival=commands[1]==null;
  moveKeeper(s,s.keep[0],commands[0]||{});

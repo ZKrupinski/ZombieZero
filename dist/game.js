@@ -5557,6 +5557,7 @@ function drawSkillTintedFrame(img,sx,sy,sw,sh,dx,dy,dw,dh){
  return true;
 }
 function skillTintFrame(img,sx,sy,sw,sh,ramp){
+ if(globalThis.ZZBallSkin)return globalThis.ZZBallSkin.frame(img,sx,sy,sw,sh,ramp);
  const [rim,,tint]=ramp.stops;
  const key=[sx,sy,sw,sh,...ramp.stops].join(',');
  let frames=skillBallTintCache.get(img);if(!frames){frames=new Map();skillBallTintCache.set(img,frames)}

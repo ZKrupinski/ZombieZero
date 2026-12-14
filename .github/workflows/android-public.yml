@@ -24,20 +24,41 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Download newest successful main APK
+      - name: Download the successful APK for current main
+        env:
+          TRIGGER_RUN: ${{ github.event.workflow_run.id }}
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          run="$(gh run list --workflow android.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          test -n "$run" && test "$run" != null
+          head="$(gh api repos/"$GH_REPO"/git/ref/heads/main --jq .object.sha)"
+          if [[ -n "$TRIGGER_RUN" ]]; then
+            run="$TRIGGER_RUN"
+            if [[ "$TRIGGER_SHA" != "$head" ]]; then
+              echo "Skipping a superseded Android build."
+              exit 0
+            fi
+          else
+            run="$(gh run list --workflow android.yml --branch main --commit "$head" --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+            if [[ -z "$run" || "$run" == "null" ]]; then
+              echo "The current main build is not ready; its completion will publish it."
+              exit 0
+            fi
+          fi
           gh run download "$run" --name ZOMBIE-BALLS-Android-APK --dir public-apk
           cd public-apk
           sha256sum -c SHA256SUMS.txt
           test -s ZOMBIE-BALLS-debug.apk
+          test "$(sed -n 's/^commit=//p' build-info.txt)" = "$head"
           echo "SOURCE_RUN=$run" >> "$GITHUB_ENV"
       - name: Publish rolling public test release
+        if: env.SOURCE_RUN != ''
         run: |
           tag=android-test-latest
           commit="$(sed -n 's/^commit=//p' public-apk/build-info.txt)"
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$commit" != "$(gh api repos/"$GH_REPO"/git/ref/heads/main --jq .object.sha)" ]]; then
+            echo "Main advanced after downloading; not replacing the rolling build."
+            exit 0
+          fi
           notes="$(printf 'Public Android test APK (debug-signed; not a Play Store release).\n\nSource commit: %s\nBuild: https://github.com/%s/actions/runs/%s\n\nThis rolling prerelease is updated after successful main Android builds. Download the APK directly; no ZIP is needed.\n' "$commit" "$GH_REPO" "$SOURCE_RUN")"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" public-apk/ZOMBIE-BALLS-debug.apk public-apk/SHA256SUMS.txt public-apk/build-info.txt --clobber

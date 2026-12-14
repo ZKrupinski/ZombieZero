@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const S=require('../dist/zombie-soccer-sim');
+const view=fs.readFileSync('dist/zombie-soccer-view.js','utf8'),game=fs.readFileSync('dist/game.js','utf8');
+const env=vm.createContext({});
+vm.runInContext(fs.readFileSync('dist/ball-skill-skin.js','utf8'),env);
+vm.runInContext(game.slice(game.indexOf('const SKILL_TRAIL_RAMPS='),game.indexOf('const BURN_GROUND_COLOR=')),env);
+for(let i=0;i<8;i++){
+ const charge={team:1,fire:!!(i&1),pierce:!!(i&2),power:!!(i&4)};
+ assert.deepEqual(env.ZZBallSkin.rampFor(charge)?.stops,vm.runInContext('SKILL_TRAIL_RAMPS['+i+']?.stops',env));
+}
+assert.match(game,/globalThis.ZZBallSkin.frame\(img,sx,sy,sw,sh,ramp\)/);
+assert.match(view,/const emission=ramp&&skin.frame\(ballArt/);
+assert.doesNotMatch(view,/paintShotTeamRing/);
+const s=S.make(123);
+s.phase='play';
+s.balls=[s.balls[0],...Array.from({length:5},(_,i)=>({...s.balls[0],id:100+i,x:145+i*16,y:315,vx:440,vy:0,special:{team:0,pierce:true,skill:'pierce'}}))];
+S.tick(s,[{},{}]);assert.equal(s.balls.length,1,'extra goals/collisions stop immediately');
+const retired=s.events.filter(e=>e.type==='ballRetire');
+assert.equal(retired.length,5);assert.deepEqual(retired.map(e=>e.ballId),[100,101,102,103,104]);
+const paths=new Map([[100,{spin:2,angle:.3,path:[{x:128,y:315},{x:137,y:315}]}]]),retiredBalls=[];
+const ctx={paths,retiredBalls,RETIRE_SECONDS:.36,reducedMotion:{matches:false}};
+const f=vm.runInNewContext(view.slice(view.indexOf('function rememberRetiredBall('),view.indexOf('function paintRetiredBall('))+';({rememberRetiredBall,retiredBallPose})',ctx);
+f.rememberRetiredBall(retired[0]);paths.clear();
+const ghost=retiredBalls[0],start=f.retiredBallPose(ghost);assert.equal(start.fade,1);assert.equal(start.size,27);assert.equal(start.path.length,2);
+ghost.age=.18;const mid=f.retiredBallPose(ghost);
+assert(mid.fade<1&&mid.fade>0&&mid.size<27&&mid.b.x>start.b.x);
+ctx.reducedMotion.matches=true;
+assert.equal(f.retiredBallPose(ghost).b.x,start.b.x);
+ghost.age=.36;assert.equal(f.retiredBallPose(ghost).fade,0);
+console.log('PASS common skill palettes, exact removal tick, saved path fades and reduced motion');
