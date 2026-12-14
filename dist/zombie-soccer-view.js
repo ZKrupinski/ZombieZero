@@ -325,7 +325,7 @@ function matchFont(){
  return arcadeReady??=(async()=>{
   if(!document.fonts)throw new Error('Soccer font unavailable');
   try{
-   const faces=await deadline(document.fonts.load(scoreFont,'0123456789:GG'),3800);
+   const faces=await deadline(document.fonts.load(scoreFont,'0123456789:GOAL !'),3800);
    if(!faces.length)throw new Error('Soccer font missing');
   }catch(error){
    if(typeof FontFace!=='function')throw error;
@@ -795,6 +795,25 @@ function paintGoals(){
 function goalImpactX(hit){
  return Math.max(S.G0+BALL_R,Math.min(S.G1-BALL_R,hit.x+hit.drift*Math.min(1,hit.age/GOAL_STRIKE)));
 }
+function paintGoalAddBloom(color,age,dir,calm){
+ // Paint light, not an opaque shape. A hot center and a wider falloff
+ // share one brief impulse; neither ever flashes the whole screen.
+ const t=Math.min(1,age/.45),tail=1-t;
+ if(tail<=0)return;
+ g.save();g.globalCompositeOperation='lighter';
+ for(const [radius,xscale,offset,strength] of [
+  [68+46*t,1.36,dir*(21+21*t),.35*tail*tail],
+  [30+38*t,1.12,dir*7,.77*Math.pow(tail,3.2)]
+ ]){
+  g.save();g.translate(0,offset);g.scale(xscale,.68);
+  const layer=g.createRadialGradient(0,0,0,0,0,radius);
+  layer.addColorStop(0,'#fffdf0');layer.addColorStop(.25,'#fff8df');
+  layer.addColorStop(.53,color);layer.addColorStop(1,'transparent');
+  g.globalAlpha=strength*(calm?.36:1);
+  g.fillStyle=layer;g.fillRect(-radius,-radius,radius*2,radius*2);g.restore();
+ }
+ g.restore();
+}
 function paintGoalStrike(hit,y){
  const age=hit.age-GOAL_STRIKE,calm=reducedMotion?.matches;
  if(age<0||age>.61)return;
@@ -812,6 +831,7 @@ function paintGoalStrike(hit,y){
  glow.addColorStop(.47,hit.color);glow.addColorStop(1,'transparent');
  g.globalAlpha=(calm?.38:.88)*Math.pow(f,1.48);
  g.fillStyle=glow;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();
+ paintGoalAddBloom(hit.color,age,dir,calm);
  if(!calm){
   g.globalAlpha=.85*f;ring(0,(28+25*p)*dir,25+96*p,13+61*p,hit.color,5.5*f+.8);
   g.globalAlpha=.60*f;ring(0,(24+21*p)*dir,18+66*p,9+46*p,'#fff3bc',2.6);
@@ -848,6 +868,29 @@ function goalBoard(team,score){
  q.shadowColor=colors[team];q.shadowBlur=6.5*density;
  q.fillText(score,width/2,height/2-.5);
  return scoreBoards[team]={im,score,width,height,density};
+}
+function paintGoalLetters(){
+ // Only a scored net creates this marker. Keep the center field clear
+ // and anchor it in the gap next to that net, clear of both scoreboards.
+ for(let end=0;end<2;end++){
+  const hit=netImpulse[end],age=hit?.age??1;
+  const life=.63,delay=.045;
+  if(age<delay||age>=life)continue;
+  const t=age-delay,quiet=reducedMotion?.matches;
+  const fade=Math.min(1,t/.055,(life-age)/.19);
+  const kick=quiet?0:Math.exp(-t*12);
+  const x=CX+4.8*kick*Math.sin(t*92),y=(end?S.Y0+22:S.Y1-45)+3.8*kick*Math.sin(t*72);
+  const scale=1+.15*kick;
+  g.save();g.translate(x,y);g.scale(scale,scale*nativeY);
+  g.font='400 22px "Press Start 2P", monospace';g.textAlign='center';g.textBaseline='middle';
+  g.lineJoin='round';g.globalAlpha=fade;
+  g.strokeStyle='#101b2a';g.lineWidth=5;g.strokeText('GOAL !',0,0);
+  g.save();g.globalCompositeOperation='lighter';
+  g.globalAlpha=fade*(quiet?.24:.48+.27*kick);
+  g.shadowColor=hit.color;g.shadowBlur=(quiet?10:23+8*kick)*renderScale;
+  g.fillStyle=hit.color;g.fillText('GOAL !',0,0);
+  g.restore();g.fillStyle=hit.color;g.fillText('GOAL !',0,0);g.restore();
+ }
 }
 function scoreboard(){
  const sec=Math.max(0,Math.ceil(state.time-1e-7)),clock=state.overtime?'GG':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
@@ -931,7 +974,7 @@ function render(){
  drawImpactFX();
  for(const q of sparks){g.globalAlpha=Math.min(1,q.age*3);g.fillStyle=q.color;g.fillRect(q.x,q.y,3,3)}
  g.globalAlpha=1;
- g.globalAlpha=1;scoreboard();
+ g.globalAlpha=1;scoreboard();paintGoalLetters();
 }
 // Original campaign hit bubbles, including the stepped trailing silhouette.
 function drawImpactFX(){
