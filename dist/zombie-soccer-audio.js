@@ -95,6 +95,44 @@
  // Bake the vocal banks, room reflections and impact into the same voice
  // so multiball goals cannot pile up separate sub hits and long cheers.
  const GOAL_CONTACT_SECONDS=.095;
+ // Rounded "oo", then two playful "woh" scoops. Keeping the vowels
+ // in sync lets the chant survive the layered voices and small speakers.
+ const CHANT_RATE=8000;
+ const harmonicScale=Float64Array.from({length:20},(_,i)=>1/Math.sqrt(i+1));
+ function chantVoice(f0,seed){
+  const rand=noise(seed),d=1.48,a=new Float32Array(Math.round(d*CHANT_RATE));
+  const syllables=[[0,.31],[.37,.29],[.72,.76]];
+  const scale=1+rand()*.12,weights=new Float64Array(20);
+  const res=(hz,center,width)=>1/(1+((hz-center)/width)**2);
+  let phase=rand()*TAU;
+  for(const [k,[start,len]] of syllables.entries()){
+   const i0=Math.round(start*CHANT_RATE),end=Math.min(a.length,i0+Math.round(len*CHANT_RATE));
+   for(let i=i0;i<end;i++){
+    const t=(i-i0)/CHANT_RATE,u=t/len;
+    const open=k===0?.09:smooth((u-.039)/.18)*(1-.34*smooth((u-.64)/.36));
+    const bend=.81+.30*smooth(u/.23)-(k===2?.36:.17)*smooth((u-.28)/.72);
+    const f=f0*(bend+.027*Math.sin(TAU*(5.1*t+seed*.17)));
+    phase=(phase+TAU*f/CHANT_RATE)%TAU;
+    // Formants change slowly; update coefficients every 8 samples.
+    // Harmonic recurrence replaces 20 cosine calls per sample.
+    if((i-i0)%8===0){
+     const f1=(310+250*open)*scale,f2=(765+350*open)*scale;
+     for(let h=1;h<=weights.length;h++){
+      const hz=h*f;
+      weights[h-1]=(.12+1.25*res(hz,f1,105)+.78*res(hz,f2,140)+.16*res(hz,2350*scale,290))*harmonicScale[h-1]*smooth((3600-hz)/850);
+     }
+    }
+    const fundamental=Math.cos(phase+.12),twice=2*fundamental;
+    let last=1,current=fundamental,voice=0;
+    for(const weight of weights){
+     voice+=current*weight;
+     const next=twice*current-last;last=current;current=next;
+    }
+    a[i]=voice*env(t,len,k?.028:.046,k===2?.23:.075)*(k===2?1:k===1?.86:.64);
+   }
+  }
+  return a;
+ }
  function crowd(away){
   const d=away?2.12:2.35,n=Math.ceil(d*RATE),left=new Float32Array(n),right=new Float32Array(n),rand=noise(away?533:882);
   const contact=Math.round(GOAL_CONTACT_SECONDS*RATE),onset=contact+Math.round(.045*RATE);
@@ -108,33 +146,24 @@
    const snap=smooth(t/.0015)*Math.exp(-t*76)*(.65*attackNoise(rand())+.39*meshNoise(rand()));
    left[i]+=body+snap;right[i]+=body+snap;
   }
-  const bank=Array.from({length:9},(_,i)=>cartoon(.66+(i%4)*.115,(away?147:173)+i*16,95+i*23,true));
-  const washL=band(780,1020),washR=band(870,1090),airL=band(2700,2400),airR=band(3140,2620);
-  for(let i=onset;i<n;i++){
-   const t=(i-onset)/RATE,v=env(t,d-onset/RATE,.18,.37)*(.44+.56*Math.exp(-t*.63));
-   left[i]+=v*(.54*washL(rand())+.26*airL(rand()));
-   right[i]+=v*(.54*washR(rand())+.26*airR(rand()));
-  }
-  for(let i=0;i<34;i++){
-   const wave=i<17?0:i<29?1:2;
-   const start=onset+Math.round(([.007,.24,.69][wave]+Math.abs(rand())*[.18,.29,.39][wave])*RATE);
-   const speed=.79+.43*Math.abs(rand()),pan=rand()*.98;
-   const v=bank[i%bank.length],l=Math.sqrt(.5-pan*.5),r=Math.sqrt(.5+pan*.5);
-   const gain=[.58,.44,.23][wave]*(.73+.27*Math.abs(rand()));
-   const early=Math.round((.038+Math.abs(rand())*.054)*RATE),late=Math.round((.111+Math.abs(rand())*.076)*RATE);
-   for(let j=0,k=start;j<v.length-1&&k<n;j+=speed,k++){
-    const index=j|0,x=mix(v[index],v[index+1],j-index)*gain;
+  // A front row leads, and off-centre voices answer just behind them.
+  // No continuous noise bed or claps: between syllables the choir breathes.
+  const pitches=away?[128,148,172,201,112,191,155,224]:[142,166,191,224,121,205,153,246];
+  const pans=[-.31,.27,-.83,.86,-.56,.58,-.16,.17];
+  const delays=[0,.017,.030,.043,.057,.068,.081,.098];
+  for(let i=0;i<pitches.length;i++){
+   const v=chantVoice(pitches[i],811+i*91),pan=pans[i];
+   const start=onset+Math.round(delays[i]*RATE);
+   const l=Math.sqrt(.5-pan*.5),r=Math.sqrt(.5+pan*.5);
+   const gain=(i<2?.47:i<4?.37:.22)*(away?.93:1);
+   const early=Math.round((.033+i*.003)*RATE),late=Math.round((.102+i*.007)*RATE);
+   for(let k=start;k<n;k++){
+    const j=(k-start)*CHANT_RATE/RATE,at=j|0;
+    if(at>=v.length-1)break;
+    const x=mix(v[at],v[at+1],j-at)*gain;
     left[k]+=x*l;right[k]+=x*r;
-    if(k+early<n){left[k+early]+=x*r*.26;right[k+early]+=x*l*.26;}
-    if(k+late<n){left[k+late]+=x*l*.16;right[k+late]+=x*r*.16;}
-   }
-  }
-  for(let j=0;j<20;j++){
-   const start=onset+Math.round((.16+Math.abs(rand())*1.45)*RATE),pan=rand()*.8;
-   const clap=band(1320+Math.abs(rand())*960,1370);
-   for(let k=0;k<.048*RATE&&start+k<n;k++){
-    const t=k/RATE,x=clap(rand())*smooth(t/.0017)*Math.exp(-75*t)*.54;
-    left[start+k]+=x*(1-pan);right[start+k]+=x*(1+pan);
+    if(k+early<n){left[k+early]+=x*r*.17;right[k+early]+=x*l*.17;}
+    if(k+late<n){left[k+late]+=x*l*.095;right[k+late]+=x*r*.095;}
    }
   }
   // Soft compression keeps the net transient audible over a dense crowd

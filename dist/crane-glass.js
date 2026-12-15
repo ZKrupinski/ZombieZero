@@ -60,7 +60,7 @@
    g.save();g.beginPath();g.rect(0,0,w,h);g.clip();
    g.globalCompositeOperation='screen';
    if(image?.complete&&image.naturalWidth===CELL*3&&image.naturalHeight===CELL*2){
-    const size=Math.min(w*1.055,h*1.02),x=(w-size)/2+mirrorX,y=-h*.317+(still?0:Math.sin((now-opened)/1270)*1.6);
+    const size=Math.min(w*1.055,h*1.02),x=(w-size)/2+mirrorX,y=-h*.204+(still?0:Math.sin((now-opened)/1270)*1.6);
     // Start the collar below the entire head cell so it cannot show through the jaw.
     if(body?.complete&&body.naturalWidth===480&&body.naturalHeight===150){
      const bw=w*.81,bh=w*.97*150/480,by=y+size+h*.015,bx=(w-bw)/2+mirrorX*.68;
@@ -88,7 +88,7 @@
    if(hand?.complete&&hand.naturalWidth&&hand.naturalHeight){
     const t=s.pressAge??Infinity;
     const press=t<100?smooth(clamp(t/100,0,1)):1-smooth(clamp((t-100)/335,0,1));
-    const width=w*.407,height=width*hand.naturalHeight/hand.naturalWidth;
+    const width=w*.407*.8,height=width*hand.naturalHeight/hand.naturalWidth;
     const paint=(x,y,angle,flip)=>{
      g.save();g.translate(x,y);g.rotate(angle);if(flip)g.scale(-1,1);
      g.globalCompositeOperation='source-over';g.globalAlpha=.065;
