@@ -61,9 +61,9 @@
    g.globalCompositeOperation='screen';
    if(image?.complete&&image.naturalWidth===CELL*3&&image.naturalHeight===CELL*2){
     const size=Math.min(w*1.055,h*1.02),x=(w-size)/2+mirrorX,y=-h*.317+(still?0:Math.sin((now-opened)/1270)*1.6);
-    // Shoulders sit behind the face and hands on the same glass.
+    // Start the collar below the entire head cell so it cannot show through the jaw.
     if(body?.complete&&body.naturalWidth===480&&body.naturalHeight===150){
-     const bw=w*.81,bh=w*.97*150/480,by=y+size*.82,bx=(w-bw)/2+mirrorX*.68;
+     const bw=w*.81,bh=w*.97*150/480,by=y+size+h*.015,bx=(w-bw)/2+mirrorX*.68;
      g.globalCompositeOperation='source-over';g.globalAlpha=.069;
      g.drawImage(body,bx,by,bw,bh);
      g.globalCompositeOperation='screen';g.globalAlpha=.19;
@@ -88,7 +88,7 @@
    if(hand?.complete&&hand.naturalWidth&&hand.naturalHeight){
     const t=s.pressAge??Infinity;
     const press=t<100?smooth(clamp(t/100,0,1)):1-smooth(clamp((t-100)/335,0,1));
-    const width=w*.214,height=width*hand.naturalHeight/hand.naturalWidth;
+    const width=w*.407,height=width*hand.naturalHeight/hand.naturalWidth;
     const paint=(x,y,angle,flip)=>{
      g.save();g.translate(x,y);g.rotate(angle);if(flip)g.scale(-1,1);
      g.globalCompositeOperation='source-over';g.globalAlpha=.065;
@@ -98,8 +98,8 @@
     };
     const lift=still?0:Math.abs(steering);
     const push=press*(still?.32:1);
-    paint(w*(.239+.099*steering+.023*lift),h*(.61-.057*lift),still?0:steering*.23,false);
-    paint(w*(.766-.086*push),h*(.65-.104*push),still?0:push*.22,true);
+    paint(w*(.252+.099*steering+.023*lift),h*(.819-.057*lift),still?0:steering*.23,false);
+    paint(w*(.752-.086*push),h*(.859-.104*push),still?0:push*.22,true);
    }
    const room=lampMap(w,h);
    if(room){g.globalAlpha=1;g.drawImage(room,0,0,w,h);}
