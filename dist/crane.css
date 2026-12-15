@@ -259,22 +259,31 @@ html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#
 #radio-dialog #claw-reset>span{white-space:nowrap;letter-spacing:0;font-size:clamp(6px,calc(var(--crane-h) * .0113),10px)}
 #radio-dialog #claw-reset>small{letter-spacing:0}
 
-/* Two clean cube hands on the player side of the hardware. */
+/* Two fingerless hands rest outboard, then visibly reach their own controls. */
 #radio-dialog .claw-voxel-hand{
  position:absolute;z-index:4;width:11.6%;height:auto;pointer-events:none;user-select:none;
- opacity:.91;filter:drop-shadow(0 3px 3px #160e23a0);transition:transform 90ms ease-out;
+ opacity:.99;filter:drop-shadow(0 3px 3px #160e2390);
 }
 #radio-dialog .claw-hand-steer{
- left:26.2%;top:69.6%;transform-origin:50% 75%;
- transform:translate(calc(var(--claw-grip,0)*39%),-4%) rotate(calc(var(--claw-grip,0)*12deg));
+ left:21.4%;top:70.8%;transform-origin:50% 75%;transition:transform 105ms ease-out;
+ transform:translate(calc(var(--claw-reaching,0)*31% + var(--claw-grip,0)*59%),
+                     calc(-2% - var(--claw-reaching,0)*39%)) rotate(calc(var(--claw-grip,0)*17deg));
 }
 #radio-dialog .claw-hand-press{
- left:64.2%;top:72.9%;transform:scaleX(-1);
+ left:69.5%;top:73.15%;transform:scaleX(-1);
 }
 #radio-dialog #claw-drop[data-lamp="held"]~.claw-hand-press{
- transform:translateY(-21%) scaleX(-1) rotate(-5deg);
+ animation:crane-voxel-press 465ms ease-out both;
+}
+@keyframes crane-voxel-press{
+ 0%,100%{transform:scaleX(-1)}
+ 29%{transform:translate(-46%,-97%) scaleX(-1) rotate(-10deg)}
+ 51%{transform:translate(-46%,-69%) scaleX(-1) rotate(-4deg)}
 }
 #radio-dialog .arc-recruit[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){
  #radio-dialog .claw-voxel-hand{transition:none}
+ #radio-dialog #claw-drop[data-lamp="held"]~.claw-hand-press{
+  animation:none;transform:translate(-28%,-30%) scaleX(-1)
+ }
 }

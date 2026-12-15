@@ -123,7 +123,7 @@
  // Reuse decoded tiles and physical masks for the entire game session.
  let preparation=null,chromePreparation=null;
  const chromeAssets=new Map();
- const handSprite='assets/ui/crane-v706/voxel-hand.webp';
+ const handSprite='assets/ui/crane-v707/voxel-hand.webp';
  const buttonSocket='assets/ui/crane-v602/button_socket.png';
  const chromePaths=['assets/ui/crane-v557/arcade-room.webp','assets/ui/close-v203.webp','assets/ip/zombie-zero-bi-v75.png',
   ...['joy_socket','joy_shaft','joy_front','button_cap'].map(n=>'assets/ui/crane-v549/'+n+'.png'),
@@ -231,6 +231,7 @@
    joy.setAttribute('aria-valuenow',String(Math.round(value)));
    lever.style.transform='rotate('+value*23+'deg)';
    deckControls.style.setProperty('--claw-grip',String(value));
+   deckControls.style.setProperty('--claw-reaching',value?'1':'0');
   };
   let pointer=null;
   releaseJoystick=(audible=true)=>{
