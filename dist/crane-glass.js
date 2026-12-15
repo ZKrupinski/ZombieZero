@@ -6,7 +6,7 @@
  const IDLE=0,AIM=1,HOPE=2,WIN=3,MISS=4,BLINK=5,CELL=256;
  const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
  const smooth=v=>v*v*(3-2*v);
- const atlasPath='assets/ui/crane-v703/zombie-glass.webp';
+ const atlasPath='assets/ui/crane-v704/zombie-glass.webp';
  function expression(s){
   if(s.won)return WIN;
   if(s.lost||s.escaped)return MISS;
