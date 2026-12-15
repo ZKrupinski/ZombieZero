@@ -18,7 +18,7 @@ for(const [end,color] of [[0,'#ff7777'],[1,'#70d5ff']]){
  assert.equal(calls.at(-1)[2],color,'actual lettering is scoring-side color');
  reducedMotion.matches=true;calls.length=0;paint();
  assert.deepEqual(calls[0],['position',240,end?80:657]);assert.deepEqual(calls[1],['scale',1,1]);
- reducedMotion.matches=false;netImpulse[end].age=.64;calls.length=0;paint();assert.equal(calls.length,0,'marker has a short lifetime');
+ reducedMotion.matches=false;netImpulse[end].age=.70;calls.length=0;paint();assert.equal(calls.length,0,'marker has a short lifetime');
 }
 const bloom=section('function paintGoalAddBloom','function paintGoalStrike');
 assert.match(bloom,/globalCompositeOperation='lighter'/);

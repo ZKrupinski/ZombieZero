@@ -531,7 +531,7 @@
   for(const d of stableDollLayers(bodies))doll(d,d,false);
   claw(c);
   const clock=lastTime||performance.now();
-  glass?.draw(g,W,F-12,{now:clock,clawX:c.x,aiming:craneAiming||Math.abs(move)>.05,grab:anim?.command.kind==='grab',
+  glass?.draw(g,W,F-12,{now:clock,clawX:c.x,steering:move,aiming:craneAiming||Math.abs(move)>.05,grab:anim?.command.kind==='grab',
    phase:c.phase,held:!!c.heldId,dropped:!!c.dropped,missRecovery:!!c.missRecovery,
    escaped:clock<escapeNoticeUntil,lost:clock<glassMissUntil,won:clock<glassWinUntil});
   if(lastTime<escapeNoticeUntil){

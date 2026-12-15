@@ -91,22 +91,59 @@
   }
   return result;
  }
+ // One stereo cue: score-line crossing, a dry net strike, then the stands.
+ // Bake the vocal banks, room reflections and impact into the same voice
+ // so multiball goals cannot pile up separate sub hits and long cheers.
+ const GOAL_CONTACT_SECONDS=.095;
  function crowd(away){
-  const d=away?1.48:1.82,n=Math.ceil(d*RATE),left=new Float32Array(n),right=new Float32Array(n),rand=noise(away?533:882);
-  for(let i=0;i<16;i++){
-   // Loose, overlapping “oo-WAA!” in two waves, not a single long groan.
-   const lead=i<10,start=Math.floor(((lead?.018:.31)+Math.abs(rand())*(lead?.27:.22))*RATE);
-   const duration=(lead?.62:.43)+Math.abs(rand())*(lead?.45:.37),pan=rand()*.89;
-   const f0=(away?161:192)+Math.abs(rand())*(i%4===0?144:79);
-   const v=cartoon(duration,f0,55+i+(away?70:0),true),l=Math.sqrt(.5-pan*.5),r=Math.sqrt(.5+pan*.5);
-   const echo=Math.floor((.043+i%3*.017)*RATE);
-   for(let j=0;j<v.length&&j+start<n;j++){
-    const k=j+start,x=v[j]*(lead?.66:.47);
+  const d=away?2.12:2.35,n=Math.ceil(d*RATE),left=new Float32Array(n),right=new Float32Array(n),rand=noise(away?533:882);
+  const contact=Math.round(GOAL_CONTACT_SECONDS*RATE),onset=contact+Math.round(.045*RATE);
+  const attackNoise=band(1840,1700),meshNoise=band(3460,2280);
+  for(let i=contact;i<contact+.22*RATE;i++){
+   const t=(i-contact)/RATE;
+   // A dense kick with enough upper harmonics and mesh snap to read on a phone.
+   const pop=smooth(t/.002)*Math.exp(-t*32);
+   const body=pop*(1.08*Math.sin(TAU*(59*t+.63*(1-Math.exp(-t*62))))+
+    .39*Math.sin(TAU*176*t));
+   const snap=smooth(t/.0015)*Math.exp(-t*76)*(.65*attackNoise(rand())+.39*meshNoise(rand()));
+   left[i]+=body+snap;right[i]+=body+snap;
+  }
+  const bank=Array.from({length:9},(_,i)=>cartoon(.66+(i%4)*.115,(away?147:173)+i*16,95+i*23,true));
+  const washL=band(780,1020),washR=band(870,1090),airL=band(2700,2400),airR=band(3140,2620);
+  for(let i=onset;i<n;i++){
+   const t=(i-onset)/RATE,v=env(t,d-onset/RATE,.18,.37)*(.44+.56*Math.exp(-t*.63));
+   left[i]+=v*(.54*washL(rand())+.26*airL(rand()));
+   right[i]+=v*(.54*washR(rand())+.26*airR(rand()));
+  }
+  for(let i=0;i<34;i++){
+   const wave=i<17?0:i<29?1:2;
+   const start=onset+Math.round(([.007,.24,.69][wave]+Math.abs(rand())*[.18,.29,.39][wave])*RATE);
+   const speed=.79+.43*Math.abs(rand()),pan=rand()*.98;
+   const v=bank[i%bank.length],l=Math.sqrt(.5-pan*.5),r=Math.sqrt(.5+pan*.5);
+   const gain=[.58,.44,.23][wave]*(.73+.27*Math.abs(rand()));
+   const early=Math.round((.038+Math.abs(rand())*.054)*RATE),late=Math.round((.111+Math.abs(rand())*.076)*RATE);
+   for(let j=0,k=start;j<v.length-1&&k<n;j+=speed,k++){
+    const index=j|0,x=mix(v[index],v[index+1],j-index)*gain;
     left[k]+=x*l;right[k]+=x*r;
-    if(k+echo<n){left[k+echo]+=x*r*.13;right[k+echo]+=x*l*.13;}
+    if(k+early<n){left[k+early]+=x*r*.26;right[k+early]+=x*l*.26;}
+    if(k+late<n){left[k+late]+=x*l*.16;right[k+late]+=x*r*.16;}
    }
   }
-  return clip([left,right],away?.63:.77);
+  for(let j=0;j<20;j++){
+   const start=onset+Math.round((.16+Math.abs(rand())*1.45)*RATE),pan=rand()*.8;
+   const clap=band(1320+Math.abs(rand())*960,1370);
+   for(let k=0;k<.048*RATE&&start+k<n;k++){
+    const t=k/RATE,x=clap(rand())*smooth(t/.0017)*Math.exp(-75*t)*.54;
+    left[start+k]+=x*(1-pan);right[start+k]+=x*(1+pan);
+   }
+  }
+  // Soft compression keeps the net transient audible over a dense crowd
+  // without digital clipping. Leave headroom for the other match sounds.
+  for(let i=0;i<n;i++){
+   const fade=smooth((n-1-i)/(.19*RATE));
+   left[i]=Math.tanh(left[i]*.90)*fade;right[i]=Math.tanh(right[i]*.90)*fade;
+  }
+  return clip([left,right],away?.69:.78);
  }
  const variants=(count,fn)=>Array.from({length:count},(_,i)=>fn(i));
  function build(ac){
@@ -120,5 +157,5 @@
    effortGirl:variants(4,i=>put(childEffort(true,i)))
   };
  }
- return {build,effortCueForHero};
+ return {build,effortCueForHero,GOAL_CONTACT_SECONDS};
 });

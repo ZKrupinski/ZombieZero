@@ -2,8 +2,11 @@
 'use strict';
 const S=window.ZZSoccer,$=id=>document.getElementById(id),c=$('field'),g=c.getContext('2d');
 const {W,H,DT,CX,CY,Y1,BALL_R,MATCH_SECONDS}=S;
-const RESULT_SECONDS=4,GOAL_STRIKE=.095,GOAL_VISUAL=.73;
+const RESULT_SECONDS=4,GOAL_STRIKE=window.ZZSoccerAudio?.GOAL_CONTACT_SECONDS??.095,GOAL_VISUAL=.73;
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const reducedTransparency=window.matchMedia?.('(prefers-reduced-transparency: reduce)');
+const cameraWorld=c.parentElement,controlBoard=c.closest('.board'),goalScreen=document.querySelector('.soc-goal-flash');
+let cameraActive=false,flashRendered=false,lastScreenFlashAt=-Infinity,flashHit=null,lastFlashCandidate=null;
 // Same presentation resolution as the default campaign; retain the neutral
 // soccer sim coordinates and exact hit/goal positions without rescaling physics.
 g.setTransform(c.width/W,0,0,c.height/H,0,0);
@@ -95,7 +98,7 @@ const keeperPose={
 const Z_TILE=192,Z_FOOT=158,zombieBody=[120,116,120],campaignZombie=[46,47,47];
 let nativeY=1,renderScale=c.width/W;
 function fitRenderSurface(){
- const {width,height}=c.getBoundingClientRect();
+ const {width,height}=controlBoard.getBoundingClientRect();
  if(width<=0||height<=0)return;
  nativeY=Math.max(.50,Math.min(1.65,(width/W)/(height/H)));
  const dpr=Math.max(1,window.devicePixelRatio||1);
@@ -216,12 +219,13 @@ function originalCue(name,seed){
 function cue(type,seed=0,e={}){
  if(muted||!ac||ac.state!=='running')return;
  const quiet=['wall','bump','bodyBump','return','volley','teamPass','tackle','receive'].includes(type);
- const gate=type==='return'?'return:'+e.team:type;
+ const scoring=type==='goal'||type==='own';
+ const gate=scoring?'score-contact':type==='return'?'return:'+e.team:type;
  if(ac.currentTime-(soundAt.get(gate)??-10)<(type==='bump'?.18:type==='return'?.14:quiet?.11:.22))return;
  soundAt.set(gate,ac.currentTime);
  const x=e.x??CX;
  if(type==='whistle'&&matchCue('whistle',seed,CX,.62,2))return;
- if((type==='goal'||type==='own')&&matchCue(e.team===0?'crowd':'away',seed,CX,.90,2))return;
+ if(scoring&&matchCue(e.team===0?'crowd':'away',seed,CX,e.team===0?1.12:1.02,3))return;
  if(type==='bump')matchCue('groan',seed,x,.49);
  if(type==='return'||type==='superShot'){
   const voice=window.ZZSoccerAudio?.effortCueForHero(match[e.team]?.id);
@@ -415,7 +419,7 @@ function pause(force){
  if(!playing||state.phase==='end'||options.open)return;
  const next=force??!paused;
  if(next===paused)return;
- paused=next;keys.clear();inputX=null;ptr=null;acc=0;menu(paused?'pause':'play');
+ paused=next;keys.clear();inputX=null;ptr=null;acc=0;if(paused)resetSoccerCamera();menu(paused?'pause':'play');
  syncMatchSound();
  if(!paused){initSound();c.focus({preventScroll:true})}else $('start').focus({preventScroll:true});
 }
@@ -449,8 +453,9 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>pause(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
 const touchZone=c.closest('.stage'),pinned=x=>Math.max(S.X0+24,Math.min(S.X1-24,x));
+touchZone.append(goalScreen);
 function slide(e){
- const r=c.getBoundingClientRect();
+ const r=controlBoard.getBoundingClientRect();
  inputX=pinned((inputX??state.keep[0].x)+(e.clientX-lastPointerX)*W/(r.width||W));lastPointerX=e.clientX;
 }
 touchZone.onpointerdown=e=>{
@@ -463,7 +468,7 @@ touchZone.onpointermove=e=>{
  if(!playing||paused)return;
  if(e.pointerId===ptr){slide(e);e.preventDefault();}
  else if(ptr===null&&e.pointerType==='mouse'&&!keys.size&&e.target===c){
-  const r=c.getBoundingClientRect();inputX=pinned((e.clientX-r.left)*W/(r.width||W));
+  const r=controlBoard.getBoundingClientRect();inputX=pinned((e.clientX-r.left)*W/(r.width||W));
  }
 };
 touchZone.onpointerup=e=>{
@@ -784,16 +789,17 @@ function paintGoals(){
   for(const b of scoredBalls)if(b.end===end){
    const recoil=Math.max(0,b.age-GOAL_STRIKE),side=end?-1:1;
    const inward=b.age<GOAL_STRIKE?b.start+(36-b.start)*(1-Math.pow(1-b.age/GOAL_STRIKE,1.7)):
-    36-14*(1-Math.exp(-10*recoil))+13*Math.min(1,recoil/.32);
+    36+(reducedMotion?.matches?0:13*Math.sin(Math.PI*Math.min(1,recoil/.115)))-
+    9*(1-Math.exp(-7*recoil));
    const x=goalImpactX(b);
    g.save();g.globalAlpha=Math.min(1,(GOAL_VISUAL-b.age)/.16);
-   ballStamp(x,y+side*inward,b.spin+2.8*(1-Math.exp(-10*b.age)),b.angle,27);
+   ballStamp(x,y+side*inward,b.spin+2.1*(1-Math.exp(-21*b.age)),b.angle,27);
    g.restore();
   }
   const age=hit?hit.age-GOAL_STRIKE:-1;
   const col=age>=0?Math.min(7,Math.floor(age/.056)+1):0;
-  const jolt=age>=0&&!reducedMotion?.matches?Math.exp(-age*10)*Math.cos(age*40):0;
-  const dx=(hit?.lane===0?-1:hit?.lane===2?1:.36)*11*jolt,dy=(end?-1:1)*13*jolt;
+  const jolt=age>=0&&!reducedMotion?.matches?Math.exp(-age*8.6)*Math.cos(age*39):0;
+  const dx=(hit?.lane===0?-1:hit?.lane===2?1:.36)*14*jolt,dy=(end?-1:1)*18*jolt;
   const srcX=col*496,srcY=(hit?.lane??1)*256,dstX=CX-124+dx,dstY=y-64+dy;
   g.drawImage(net,srcX,srcY,496,256,dstX,dstY,248,128);
   if(age>=0&&age<.32){
@@ -850,6 +856,13 @@ function paintGoalStrike(hit,y){
  g.fillStyle=glow;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();
  paintGoalAddBloom(hit.color,age,dir,calm);
  if(!calm){
+  // A compact, flattened impact halo starts at the contact point and
+  // ripples along the net. Makes the collision feel physical, not just bright.
+  const thump=Math.min(1,age/.23),wave=1-(1-thump)*(1-thump);
+  if(thump<1){
+   g.globalAlpha=.92*(1-thump);ring(0,6*dir,22+60*wave,5+19*wave,'#fff8e3',4.4*(1-thump)+.7);
+   g.globalAlpha=.76*(1-thump);ring(0,7*dir,30+74*wave,8+21*wave,hit.color,4.6*(1-thump)+.8);
+  }
   g.globalAlpha=.85*f;ring(0,(28+25*p)*dir,25+96*p,13+61*p,hit.color,5.5*f+.8);
   g.globalAlpha=.60*f;ring(0,(24+21*p)*dir,18+66*p,9+46*p,'#fff3bc',2.6);
   g.globalAlpha=.95*hot;g.fillStyle='#fff8dc';g.beginPath();
@@ -891,13 +904,13 @@ function paintGoalLetters(){
  // and anchor it in the gap next to that net, clear of both scoreboards.
  for(let end=0;end<2;end++){
   const hit=netImpulse[end],age=hit?.age??1;
-  const life=.63,delay=.045;
+  const life=.69,delay=.095;
   if(age<delay||age>=life)continue;
   const t=age-delay,quiet=reducedMotion?.matches;
   const fade=Math.min(1,t/.055,(life-age)/.19);
   const kick=quiet?0:Math.exp(-t*12);
   const x=CX+4.8*kick*Math.sin(t*92),y=(end?S.Y0+22:S.Y1-45)+3.8*kick*Math.sin(t*72);
-  const scale=1+.15*kick;
+  const scale=1+.28*kick;
   g.save();g.translate(x,y);g.scale(scale,scale*nativeY);
   g.font='400 22px "Press Start 2P", monospace';g.textAlign='center';g.textBaseline='middle';
   g.lineJoin='round';g.globalAlpha=fade;
@@ -1051,6 +1064,63 @@ function groundBallGlint(b,size,spin,alpha,gloss){
  g.globalAlpha=alpha*gloss*.23;
  g.drawImage(ballArt,col*64,0,64,64,b.x+2-size*.38,y-size*.085*nativeY,size*.76,size*.17*nativeY);
 }
+// Presentation-only camera: one strongest impulse, never cumulative.
+const cameraWeights={wall:[.007,.155],bump:[.008,.155],bodyBump:[.011,.18],
+ return:[.019,.215],volley:[.025,.235],superShot:[.034,.26]};
+function soccerCameraPose(goal,impacts){
+ if(goal&&goal.age>=GOAL_STRIKE&&goal.age<GOAL_STRIKE+.52){
+  const t=goal.age-GOAL_STRIKE,u=t/.52;
+  const zoom=.091*(.81+.19*Math.min(1,t/.043))*(1-u)**1.6;
+  const x=Math.max(.20,Math.min(.80,goal.x/W)),y=goal.end?.135:.865;
+  return cameraTransform(x,y,zoom,Math.sin(t*80)*zoom*.33,Math.cos(t*72)*zoom*.48*(goal.end?1:-1));
+ }
+ let score=0,active=null,zoom=0;
+ for(const f of impacts){
+  const profile=cameraWeights[f.kind];if(!profile||f.t>=profile[1])continue;
+  const q=profile[0]*(1-f.t/profile[1])**2;
+  if(q>score){score=q;active=f;zoom=q;}
+ }
+ if(!active)return null;
+ const x=Math.max(.24,Math.min(.76,active.x/W)),y=Math.max(.23,Math.min(.77,active.y/H));
+ return cameraTransform(x,y,zoom,Math.cos(active.t*105+active.id)*zoom*.46,Math.sin(active.t*92+1)*zoom*.42);
+}
+function cameraTransform(x,y,zoom,dx,dy){
+ // Clamp at the current overscan margins. Shaking never reveals empty
+ // strips at the viewport edges, even at the most off-center net contact.
+ return {x,y,zoom:1+zoom,dx:Math.max(-zoom*(1-x),Math.min(zoom*x,dx)),
+  dy:Math.max(-zoom*(1-y),Math.min(zoom*y,dy))};
+}
+function soccerFlashEnvelope(age){
+ // Only one soft lift per goal contact. No recurring blink or pure-white
+ // frame; keep the ball, field and time/controls legible.
+ return age>=0&&age<.24?.20*Math.min(1,age/.025)*(1-age/.24)**1.65:0;
+}
+function resetSoccerCamera(){
+ if(cameraActive){cameraWorld.style.transform='';cameraWorld.style.transformOrigin='';cameraActive=false;}
+ if(flashRendered){goalScreen.style.opacity='0';flashRendered=false;}
+}
+function updateSoccerCamera(){
+ if(paused||document.hidden||options.open||reducedMotion?.matches){flashHit=null;resetSoccerCamera();return;}
+ const goal=netImpulse.reduce((first,hit)=>hit&&hit.age>=GOAL_STRIKE&&(!first||hit.age<first.age)?hit:first,null);
+ const pose=soccerCameraPose(goal,impactFX);
+ if(pose){
+  cameraWorld.style.transformOrigin=pose.x*100+'% '+pose.y*100+'%';
+  cameraWorld.style.transform='translate('+pose.dx*100+'%, '+pose.dy*100+'%) scale('+pose.zoom+')';
+  cameraActive=true;
+ }else if(cameraActive){cameraWorld.style.transform='';cameraWorld.style.transformOrigin='';cameraActive=false;}
+ if(goal&&goal!==lastFlashCandidate){
+  lastFlashCandidate=goal;
+  const now=performance.now();
+  if(!reducedTransparency?.matches&&now-lastScreenFlashAt>500&&goal.age-GOAL_STRIKE<.075){
+   lastScreenFlashAt=now;flashHit={at:now,contactAge:goal.age-GOAL_STRIKE};
+   goalScreen.style.background=goal.end?'#def3ff':'#ffe1d7';
+  }
+ }
+ const flashAge=flashHit?(performance.now()-flashHit.at)/1000+flashHit.contactAge:1;
+ const alpha=flashHit&&!reducedTransparency?.matches?soccerFlashEnvelope(flashAge):0;
+ if(alpha||flashRendered){goalScreen.style.opacity=String(alpha);flashRendered=!!alpha;}
+ if(flashHit&&flashAge>=.24)flashHit=null;
+}
 function render(){
  if(sharpImage(pitch))g.clearRect(0,0,W,H);else fallbackField();
  paintGoals();
@@ -1079,7 +1149,7 @@ function render(){
  drawImpactFX();
  for(const q of sparks){g.globalAlpha=Math.min(1,q.age*3);g.fillStyle=q.color;g.fillRect(q.x,q.y,3,3)}
  g.globalAlpha=1;
- g.globalAlpha=1;scoreboard();paintGoalLetters();
+ g.globalAlpha=1;scoreboard();paintGoalLetters();updateSoccerCamera();
 }
 // Original campaign hit bubbles, including the stepped trailing silhouette.
 function drawImpactFX(){
