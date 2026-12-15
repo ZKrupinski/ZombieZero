@@ -18,10 +18,9 @@ check(1,9,'reset',false,false,'dark',false,false,false);
 check(1,9,null,true,false,'dark',false,false,false);
 check(1,9,null,false,true,'dark',false,true,false);
 
-const vars={},handlers={},lever={style:{}},attributes={},current={craneCredits:0,craneReserved:false};
+const handlers={},lever={style:{}},attributes={},current={craneCredits:0,craneReserved:false};
 let captured=null,interruptions=0;
 const joystick={
- parentElement:{style:{setProperty:(key,value)=>vars[key]=value}},
  querySelector:()=>lever,getBoundingClientRect:()=>({left:0,width:100}),
  setAttribute:(k,v)=>attributes[k]=v,addEventListener:(k,f)=>handlers[k]=f,
  setPointerCapture:id=>{captured=id},hasPointerCapture:id=>captured===id,releasePointerCapture:()=>{captured=null}
@@ -44,9 +43,9 @@ assert.equal(captured,7);assert(sandbox.move>0);
 handlers.pointerup(drag);
 assert.equal(captured,null);assert.equal(sandbox.move,0);
 handlers.keydown(arrow);
-assert.equal(sandbox.move,1);assert.equal(vars['--claw-grip'],'1');assert.equal(vars['--claw-reaching'],'1');
+assert.equal(sandbox.move,1);assert.equal(attributes['aria-valuenow'],'1');assert.equal(lever.style.transform,'rotate(23deg)');
 sandbox.releaseJoystick(false);
-assert.equal(vars['--claw-grip'],'0');assert.equal(vars['--claw-reaching'],'0');assert.equal(attributes['aria-valuenow'],'0');assert.equal(lever.style.transform,'rotate(0deg)');
+assert.equal(sandbox.move,0);assert.equal(attributes['aria-valuenow'],'0');assert.equal(lever.style.transform,'rotate(0deg)');
 current.craneCredits=0;
 handlers.keydown(arrow);
 assert.equal(sandbox.move,0);

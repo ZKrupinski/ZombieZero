@@ -8,6 +8,7 @@
  const smooth=v=>v*v*(3-2*v);
  const bodyPath='assets/ui/crane-v706/zombie-shoulders.webp';
  const atlasPath='assets/ui/crane-v704/zombie-glass.webp';
+ const handPath='assets/ui/crane-v707/voxel-hand.webp';
  function expression(s){
   if(s.won)return WIN;
   if(s.lost||s.escaped)return MISS;
@@ -20,13 +21,14 @@
   return s.blink?BLINK:IDLE;
  }
  function make({document,Image,calm}){
-  let image=null,body=null,lamps=null,shape='',changed=0,last=IDLE,pose=IDLE,opened=0,mirrorX=0;
+  let image=null,body=null,hand=null,lamps=null,shape='',changed=0,last=IDLE,pose=IDLE,opened=0,mirrorX=0,steering=0,lastFrame=0;
   function prepare(){
    if(image)return;
    image=new Image();image.decoding='async';image.src=atlasPath;
    body=new Image();body.decoding='async';body.src=bodyPath;
+   hand=new Image();hand.decoding='async';hand.src=handPath;
   }
-  function reset(now=0){changed=opened=now;last=pose=IDLE;mirrorX=0;}
+  function reset(now=0){changed=opened=now;last=pose=IDLE;mirrorX=steering=0;lastFrame=now;}
   function lampMap(w,h){
    if(lamps&&shape===w+'x'+h)return lamps;
    const c=document.createElement('canvas');c.width=Math.ceil(w/2);c.height=Math.ceil(h/2);
@@ -59,7 +61,7 @@
    g.globalCompositeOperation='screen';
    if(image?.complete&&image.naturalWidth===CELL*3&&image.naturalHeight===CELL*2){
     const size=Math.min(w*1.055,h*1.02),x=(w-size)/2+mirrorX,y=-h*.317+(still?0:Math.sin((now-opened)/1270)*1.6);
-    // Only shoulders are reflected. The two hands live on the control deck.
+    // Shoulders sit behind the face and hands on the same glass.
     if(body?.complete&&body.naturalWidth===480&&body.naturalHeight===150){
      const bw=w*.81,bh=w*.97*150/480,by=y+size*.82,bx=(w-bw)/2+mirrorX*.68;
      g.globalCompositeOperation='source-over';g.globalAlpha=.069;
@@ -79,11 +81,31 @@
     if(f<1)show(last,1-f);
     show(pose,f);
    }
+   // The hands only exist as translucent glass reflections, in front of the face.
+   const input=clamp(s.steer??0,-1,1);
+   const dt=clamp(now-lastFrame,0,42);lastFrame=now;
+   steering=still?input:steering+(input-steering)*(1-Math.exp(-dt/43));
+   if(hand?.complete&&hand.naturalWidth&&hand.naturalHeight){
+    const t=s.pressAge??Infinity;
+    const press=t<100?smooth(clamp(t/100,0,1)):1-smooth(clamp((t-100)/335,0,1));
+    const width=w*.214,height=width*hand.naturalHeight/hand.naturalWidth;
+    const paint=(x,y,angle,flip)=>{
+     g.save();g.translate(x,y);g.rotate(angle);if(flip)g.scale(-1,1);
+     g.globalCompositeOperation='source-over';g.globalAlpha=.065;
+     g.drawImage(hand,-width/2,-height/2,width,height);
+     g.globalCompositeOperation='screen';g.globalAlpha=.33;
+     g.drawImage(hand,-width/2,-height/2,width,height);g.restore();
+    };
+    const lift=still?0:Math.abs(steering);
+    const push=press*(still?.32:1);
+    paint(w*(.239+.099*steering+.023*lift),h*(.61-.057*lift),still?0:steering*.23,false);
+    paint(w*(.766-.086*push),h*(.65-.104*push),still?0:push*.22,true);
+   }
    const room=lampMap(w,h);
    if(room){g.globalAlpha=1;g.drawImage(room,0,0,w,h);}
    g.restore();
   }
   return {prepare,reset,draw};
  }
- return Object.freeze({make,expression,atlasPath,bodyPath,poses:{IDLE,AIM,HOPE,WIN,MISS,BLINK}});
+ return Object.freeze({make,expression,atlasPath,bodyPath,handPath,poses:{IDLE,AIM,HOPE,WIN,MISS,BLINK}});
 });
