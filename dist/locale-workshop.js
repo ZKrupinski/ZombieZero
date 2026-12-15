@@ -1,13 +1,25 @@
 'use strict';
 (()=>{
 const strings=Object.freeze({
+"균형 수비":["バランス守備","Balanced"],
+"민첩 기동":["俊敏移動","Agility"],
+"파괴 화력":["高火力","Power"],
+"반사각 특화":["反射特化","Bank shots"],
+"프리즘 스타":["プリズムスター","Prism star"],
+"스킬 중첩 특화":["スキル重複","Stacking"],
+"연속 리턴 특화":["連続返球","Rallies"],
+"마무리 일격":["とどめの一撃","Final strike"],
+"광역 넉백 특화":["範囲ノックバック","Knockback"],
+"회피 기동 특화":["回避特化","Evasion"],
+"감속·화염 특화":["減速・炎","Slow & burn"],
+"칩 {0} 부족":["あと{0}枚","Need {0} more"],
 "공격 그립":["攻撃グリップ","Power Grip"],
 "와이드 라켓":["ワイドラケット","Wide Racket"],
 "스피드볼":["スピードボール","Speed Ball"],
 "파워볼":["パワーボール","Power Ball"],
 "터보 엔진":["ターボエンジン","Turbo Engine"],
 "방어 차체":["防御ボディ","Armor Chassis"],
-"공 속도":["球速","Ball Speed"],
+"공 속도":["球速","Ball"],
 "이동 속도":["移動速度","Move Speed"],
 "공 속도 +{0}%":["球速 +{0}%","Ball speed +{0}%"],
 "내성 · 체력":["耐性・体力","Resistance · HP"],
@@ -797,7 +809,7 @@ const strings=Object.freeze({
  ],
  "공 하나 더!": [
   "もう1球！",
-  "One More Ball!"
+  "Extra Ball!"
  ],
  "공 셋이야!": [
   "ボールが3つ！",
@@ -817,7 +829,7 @@ const strings=Object.freeze({
  ],
  "뚫어뻥샷!": [
   "ぶち抜き弾！",
-  "Breakthrough!"
+  "Pierce!"
  ],
  "철벽막!": [
   "鉄壁バリア！",
@@ -829,7 +841,7 @@ const strings=Object.freeze({
  ],
  "번개구조!": [
   "電光救助！",
-  "Rapid Rescue!"
+  "Fast Rescue!"
  ],
  "안죽어요!": [
   "まだやれる！",
@@ -841,22 +853,22 @@ const strings=Object.freeze({
  ],
  "강한시민!": [
   "市民は強い！",
-  "Mighty Citizens!"
+  "Power Crew!"
  ],
  "크게쏴!": [
-  "でっかく撃て！",
-  "Bigger Boom!"
+  "特大弾！",
+  "Big Boom!"
  ],
  "빨리쏴!": [
   "早く撃て！",
   "Quick Fire!"
  ],
  "한판더!": [
-  "もう1ラウンド！",
-  "One More Round!"
+  "もう一戦！",
+  "Extra Life!"
  ],
  "침참기!": [
-  "毒なんか平気！",
+  "毒に強い！",
   "Spit-Proof!"
  ],
  "독빼기!": [
@@ -864,7 +876,7 @@ const strings=Object.freeze({
   "Poison Out!"
  ],
  "멘탈회복!": [
-  "すぐ立ち直る！",
+  "すぐ復活！",
   "Bounce Back!"
  ],
  "깡다구!": [

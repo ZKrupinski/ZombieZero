@@ -133,7 +133,7 @@
   const banner='<section class="garage-driver" aria-label="'+L('보유 캐릭터 회전 선택')+'" data-selected-hero="'+h+'" tabindex="0">'+
    '<div class="garage-reel-stage">'+roster.map(i=>reelCard(i,data)).join('')+'</div>'+
    (roster.length>1?reelArrow(-1)+reelArrow(1):'')+'</section>';
-  const wallet='<div class="garage-wallet">'+(tab==='signal'?currency('ticket',L('무전권'),data.tickets):currency('coin',L('Z코인'),progress.chips()))+currency('nut',L('너트'),data.badges)+'</div>';
+  const wallet='<div class="garage-wallet">'+(tab==='signal'?currency('ticket',L('무전권'),data.tickets):currency('coin','Z-CHIP',progress.chips()))+currency('nut',L('너트'),data.badges)+'</div>';
   if(tab==='signal'){
    body.innerHTML=radioView(data,wallet);
    return;

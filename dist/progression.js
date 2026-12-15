@@ -102,9 +102,72 @@
  function level(id){return map[id]?int(state.levels[id],0,MAX_LEVEL):0}
  function cost(id){const n=level(id);return n>=MAX_LEVEL?0:PRICES[n]}
  function chips(){return state.chips}
+ // Career rewards are permanent. Keep them separate from the rolling wave claims.
+ const careerModes=['campaign','mini','fortress','endless'];
+ function goals(){
+  const G=window.ZZGarage,d=garage();
+  const owned=Array.from({length:G.rosterCount()},(_,i)=>i).filter(i=>G.isOwned(i,d));
+  const values={
+   campaign:int(d.best?.campaign,0,50),
+   collection:owned.length,
+   mastery:Math.max(0,...owned.map(i=>G.mastery(int(d.xp[i],0,1e9)))),
+   upgrade:defs.reduce((n,def)=>n+level(def.id),0)
+  };
+  const tracks=[
+   ['campaign',[1,5,10,20,30,40,50],'chips',[5,10,15,20,25,30,35]],
+   ['upgrade',[1,5,15,30,60,100],'tickets',[2,2,3,3,4,5]],
+   ['collection',[2,3,5,8,11],'chips',[15,15,20,25,30]],
+   ['mastery',[1,3,5,7,10],'tickets',[2,2,3,4,5]]
+  ];
+  return tracks.map(([type,targets,currency,rewards])=>{
+   const index=targets.findIndex(n=>d.milestones?.[type+n]!==true);
+   const done=index<0,i=done?targets.length-1:index,target=targets[i];
+   return {id:type+target,type,target,value:values[type],currency,amount:rewards[i],done,ready:!done&&values[type]>=target};
+  });
+ }
+ function missions(){return window.ZZSeason?.goals(garage())||[]}
+ function claimGoal(id){
+  const goal=goals().concat(missions()).find(g=>g.id===id&&g.ready);
+  if(!goal)return false;
+  const d=garage(),before=state.chips;
+  const draft={...d};
+  if(goal.period)window.ZZSeason.claim(draft,goal);
+  else draft.milestones={...d.milestones,[id]:true};
+  if(goal.currency==='chips')state.chips=int(before+goal.amount,0,1e9);
+  else draft.tickets=int(d.tickets+goal.amount,0,1e9);
+  state.garage=draft;
+  if(!save()){state.garage=d;state.chips=before;return false}
+  refresh();return true;
+ }
+ let run=null;
+ function records(mode){
+  if(!careerModes.includes(mode))return [];
+  const rows=garage().records?.[mode];
+  return Array.isArray(rows)?rows.slice(0,5).filter(r=>r&&typeof r.hero==='string').map(r=>({
+   hero:r.hero,score:int(r.score,0,1e12),seconds:int(r.seconds,0,1e9),clears:int(r.clears,0,100000)
+  })):[];
+ }
+ function finishRun(score,seconds,hero){
+  if(!run)return null;
+  const result={...run,hero};run=null;
+  const d=garage(),rows=records(runMode);
+  const row={hero:result.hero,score:int(score,0,1e12),seconds:int(seconds,0,1e9),clears:result.clears};
+  if(row.score||row.clears||row.seconds){
+   rows.push(row);
+   const compare=(a,b)=>(runMode==='endless'?b.seconds-a.seconds:0)||b.score-a.score||b.clears-a.clears;
+   rows.sort(compare);
+   result.seasonRank=window.ZZSeason?.record(d,runMode,row,compare)||0;
+   const rank=rows.indexOf(row)+1;
+   if(rank<=5)result.rank=rank;
+   d.records={...d.records,[runMode]:rows.slice(0,5)};
+  }
+  result.saved=save();
+  return result;
+ }
  function startRun(mode){
   state.runSeq=(state.runSeq+1)%1e9;
   runMode=mode;
+  run=careerModes.includes(mode)?{mode,clears:0,coins:0,rank:0}:null;
   runKey=Date.now().toString(36)+'-'+state.runSeq+'-'+Math.floor(Math.random()*1e8).toString(36);
   save();refresh();
  }
@@ -114,7 +177,12 @@
   const key=runKey+':'+kind+':'+stage;
   if(state.claims[key])return false;
   state.claims[key]=1;
-  if(kind==='wave'&&window.ZZGarage)window.ZZGarage.reward(garage(),runMode,stage,heroIndex);
+  if(window.ZZSeason&&window.ZZGarage)window.ZZSeason.track(garage(),kind);
+  if(kind==='wave'&&window.ZZGarage){
+   const data=garage(),coins=data.tickets;
+   window.ZZGarage.reward(data,runMode,stage,heroIndex);
+   if(run){run.clears++;run.coins+=data.tickets-coins}
+  }
   state.chips=int(state.chips+int(amount,0,1000),0,1e9);
   // Keep the newest 1600 awards. Run keys never recycle, so older runs are safe.
   const keys=Object.keys(state.claims);
@@ -140,13 +208,22 @@
   const draft=JSON.parse(JSON.stringify(garage()));
   const spent=window.ZZGarage.modify(draft,action,id,hero,state.chips);
   if(spent===undefined)return false;
-  const previous=state.garage;state.garage=draft;state.chips-=spent;
-  if(!save()){state.garage=previous;state.chips+=spent;return false}
+  const previous=state.garage,balance=state.chips;
+  let bonus=0;
+  if(['crane-grab','crane-settle','crane-reset','crane-kick','crane-wiggle'].includes(action)){
+   bonus=window.ZZGarage.settlePrizes(draft,action);
+   if(action==='crane-grab')window.ZZSeason?.track(draft,'grab');
+  }
+  state.garage=draft;state.chips=int(balance-spent+bonus,0,1e9);
+  if(!save()){state.garage=previous;state.chips=balance;return false}
   refresh();return true;
  }
  function purchase(id){
   if(!map[id]||level(id)>=MAX_LEVEL||state.chips<cost(id))return false;
-  state.chips-=cost(id);state.levels[id]=level(id)+1;save();refresh();
+  const before=state.chips,rank=level(id);
+  state.chips-=cost(id);state.levels[id]=rank+1;
+  if(!save()){state.chips=before;state.levels[id]=rank;return false}
+  refresh();
   try{window.ZZProgressionSound?.()}catch{}
   return true;
  }
@@ -228,6 +305,7 @@
   if(next)next.textContent=max?L('성장 완료'):example(d.id,n+1);
   if(buy){
    buy.disabled=max||!affordable;
+   if(buy.dataset)buy.dataset.shortfall=!max&&!affordable?L('칩 {0} 부족',c-state.chips):'';
    buy.textContent=max?L('MAX LEVEL'):L('강화 · {0} Z',c);
    buy.setAttribute('aria-label',L(d.name)+(max?L(' 최고 레벨'):L(' 강화 {0} Z-CHIP',c)));
   }
@@ -393,6 +471,7 @@
  }
  if(typeof document!=='undefined')initUI();
  window.ZZProgression={
+  goals,missions,claimGoal,records,finishRun,
   version:1,garage,garageAction,modeUnlocked,MODE_UNLOCK_STAGE,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
   duration,fireProfile,rescueKills,rescueAbsent,citizenGuardChance,citizenCriticalChance,citizenDamage,
   bazookaDamage,bazookaRadiusBonus,bazookaInterval,lastStandDistance,lastStandUses,

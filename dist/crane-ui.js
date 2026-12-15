@@ -243,6 +243,7 @@
   joy.addEventListener('blur',()=>releaseJoystick());
   dropBtn.addEventListener('pointerdown',e=>{if(e.button!==0||dropBtn.disabled)return;e.preventDefault();drop();});dropBtn.onclick=e=>{if(e.detail===0)drop();};refillBtn.onclick=()=>{if(anim)return;const ok=init();setCraneNote(ok?'NEW PILE':'SAVE ERROR');if(ok){dollLayerOrder=[];idleSettleAvailable=true;queueStockReaction(board());}hud()};
   hud();draw();
+  window.ZZCareer?.clawStatus(data(),arrivalRewards);
   // The first complete canvas frame and all visible bitmap assets exist before opening.
   dialog.showModal();if(arrivalRewards.length){for(const reward of arrivalRewards)showPrize(reward.id);renderHeroes();}window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
@@ -252,7 +253,9 @@
  function saveAnimation(a,interrupt=false){
   if(!a.session.prepare(interrupt))return false;
   if(!P.garageAction(a.action,a.command,0)){if(a.action==='crane-grab')P.garageAction('crane-cancel',null,0);setCraneNote('SAVE ERROR');return false;}
-  a.result=board().last;return true;
+  a.result=board().last;
+  if(a.result.kind==='grab'||a.result.rewards.length)window.ZZCareer?.clawStatus(data(),a.result.rewards);
+  return true;
  }
  function interruptIdle(){
   if(!anim)return true;

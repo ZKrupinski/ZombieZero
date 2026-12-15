@@ -107,6 +107,43 @@ window.ZZGarage = (() => {
   for(const [index,p] of parts.entries())if(stage>=index+1 && !(p.id in data.levels))data.levels[p.id]=0;
   if(stage===1 && !('cushion' in data.levels))data.levels.cushion=0;
  }
+ // Recruitment is a bonus outside the physical pile. Never fabricate
+ // chute catches or consume limited stock for a guaranteed recruit.
+ const recruitLimit=10;
+ function recruitOffer(data){
+  const C=window.ZZCrane;
+  const pool=craneMode?C.stockPolicy(data,roster).heroes.filter(id=>!C.owned(data,id)):[];
+  const streak=Number.isInteger(data.recruitStreak)?Math.max(0,Math.min(recruitLimit-1,data.recruitStreak)):0;
+  return {target:pool[0],streak,limit:recruitLimit};
+ }
+ function settlePrizes(data,action){
+  const rewards=data.crane.last.rewards;
+  let chips=0;
+  const counts={};
+  // Rewind the XP delta so multi-catches crossing the cap pay correctly.
+  for(let i=rewards.length-1;i>=0;i--){
+   const prize=rewards[i];
+   if(prize.zombie||prize.newHero)continue;
+   const index=roster.findIndex(h=>h.id===prize.id);
+   counts[index]=(counts[index]||0)+1;
+   prize.chips=mastery(data.xp[index]-counts[index])>=masteryCap?10:5;
+   chips+=prize.chips;
+  }
+  if(rewards.some(p=>p.newHero))data.recruitStreak=0;
+  else if(action==='crane-grab'){
+   const {target,streak,limit}=recruitOffer(data);
+   if(target){
+    data.recruitStreak=streak+1;
+    if(data.recruitStreak===limit){
+     data.craneOwned.push(target);
+     if(target==='mechanic')data.mechanic=true;
+     data.recruitStreak=0;
+     rewards.push({id:target,newHero:true,guaranteed:true});
+    }
+   }
+  }
+  return chips;
+ }
  function modify(data,action,id,hero,chips){
   if(craneMode){if(action==='crane-init'||action==='crane-grab'||action==='crane-kick'||action==='crane-wiggle'||action==='crane-settle'||action==='crane-reset'||action==='crane-insert'||action==='crane-reserve'||action==='crane-cancel')return window.ZZCrane.modify(data,action,id,roster);}
   if(craneOwnership&&(action==='radio'||action==='batch'))return undefined;
@@ -248,5 +285,5 @@ window.ZZGarage = (() => {
      '" aria-label="'+label+'">'+label+'</span>';
    }).join('')+'</div></div>';
  }
- return {configureRoster,enableCrane,craneEnabled,requiresCraneOwnership,rosterCount,radioPool,isOwned,expandRoster,mastery,masteryDefense,masteryStep,masteryCap,parts,prices,blank,load,value,reward,modify,strike,contact,bonus:id=>equipped[id]||0,combatStats,statBoosts,partBenefits,heroStats,heroGearStats,heroStatMarkup};
+ return {recruitOffer,settlePrizes,configureRoster,enableCrane,craneEnabled,requiresCraneOwnership,rosterCount,radioPool,isOwned,expandRoster,mastery,masteryDefense,masteryStep,masteryCap,parts,prices,blank,load,value,reward,modify,strike,contact,bonus:id=>equipped[id]||0,combatStats,statBoosts,partBenefits,heroStats,heroGearStats,heroStatMarkup};
 })();

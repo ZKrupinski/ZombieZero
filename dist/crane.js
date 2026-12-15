@@ -36,7 +36,11 @@ window.ZZCrane=(()=>{
    if(!mask[i-1]||!mask[i+1]||!mask[i-N]||!mask[i+N])contour.push([x+.5-HALF,y+.5-HALF]);
   }
   if(!contour.length)throw Error('Empty silhouette '+id);
-  const geo={field,contour,mask};geometry.set(id,geo);return geo;
+  // A negative bilinear sample must be within one grid cell of an opaque pixel.
+  // Include opaque border pixels too, even when omitted from contour sampling.
+  let radius=0;
+  for(let i=0;i<mask.length;i++)if(mask[i])radius=Math.max(radius,Math.hypot(i%N+.5-HALF,Math.floor(i/N)+.5-HALF));
+  const geo={field,contour,mask,radius:radius+2};geometry.set(id,geo);return geo;
  }
  const masksReady=roster=>roster.every(h=>geometry.has(h.id));
  const shapes=id=>geometry.get(id)?.contour||[];
@@ -97,12 +101,16 @@ window.ZZCrane=(()=>{
  function pairContact(a,b){
   const A=pose(a),B=pose(b);let best=null;
   // Recover from deeply overlapping spawn poses before contour refinement.
-  const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy);
+  const dx=b.x-a.x,dy=b.y-a.y,reach=A.g.radius+B.g.radius;
+  if(dx*dx+dy*dy>reach*reach&&dx*dx+dy*dy>=144)return;
+  const dist=Math.hypot(dx,dy);
   if(dist<12){const nx=dist>.1?dx/dist:(String(a.serial)<String(b.serial)?1:-1),ny=dist>.1?dy/dist:0;const j=(12-dist)*.45;shift(a,-nx,-ny,0,0,j);shift(b,nx,ny,0,0,j);}
   function scan(src,dst,flip){
-   const list=src.g.contour;
+   const list=src.g.contour,limit=dst.g.radius*dst.g.radius;
    for(let i=0;i<list.length;i+=2){
-    const v=list[i],wx=src.x+src.c*v[0]-src.s*v[1],wy=src.y+src.s*v[0]+src.c*v[1],dx=wx-dst.x,dy=wy-dst.y,lx=dx*dst.c+dy*dst.s,ly=-dx*dst.s+dy*dst.c,d=sdf(dst.g,lx,ly);
+    const v=list[i],wx=src.x+src.c*v[0]-src.s*v[1],wy=src.y+src.s*v[0]+src.c*v[1],dx=wx-dst.x,dy=wy-dst.y;
+    if(dx*dx+dy*dy>limit)continue;
+    const lx=dx*dst.c+dy*dst.s,ly=-dx*dst.s+dy*dst.c,d=sdf(dst.g,lx,ly);
     if(d<-.35&&(!best||-d>best.depth)){
      const n=normal(dst,lx,ly);if(Math.abs(n[0])+Math.abs(n[1])<.1)continue;
      best={x:wx,y:wy,nx:n[0]*flip,ny:n[1]*flip,depth:-d};
@@ -872,5 +880,5 @@ window.ZZCrane=(()=>{
   const rewards=awardCaught(d,r.caught,roster);
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent,previewEscaped:!!r.previewEscaped};return 0;
  }
- return {stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {RARE_CAMPAIGN_STAGE,stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();
