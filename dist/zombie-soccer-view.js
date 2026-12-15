@@ -652,7 +652,7 @@ function compositeTrailLight(layer){
  g.drawImage(blur?soft:im,0,0,W,H);g.restore();
 }
 // Only a real charged shot changes the trail. Normal football stays ivory.
-function paintBall(b,glow,retired=null){
+function paintBall(b,glow,retired=null,ground=null){
  const path=retired?.path??paths.get(b.id)?.path;
  const opacity=retired?.fade??1;
  if(!path?.length||b.owner!==null)return;
@@ -679,6 +679,7 @@ function paintBall(b,glow,retired=null){
  }
  g.save();
  const pal=skill&&superArt[skill];
+ if(ground&&b.goalMouth==null)groundTrail(ground,edge,pal,opacity);
  if(glow)shadeBallTrail(glow,edge,pal,skill,opacity);
  const core=skill==='pierce'?.60:skill==='fire'?.75:skill==='power'?.73:.77;
  for(const [width,alpha,color] of pal?[[core*(mix?1.13:1.04),.72,colors[team]],[core,.48,mix?superArt[mix][0]:pal[0]],[core*.72,.73,pal[1]],[core*.28,.90,pal[2]]]:[[core,.25,'#ffe8a0'],[core*.77,.46,'#ffe8a0'],[core*.40,.69,'#fff3ce']]){
@@ -704,13 +705,13 @@ function paintBall(b,glow,retired=null){
  }
  g.restore();
 }
-function traceTrailRibbon(ctx,edge,width){
+function traceTrailRibbon(ctx,edge,width,vertical=1){
  for(let j=0;j<edge.length;j++){
-  const p=edge[j],x=p.x+p.nx*width,y=p.y+p.ny*width;
+  const p=edge[j],x=p.x+p.nx*width,y=p.y+p.ny*width*vertical;
   if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);
  }
  for(let j=edge.length-1;j>=0;j--){
-  const p=edge[j];ctx.lineTo(p.x-p.nx*width,p.y-p.ny*width);
+  const p=edge[j];ctx.lineTo(p.x-p.nx*width,p.y-p.ny*width*vertical);
  }
  ctx.closePath();
 }
@@ -969,17 +970,101 @@ function drawSuperSupport(){
   }
  }
 }
+// Ground contact is a separate, clipped pass. Bitmap stamps are blurred once,
+// then re-used without a live shadow filter, per-frame gradient, or new request.
+const pitchSurface=Object.freeze({
+ park:[.18,1.00],junkyard:[.54,.95],rooftop:[.42,1.06],
+ frost:[.91,.82],desert:[.13,1.13],sewer:[.68,1.0],
+ temple:[.27,1.07],neon:[.93,1.05],moon:[.16,1.16],harbor:[.73,.98]
+});
+const groundStamps=new Map();
+function groundStamp(color){
+ if(groundStamps.has(color))return groundStamps.get(color);
+ const im=document.createElement('canvas');im.width=64;im.height=64;
+ const ctx=im.getContext('2d');if(!ctx)return null;
+ const ramp=ctx.createRadialGradient(32,32,0,32,32,31);
+ ramp.addColorStop(0,color);ramp.addColorStop(.38,color);
+ ramp.addColorStop(.75,color+'65');ramp.addColorStop(1,color+'00');
+ ctx.fillStyle=ramp;ctx.fillRect(0,0,64,64);
+ groundStamps.set(color,im);return im;
+}
+function groundBlot(color,x,y,rx,ry,alpha){
+ const im=groundStamp(color);if(!im||alpha<=0)return;
+ g.globalAlpha=alpha;g.drawImage(im,x-rx,y-ry*nativeY,2*rx,2*ry*nativeY);
+}
+function cropGround(){
+ g.beginPath();g.rect(44,60,W-88,H-120);g.clip();
+}
+function groundShadows(surface,zombiePoses,balls,fading){
+ const [,strength]=surface;
+ g.save();cropGround();
+ for(const [z,pose] of zombiePoses){
+  const x=z.x+pose.dx-Math.sin(pose.angle)*4.5,y=z.y+(pose.dy+4.5*Math.cos(pose.angle))*nativeY;
+  const r=z.kind<3?campaignZombie[z.kind]*campaignRatio*.48:20*campaignRatio;
+  const dx=x<W*.5?4:-4;
+  groundBlot('#0a0d16',x+dx,y+3*nativeY,r*1.48,9.0,.33*strength);
+  groundBlot('#0a0d16',x,y,r*.98,5.2,.39*strength);
+ }
+ for(const k of state.keep){
+  const w=k.widthCap||78,y=k.y+(k.team?S.AWAY_ANCHOR:0)*nativeY;
+  groundBlot('#0a0d16',k.x+(k.x<W*.5?4:-4),y+3*nativeY,w*.55,13,.44*strength);
+  for(const side of [-1,1])groundBlot('#0a0d16',k.x+side*w*.24,y,w*.19,6.3,.49*strength);
+ }
+ for(const b of balls)ballGroundShadow(b,ballStampSize(b),1,strength);
+ for(const f of fading)ballGroundShadow(f.b,f.size,f.fade,strength);
+ g.restore();
+}
+function ballGroundShadow(b,size,alpha,strength){
+ if(b.goalMouth!=null||alpha<=0)return;
+ const y=b.y+size*.30*nativeY;
+ groundBlot('#0a0d16',b.x+(b.x<W*.5?3:-3),y,size*.52,size*.214,.52*alpha*strength);
+ groundBlot('#0a0d16',b.x,y,size*.31,size*.125,.30*alpha*strength);
+}
+function groundTrail(surface,edge,pal,opacity){
+ const [gloss]=surface;if(edge.length<2||opacity<=0)return;
+ // Reuse the real trail's taper and colour, including split, bank, and retire.
+ // A small offset and vertically compressed cross section keep it on the floor.
+ g.save();cropGround();
+ g.translate(2,10*nativeY);
+ g.globalCompositeOperation='multiply';g.fillStyle='#171c28';
+ g.globalAlpha=(.11+.055*(1-gloss))*opacity;g.beginPath();traceTrailRibbon(g,edge,.55,.56);g.fill();
+ g.globalCompositeOperation='screen';g.fillStyle=pal?.[0]??'#ffe4ae';
+ g.globalAlpha=(.07+.21*gloss)*(pal?1:.76)*opacity;
+ g.beginPath();traceTrailRibbon(g,edge,.72,.56);g.fill();
+ g.fillStyle=pal?.[1]??'#ffeec1';g.globalAlpha=(.04+.17*gloss)*(pal?1:.69)*opacity;
+ g.beginPath();traceTrailRibbon(g,edge,.31,.56);g.fill();g.restore();
+}
+function groundBallLight(surface,balls,fading){
+ const [gloss]=surface;
+ g.save();cropGround();g.globalCompositeOperation='screen';
+ for(const b of balls)groundBallGlint(b,ballStampSize(b),paths.get(b.id)?.spin??0,1,gloss);
+ for(const f of fading)groundBallGlint(f.b,f.size,f.spin,f.fade,gloss);
+ g.restore();
+}
+function groundBallGlint(b,size,spin,alpha,gloss){
+ if(b.goalMouth!=null||alpha<=0)return;
+ const pal=superArt[b.special?.skill],y=b.y+size*.50*nativeY;
+ const col=((Math.floor(spin*12/(2*Math.PI))%12)+12)%12;
+ groundBlot(pal?.[0]??'#ffe5b4',b.x+2,y,size*(pal ? .85 : .65),size*.29,
+  alpha*(.12+.31*gloss)*(pal?1:.63));
+ if(!sharpImage(ballArt)||gloss<.35)return;
+ g.globalAlpha=alpha*gloss*.23;
+ g.drawImage(ballArt,col*64,0,64,64,b.x+2-size*.38,y-size*.085*nativeY,size*.76,size*.17*nativeY);
+}
 function render(){
  if(sharpImage(pitch))g.clearRect(0,0,W,H);else fallbackField();
  paintGoals();
  const t=state.phase==='kickoff'?0:Math.max(0,state.tick*DT-S.KICKOFF_HOLD);
  const visibleBalls=goldenBallId===null?state.balls:state.balls.filter(b=>b.id!==goldenBallId);
  const fading=retiredBalls.map(retiredBallPose);
- const trailGlow=(fading.some(f=>f.path.length&&f.b.owner===null)||visibleBalls.some(b=>b.owner===null&&paths.get(b.id)?.path.length))?beginTrailLight():null;
- for(const f of fading)paintBall(f.b,trailGlow,f);
- for(const b of visibleBalls)paintBall(b,trailGlow);
- compositeTrailLight(trailGlow);
  const zombiePoses=new Map(state.z.map(z=>[z,zombieTilt(z)]));
+ const surface=pitchSurface[lastPitchId]??pitchSurface.park;
+ groundShadows(surface,zombiePoses,visibleBalls,fading);
+ groundBallLight(surface,visibleBalls,fading);
+ const trailGlow=(fading.some(f=>f.path.length&&f.b.owner===null)||visibleBalls.some(b=>b.owner===null&&paths.get(b.id)?.path.length))?beginTrailLight():null;
+ for(const f of fading)paintBall(f.b,trailGlow,f,surface);
+ for(const b of visibleBalls)paintBall(b,trailGlow,null,surface);
+ compositeTrailLight(trailGlow);
  const fieldBalls=[],occludedBalls=[];
  for(const b of visibleBalls)(ballBehindZombie(b,zombiePoses)?occludedBalls:fieldBalls).push(b);
  for(const b of occludedBalls)paintBallFace(b);
