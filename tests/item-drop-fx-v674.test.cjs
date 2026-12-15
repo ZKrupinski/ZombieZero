@@ -43,7 +43,9 @@ assert.match(drop,/ZZItemDropFX\?\.halo\(g,x,y,40/);
 assert.doesNotMatch(drop,/lineTo|setLineDash|receivePoint|SUPPLY_SPEED/,'no falling trail or guide line');
 const trail=view.split('function paintBall(')[1].split('function ballStamp(')[0];
 assert.match(trail,/paths.get\(b.id\)\?\.path/,'ball still uses its own path');
-assert.match(view,/for\(const b of visibleBalls\)paintBall\(b,trailGlow\)/,'separate ball trail pass stays active');
+const render=view.split('function render(){')[1].split('function drawImpactFX(')[0];
+assert.match(render,/for\(const b of visibleBalls\)paintBall\(b,trailGlow,null,surface\);\s*compositeTrailLight\(trailGlow\)/,'live trails retain the separate main-glow pass and ground surface');
+assert.match(trail,/if\(ground&&b\.goalMouth==null\)groundTrail\(ground,edge,pal,opacity\)/,'ground reflections use the existing live ball ribbon, not the falling-item FX');
 for(const [page,entry] of [['index.html','game.js'],['zombie-soccer.html','zombie-soccer-view.js']]){
  const html=read(page);assert.ok(html.indexOf('item-drop-fx.js?v=674')>=0&&html.indexOf('item-drop-fx.js?v=674')<html.indexOf(entry+'?'));
 }
