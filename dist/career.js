@@ -86,7 +86,7 @@
  }
  function recruitHint(d){
   const {target,streak,limit}=G.recruitOffer(d);
-  if(!target)return HEROES.every((_,i)=>G.isOwned(i,d))?t('전원 수집 완료','Full roster','全員獲得'):t('캠페인 10 클리어 시 재개','Clear Campaign 10','ステージ10で再開');
+  if(!target)return HEROES.every((_,i)=>G.isOwned(i,d))?t('전원 수집 완료','Full roster','全員獲得'):t('현재 신규 영입 대상 없음','No new recruit right now','現在、新規獲得の対象なし');
   return t('신규 캐릭터 보장까지 최대 '+(limit-streak)+'회','New driver in ≤ '+(limit-streak)+' plays','あと'+(limit-streak)+'回以内に新規確定');
  }
  // Mount on the physical cabinet so the meter stays inside the prize
@@ -100,9 +100,10 @@
    meter.className='arc-recruit';shell.append(meter);
   }
   const {target,limit,streak}=G.recruitOffer(d);
+  meter.hidden=!target;
   const name=id=>HEROES.find(h=>h.id===id)?.name||'';
   meter.setAttribute('aria-label',recruitHint(d));
-  meter.innerHTML=target?'<strong>'+t('신규 보장','NEW DRIVER','新規確定')+' · '+(limit-streak)+t('회 이내',' left','回以内')+'</strong><span>'+Array.from({length:limit},(_,i)=>'<i'+(i<streak?' class="lit"':'')+'></i>').join('')+'</span>':recruitHint(d);
+  meter.innerHTML=target?'<strong>'+t('신규 보장','NEW DRIVER','新規確定')+' · '+(limit-streak)+t('회 이내',' left','回以内')+'</strong><span>'+Array.from({length:limit},(_,i)=>'<i'+(i<streak?' class="lit"':'')+'></i>').join('')+'</span>':'';
   const newHeroes=rewards.filter(r=>r.newHero),dups=rewards.filter(r=>r.chips);
   if(!newHeroes.length&&!dups.length)return;
   shell.querySelector('.arc-bonus')?.remove();

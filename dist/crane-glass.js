@@ -6,7 +6,7 @@
  const IDLE=0,AIM=1,HOPE=2,WIN=3,MISS=4,BLINK=5,CELL=256;
  const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
  const smooth=v=>v*v*(3-2*v);
- const bodyPath='assets/ui/crane-v705/zombie-body.webp';
+ const bodyPath='assets/ui/crane-v706/zombie-shoulders.webp';
  const atlasPath='assets/ui/crane-v704/zombie-glass.webp';
  function expression(s){
   if(s.won)return WIN;
@@ -20,13 +20,13 @@
   return s.blink?BLINK:IDLE;
  }
  function make({document,Image,calm}){
-  let image=null,body=null,lamps=null,shape='',changed=0,last=IDLE,pose=IDLE,opened=0,mirrorX=0,handLean=0,handPress=0;
+  let image=null,body=null,lamps=null,shape='',changed=0,last=IDLE,pose=IDLE,opened=0,mirrorX=0;
   function prepare(){
    if(image)return;
    image=new Image();image.decoding='async';image.src=atlasPath;
    body=new Image();body.decoding='async';body.src=bodyPath;
   }
-  function reset(now=0){changed=opened=now;last=pose=IDLE;mirrorX=handLean=handPress=0;}
+  function reset(now=0){changed=opened=now;last=pose=IDLE;mirrorX=0;}
   function lampMap(w,h){
    if(lamps&&shape===w+'x'+h)return lamps;
    const c=document.createElement('canvas');c.width=Math.ceil(w/2);c.height=Math.ceil(h/2);
@@ -59,22 +59,13 @@
    g.globalCompositeOperation='screen';
    if(image?.complete&&image.naturalWidth===CELL*3&&image.naturalHeight===CELL*2){
     const size=Math.min(w*1.055,h*1.02),x=(w-size)/2+mirrorX,y=-h*.317+(still?0:Math.sin((now-opened)/1270)*1.6);
-    // Draw the shoulder/hand plate behind the unchanged expression sheet.
-    // Small motions follow the actual machine controls, not the traveling claw.
-    if(body?.complete&&body.naturalWidth===480&&body.naturalHeight===304){
-     const lean=still?0:clamp(s.steering??0,-1,1),
-      press=still?0:s.grab&&(s.phase==='down'||s.phase==='close')?1:0;
-     handLean+=.16*(lean-handLean);handPress+=.19*(press-handPress);
-     if(still)handLean=handPress=0;
-     const bw=w*.81,bh=w*.97*304/480,by=y+size*.82;
-     g.save();
-     g.translate(w*.5+mirrorX*.68+handLean*4,by+handPress*5);
-     g.rotate(handLean*.024+handPress*.010);
-     g.globalCompositeOperation='source-over';g.globalAlpha=.076;
-     g.drawImage(body,-bw*.5,0,bw,bh);
-     g.globalCompositeOperation='screen';g.globalAlpha=.245;
-     g.drawImage(body,-bw*.5,0,bw,bh);
-     g.restore();
+    // Only shoulders are reflected. The two hands live on the control deck.
+    if(body?.complete&&body.naturalWidth===480&&body.naturalHeight===150){
+     const bw=w*.81,bh=w*.97*150/480,by=y+size*.82,bx=(w-bw)/2+mirrorX*.68;
+     g.globalCompositeOperation='source-over';g.globalAlpha=.069;
+     g.drawImage(body,bx,by,bw,bh);
+     g.globalCompositeOperation='screen';g.globalAlpha=.19;
+     g.drawImage(body,bx,by,bw,bh);
     }
     // Low additive contrast preserves the original prize colors through the glass.
     const show=(n,a)=>{
