@@ -432,7 +432,7 @@
   clearTimeout(prizeTimer);prizeTimer=0;prizeQueue.length=0;
   body.querySelector('.crane-prize-pop')?.classList.remove('prize-visible');
  }
- function showPrize(id){prizeGlowAt=performance.now();glassWinUntil=prizeGlowAt+1720;glassMissUntil=0;window.ZZCraneAudioEvent?.('prize');if(prizeGlowAt>=craneMusicResultUntil){craneMusicResultUntil=prizeGlowAt+3850;window.ZZCraneMusic?.({phase:'idle',event:'win'});}prizeQueue.push(id);if(!prizeTimer)nextPrize();}
+ function showPrize(id){prizeGlowAt=performance.now();glassWinUntil=prizeGlowAt+1720;glassMissUntil=0;window.ZZCraneAudioEvent?.('prize');if(prizeGlowAt>=craneMusicResultUntil){craneMusicResultUntil=prizeGlowAt+1250;window.ZZCraneMusic?.({phase:'idle',event:'win'});}prizeQueue.push(id);if(!prizeTimer)nextPrize();}
  function nextPrize(){
   const pop=body.querySelector('.crane-prize-pop');
   if(!pop||!dialog.open){clearPrizes();return;}
@@ -569,7 +569,30 @@
    if(ok&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&hasStock()&&(C.empty(board())||(rewards.length||['grab','reset'].includes(r?.kind))&&C.needsPreviewRefresh(board(),data(),HEROES))){init();queueStockReaction(board());}hud();
   }
  }
- function tick(now){if(!dialog.open||!g)return;const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(anim){const a=anim;const current=a.session.frames[Math.min(a.session.frames.length-1,Math.floor(a.t*40))];const quickMiss=a.command.kind==='grab'&&current?.claw?.missRecovery&&!current.prizes?.length;a.t+=Math.min(quickMiss?.18:.10,dt*(quickMiss?6:1.12));const target=Math.floor(a.t*40)+2;if(a.session.frames.length<target&&!a.session.done)a.session.advance(quickMiss?48:18,quickMiss?9:7);if(!a.session.done)a.t=Math.min(a.t,Math.max(0,(a.session.frames.length-1)/40));}else{x=clamp(x+(hasAimCredit(data())?move:0)*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim})}}draw();raf=requestAnimationFrame(tick)}
+ // Keep the physical simulation intact; only play the returned-claw tail faster.
+ // Run several frames ahead so a crowded pile cannot park the claw on one pose.
+ function advancePlayback(a,dt){
+  const grab=a.command.kind==='grab',frames=a.session.frames;
+  const current=frames[Math.min(frames.length-1,Math.floor(a.t*40))];
+  const settling=grab&&current?.claw?.settling;
+  const speed=settling?10:grab&&current?.claw?.phase==='emptyReturn'?2.35:grab&&current?.claw?.phase==='fall'&&current.prizes?.length?3.8:1.12;
+  const next=a.t+Math.min(settling?.24:.10,dt*speed);
+  const target=Math.floor(next*40)+(grab?24:2);
+  if(frames.length<target&&!a.session.done)a.session.advance(settling?126:grab?42:18,settling?8:grab?5:7);
+  a.t=a.session.done?next:Math.min(next,Math.max(0,(frames.length-1)/40));
+ }
+ function tick(now){
+  if(!dialog.open||!g)return;
+  const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;
+  if(anim)advancePlayback(anim,dt);
+  else{
+   x=clamp(x+(hasAimCredit(data())?move:0)*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;
+   if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){
+    settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim});
+   }
+  }
+  draw();raf=requestAnimationFrame(tick);
+ }
  // Prewarm after the menu first becomes interactive; defer if gameplay has begun.
  const scheduleWarm=()=>{if('requestIdleCallback' in window)window.requestIdleCallback(warmCrane,{timeout:1800});else setTimeout(warmCrane,400)};
  if(document.readyState==='complete')scheduleWarm();else window.addEventListener('load',scheduleWarm,{once:true});

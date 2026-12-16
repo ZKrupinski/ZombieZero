@@ -7267,7 +7267,7 @@ window.ZZProgressionSound=(cue='upgrade')=>{unlockAudio();audioCue(cue,225,1,tru
 const CRANE_TRANSIENT_HOLD={coin:.22,button:.11,downStart:.075,jawStart:.095,contact:.09,brake:.085,release:.09,prize:.12,kick:.14};
 function duckCraneBed(key,t){
  const hold=CRANE_TRANSIENT_HOLD[key],s=craneScore;
- if(hold)window.ZZAudioDirector?.duck(hold,key==='coin'||key==='button'?.49:.65);
+ if(hold&&key!=='prize')window.ZZAudioDirector?.duck(Math.min(.12,hold),key==='coin'||key==='button'?.69:.82);
  if(!hold||!s||s.ctx!==audio)return;
  const gain=s.mix.gain;
  gain.cancelScheduledValues(t);
@@ -7371,9 +7371,11 @@ window.ZZCraneAudioEvent=(key,strength=1)=>{
   }else if(key==='slip'){
    craneFriction(.095,.034*v,2150);craneMechanicalTap([[480,.055,.023,235]],0,v);
   }else if(key==='prize'){
-   craneMechanicalTap([[300,.085,.065,170],[825,.070,.038],[1880,.065,.026],[2970,.040,.017]],0,v);
-   craneMechanicalTap([[1040,.045,.031],[2580,.039,.026]],.075,v);
-   for(const [i,f] of [1047,1319,1568].entries())tone(f,.13,'triangle',.040,.09+i*.045);
+   // Audible pickup accent on the very same frame as the chute contact.
+   // Its bright upper octave cuts through on phone speakers without a delayed lead-in.
+   craneMechanicalTap([[364,.052,.046,239],[1046.5,.11,.097],[1568,.083,.047],[2093,.048,.035]],0,v);
+   tone(1318.5,.133,'triangle',.057*v,.038);
+   tone(2093,.16,'triangle',.044*v,.099);
   }else if(key==='kick'){
    craneMechanicalTap([[155,.13,.09,65],[420,.08,.055,150],[1170,.045,.034]],0,v);
    craneMechanicalTap([[640,.05,.032],[1740,.04,.027]],.065,v);
@@ -7387,7 +7389,7 @@ const CRANE_TRACKS={
  carry:{bpm:164,notes:[72,76,79,84,0,79,84,88,74,77,81,86,0,81,86,89,76,79,84,88,0,84,88,91,77,81,86,89,83,86,91,0],bass:[48,48,50,50,52,52,55,55],chords:[[60,64,67],[60,64,67],[62,65,69],[62,65,69],[64,67,72],[64,67,72],[62,67,71],[62,67,71]],type:'triangle'},
  reset:{bpm:138,notes:[60,67,72,0,62,69,74,0,64,71,76,0,67,72,79,0],bass:[48,50,52,55],type:'triangle'},
  miss:{bpm:112,notes:[76,74,72,67,0,0,0,0],bass:[48,43],type:'triangle',once:true},
- win:{bpm:168,notes:[72,0,76,81,83,0,79,84,88,0,86,91,89,93,96,0,0,0,0,0],bass:[48,45,53,55,48],chords:[[60,64,67],[57,60,64],[65,69,72],[55,59,62],[60,64,67]],type:'triangle',once:true}
+ win:{bpm:168,notes:[79,84,88,96,0,0],bass:[48,48],chords:[[60,64,67],[60,64,67]],type:'triangle',once:true}
 };
 let craneScore=null;
 function craneVoice(s,bus,midi,at,len,vol,type='triangle'){
@@ -7436,9 +7438,9 @@ function startCraneScore(){
 }
 function setCraneTrack(s,phase){
  if(s.phase===phase)return;
- const t=s.ctx.currentTime;s.phase=phase;s.index=0;s.next=t+.025;
+ const t=s.ctx.currentTime;s.phase=phase;s.index=0;s.next=phase==='win'?t:t+.025;
  // Detach old phrases with a short fade rather than letting two melodies overlap.
- const old=s.theme, fresh=s.ctx.createGain();fresh.gain.value=.0001;fresh.connect(s.filter);fresh.gain.setTargetAtTime(.8,t,.032);
+ const old=s.theme, fresh=s.ctx.createGain();fresh.gain.value=phase==='win'?.8:.0001;fresh.connect(s.filter);fresh.gain.setTargetAtTime(.8,t,phase==='win'?.009:.032);
  old.gain.setTargetAtTime(.0001,t,.028);s.theme=fresh;
  // Scheduled notes end within a beat; disconnect the faded bus after that.
  setTimeout(()=>{try{old.disconnect()}catch{}},500);
@@ -7451,7 +7453,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
   s.ambient.gain.setTargetAtTime(s.phase==='win'?.27:(s.phase==='down'||s.phase==='carry')?.40:.56,t,.12);
   if(event==='begin'){s.holdUntil=0;setCraneTrack(s,phase);}
   if(event==='win'||event==='miss'){
-   s.holdUntil=t+(event==='win'?3.85:1.10);setCraneTrack(s,event);
+   s.holdUntil=t+(event==='win'?1.23:1.10);setCraneTrack(s,event);
   }
   // A confirmed prize fanfare survives the final fall and result save.
   const desired=musicEnabled?(t<s.holdUntil?s.phase:phase):'idle';
@@ -7470,7 +7472,7 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
    s.ambientNext+=.45+(k%4)*.06;
   }
   if(window.ZZAudioDirector&&s.phase!=='win'&&s.phase!=='miss')return;
-  if(window.ZZAudioDirector&&event==='win')window.ZZAudioDirector.duck(2.0,.52);
+  if(window.ZZAudioDirector&&event==='win')window.ZZAudioDirector.duck(.58,.70);
   if(window.ZZAudioDirector&&event==='miss')window.ZZAudioDirector.duck(.85,.60);
   const track=CRANE_TRACKS[s.phase];if(!track)return;
   if(s.next<t-.25)s.next=t;
@@ -7479,11 +7481,10 @@ window.ZZCraneMusic=({active=true,phase='idle',event=null}={})=>{
    const i=s.index++,n=track.notes[i%track.notes.length],a=s.next;
    if(track.once&&i>=track.notes.length){s.next=t+.12;break;}
    if(s.phase==='win'){
-    // Original treasure-discovery fanfare: opening bell, rising broken chords,
-    // a held major resolution and sparkling tail, not an existing game melody.
-    if(n){craneVoice(s,s.theme,n,a,step*1.12,.095,'triangle');craneVoice(s,s.theme,n+12,a,.16,.038,'sine');craneVoice(s,s.theme,n-12,a,step*.80,.027,'triangle');}
-    if(i%4===0&&i<16){const chord=track.chords[Math.floor(i/4)];craneVoice(s,s.theme,track.bass[Math.floor(i/4)],a,.28,.053,'triangle');for(const m of chord)craneVoice(s,s.theme,m,a,.28,.024,'triangle');}
-    if(i===14){for(const m of [48,60,64,67,72,76,79,84])craneVoice(s,s.theme,m,a,.76,.034,'triangle');for(let k=0;k<5;k++)craneVoice(s,s.theme,[91,96,100,103,108][k],a+k*.075,.24,.027,'sine');}
+    // A short, original major flourish; the first chord is never beat-queued.
+    if(n){craneVoice(s,s.theme,n,a,step*(i===3?1.7:.86),.083,'triangle');craneVoice(s,s.theme,n+12,a,.11,.021,'sine');}
+    if(i===0){craneVoice(s,s.theme,48,a,.23,.053,'triangle');for(const m of track.chords[0])craneVoice(s,s.theme,m,a,.24,.027,'triangle');}
+    if(i===3){for(const m of [60,64,67,84])craneVoice(s,s.theme,m,a,.48,.024,'triangle');}
    }else if(s.phase==='aim'){
     // Short alternating lead and chord stabs leave space for cabinet clicks.
     const chord=track.chords[Math.floor(i/4)%track.chords.length],bass=track.bass[Math.floor(i/4)%track.bass.length];

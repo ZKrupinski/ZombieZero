@@ -16,6 +16,9 @@ motor({phase:'fall',motion:1});assert.equal(ctx.motor(),null);assert(stops.lengt
 const signatures=[];
 for(const name of ['button','joystick','contact','land','stall','tension','brake','release','prize','kick']){notes.length=0;audio.currentTime+=1;event(name);assert(notes.length>0,name);signatures.push(JSON.stringify(notes));}
 assert.equal(new Set(signatures).size,signatures.length);
+notes.length=0;audio.currentTime+=1;event('prize');
+const onset=notes.filter(([, , , , delay])=>delay===0);
+assert(onset.some(([pitch, , ,gain])=>pitch>1000&&gain>.08),'pickup has present upper harmonic at contact, before decorative notes');
 mix.length=0;audio.currentTime+=1;event('coin');
 assert.deepEqual(mix.map(v=>v[0]),[audio.currentTime,.42,1]);
 assert(mix[1][2]<.012&&mix[2][1]>audio.currentTime+.20&&mix[2][1]<audio.currentTime+.23);

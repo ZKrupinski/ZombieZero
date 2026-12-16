@@ -9,6 +9,8 @@ const hashes=menus.map(name=>{
  return crypto.createHash('sha256').update(asset).digest('hex');
 });
 assert.equal(new Set(hashes).size,4);
+const crane=read('assets/crane-audio-v711/claw.mp3');
+assert(crane.length>100000&&crane.length<200000&&!crane.equals(read('assets/menu-audio-v675/claw.mp3')));
 const param=()=>({value:0,setTargetAtTime(){},cancelScheduledValues(){}});
 const node=()=>({gain:param(),connect(){},disconnect(){}});
 const tracks=[], held=new Map(), fetched=[];
@@ -36,7 +38,7 @@ const name=i=>tracks[i].buffer.key.split('/').at(-1);
  assert.equal(tracks.at(-1).stopTime,2.2,'original battle begins only after menu bus stops');
  a.setScene('paused',true,true);await flush();assert.equal(tracks.length,last,'no garage music injected on battle pause');
  const k='https://example.test/zz/assets/audio-v639/stage-start.mp3';assert.ok(fetched.includes(k),'legacy jingles retained');
- const bed='https://example.test/zz/assets/menu-audio-v675/claw.mp3';
+ const bed='https://example.test/zz/assets/crane-audio-v711/claw.mp3';
  assert.ok(fetched.includes(bed),'claw uses one arranged music bed');
  const deferred='https://example.test/zz/assets/menu-audio-v675/garage.mp3';
  const fresh={...context,currentTime:4};
