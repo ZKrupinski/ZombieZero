@@ -133,6 +133,17 @@ function prepareNextClubs(){
  return {seed,pair};
 }
 let muted=linked?.sound===false,ac=null,previousHUD='';
+let soccerMusic=null,musicEnabled=true;
+try{const preference=localStorage.getItem('zz-soccer-bgm');musicEnabled=preference===null?(embedded?window.parent.document.getElementById('bgm')?.getAttribute('aria-pressed')!=='false':true):preference!=='off';}catch{}
+function syncSoccerMusic(){
+ if(!ac||!window.ZZSoccerMusic)return;
+ try{
+  const active=playing&&!paused&&!muted&&musicEnabled&&!document.hidden&&!options.open;
+  if(active&&!soccerMusic)soccerMusic=window.ZZSoccerMusic.create(ac);
+  soccerMusic?.sync(active);
+ }catch{}
+}
+function updateSoccerMusicButton(){const button=$('soc-bgm');if(button){button.textContent=musicEnabled?'BGM ON':'BGM OFF';button.setAttribute('aria-pressed',String(musicEnabled));}}
 $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');
 $('sound').setAttribute('aria-pressed',String(!muted));
 const sheets=new Map();
@@ -208,6 +219,7 @@ function matchCue(name,seed,x,gain,priority=0){
  if(pan){pan.pan.value=Math.max(-.53,Math.min(.53,(x-CX)/W));level.connect(pan);pan.connect(sfxMaster);}
  else level.connect(sfxMaster);
  matchVoices.add(voice);source.onended=()=>{matchVoices.delete(voice);source.disconnect();level.disconnect();pan?.disconnect();};source.start();
+ if(name==='crowd'||name==='away')soccerMusic?.duck(name==='crowd'?2.15:1.95);
  return true;
 }
 function originalCue(name,seed){
@@ -440,7 +452,8 @@ $('pause-main-menu').onclick=returnToMain;
 $('soc-loading-back').onclick=returnToMain;
 $('soc-retry').onclick=()=>{void screen();initSound();start(true)};
 $('back').addEventListener('click',e=>{if(embedded){e.preventDefault();returnToMain();}});
-$('sound').onclick=()=>{muted=!muted;localize();if(!muted)initSound();syncMatchSound();};
+$('sound').onclick=()=>{muted=!muted;localize();if(!muted)initSound();syncMatchSound();syncSoccerMusic();};
+$('soc-bgm').onclick=()=>{musicEnabled=!musicEnabled;try{localStorage.setItem('zz-soccer-bgm',musicEnabled?'on':'off');}catch{}updateSoccerMusicButton();if(musicEnabled)initSound();syncSoccerMusic();};
 const kickAccess=()=>{void screen();initSound();};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('button,a,select,dialog'))kickAccess();},{capture:true});
 const plays=new Set(['ArrowLeft','ArrowRight','KeyA','KeyD']);
@@ -451,7 +464,8 @@ window.addEventListener('keydown',e=>{
  if(plays.has(e.code)){kickAccess();e.preventDefault();inputX=null;keys.add(e.code);}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>pause(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
+window.addEventListener('blur',()=>{pause(true);syncSoccerMusic();});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);syncSoccerMusic();});
+window.addEventListener('pagehide',()=>soccerMusic?.stop(true));
 const touchZone=c.closest('.stage'),pinned=x=>Math.max(S.X0+24,Math.min(S.X1-24,x));
 touchZone.append(goalScreen);
 function slide(e){
@@ -1220,7 +1234,8 @@ function frame(now){
   for(let j=scoredBalls.length-1;j>=0;j--)if((scoredBalls[j].age+=dt)>=GOAL_VISUAL)scoredBalls.splice(j,1);
   for(let end=0;end<2;end++)if(netImpulse[end]?.age>=GOAL_VISUAL)netImpulse[end]=null;
  }
+ if(typeof syncSoccerMusic==='function')syncSoccerMusic();
  if(hasMatch)render();requestAnimationFrame(frame);
 }
-localize();if(embedded)initSound();start();requestAnimationFrame(frame);
+localize();updateSoccerMusicButton();if(embedded)initSound();start();requestAnimationFrame(frame);
 })();
