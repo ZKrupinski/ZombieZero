@@ -27,5 +27,5 @@ assert(s.includes('function render(){\n if(!restoreRenderTransform())return;'));
 assert(s.includes("c.addEventListener('contextrestored'"));
 assert(s.includes('scoreBoards.fill(null);groundStamps.clear();trailLight=null;'));
 assert(s.includes('if(document.hidden){previous=0;acc=0;requestAnimationFrame(frame);return;}'));
-assert(html.includes('zombie-soccer-view.js?v=716')&&html.includes('zombie-soccer-audio.js?v=715')&&html.includes('zombie-soccer-music.js?v=714'));
+assert(Number(html.match(/zombie-soccer-view\.js\?v=(\d+)/)?.[1])>=716&&Number(html.match(/zombie-soccer-audio\.js\?v=(\d+)/)?.[1])>=715&&Number(html.match(/zombie-soccer-music\.js\?v=(\d+)/)?.[1])>=714);
 console.log('PASS v716 same-size canvas state recovery, resize, lost context, hidden frame guard and preserved match pause');

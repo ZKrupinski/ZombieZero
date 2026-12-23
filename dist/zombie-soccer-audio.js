@@ -1,5 +1,5 @@
-/* Original nonverbal arcade Foley. Generate a small, deterministic sound bank
-   once per match session. No downloads, voice samples or per-frame synthesis. */
+/* Original nonverbal arcade Foley. Generate a small deterministic fallback
+   bank once; the two baked player celebrations load once per audio context. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -97,8 +97,8 @@
  const GOAL_CONTACT_SECONDS=.095;
  // High-register fictional creature crowd, no adult baritone layer.
  const CHANT_RATE=12000;
- function stadiumVoice(away,index,seed){
- const rand=noise(seed),d=away?1.62+rand()*.17:1.52+rand()*.19;
+ function stadiumVoice(away,index,seed,extended=false){
+ const rand=noise(seed),d=(away?1.62+rand()*.17:1.52+rand()*.19)*(extended?1.68:1);
  const a=new Float32Array(Math.ceil(d*CHANT_RATE)),weights=new Float64Array(16);
  const f0=away?285+index%9*24+rand()*12:365+index%11*28+rand()*16;
  const scale=1+rand()*.11,rate=5+rand()*2,offset=rand()*TAU;
@@ -127,8 +127,8 @@
  }
  return a;
 }
- function crowd(away){
- const d=away?2.12:2.35,n=Math.ceil(d*RATE),left=new Float32Array(n),right=new Float32Array(n),rand=noise(away?533:882);
+ function crowd(away,extended=false){
+ const d=away?2.12:extended?3.45:2.35,n=Math.ceil(d*RATE),left=new Float32Array(n),right=new Float32Array(n),rand=noise(away?533:882);
  const contact=Math.round(GOAL_CONTACT_SECONDS*RATE),onset=0;
  const attackNoise=band(1840,1700),meshNoise=band(3460,2280);
  for(let i=contact;i<contact+.22*RATE;i++){
@@ -140,7 +140,7 @@
  // 26 independently pitched, staggered and spatially scattered voices,
  // no singled-out narrator. Four front-row voices begin at the score event.
  for(let i=0;i<26;i++){
-  const v=stadiumVoice(away,i,(away?1301:811)+i*91);
+  const v=stadiumVoice(away,i,(away?1301:811)+i*91,extended);
   const pan=(i%2?-1:1)*(.28+.69*((i*7%13)/12));
   const start=onset+Math.round((i<4?0:.005+(i-4)*.0028+Math.abs(rand())*.016)*RATE);
   const l=Math.sqrt(.5-pan*.5),r=Math.sqrt(.5+pan*.5);
@@ -158,7 +158,7 @@
  // Bright, irregular applause on scoring only. No noise wash on boos.
  if(!away){
   const clap=band(2700,2100);
-  for(let j=0;j<36;j++){
+  for(let j=0;j<(extended?62:36);j++){
    const start=onset+Math.round((.07+j*.037+Math.abs(rand())*.10)*RATE),pan=rand();
    for(let k=0;k<.045*RATE&&start+k<n;k++){
     const t=k/RATE,x=clap(rand())*.095*smooth(t/.002)*Math.exp(-t*125);
@@ -178,11 +178,30 @@
   return {
    whistle:[put(whistle())],
    crowd:[put(crowd(false))],
+   crowdDirect:[put(crowd(false,true))],
    away:[put(crowd(true))],
    groan:variants(6,i=>put(clip([cartoon(.16+i*.017,196+i*18,191+i)],.68))),
    effortBoy:variants(4,i=>put(childEffort(false,i))),
    effortGirl:variants(4,i=>put(childEffort(true,i)))
   };
  }
- return {build,effortCueForHero,GOAL_CONTACT_SECONDS};
+ // Preload compressed score clips while art loads. Decode only once the game
+ // owns an AudioContext; a failed load keeps the deterministic fallback.
+ const celebrations={crowd:'goal-cheer-v717.mp3',crowdDirect:'goal-direct-v717.mp3'};
+ let encoded=null;
+ function preloadCelebrations(){
+  if(typeof document==='undefined'||typeof fetch!=='function')return;
+  encoded??=Object.entries(celebrations).map(([key,file])=>[key,fetch(new URL('./assets/soccer-audio-v717/'+file,document.baseURI)).then(r=>{
+   if(!r.ok)throw Error('Celebration load failed');return r.arrayBuffer();
+  }).catch(()=>null)]);
+ }
+ function loadCelebrations(ac,bank){
+  if(!bank||!ac.decodeAudioData)return Promise.resolve();
+  preloadCelebrations();
+  return Promise.all((encoded||[]).map(async ([key,pending])=>{
+   try{const bytes=await pending;if(bytes)bank[key]=[await ac.decodeAudioData(bytes.slice(0))];}catch{}
+  }));
+ }
+ preloadCelebrations();
+ return {build,loadCelebrations,effortCueForHero,GOAL_CONTACT_SECONDS};
 });

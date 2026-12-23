@@ -201,6 +201,7 @@ function initSound(){
   if(!ac){ac=host('audio-context')||new (window.AudioContext||window.webkitAudioContext)();
    sfxMaster=ac.createGain();sfxMaster.gain.value=.39;sfxMaster.connect(ac.destination);
    matchBank=window.ZZSoccerAudio?.build(ac);
+   window.ZZSoccerAudio?.loadCelebrations(ac,matchBank);
    window.ZZAudioFXBank?.render(ac).then(bank=>{sfxBank=bank}).catch(()=>{});
   }
   if(ac.state==='suspended')void ac.resume().catch(()=>{});
@@ -212,20 +213,28 @@ function syncMatchSound(){
 }
 function matchCue(name,seed,x,gain,priority=0){
  const bank=matchBank?.[name];if(!bank)return false;
+ if(priority>=3){
+  for(const v of matchVoices){
+   if(v.priority<3)continue;
+   if(v.priority>priority&&ac.currentTime-v.started<.22)return true;
+   // Replace the previous score instead of letting long celebrations pile up.
+   try{v.level.gain.setTargetAtTime(0,ac.currentTime,.012);v.source.stop(ac.currentTime+.045);}catch{}
+   matchVoices.delete(v);
+  }
+ }
  if(matchVoices.size>=4){
   const old=[...matchVoices].filter(v=>v.priority<priority).sort((a,b)=>a.priority-b.priority)[0];
   if(!old)return false;
   try{old.source.stop();}catch{}
   matchVoices.delete(old);
  }
- const source=ac.createBufferSource(),level=ac.createGain(),voice={source,priority};
+ const source=ac.createBufferSource(),level=ac.createGain(),voice={source,priority,name,level,started:ac.currentTime};
  source.buffer=bank[seed%bank.length];level.gain.value=gain;
  source.connect(level);
  const pan=source.buffer.numberOfChannels===1&&ac.createStereoPanner?ac.createStereoPanner():null;
  if(pan){pan.pan.value=Math.max(-.53,Math.min(.53,(x-CX)/W));level.connect(pan);pan.connect(sfxMaster);}
  else level.connect(sfxMaster);
  matchVoices.add(voice);source.onended=()=>{matchVoices.delete(voice);source.disconnect();level.disconnect();pan?.disconnect();};source.start();
- if(name==='crowd'||name==='away')soccerMusic?.duck(name==='crowd'?2.15:1.95);
  return true;
 }
 function originalCue(name,seed){
@@ -238,12 +247,13 @@ function cue(type,seed=0,e={}){
  if(muted||!ac||ac.state!=='running')return;
  const quiet=['wall','bump','bodyBump','return','volley','teamPass','tackle','receive'].includes(type);
  const scoring=type==='goal'||type==='own';
- const gate=scoring?'score-contact':type==='return'?'return:'+e.team:type;
+ const direct=scoring&&e.team===0&&e.direct===true;
+ const gate=scoring?(direct?'score-direct':'score-contact'):type==='return'?'return:'+e.team:type;
  if(ac.currentTime-(soundAt.get(gate)??-10)<(type==='bump'?.18:type==='return'?.14:quiet?.11:.22))return;
  soundAt.set(gate,ac.currentTime);
  const x=e.x??CX;
  if(type==='whistle'&&matchCue('whistle',seed,CX,.62,2))return;
- if(scoring&&matchCue(e.team===0?'crowd':'away',seed,CX,e.team===0?1.12:1.02,3))return;
+ if(scoring&&matchCue(e.team===0?(direct?'crowdDirect':'crowd'):'away',seed,CX,e.team===0?1.12:1.02,direct?4:3))return;
  if(type==='bump')matchCue('groan',seed,x,.49);
  if(type==='return'||type==='superShot'){
   const voice=window.ZZSoccerAudio?.effortCueForHero(match[e.team]?.id);

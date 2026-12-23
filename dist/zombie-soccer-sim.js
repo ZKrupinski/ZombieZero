@@ -68,11 +68,11 @@ const keeperY=team=>base(team)+sign(team)*39;
 const axis=v=>clamp(Number(v)||0,-1,1);
 function rng(s){let x=s.rng|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0;return s.rng/4294967296}
 function emit(s,type,p=null){
- s.events.push({id:++s.eventId,tick:s.tick,type,team:p?.team??null,x:p?.x??CX,y:p?.y??CY,...(p?.skill?{skill:p.skill}:{}),...(p?.ballId!=null?{ballId:p.ballId}:{}),...(p?.stacked?{stacked:true}:{}),...(type==='ballRetire'?{vx:p.vx,vy:p.vy,owner:p.owner,special:p.special}:{} )});
+ s.events.push({id:++s.eventId,tick:s.tick,type,team:p?.team??null,x:p?.x??CX,y:p?.y??CY,...(p?.skill?{skill:p.skill}:{}),...(p?.ballId!=null?{ballId:p.ballId}:{}),...(p?.stacked?{stacked:true}:{}),...(p?.direct?{direct:true}:{}),...(type==='ballRetire'?{vx:p.vx,vy:p.vy,owner:p.owner,special:p.special}:{} )});
  if(s.events.length>36)s.events.shift();
 }
 function ball(s,x,y,vx,vy,team=-1){
- return {id:++s.ballId,x,y,vx,vy,team,owner:null,carry:0,lock:0,inv:0,loose:0,last:-1,pass:null,links:0,touchTeam:team,playTeam:team,cleanKick:team>=0,goalMouth:null,special:null};
+ return {id:++s.ballId,x,y,vx,vy,team,owner:null,carry:0,lock:0,inv:0,loose:0,last:-1,pass:null,links:0,touchTeam:team,playTeam:team,cleanKick:team>=0,directPlayerShot:false,goalMouth:null,special:null};
 }
 function kickoff(s,team){
  const striker=s.z.find(z=>z.team===team&&z.role===2);
@@ -378,7 +378,7 @@ function keeperReturn(s,k,b,px=b.x,py=b.y){
  const contact={team:k.team,x:hit.x,y:hit.y,ballId:b.id};
  const front=k.y+(dy<0?hit.box.t:hit.box.d);
  b.pass=null;b.links=0;b.y=front+dy*(BALL_R+1);b.x=clamp(hit.x,X0+BALL_R,X1-BALL_R);
- b.owner=null;b.team=k.team;b.touchTeam=k.team;b.playTeam=k.team;b.cleanKick=true;b.last=k.id;b.lock=.13;b.inv=.075;b.loose=0;b.boost=clamp((pace-390)/370,.18,.54);
+ b.owner=null;b.team=k.team;b.touchTeam=k.team;b.playTeam=k.team;b.cleanKick=true;b.directPlayerShot=k.team===0;b.last=k.id;b.lock=.13;b.inv=.075;b.loose=0;b.boost=clamp((pace-390)/370,.18,.54);
  loseShot(s,1-k.team);
  const special=specialReturn(s,k,b,bend,offset,pace);
  if(!special)setVelocity(b,bend,dy,pace*(k.team===1&&s.cpuRival?s.difficulty.keeper.shot:1));
@@ -430,7 +430,7 @@ function volleyStep(s,z){
  const vx=clamp((target-z.x)/Math.max(90,Math.abs(base(1-z.team)-z.y))+(rng(s)-.5)*.07,-1.45,1.45);
  setVelocity(b,vx,vy*steep,(517+rng(s)*54)*CLUBS[z.kind].shot*s.difficulty.zombie[z.team].shot);
  b.x=clamp(b.x+Math.sign(b.vx)*2,X0+BALL_R,X1-BALL_R);
- b.y=z.y+vy*(z.r+BALL_R+2);clearZombieBall(z,b,b.vx,b.vy);b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.pass=null;b.lock=.24;b.inv=.14;b.boost=.28;
+ b.y=z.y+vy*(z.r+BALL_R+2);clearZombieBall(z,b,b.vx,b.vy);b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.directPlayerShot=false;b.pass=null;b.lock=.24;b.inv=.14;b.boost=.28;
  z.stun=.10;z.fall=.16;s.volley=null;s.stats.volleys++;trackShot(s,z.team);emit(s,'volley',at);return true;
 }
 // In open play exactly one defender closes down. The other backs stay
@@ -474,7 +474,7 @@ function teamTackle(s,z,b){
  // A reckless lunge opens space instead of starting a stoppage.
  if(rng(s)<mix(.41,.19,tune.read)){z.stun=.43;z.fall=.57;s.stats.whiff++;emit(s,'whiff',z);return false;}
  owner.kx=dx/d*club.tacklePower;owner.ky=dy/d*club.tacklePower;owner.stun=.45;owner.fall=.63;
- b.owner=z.id;b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.carry=.54+rng(s)*.22;b.carryDir=sign(z.team);b.links=0;b.carrySide=null;placeCarryBall(s,z,b);
+ b.owner=z.id;b.last=z.id;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.directPlayerShot=false;b.carry=.54+rng(s)*.22;b.carryDir=sign(z.team);b.links=0;b.carrySide=null;placeCarryBall(s,z,b);
  s.stats.tackles[z.team]++;contestAt(s,z.team,{x:(z.x+owner.x)*.5,y:(z.y+owner.y)*.5},true);loseShot(s,1-z.team);emit(s,'tackle',z);return true;
 }
 function outlet(s,z,b){
@@ -498,7 +498,7 @@ function outlet(s,z,b){
  return best;
 }
 function releaseCarry(s,z,b){
- b.owner=null;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.last=z.id;b.inv=.075;b.lock=.24;
+ b.owner=null;b.team=z.team;b.touchTeam=z.team;b.playTeam=z.team;b.cleanKick=true;b.directPlayerShot=false;b.last=z.id;b.inv=.075;b.lock=.24;
  const club=CLUBS[z.kind],tune=s.difficulty.zombie[z.team],ready=z.stun===0,p=ready&&(b.links||0)<club.links?outlet(s,z,b):null;
  if(p&&(z.role!==2||(z.y-CY)*sign(z.team)<12)&&rng(s)<club.passBias*tune.pass*(s.overtime?.66:1)){
   const dx=p.x-z.x,dy=p.y-z.y,d=Math.hypot(dx,dy)||1,pace=club.passPace;
@@ -608,7 +608,7 @@ function keeperBodyContacts(s){
    b.x=clamp(z.x+side*7,X0+BALL_R,X1-BALL_R);
    b.y=clamp(z.y+forward*21,Y0+BALL_R,Y1-BALL_R);
    setVelocity(b,side*.48,forward,270);clearZombieBall(z,b,b.vx,b.vy);
-   b.team=b.touchTeam=b.playTeam=-1;b.cleanKick=false;b.last=z.id;b.lock=.22;b.inv=.08;b.loose=0;b.boost=0;
+   b.team=b.touchTeam=b.playTeam=-1;b.cleanKick=false;b.directPlayerShot=false;b.last=z.id;b.lock=.22;b.inv=.08;b.loose=0;b.boost=0;
   }
   s.stats.bodyBumps[k.team]++;
   emit(s,'bodyBump',{team:k.team,x:hit.x,y:hit.y});
@@ -645,6 +645,8 @@ function zombieContact(s,b,px,py){
   if(b.special&&(b.special.hitIds&(1<<z.id)))continue;
   const cross=sweptActor(z,b,px,py,false);
   if(!cross)continue;
+  // A zombie touch cancels the clean player shot even if a skill pierces it.
+  b.directPlayerShot=false;
   const incoming=b.playTeam===1-z.team&&b.vy*sign(z.team)< -155&&!b.pass&&(z.y-CY)*sign(z.team)<0;
   if(contested(s,z,b))contestAt(s,z.team,cross,incoming);
   if(b.special?.skill==='power'&&!b.special.pierce&&!b.special.hits){powerPush(s,b,z,cross);return;}
@@ -696,7 +698,8 @@ function goal(s,b,team){
  const own=b.cleanKick===true&&b.playTeam===1-team;if(own)s.stats.own++;
  Object.assign(s.support[team],{misses:0,shot:0});
  loseShot(s,1-team);
- s.score[team]++;emit(s,own?'own':'goal',{team,x:b.x,y:b.y,ballId:b.id});
+ const direct=team===0&&!own&&b.directPlayerShot===true;
+ s.score[team]++;emit(s,own?'own':'goal',{team,x:b.x,y:b.y,ballId:b.id,direct});
  if(s.overtime){s.phase='end';emit(s,'end');return;}
  const at=s.balls.indexOf(b);
  if(at===0)recycleAfterGoal(s,1-team);
@@ -761,7 +764,7 @@ function stepBall(s,b){
   }
  }
  zombieContact(s,b,px,py);
- if(Math.abs(b.vy)<65){b.loose+=DT;if(b.loose>.74){b.vy=(b.y<CY?1:-1)*171;b.loose=0;}}
+ if(Math.abs(b.vy)<65){b.loose+=DT;if(b.loose>.74){b.directPlayerShot=false;b.vy=(b.y<CY?1:-1)*171;b.loose=0;}}
  else b.loose=0;
 }
 function tick(s,commands=[]){

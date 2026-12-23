@@ -43,11 +43,11 @@
   const b=ac.createBuffer(2,length,RATE);b.copyToChannel(l,0);b.copyToChannel(r,1);return b;
  }
  function create(ac){
-  let buffer=null,voice=null,offset=0,duckUntil=0;
+  let buffer=null,voice=null,offset=0;
   function stop(reset=false){
    if(voice){const {source,gain,started}=voice;offset=(offset+Math.max(0,ac.currentTime-started))%buffer.duration;voice=null;
     try{gain.disconnect();source.stop();source.disconnect();}catch{}}
-   duckUntil=0;if(reset)offset=0;
+   if(reset)offset=0;
   }
   function sync(active){
    if(!active||ac.state!=='running'){if(voice)stop();return;}
@@ -57,12 +57,7 @@
    source.buffer=buffer;source.loop=true;gain.gain.value=0;gain.gain.setTargetAtTime(LEVEL,t,.035);
    source.connect(gain);gain.connect(ac.destination);source.start(t,offset);voice={source,gain,started:t};
   }
-  function duck(seconds=1.9){
-   if(!voice)return;
-   const t=ac.currentTime,g=voice.gain.gain;duckUntil=Math.max(duckUntil,t+seconds);
-   g.cancelScheduledValues(t);g.setTargetAtTime(LEVEL*.25,t,.022);g.setTargetAtTime(LEVEL,duckUntil,.18);
-  }
-  return {sync,stop,duck};
+  return {sync,stop};
  }
  return {create,render,BPM,BARS};
 });

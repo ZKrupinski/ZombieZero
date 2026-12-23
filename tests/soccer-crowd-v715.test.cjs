@@ -13,5 +13,5 @@ for(const key of ['crowd','away']){
  assert(high/total>.034,'bright cartoon crowd');
 }
 const html=fs.readFileSync('dist/zombie-soccer.html','utf8');
-assert(html.includes('zombie-soccer-audio.js?v=715')&&html.includes('zombie-soccer-music.js?v=714'));
+assert(Number(html.match(/zombie-soccer-audio\.js\?v=(\d+)/)?.[1])>=715&&Number(html.match(/zombie-soccer-music\.js\?v=(\d+)/)?.[1])>=714);
 console.log('PASS v715 immediate high-register cheer and boo with synchronized net strike');
