@@ -8,7 +8,8 @@ for(const key of ['crowd','away']){
  const {pcm:[l,r],channels,frames,rate}=bank[key][0],at=t=>Math.round(t*rate);
  assert.equal(channels,2);
  assert(frames/rate>=2.1);
- assert(l.slice(0,at(GOAL_STRIKE)).every(v=>v===0),'no crowd before the net strike');
+ assert(rms(l.slice(at(.002),at(.020)))>.025,'v715 immediate vocal attack at the score event');
+ assert(rms(l.slice(at(.005),at(.06)).map((v,i)=>v-r[at(.005)+i]))>.035,'early stereo crowd before synchronized net strike');
  assert(rms(l.slice(at(.095),at(.133)))>rms(l.slice(at(.25),at(.39)))*1.15,'defined net transient');
  assert(rms(l.slice(at(.7),at(1.45)))>.1,'sustained crowd body');
  assert(rms(l.slice(at(.4),at(1.2)).map((v,i)=>v-r[at(.4)+i]))>.12,'wide stands');

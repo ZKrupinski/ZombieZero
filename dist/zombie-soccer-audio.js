@@ -91,84 +91,84 @@
   }
   return result;
  }
- // One stereo cue: score-line crossing, a dry net strike, then the stands.
+ // One stereo cue: immediate cartoon crowd, with synchronized net strike.
  // Bake the vocal banks, room reflections and impact into the same voice
  // so multiball goals cannot pile up separate sub hits and long cheers.
  const GOAL_CONTACT_SECONDS=.095;
- // Distinct stadium cheer and boo, deterministic pre-rendered stereo Foley.
- const CHANT_RATE=8000;
+ // High-register fictional creature crowd, no adult baritone layer.
+ const CHANT_RATE=12000;
  function stadiumVoice(away,index,seed){
- const rand=noise(seed),d=away?1.55+rand()*.15:1.43+rand()*.20;
+ const rand=noise(seed),d=away?1.62+rand()*.17:1.52+rand()*.19;
  const a=new Float32Array(Math.ceil(d*CHANT_RATE)),weights=new Float64Array(16);
- const f0=away?115+index%9*12+rand()*9:175+index%11*23+rand()*18;
- const scale=1+rand()*.18,rate=4+rand()*1.5,offset=rand()*TAU;
+ const f0=away?285+index%9*24+rand()*12:365+index%11*28+rand()*16;
+ const scale=1+rand()*.11,rate=5+rand()*2,offset=rand()*TAU;
  let phase=rand()*TAU;
  const res=(hz,center,width)=>1/(1+((hz-center)/width)**2);
  for(let i=0;i<a.length;i++){
   const t=i/CHANT_RATE,u=t/d;
   // Boo holds a rounded /u/ with a descending contour. Cheers open
   // into /a/ immediately, with independent rising whoops in the stands.
-  const open=away?.035+.035*Math.sin(TAU*u):.32+.68*smooth(u/.20);
-  const bend=away?1.08-.27*smooth(u):.87+.53*smooth(u/.24)-.27*smooth((u-.4)/.6);
-  const f=f0*(bend+.055*Math.sin(TAU*rate*t+offset)+.025*rand());
+  const open=away?.05+.035*Math.sin(TAU*u):.45+.48*smooth(u/.09)+.07*Math.sin(TAU*(1.5*u+index*.11));
+  const bend=away?1.07-.16*smooth(u)+.045*Math.sin(TAU*2*u):.90+.34*smooth(u/.11)-.14*smooth((u-.4)/.6)+.09*Math.sin(TAU*(2.1*u+index*.13));
+  const f=f0*(bend+.040*Math.sin(TAU*rate*t+offset)+.009*rand());
   phase=(phase+TAU*f/CHANT_RATE)%TAU;
   if(i%8===0){
-   const f1=(285+520*open)*scale,f2=(650+720*open)*scale;
+   const f1=(470+530*open)*scale,f2=(1000+1050*open)*scale;
    for(let h=1;h<=weights.length;h++){
     const hz=h*f;
-    weights[h-1]=(.06+1.08*res(hz,f1,away?100:185)+.76*res(hz,f2,away?125:245)+
-     (away?.08:.28)*res(hz,2500*scale,410))/Math.sqrt(h)*smooth((3700-hz)/750);
+    weights[h-1]=(.05+.96*res(hz,f1,away?130:210)+.92*res(hz,f2,away?155:300)+
+     (away?.17:.44)*res(hz,3200*scale,520))/Math.sqrt(h)*smooth((5450-hz)/900);
    }
   }
   const c=Math.cos(phase),twice=2*c;let last=1,cur=c,v=0;
   for(const w of weights){v+=cur*w;const next=twice*cur-last;last=cur;cur=next;}
-  const flutter=away?.87+.13*Math.sin(TAU*(2.1+index*.04)*t+offset):.76+.24*Math.sin(TAU*(3.2+index*.08)*t+offset);
-  a[i]=(v+(away?.018:.05)*rand())*env(t,d,away?.15:.065,away?.34:.29)*flutter;
+  const flutter=away?.90+.10*Math.sin(TAU*(2.8+index*.04)*t+offset):.75+.25*Math.sin(TAU*(4.1+index*.08)*t+offset);
+  a[i]=(v+(away?.010:.023)*rand())*env(t,d,.006+index%4*.002,away?.30:.25)*flutter;
  }
  return a;
 }
  function crowd(away){
  const d=away?2.12:2.35,n=Math.ceil(d*RATE),left=new Float32Array(n),right=new Float32Array(n),rand=noise(away?533:882);
- const contact=Math.round(GOAL_CONTACT_SECONDS*RATE),onset=contact+Math.round(.035*RATE);
+ const contact=Math.round(GOAL_CONTACT_SECONDS*RATE),onset=0;
  const attackNoise=band(1840,1700),meshNoise=band(3460,2280);
  for(let i=contact;i<contact+.22*RATE;i++){
   const t=(i-contact)/RATE,pop=smooth(t/.002)*Math.exp(-t*32);
-  const body=pop*(1.38*Math.sin(TAU*(59*t+.63*(1-Math.exp(-t*62))))+.48*Math.sin(TAU*176*t));
-  const snap=smooth(t/.0015)*Math.exp(-t*76)*(.75*attackNoise(rand())+.46*meshNoise(rand()));
+  const body=pop*(1.65*Math.sin(TAU*(98*t+.63*(1-Math.exp(-t*62))))+.95*Math.sin(TAU*245*t));
+  const snap=smooth(t/.0015)*Math.exp(-t*76)*(.95*attackNoise(rand())+.75*meshNoise(rand()));
   left[i]+=body+snap;right[i]+=body+snap;
  }
  // 26 independently pitched, staggered and spatially scattered voices,
- // no singled-out narrator. The late surge reads as a whole stadium.
+ // no singled-out narrator. Four front-row voices begin at the score event.
  for(let i=0;i<26;i++){
   const v=stadiumVoice(away,i,(away?1301:811)+i*91);
   const pan=(i%2?-1:1)*(.28+.69*((i*7%13)/12));
-  const start=onset+Math.round((.014+i*.007+Math.abs(rand())*.065)*RATE);
+  const start=onset+Math.round((i<4?0:.005+(i-4)*.0028+Math.abs(rand())*.016)*RATE);
   const l=Math.sqrt(.5-pan*.5),r=Math.sqrt(.5+pan*.5);
   const gain=(away?.24:.23)*(1+rand()*.22);
-  const early=Math.round((.038+i*.001)*RATE),late=Math.round((.109+i*.002)*RATE);
+  const early=Math.round((.026+i*.001)*RATE),late=Math.round((.082+i*.002)*RATE);
   for(let k=start;k<n;k++){
    const j=(k-start)*CHANT_RATE/RATE,at=j|0;if(at>=v.length-1)break;
-   const t=(k-contact)/RATE;
-   const x=mix(v[at],v[at+1],j-at)*gain*(.38+.62*smooth((t-.23)/.26));
+   const t=k/RATE;
+   const x=mix(v[at],v[at+1],j-at)*gain*(.65+.35*smooth((t-.07)/.14));
    left[k]+=x*l;right[k]+=x*r;
-   if(k+early<n){left[k+early]+=x*r*.20;right[k+early]+=x*l*.20;}
-   if(k+late<n){left[k+late]+=x*l*.12;right[k+late]+=x*r*.12;}
+   if(k+early<n){left[k+early]+=x*r*.19;right[k+early]+=x*l*.19;}
+   if(k+late<n){left[k+late]+=x*l*.10;right[k+late]+=x*r*.10;}
   }
  }
  // Bright, irregular applause on scoring only. No noise wash on boos.
  if(!away){
-  const clap=band(2200,1750);
+  const clap=band(2700,2100);
   for(let j=0;j<36;j++){
-   const start=onset+Math.round((.17+j*.037+Math.abs(rand())*.10)*RATE),pan=rand();
+   const start=onset+Math.round((.07+j*.037+Math.abs(rand())*.10)*RATE),pan=rand();
    for(let k=0;k<.045*RATE&&start+k<n;k++){
-    const t=k/RATE,x=clap(rand())*.10*smooth(t/.002)*Math.exp(-t*125);
+    const t=k/RATE,x=clap(rand())*.095*smooth(t/.002)*Math.exp(-t*125);
     left[start+k]+=x*(1-pan)*.5;right[start+k]+=x*(1+pan)*.5;
    }
   }
  }
  for(let i=0;i<n;i++){
   const fade=smooth((n-1-i)/(.19*RATE));
-  left[i]=Math.tanh(left[i]*1.22)*fade;right[i]=Math.tanh(right[i]*1.22)*fade;
+  left[i]=Math.tanh(left[i]*1.14)*fade;right[i]=Math.tanh(right[i]*1.14)*fade;
  }
  return clip([left,right],away?.73:.78);
 }
