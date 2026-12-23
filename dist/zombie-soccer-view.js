@@ -284,7 +284,7 @@ function nextPitch(){
   }
   if(pitchDeck.at(-1)===lastPitchId)[pitchDeck[0],pitchDeck[pitchDeck.length-1]]=[pitchDeck.at(-1),pitchDeck[0]];
  }
- const id=pitchDeck.pop(),src='./soccer-pitches/'+id+'.webp?v=699';
+ const id=pitchDeck.pop(),src='./soccer-pitches/'+id+'.webp?v=699-v712-approved-pitches';
  return {id,image:art(src)};
 }
 function commitPitch(next){
