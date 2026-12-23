@@ -106,13 +106,19 @@ function fitRenderSurface(){
  // on very large displays. Only the moving layer uses a canvas per frame.
  const density=Math.min(dpr,3,2304/Math.max(width,height),Math.sqrt(2250000/(width*height)));
  const rw=Math.max(1,Math.floor(width*density)),rh=Math.max(1,Math.floor(height*density));
- if(c.width===rw&&c.height===rh)return;
  if(c.width!==rw)c.width=rw;
  if(c.height!==rh)c.height=rh;
- renderScale=rw/W;
- g.setTransform(rw/W,0,0,rh/H,0,0);
- g.imageSmoothingEnabled=true;
- g.imageSmoothingQuality='medium';
+ restoreRenderTransform();
+}
+// Canvas state may be reset by Android's GPU/context recovery without a
+// resize. Always restore the absolute logical-to-backing-store transform.
+function restoreRenderTransform(){
+ if(g.isContextLost?.())return false;
+ renderScale=c.width/W;
+ g.setTransform(renderScale,0,0,c.height/H,0,0);
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';
+ return true;
 }
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitRenderSurface).observe(c);
 
@@ -464,8 +470,28 @@ window.addEventListener('keydown',e=>{
  if(plays.has(e.code)){kickAccess();e.preventDefault();inputX=null;keys.add(e.code);}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{pause(true);syncSoccerMusic();});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);syncSoccerMusic();});
-window.addEventListener('pagehide',()=>soccerMusic?.stop(true));
+// Keep the current match and its manual pause across mobile app switches.
+function suspendSoccerSurface(){
+ pause(true);previous=0;acc=0;syncSoccerMusic();
+}
+function recoverSoccerSurface(){
+ if(document.hidden)return;
+ previous=0;acc=0;
+ resetSoccerCamera();fitFull();
+ if(playing&&paused&&!options.open)menu('pause');
+ syncSoccerMusic();
+}
+window.addEventListener('blur',suspendSoccerSurface);
+window.addEventListener('focus',recoverSoccerSurface);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendSoccerSurface();else recoverSoccerSurface();});
+window.addEventListener('pageshow',recoverSoccerSurface);
+window.addEventListener('pagehide',()=>{suspendSoccerSurface();soccerMusic?.stop(true);});
+c.addEventListener('contextlost',suspendSoccerSurface);
+c.addEventListener('contextrestored',()=>{
+ // Cached offscreen GPU bitmaps can have been discarded as well.
+ scoreBoards.fill(null);groundStamps.clear();trailLight=null;
+ recoverSoccerSurface();
+});
 const touchZone=c.closest('.stage'),pinned=x=>Math.max(S.X0+24,Math.min(S.X1-24,x));
 touchZone.append(goalScreen);
 function slide(e){
@@ -1136,6 +1162,8 @@ function updateSoccerCamera(){
  if(flashHit&&flashAge>=.24)flashHit=null;
 }
 function render(){
+ if(!restoreRenderTransform())return;
+ // Clear the entire backing store even after an identity-transform frame.
  if(sharpImage(pitch))g.clearRect(0,0,W,H);else fallbackField();
  paintGoals();
  const t=state.phase==='kickoff'?0:Math.max(0,state.tick*DT-S.KICKOFF_HOLD);
@@ -1195,7 +1223,8 @@ function trackBallPath(d,b,tick){
  if(tick%2===0){d.path.push({x:b.x,y:b.y});if(d.path.length>12)d.path.shift();}
 }
 function frame(now){
- const dt=Math.min(.065,(now-(previous||now))/1000);previous=now;
+ if(document.hidden){previous=0;acc=0;requestAnimationFrame(frame);return;}
+ const dt=Math.min(.065,Math.max(0,(now-(previous||now))/1000));previous=now;
  if(resultHold>0&&!document.hidden&&!options.open){
   resultHold=Math.max(0,resultHold-dt);
   if(!resultHold){menu('end');nextMatchAt=RESULT_SECONDS;}
