@@ -41,7 +41,7 @@ const ctx=vm.createContext({
  document:{hidden:false},navigator:{vibrate:(...x)=>{calls.push({k:'vibrate',args:x});return true;}},
  localStorage:{getItem:()=>mode},performance:{now:()=>now},lastGoalBuzz:-Infinity
 });
-vm.runInContext(extract('function buzzGoal','function ring')+extract('function paintGoals','// Bake the glow'),ctx);
+vm.runInContext(extract('function buzzGoal','function ring')+extract('function paintGoals','const scoreBoards='),ctx);
 ctx.event({type:'wall',x:70,y:S.Y0,id:1});
 assert.equal(scoredBalls.length,0);assert.equal(calls.filter(x=>x.k==='vibrate').length,0);
 ctx.event(top.e);assert.equal(scoredBalls.length,1);assert.equal(scoredBalls[0].x,top.e.x);

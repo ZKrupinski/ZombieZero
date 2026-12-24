@@ -210,7 +210,8 @@ assert.match(view,/soccer-roster\.webp\?v=659/);
 assert.match(html,/left:max\(7px,env\(safe-area-inset-left\)\)/);
 assert.match(html,/@font-face\{font-family:"Press Start 2P"/);
 assert.match(view,/scoreFont='400 27px "Press Start 2P"/);
-assert.match(view,/q\.shadowBlur=6\.5\*density/);
+assert.match(html,/#match-status\{[^}]*text-shadow:/);
+assert.doesNotMatch(view,/goalBoard\(/);
 assert.match(view,/scoreBoards\[team\]/);
 // The hosted mode never navigates the document that owns immersive/fullscreen.
 const shell=fs.readFileSync('dist/app.js','utf8');

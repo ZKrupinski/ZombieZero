@@ -148,7 +148,7 @@ function prepareNextClubs(){
  const seed=(Math.random()*4294967295)>>>0||1,pair=S.pickClubs(seed,lastClubs);
  return {seed,pair,bossArt:S.pickBosses(seed).flatMap(bossImages)};
 }
-let muted=linked?.sound===false,ac=null,previousHUD='';
+let muted=linked?.sound===false,ac=null;
 let soccerMusic=null,musicEnabled=true;
 try{const preference=localStorage.getItem('zz-soccer-bgm');musicEnabled=preference===null?(embedded?window.parent.document.getElementById('bgm')?.getAttribute('aria-pressed')!=='false':true):preference!=='off';}catch{}
 function syncSoccerMusic(){
@@ -952,7 +952,7 @@ function paintGoalStrike(hit,y){
  // from a distance without flattening the pitch to one white frame.
  const rx=79+51*p,ry=54+46*p;
  // Aim the broad afterglow into the playable field, not off the edge
- // behind the scoreboard. Its soft edge never hides a keeper or ball.
+ // behind the net. Its soft edge never hides a keeper or ball.
  g.save();g.translate(0,dir*(calm?13:27+23*p));g.scale(1,ry/rx);
  const glow=g.createRadialGradient(0,0,0,0,0,rx);
  glow.addColorStop(0,'#ffffff');glow.addColorStop(.18,'#fff4cc');
@@ -985,28 +985,29 @@ function paintGoalStrike(hit,y){
  }
  g.restore();
 }
-// Bake the glow only when a goal changes the number or the local font
-// becomes available. Regular frames just draw the two small board textures.
+// The score stays in the clock HUD, outside the camera and pitch canvas.
 const scoreBoards=[null,null],scoreFont='400 27px "Press Start 2P", monospace';
-
-function goalBoard(team,score){
- const old=scoreBoards[team],density=Math.max(1,Math.min(3,Math.ceil(renderScale)));
- if(old?.score===score&&old.density===density)return old;
- const width=Math.max(57,23+score.length*30),height=45,im=document.createElement('canvas');
- im.width=width*density;im.height=height*density;
- const q=im.getContext('2d');q.scale(density,density);
- q.fillStyle='#0a1421f7';q.strokeStyle='#638090';q.lineWidth=1.4;
- q.beginPath();q.roundRect(1,1,width-2,height-2,5);q.fill();q.stroke();
- q.fillStyle=team?'#ff8e8e':'#87dfff';
- q.fillRect(6,height-5,width-12,1.5);
- q.font=scoreFont;q.textAlign='center';q.textBaseline='middle';
- q.shadowColor=colors[team];q.shadowBlur=6.5*density;
- q.fillText(score,width/2,height/2-.5);
- return scoreBoards[team]={im,score,width,height,density};
+const scorePop=[
+ 'none','translate(-.055em,-.16em) scale(1.18)','translate(.06em,-.22em) scale(1.29)',
+ 'translate(-.045em,-.23em) scale(1.26)','translate(.03em,-.20em) scale(1.2)',
+ 'translate(-.015em,-.15em) scale(1.13)','translateY(-.07em) scale(1.07)',
+ 'translateY(.025em) scale(.98)','none'
+];
+function updateScore(team,value){
+ const old=scoreBoards[team];
+ if(old===value)return;
+ const node=$(team?'live-rival':'live-player'),label=String(value);
+ node.textContent=label;
+ node.dataset.digits=label.length;
+ node.toggleAttribute('data-wide',label.length>2);
+ node.getAnimations?.().forEach(a=>a.cancel());
+ if(old!==null&&value>old&&!reducedMotion?.matches)
+  node.animate?.({transform:scorePop},{duration:410,easing:'ease-out'});
+ scoreBoards[team]=value;
 }
 function paintGoalLetters(){
  // Only a scored net creates this marker. Keep the center field clear
- // and anchor it in the gap next to that net, clear of both scoreboards.
+ // and anchor it in the gap next to that net.
  for(let end=0;end<2;end++){
   const hit=netImpulse[end],age=hit?.age??1;
   const life=.69,delay=.095;
@@ -1033,21 +1034,8 @@ function scoreboard(){
  const timeLabel=state.overtime?tr('overtime','골든골'):tr('remaining','남은 경기 시간');
  if($('match-time').getAttribute('aria-label')!==timeLabel)$('match-time').setAttribute('aria-label',timeLabel);
  if($('match-time').textContent!==clock)$('match-time').textContent=clock;
- const line=state.score.join(' : ');
- if(previousHUD!==line){$('match-status').textContent=line;previousHUD=line;}
- for(const [team,y] of [[0,25],[1,726]]){
-  const {im,width,height}=goalBoard(team,String(state.score[team]));
-  g.save();g.translate(CX,y);g.scale(1,nativeY);
-  const age=netImpulse[team===0?1:0]?.age??1;
-  if(age<.48){
-   const strength=Math.pow(1-age/.48,1.5);
-   const pop=reducedMotion?.matches?1:1+.23*strength;
-   g.scale(pop,pop);g.shadowBlur=19*strength;g.shadowColor=colors[team];
-   g.strokeStyle=colors[team];g.lineWidth=1+3*strength;
-   g.beginPath();g.roundRect(-width/2,-height/2,width,height,6);g.stroke();
-  }
-  g.drawImage(im,-width/2,-height/2,width,height);g.restore();
- }
+ updateScore(0,state.score[0]);
+ updateScore(1,state.score[1]);
 }
 // Same alpha bitmap and key lookup as the main game's pickups.
 function drawSkillIcon(id,size){
