@@ -658,6 +658,12 @@ function actor(p,keeper,t,pose=null){
  g.restore();
 }
 const bossFeet=[[233,229,225,209],[235,228,242,200],[225,233,240,231],[230,225,229,234]];
+// Transparent gutters between the intended sprite and disconnected atlas
+// fragments. Keep the original 256px cell pivot, including the hurt accents.
+const bossCellInsets=[
+ {10:[0,208],19:[48,256]},
+ {19:[60,256],22:[0,256,214],25:[44,256]}
+];
 function drawBossStriker(p,clip,t){
  const form=p.boss,[sheet,right]=bossImages(form);
  const extra=form>=2,strip=extra&&clip===2,idle=extra&&clip===0&&!p.cheer&&Math.abs(p.vy)<8;
@@ -665,7 +671,9 @@ function drawBossStriker(p,clip,t){
  const f=Math.floor(t*(p.cheer?12:7.2)+p.id*1.73)%(clip===3?2:8);
  const foot=idle?(form===2?235:229):bossFeet[form][clip];
  const n=[.275,.27,.30,.305][form]*campaignRatio;
- g.drawImage(strip?right:sheet,256*f,256*row,256,256,-128*n,5-foot*n,256*n,256*n);
+ const cut=bossCellInsets[form]?.[row*8+f];
+ const left=cut?.[0]??0,w=(cut?.[1]??256)-left,h=cut?.[2]??256;
+ g.drawImage(strip?right:sheet,256*f+left,256*row,w,h,(left-128)*n,5-foot*n,w*n,h*n);
 }
 function drawClubZombie(p,k,id,pose,t){
  const step=Math.floor(t*(p.stun?5:7.2)+p.id*1.73);
