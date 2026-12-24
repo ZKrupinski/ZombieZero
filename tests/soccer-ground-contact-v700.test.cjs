@@ -2,7 +2,7 @@
 const {readFileSync}=require('node:fs'), assert=require('node:assert/strict'), vm=require('node:vm');
 const s=readFileSync('dist/zombie-soccer-view.js','utf8');
 const events=[], gradient=[];
-const g={save(){},restore(){},beginPath(){},rect(...a){events.push(['bounds',...a]);},clip(){},translate(){},fill(){events.push(['path',this.globalAlpha,this.globalCompositeOperation]);},
+const g={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},rect(...a){events.push(['bounds',...a]);},clip(){},translate(){},fill(){events.push(['path',this.globalAlpha,this.globalCompositeOperation]);},
  drawImage(im,...a){events.push([im.ball?'ball':'stamp',this.globalAlpha,...a]);}};
 const document={createElement(){gradient.push(1);return {getContext(){return {createRadialGradient(){return {addColorStop(){}}},fillRect(){}}}}}};
 const b={x:240,y:385,id:1,goalMouth:null,special:{skill:'fire'}},ghost={...b,goalMouth:0};
@@ -13,7 +13,8 @@ const ctx=vm.createContext({g,document,W:480,H:760,nativeY:1,S:{AWAY_ANCHOR:22},
 vm.runInContext(s.slice(s.indexOf('const pitchSurface='),s.indexOf('function render(){')),ctx);
 const run=v=>vm.runInContext(v,ctx);
 run("groundShadows(pitchSurface.park,new Map([[samples.z,{dx:0,dy:0,angle:0}]]),[samples.b,samples.ghost],[])");
-assert.equal(events.filter(e=>e[0]==='stamp').length,10,'two zombie stamps + three per keeper + two for in-play ball; no net leak');
+assert.equal(events.filter(e=>e[0]==='stamp').length,8,'three per keeper + two for in-play ball; no net leak');
+assert.equal(events.filter(e=>e[0]==='path').length,2,'hard contact and cast polygons');
 assert.deepEqual(events[0],['bounds',44,60,392,640]);
 assert.equal(gradient.length,1,'all contacts reuse a single cached shadow bitmap');
 events.length=0;

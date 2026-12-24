@@ -1038,8 +1038,7 @@ function drawSuperSupport(){
   }
  }
 }
-// Ground contact is a separate, clipped pass. Bitmap stamps are blurred once,
-// then re-used without a live shadow filter, per-frame gradient, or new request.
+// Only keepers, balls and reflected light use the soft bitmap stamps.
 const pitchSurface=Object.freeze({
  park:[.18,1.00],junkyard:[.54,.95],rooftop:[.42,1.06],
  frost:[.91,.82],desert:[.13,1.13],sewer:[.68,1.0],
@@ -1063,16 +1062,38 @@ function groundBlot(color,x,y,rx,ry,alpha){
 function cropGround(){
  g.beginPath();g.rect(44,60,W-88,H-120);g.clip();
 }
+function zombieFootprint(x,y,w,d,alpha){
+ const dx=Math.min(17,d*.95+4),dy=Math.min(14,d*.72+4)*nativeY;
+ d*=nativeY;
+ g.globalAlpha=alpha*.73;g.fillStyle='#0a1117';
+ g.beginPath();
+ g.moveTo(x-w*.80,y-d*.43);
+ g.lineTo(x+w*.64,y-d*.43);
+ g.lineTo(x+w*.78+dx,y+dy*.75);
+ g.lineTo(x-w*.26+dx,y+dy);
+ g.lineTo(x-w*.80,y+nativeY);
+ g.closePath();g.fill();
+ g.globalAlpha=alpha;g.fillStyle='#0c141a';
+ g.beginPath();
+ g.moveTo(x-w*.77,y-d*.53);
+ g.lineTo(x+w*.68,y-d*.53);
+ g.lineTo(x+w,y-d*.13);
+ g.lineTo(x+w*.74,y+d*.92+1.5*nativeY);
+ g.lineTo(x-w*.75,y+d*.92+1.5*nativeY);
+ g.lineTo(x-w,y-d*.10);
+ g.closePath();g.fill();
+}
 function groundShadows(surface,zombiePoses,balls,fading){
  const [,strength]=surface;
  g.save();cropGround();
+ // Match game.js drawHardGroundShadow: fixed upper-left light across midfield.
+ g.save();g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';
  for(const [z,pose] of zombiePoses){
-  const x=z.x+pose.dx-Math.sin(pose.angle)*4.5,y=z.y+(pose.dy+4.5*Math.cos(pose.angle))*nativeY;
-  const r=z.kind<3?campaignZombie[z.kind]*campaignRatio*.48:20*campaignRatio;
-  const dx=x<W*.5?4:-4;
-  groundBlot('#0a0d16',x+dx,y+3*nativeY,r*1.48,9.0,.33*strength);
-  groundBlot('#0a0d16',x,y,r*.98,5.2,.39*strength);
+  const x=z.x+pose.dx-Math.sin(pose.angle)*5,y=z.y+(pose.dy+5*Math.cos(pose.angle))*nativeY;
+  const w=(z.kind<3?campaignZombie[z.kind]:43)*campaignRatio*.44;
+  zombieFootprint(x,y,w,9.5*campaignRatio,.31*strength);
  }
+ g.restore();
  for(const k of state.keep){
   const w=k.widthCap||78,y=k.y+(k.team?S.AWAY_ANCHOR:0)*nativeY;
   groundBlot('#0a0d16',k.x+(k.x<W*.5?4:-4),y+3*nativeY,w*.55,13,.44*strength);
