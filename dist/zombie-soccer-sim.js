@@ -592,7 +592,10 @@ function stepZombies(s){
    const dx=mark&&dist(z,mark)<78?(z.x<mark.x?-1:1)*55:34*Math.sin(s.tick*.053+z.phase);
    z.x=clamp(z.x+dx*DT,X0+19,X1-19);
    // A back arriving at midfield distributes the ball instead of abandoning the half.
-   if(z.role===0&&(CY-z.y)*sign(z.team)<26)carrier.carry=0;
+   if(z.role===0&&carrier.carryDir===sign(z.team)){
+    const remaining=(CY-z.y)*sign(z.team);
+    if(remaining>=26&&remaining-101*CLUBS[z.kind].pace*DT<26)carrier.carry=0;
+   }
    z.y=clamp(z.y+carrier.carryDir*101*CLUBS[z.kind].pace*DT,Y0+82,Y1-82);continue;
   }
   if(z.stun>0||Math.abs(z.kx)+Math.abs(z.ky)>8){
