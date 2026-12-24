@@ -516,16 +516,83 @@ function releaseCarry(s,z,b){
  if(sloppy&&ready){z.stun=.42;z.fall=.6;s.stats.whiff++}else if(!sloppy){s.stats.shots[z.team]++;trackShot(s,z.team);}
  emit(s,sloppy?'whiff':'shot',z);
 }
+// Distances are measured from the goal being attacked or protected.
+// Lock the ball and the first movement so the keeper can read the run.
+function boxRun(s,z,shape,club,tune){
+ const attack=z.role===2,dir=sign(attack?z.team:1-z.team),line=dir<0?Y0:Y1;
+ const gap=(line-z.y)*dir;
+ let run=z.run,b;
+ if(run){
+  b=s.balls.find(p=>p.id===run.ball);
+  if(!b||b.goalMouth!=null||s.tick>=run.end||(line-b.y)*dir>404||
+     (b.owner!==null&&b.playTeam!==(attack?z.team:1-z.team))){
+   z.run=null;return;
+  }
+ }else{
+  if(s.tick<120||s.tick<(z.nextRun||0)||gap>315||(s.tick+z.id)%6)return;
+  if(!attack&&(s.tick<(s.coverUntil?.[z.team]||0)||shape.press===z.id))return;
+  let best=Infinity;
+  for(const p of s.balls){
+   const depth=(line-p.y)*dir;
+   if(depth<60||depth>(attack?350:260)||p.goalMouth!=null||p.pass?.to===z.id)continue;
+   const rebound=attack&&p.last===1-z.team&&p.vy*dir<0&&depth<205;
+   if(!rebound&&(p.owner!==null?p.playTeam!==(attack?z.team:1-z.team):p.vy*dir<60))continue;
+   const cost=dist(z,p)+depth*.32-(rebound?100:0);
+   if(cost<best){best=cost;b=p;}
+  }
+  if(!b)return;
+  const keeper=s.keep[attack?1-z.team:z.team],side=b.x<CX?-1:1;
+  const weak=keeper.x<CX-12?1:keeper.x>CX+12?-1:-side;
+  const wide=Math.abs(b.x-CX)>87;
+  let choices;
+  if(!attack)choices=['block','cover'];
+  else if(b.vy*dir<0&&b.last===1-z.team)choices=['rebound'];
+  else if(b.directPlayerShot)choices=['decoy','far'];
+  else if(wide)choices=['near','far','cutback'];
+  else choices=['feint','decoy','cutback',club.press>1?'near':'far'];
+  if(choices.length>1)choices=choices.filter(k=>k!==z.lastRun);
+  const kind=choices[Math.floor(rng(s)*choices.length)];
+  const prep=kind==='rebound'?5:Math.round(15-6*tune.read);
+  const duration=kind==='rebound'?36:attack?71:45;
+  run=z.run={kind,ball:b.id,start:s.tick,end:s.tick+duration,prep,side,weak,x:z.x,gap};
+  z.lastRun=kind;
+  z.nextRun=run.end+Math.round((attack?108:162)+(1-tune.read)*80+rng(s)*78);
+  if(!attack){s.coverUntil??=[0,0];s.coverUntil[z.team]=z.nextRun;}
+ }
+ const age=s.tick-run.start,wind=age<run.prep,side=run.side;
+ const depth=(line-b.y)*dir,lead=wallX(b.x+b.vx*.15);
+ let x=run.x,d=run.gap,speed=0;
+ switch(run.kind){
+  case 'near': x=CX+side*74;d=101;speed=290;break;
+  case 'far': x=CX-side*76;d=120;speed=276;break;
+  case 'decoy': x=CX+(age<30?side*42:-side*133);d=age<30?149:107;speed=278;break;
+  case 'feint': x=age<27?run.x-run.weak*54:CX+run.weak*77;d=age<27?run.gap+15:108;speed=311;break;
+  case 'cutback': x=age<34?CX+side*87:lead;d=age<34?110:192;speed=283;break;
+  case 'rebound': x=lead;d=clamp(depth-b.vy*dir*.13,108,257);speed=318;break;
+  case 'block': x=lead;d=clamp(depth-34,109,215);speed=247;break;
+  case 'cover': x=CX+run.weak*71;d=101;speed=224;break;
+ }
+ if(attack&&b.directPlayerShot&&b.vy*dir>0&&depth>gap){
+  // Leave the player's shooting lane open.
+  const lane=wallX(b.x+b.vx*(depth-gap)/(b.vy*dir));
+  if(Math.abs(x-lane)<52)x=lane+(z.x<lane?-60:60);
+ }
+ if(wind){x=run.x;d=run.gap;speed=0;}
+ return {x,depth:attack?Y1-Y0-d:d,speed};
+}
 function stepZombies(s){
  volleyPrep(s);teamShape(s);const loose=s.shape?.ball??s.balls[0];
  for(const z of s.z){
   z.stun=Math.max(0,z.stun-DT);z.fall=Math.max(0,z.fall-DT);
   z.prevX=z.x;z.prevY=z.y;z.vx=z.vy=0;
   const carrier=s.balls.find(b=>b.owner===z.id);
+  if(carrier||z.stun>0||Math.abs(z.kx)+Math.abs(z.ky)>8||s.volley?.z===z.id||s.shape?.target===z)z.run=null;
   if(carrier&&z.stun===0){
    const mark=s.z.find(q=>q.id===s.shape?.press);
    const dx=mark&&dist(z,mark)<78?(z.x<mark.x?-1:1)*55:34*Math.sin(s.tick*.053+z.phase);
    z.x=clamp(z.x+dx*DT,X0+19,X1-19);
+   // A back arriving at midfield distributes the ball instead of abandoning the half.
+   if(z.role===0&&(CY-z.y)*sign(z.team)<26)carrier.carry=0;
    z.y=clamp(z.y+carrier.carryDir*101*CLUBS[z.kind].pace*DT,Y0+82,Y1-82);continue;
   }
   if(z.stun>0||Math.abs(z.kx)+Math.abs(z.ky)>8){
@@ -559,8 +626,10 @@ function stepZombies(s){
     tx=CX+(shape.bx<CX?64:-64);depth=Math.max(377+club.hold[2],ballDepth+124+club.hold[2]);pace=163;
    }
   }
+  const run=shape&&!receive&&z.role!==1&&boxRun(s,z,shape,club,tune);
+  if(run){tx=run.x;depth=run.depth;pace=run.speed;}
   const lo=z.role===0?94:z.role===1?156:247;
-  const hi=z.role===0?263:z.role===1?479:544;
+  const hi=z.role===0?263:z.role===1?479:run?550:544;
   z.tx=clamp(tx,X0+21,X1-21);z.ty=goal+forward*clamp(depth,lo,hi);
   const dx=z.tx-z.x,dy=z.ty-z.y,d=Math.hypot(dx,dy)||1,f=Math.min(1,pace*CLUBS[z.kind].pace*tune.pace*DT/d);
   z.vx=dx*f/DT;z.vy=dy*f/DT;z.x+=dx*f;z.y+=dy*f;
@@ -664,6 +733,16 @@ function zombieContact(s,b,px,py){
    continue;
   }
   if(b.playTeam===1-z.team)loseShot(s,b.playTeam);
+  // Only a timed touch on a loose, uncharged rebound can trigger a second shot.
+  if(z.run?.kind==='rebound'&&z.run.ball===b.id&&s.tick>=z.run.start+z.run.prep&&
+     !b.special&&!b.pass&&b.last===1-z.team&&b.vy*sign(z.team)<0&&Math.hypot(b.vx,b.vy)<545){
+   const dir=sign(z.team),target=openGoalX(s,z.team);
+   b.x=cross.x;b.y=cross.y;clearZombieBall(z,b,0,dir);
+   setVelocity(b,target-b.x,base(1-z.team)-b.y,398*s.difficulty.zombie[z.team].shot);
+   b.team=b.touchTeam=b.playTeam=z.team;b.cleanKick=true;b.last=z.id;b.lock=.21;b.inv=.07;b.links=0;
+   z.run=null;z.stun=.22;z.fall=.16;s.stats.volleys++;trackShot(s,z.team);
+   emit(s,'volley',{team:z.team,x:cross.x,y:cross.y,ballId:b.id});return;
+  }
   const {box,cx,cy}=cross,rx=cross.x-cx,ry=cross.y-cy;
   const dx=rx-clamp(rx,box.l,box.r),dy=ry-clamp(ry,box.t,box.d),d=Math.hypot(dx,dy);
   const speed=Math.hypot(b.vx,b.vy);
@@ -695,6 +774,7 @@ function zombieContact(s,b,px,py){
  }
 }
 function goal(s,b,team){
+ for(const z of s.z)if(z.run?.ball===b.id)z.run=null;
  const own=b.cleanKick===true&&b.playTeam===1-team;if(own)s.stats.own++;
  Object.assign(s.support[team],{misses:0,shot:0});
  loseShot(s,1-team);

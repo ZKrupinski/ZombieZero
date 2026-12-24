@@ -576,6 +576,11 @@ function fallbackField(){
 }
 function zombieTilt(z){
  const lunge=state.volley?.z===z.id&&state.tick>=state.volley.prep?-4:0;
+ if(z.run&&!z.stun&&!z.fall){
+  const age=state.tick-z.run.start,prep=z.run.prep;
+  const crouch=age<prep?Math.sin(Math.PI*age/prep):0;
+  return {dx:0,dy:3*crouch,angle:Math.max(-.17,Math.min(.17,z.vx*.00065))};
+ }
  const fall=z.fall>0?Math.sin(Math.min(Math.PI/2,z.fall*2.6)):0,dir=z.spin||1;
  return {dx:dir*5*fall,dy:lunge-2*fall,angle:dir*.72*fall};
 }
