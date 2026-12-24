@@ -76,6 +76,16 @@ function clubImage(kind){
  }
  return regularClubs.get(kind);
 }
+// Original campaign boss sheets. Foot baselines are measured per clip.
+const bossSheets=new Map();
+function bossImages(form){
+ if(!bossSheets.has(form)){
+  const stem=['big_zombie_hd','trash_can_hd','bosses/water_jug','bosses/large_trash'][form];
+  const path='assets/ip/v2/'+stem;
+  bossSheets.set(form,form<2?[art(path+'.png')]:[art(path+'-v146.png'),art(path+'-right-v147.webp')]);
+ }
+ return bossSheets.get(form);
+}
 const impactHD=art('assets/fx/impact-bursts-v457-approved.png');
 let impactSmall=null,matchImpact=null;
 const impactFX=[],itemBirths=window.ZZItemDropFX?.createBirths();
@@ -136,7 +146,7 @@ function recordMatchResult(result){
 }
 function prepareNextClubs(){
  const seed=(Math.random()*4294967295)>>>0||1,pair=S.pickClubs(seed,lastClubs);
- return {seed,pair};
+ return {seed,pair,bossArt:S.pickBosses(seed).flatMap(bossImages)};
 }
 let muted=linked?.sound===false,ac=null,previousHUD='';
 let soccerMusic=null,musicEnabled=true;
@@ -412,7 +422,7 @@ function prepareMatch(){
   const atlas=window.ZZItemIcons,clubs=plan.pair;
   if(clubs.some(k=>S.CLUBS[k].asset&&!window.ZZSpriteGeometry?.[S.CLUBS[k].asset]?.walkUnion))
    throw new Error('Missing soccer sprite geometry');
-  const images=new Set([plan.pitch.image,ballArt,...goals,atlas?.image,...clubs.map(clubImage),
+  const images=new Set([plan.pitch.image,ballArt,...goals,atlas?.image,...clubs.map(clubImage),...(plan.bossArt||[]),
      ...plan.heroes.flatMap(h=>keeperSheets(h.id).slice(0,2))]);
   const impacts=matchImage(impactHD,false)
     .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
@@ -542,6 +552,11 @@ function buzzGoal(team){
 function event(e){
  if(e.type==='ballRetire'){rememberRetiredBall(e);return;}
  if(e.type==='superSupply')itemBirths?.add(e.x,e.y,40,superArt[e.skill][1],e.tick*DT);
+ if(e.type==='bonk'){
+  impactFX.push({x:e.x,y:e.y,t:0,id:e.id,kind:'bonk'});
+  if(impactFX.length>36)impactFX.shift();
+  cue('bodyBump',e.id,e);return;
+ }
  cue(e.type==='kickoff'?'whistle':e.type,e.id,e);
  if(e.type==='wall'||e.type==='superShot'||e.type==='return'||e.type==='bump'||e.type==='bodyBump'||e.type==='volley'||e.type==='tackle'||e.type==='kickoff'){
   const x=Math.max(36,Math.min(W-36,e.x)),y=Math.max(31,Math.min(H-31,e.y));
@@ -575,6 +590,21 @@ function fallbackField(){
  g.strokeStyle='#afc6a9';g.lineWidth=2;g.strokeRect(S.X0,S.Y0,S.X1-S.X0,Y1-S.Y0);g.strokeRect(S.X0,CY,S.X1-S.X0,1);ring(CX,CY,59,59,'#afc6a9',2);
 }
 function zombieTilt(z){
+ const beat=z.cheer?state.tick-z.cheer.start:-1;
+ const recent=z.bonk?state.tick-z.bonk.tick:99;
+ if(recent<10){
+  const force=z.bonk.dir*Math.sin(Math.PI*recent/10);
+  return {dx:force*7,dy:0,angle:force*.42,hurt:true};
+ }
+ if(z.swat&&state.tick-z.swat.tick<10){
+  const reach=z.swat.dir*Math.sin(Math.PI*(state.tick-z.swat.tick+1)/11);
+  return {dx:reach*10,dy:0,angle:reach*.24};
+ }
+ if(beat>=0&&(!z.cheer.own||beat<60)){
+  const u=Math.min(1,beat/(z.cheer.own?60:98)),wave=u*Math.PI*(z.cheer.own?3:5);
+  return {dx:Math.sin(wave*2)*4,dy:0,angle:Math.sin(wave*2)*.19,jump:Math.abs(Math.sin(wave))*15};
+ }
+ if(beat>=60&&z.cheer.own)return {dx:0,dy:0,angle:.06*Math.sin(beat),hurt:true};
  const lunge=state.volley?.z===z.id&&state.tick>=state.volley.prep?-4:0;
  if(z.run&&!z.stun&&!z.fall){
   const age=state.tick-z.run.start,prep=z.run.prep;
@@ -587,12 +617,12 @@ function zombieTilt(z){
 function ballBehindZombie(b,zombiePoses){
  if(b.goalMouth!=null)return false;
  for(const [z,pose] of zombiePoses){
-  const x=b.x-z.x-pose.dx,y=(b.y-z.y)/nativeY-pose.dy;
+  const x=b.x-z.x-pose.dx,y=(b.y-z.y)/nativeY-pose.dy+(pose.jump||0);
   if(Math.abs(x)>56||y>35||y< -84)continue;
   const c=Math.cos(pose.angle),s=Math.sin(pose.angle);
   // When a piercing ball or a pileup still intersects a body, occlude just
   // the part behind the sprite instead of painting the ball over its torso.
-  if(S.zombieBallOverlap(z.kind,x*c+y*s,y*c-x*s,ballStampSize(b)*.45))return true;
+  if(S.zombieBallOverlap(S.bodyKind(z),x*c+y*s,y*c-x*s,ballStampSize(b)*.45))return true;
  }
  return false;
 }
@@ -600,9 +630,10 @@ function actor(p,keeper,t,pose=null){
  g.save();g.translate(p.x,p.y);g.scale(1,nativeY);
  const col=colors[p.team],lunge=state.volley?.z===p.id&&!keeper;
  if(!keeper){
-  const {dx,dy,angle}=pose??zombieTilt(p);
+  pose??=zombieTilt(p);
+  const {dx,dy,angle}=pose;
   // Rigid pose only: never stretch/squash campaign sprites.
-  g.translate(dx,dy);if(angle)g.rotate(angle);
+  g.translate(dx,dy-(pose.jump||0));if(angle)g.rotate(angle);
  }
  if(keeper){
   const id=match[p.team].id,[idleSheet,strikeSheet,row]=keeperSheets(id);
@@ -620,10 +651,21 @@ function actor(p,keeper,t,pose=null){
   else {g.fillStyle=fills[p.team];g.fillRect(-19,-18,38,24);g.fillStyle=col;g.fillRect(-15,-16,30,5);g.fillStyle='#f6d9b2';g.fillRect(-8,-32,16,14)}
  }else{
   const vx=p.tx-p.x,k=p.kind??0,id=S.CLUBS[k].asset;
-  const pose=(p.stun||lunge)&&k!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
-  drawClubZombie(p,k,id,pose,t);
+  const clip=(pose.hurt||p.stun||lunge)&&k!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
+  if(p.boss==null)drawClubZombie(p,k,id,clip,t);
+  else drawBossStriker(p,pose.hurt||p.stun?3:clip,t);
  }
  g.restore();
+}
+const bossFeet=[[233,229,225,209],[235,228,242,200],[225,233,240,231],[230,225,229,234]];
+function drawBossStriker(p,clip,t){
+ const form=p.boss,[sheet,right]=bossImages(form);
+ const extra=form>=2,strip=extra&&clip===2,idle=extra&&clip===0&&!p.cheer&&Math.abs(p.vy)<8;
+ const row=strip||idle?0:extra&&clip<3?clip+1:clip;
+ const f=Math.floor(t*(p.cheer?12:7.2)+p.id*1.73)%(clip===3?2:8);
+ const foot=idle?(form===2?235:229):bossFeet[form][clip];
+ const n=[.275,.27,.30,.305][form]*campaignRatio;
+ g.drawImage(strip?right:sheet,256*f,256*row,256,256,-128*n,5-foot*n,256*n,256*n);
 }
 function drawClubZombie(p,k,id,pose,t){
  const step=Math.floor(t*(p.stun?5:7.2)+p.id*1.73);
@@ -1090,7 +1132,7 @@ function groundShadows(surface,zombiePoses,balls,fading){
  g.save();g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';
  for(const [z,pose] of zombiePoses){
   const x=z.x+pose.dx-Math.sin(pose.angle)*5,y=z.y+(pose.dy+5*Math.cos(pose.angle))*nativeY;
-  const w=(z.kind<3?campaignZombie[z.kind]:43)*campaignRatio*.44;
+  const w=(z.boss!=null?(z.boss===2?53:62):z.kind<3?campaignZombie[z.kind]:43)*campaignRatio*.44;
   zombieFootprint(x,y,w,9.5*campaignRatio,.31*strength);
  }
  g.restore();
@@ -1239,7 +1281,7 @@ function drawImpactFX(){
   const sx=variant%4*size,sy=Math.floor(variant/4)*size;
   const exit=f.t>.201,shake=exit?0:Math.max(0,1-f.t/.165);
   const dir=Math.floor(f.t/.033)%2?-1:1,angle=(f.id%2?-.11:.11);
-  const w=f.kind==='superShot'?107:f.kind==='volley'?88:f.kind==='bodyBump'?66:f.kind==='wall'?65:74;
+  const w=f.kind==='bonk'?46:f.kind==='superShot'?107:f.kind==='volley'?88:f.kind==='bodyBump'?66:f.kind==='wall'?65:74;
   g.save();g.translate(f.x+dir*9*shake,f.y+dir*6*shake);g.scale(1,nativeY);
   if(exit){
    g.save();g.rotate(angle);g.globalAlpha=.23;
@@ -1261,6 +1303,14 @@ function trackBallPath(d,b,tick){
 function frame(now){
  if(document.hidden){previous=0;acc=0;requestAnimationFrame(frame);return;}
  const dt=Math.min(.065,Math.max(0,(now-(previous||now))/1000));previous=now;
+ if(resultHold>0&&state.z?.some(z=>z.cheer)&&!options.open){
+  acc+=dt;
+  while(acc>=DT){
+   S.finishCelebration(state);acc-=DT;
+   for(const e of state.events)if(e.id>seen){event(e);seen=e.id;}
+  }
+  for(let j=impactFX.length-1;j>=0;j--)if((impactFX[j].t+=dt)>.242)impactFX.splice(j,1);
+ }
  if(resultHold>0&&!document.hidden&&!options.open){
   resultHold=Math.max(0,resultHold-dt);
   if(!resultHold){menu('end');nextMatchAt=RESULT_SECONDS;}
@@ -1279,6 +1329,9 @@ function frame(now){
     playing=false;recordMatchResult(state);
     const goldenStrike=state.overtime?scoredBalls.find(hit=>hit.age===0):null;
     if(goldenStrike){goldenBallId=goldenStrike.ballId;resultHold=GOAL_VISUAL;}else{nextMatchAt=RESULT_SECONDS;menu('end');}
+    if(goldenStrike&&state.z){
+     for(const z of state.z)if(z.cheer)resultHold=Math.max(resultHold,(z.cheer.end-state.tick)*DT);
+    }
     prepareMatch();break;
    }
    for(const b of state.balls){
