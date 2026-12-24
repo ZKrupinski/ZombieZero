@@ -41,14 +41,14 @@ const end=js.slice(js.indexOf("if(state.phase==='end'){",js.indexOf('function fr
 const hold=js.slice(js.indexOf('if(resultHold>0',js.indexOf('function frame')),js.indexOf('revealMatch();',js.indexOf('function frame')));
 const vmClose=(events)=>{
  let records=0,shown=0,plans=0;
- const c=vm.createContext({state:{phase:'end',score:[2,1],overtime:events.length>0},scoredBalls:events,playing:true,resultHold:0,GOAL_VISUAL:.56,goldenBallId:null,
+ const c=vm.createContext({state:{phase:'end',score:[2,1],overtime:events.length>0},scoredBalls:events,playing:true,resultHold:0,GOAL_VISUAL:.56,GOAL_LABEL_SECONDS:1.8,goldenBallId:null,
   nextMatchAt:0,recordMatchResult:()=>records++,menu:()=>shown++,prepareMatch:()=>plans++,
-  RESULT_SECONDS:4,dt:.56,document:{hidden:false},options:{open:false},wantsMatch:false,start(){}});
+  RESULT_SECONDS:4,dt:1.8,document:{hidden:false},options:{open:false},wantsMatch:false,start(){}});
  vm.runInContext('do{'+end+'}while(false);',c);
  assert.equal(c.playing,false);assert.equal(records,1);assert.equal(plans,1);
  assert.equal(shown,events.length?0:1);
  if(events.length){
-  assert.equal(c.resultHold,.56);assert.equal(c.nextMatchAt,0);
+  assert.equal(c.resultHold,1.8);assert.equal(c.nextMatchAt,0);
   vm.runInContext(hold,c);assert.equal(shown,1);assert.ok(c.nextMatchAt>0);
  }
 };

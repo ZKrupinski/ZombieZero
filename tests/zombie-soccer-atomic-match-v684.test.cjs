@@ -27,7 +27,7 @@ const ctx={window,document:{hidden:false,fonts:{load:async()=>[{}]}},root,c,loca
  chosen:{id:'ace'},matchRivals:[{id:'ruby'},{id:'liam'}],MATCH_SECONDS:90,
  prepared:null,wantsMatch:false,hasMatch:false,lastClubs:[],lastRival:null,match:null,state:null,winStreak:0,acc:0,comicBeat:0,inputX:null,ptr:null,playing:false,paused:false,seen:0,
  fitRenderSurface(){},render(){painted.push({state:ctx.state,wasVisible:root.dataset.socVisible==='true'});},menu(){},
- itemBirths:null,soundAt:new Map(),paths:new Map(),netImpulse:[],pulses:[],sparks:[],banners:[],impactFX:[],scoreBoards:[],keys:new Set(),scoredBalls:[],retiredBalls:[],resultHold:0,goldenBallId:null};
+ itemBirths:null,soundAt:new Map(),paths:new Map(),netImpulse:[],goalLabels:[{age:1,color:"red"},{age:.5,color:"blue"}],pulses:[],sparks:[],banners:[],impactFX:[],scoreBoards:[],keys:new Set(),scoredBalls:[],retiredBalls:[],resultHold:0,goldenBallId:null};
 vm.createContext(ctx);vm.runInContext(source,ctx);
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
@@ -44,7 +44,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  delay.resolve();await flush();ctx.revealMatch();assert.equal(replaced.length,0);assert.ok(meter.value>percent&&meter.value<100);
  firstField.resolve();await flush();ctx.revealMatch();
  assert.equal(root.dataset.socPitch,'harbor');assert.equal(replaced.length,1);
- assert.equal(root.dataset.socVisible,'true');assert.equal(painted[0].wasVisible,false);
+ assert.equal(root.dataset.socVisible,'true');assert.equal(painted[0].wasVisible,false);assert.deepEqual(ctx.goalLabels,[null,null]);
  assert.deepEqual(commits[0].pair,[0,4]);
  const old=ctx.state,late=gate('./soccer-pitches/moon.webp?v=699-v712-approved-pitches');ctx.playing=false;ctx.prepareMatch();await flush();
  assert.deepEqual(clubLoads,[0,4,7,10]);assert.equal(ctx.state,old);

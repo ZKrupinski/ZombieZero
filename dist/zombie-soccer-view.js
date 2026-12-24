@@ -2,7 +2,7 @@
 'use strict';
 const S=window.ZZSoccer,$=id=>document.getElementById(id),c=$('field'),g=c.getContext('2d');
 const {W,H,DT,CX,CY,Y1,BALL_R,MATCH_SECONDS}=S;
-const RESULT_SECONDS=4,GOAL_STRIKE=window.ZZSoccerAudio?.GOAL_CONTACT_SECONDS??.095,GOAL_VISUAL=.73;
+const RESULT_SECONDS=4,GOAL_STRIKE=window.ZZSoccerAudio?.GOAL_CONTACT_SECONDS??.095,GOAL_VISUAL=.73,GOAL_LABEL_SECONDS=1.8;
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const reducedTransparency=window.matchMedia?.('(prefers-reduced-transparency: reduce)');
 const cameraWorld=c.parentElement,controlBoard=c.closest('.board'),goalScreen=document.querySelector('.soc-goal-flash');
@@ -60,7 +60,7 @@ const colors=['#70d5ff','#ff7777'],fills=['#2588ac','#bc5660'];
 const art=src=>Object.assign(new Image(),{src});
 let pitch=$('pitch-art');
 const ballArt=art('./soccer-ball.webp?v=653');
-const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null];
+const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null],goalLabels=[null,null];
 let resultHold=0,goldenBallId=null,lastGoalBuzz=-Infinity;
 const scoredBalls=[],retiredBalls=[],RETIRE_SECONDS=.55;
 let roster=null,whiteBag=null;
@@ -446,7 +446,7 @@ function revealMatch(){
  match=heroes;lastRival=heroes[1].id;lastClubs=pair;matchImpact=impact;
  prepared=null;wantsMatch=false;hasMatch=true;
  state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
- itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);scoredBalls.length=retiredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=impactFX.length=0;
+ itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);goalLabels.fill(null);scoredBalls.length=retiredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=impactFX.length=0;
  acc=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;
  scoreBoards.fill(null);fitRenderSurface();render();
  menu('play');loadingUI();root.dataset.socVisible='true';
@@ -568,6 +568,7 @@ function event(e){
   const hit={age:0,end,start:Math.abs(e.y-(end?S.Y0:Y1)),x:e.x,lane:e.x<CX-31?0:e.x>CX+31?2:1,
    spin:oldPath?.spin??0,angle,drift:Math.cos(angle)*12,color:colors[e.team],ballId:e.ballId};
   netImpulse[end]=hit;
+  goalLabels[end]={age:0,color:hit.color};
   scoredBalls.push(hit);if(scoredBalls.length>8)scoredBalls.shift();
   buzzGoal(e.team);
  }
@@ -1006,16 +1007,17 @@ function updateScore(team,value){
  scoreBoards[team]=value;
 }
 function paintGoalLetters(){
- // Only a scored net creates this marker. Keep the center field clear
- // and anchor it in the gap next to that net.
+ // Independent label lifetimes keep either scored net readable after
+ // the short ball/net impact has finished, including rapid opposite goals.
  for(let end=0;end<2;end++){
-  const hit=netImpulse[end],age=hit?.age??1;
-  const life=.69,delay=.095;
+  const hit=goalLabels[end];
+  if(!hit)continue;
+  const age=hit.age,life=GOAL_LABEL_SECONDS,delay=.095;
   if(age<delay||age>=life)continue;
   const t=age-delay,quiet=reducedMotion?.matches;
-  const fade=Math.min(1,t/.055,(life-age)/.19);
+  const fade=Math.min(1,t/.055,(life-age)/.32);
   const kick=quiet?0:Math.exp(-t*12);
-  const x=CX+4.8*kick*Math.sin(t*92),y=(end?S.Y0+22:S.Y1-45)+3.8*kick*Math.sin(t*72);
+  const x=CX+4.8*kick*Math.sin(t*92),y=(end?S.Y0-26:S.Y1+26)+3.8*kick*Math.sin(t*72);
   const scale=1+.28*kick;
   g.save();g.translate(x,y);g.scale(scale,scale*nativeY);
   g.font='400 22px "Press Start 2P", monospace';g.textAlign='center';g.textBaseline='middle';
@@ -1324,7 +1326,7 @@ function frame(now){
    if(state.phase==='end'){
     playing=false;recordMatchResult(state);
     const goldenStrike=state.overtime?scoredBalls.find(hit=>hit.age===0):null;
-    if(goldenStrike){goldenBallId=goldenStrike.ballId;resultHold=GOAL_VISUAL;}else{nextMatchAt=RESULT_SECONDS;menu('end');}
+    if(goldenStrike){goldenBallId=goldenStrike.ballId;resultHold=GOAL_LABEL_SECONDS;}else{nextMatchAt=RESULT_SECONDS;menu('end');}
     if(goldenStrike&&state.z){
      for(const z of state.z)if(z.cheer)resultHold=Math.max(resultHold,(z.cheer.end-state.tick)*DT);
     }
@@ -1346,7 +1348,10 @@ function frame(now){
  if(!paused&&!document.hidden){
   for(let j=retiredBalls.length-1;j>=0;j--)if((retiredBalls[j].age+=dt)>=RETIRE_SECONDS)retiredBalls.splice(j,1);
   for(let j=scoredBalls.length-1;j>=0;j--)if((scoredBalls[j].age+=dt)>=GOAL_VISUAL)scoredBalls.splice(j,1);
-  for(let end=0;end<2;end++)if(netImpulse[end]?.age>=GOAL_VISUAL)netImpulse[end]=null;
+  for(let end=0;end<2;end++){
+   if(netImpulse[end]?.age>=GOAL_VISUAL)netImpulse[end]=null;
+   if(goalLabels[end]&&(goalLabels[end].age+=dt)>=GOAL_LABEL_SECONDS)goalLabels[end]=null;
+  }
  }
  if(typeof syncSoccerMusic==='function')syncSoccerMusic();
  if(hasMatch)render();requestAnimationFrame(frame);

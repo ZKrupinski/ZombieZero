@@ -31,11 +31,11 @@ const g=new Proxy({},{
   if(k==='createRadialGradient')return {addColorStop(){}};
  })
 });
-const goals=[{id:'home'},{id:'away'}],netImpulse=[null,null],scoredBalls=[];
+const goals=[{id:'home'},{id:'away'}],netImpulse=[null,null],goalLabels=[null,null],scoredBalls=[];
 const ctx=vm.createContext({
  S,W:S.W,H:S.H,CX:S.CX,CY:S.CY,Y1:S.Y1,BALL_R:S.BALL_R,DT:S.DT,
  GOAL_STRIKE:.095,GOAL_VISUAL:.56,nativeY:1,colors:['#70d5ff','#ff7777'],reducedMotion:{matches:false},
- itemBirths:null,cue(){},tr:(k,v)=>v,superArt:{},goals,netImpulse,scoredBalls,
+ itemBirths:null,cue(){},tr:(k,v)=>v,superArt:{},goals,netImpulse,goalLabels,scoredBalls,
  sharpImage:()=>true,comicBeat:0,paths:new Map(),banners:[],sparks:[],impactFX:[],pulses:[],state:{balls:[]},
  ballStamp:(...x)=>ballStamps.push(x),ring:(...x)=>rings.push(x),g,
  document:{hidden:false},navigator:{vibrate:(...x)=>{calls.push({k:'vibrate',args:x});return true;}},
@@ -45,7 +45,7 @@ vm.runInContext(extract('function buzzGoal','function ring')+extract('function p
 ctx.event({type:'wall',x:70,y:S.Y0,id:1});
 assert.equal(scoredBalls.length,0);assert.equal(calls.filter(x=>x.k==='vibrate').length,0);
 ctx.event(top.e);assert.equal(scoredBalls.length,1);assert.equal(scoredBalls[0].x,top.e.x);
-assert.equal(netImpulse[1].color,'#70d5ff');assert.equal(calls.filter(x=>x.k==='vibrate').length,1);
+assert.equal(netImpulse[1].color,'#70d5ff');assert.equal(goalLabels[1].color,'#70d5ff');assert.equal(calls.filter(x=>x.k==='vibrate').length,1);
 calls.length=0;ctx.paintGoals();
 assert.equal(ballStamps.length,1);assert.equal(ballStamps[0][1],top.e.y);
 assert.ok(!calls.some(c=>c.k==='createRadialGradient'),'no premature net strike');
@@ -65,7 +65,7 @@ ctx.reducedMotion.matches=true;calls.length=0;ctx.paintGoals();
 const quiet=calls.find(c=>c.k==='drawImage'&&c.args[0]===goals[1]);
 assert.equal(quiet.args[6],S.Y0-64,'reduced-motion net stays in place');
 now+=300;mode='off';calls.length=0;ctx.event(bottom.e);
-assert.equal(scoredBalls.length,2);assert.equal(netImpulse[0].color,'#ff7777');
+assert.equal(scoredBalls.length,2);assert.equal(netImpulse[0].color,'#ff7777');assert.equal(goalLabels[0].color,'#ff7777');
 assert.ok(!calls.some(c=>c.k==='vibrate'));
 now+=300;mode='player';ctx.event(bottom.e);assert.ok(!calls.some(c=>c.k==='vibrate'));
 now+=300;mode='full';ctx.event(bottom.e);assert.ok(calls.some(c=>c.k==='vibrate'));
