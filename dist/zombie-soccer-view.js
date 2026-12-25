@@ -435,6 +435,7 @@ function prepareMatch(){
 }
 function start(retry=false){
  nextMatchAt=0;wantsMatch=true;
+ $('soc-loading').hidden=false;
  if(prepared?.status!=='failed'||retry)prepareMatch();
  loadingUI();
 }

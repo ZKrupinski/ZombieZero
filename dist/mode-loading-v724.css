@@ -1,0 +1,56 @@
+/* v724: mode-specific 450:710 art extends to the exact board edges.
+   The one compact HUD is external to the artwork and remains fully readable. */
+.zz-mode-art {
+ --mode-accent:#ffc864;
+ --mode-dark:#182032;
+ position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;
+ box-sizing:border-box;overflow:hidden;isolation:isolate;container-type:inline-size;
+ color:#fff;font-family:system-ui,sans-serif;background:var(--mode-dark);
+}
+.zz-mode-art[hidden]{display:none!important}
+.zz-mode-art[data-mode="mini"]{--mode-accent:#4ce4ff;--mode-dark:#112944}
+.zz-mode-art[data-mode="fortress"]{--mode-accent:#ffbd42;--mode-dark:#332014}
+.zz-mode-art[data-mode="endless"]{--mode-accent:#e77bff;--mode-dark:#201333}
+.zz-mode-art[data-mode="soccer"]{--mode-accent:#a6ff7b;--mode-dark:#12342a}
+.zz-mode-art::after{content:"";position:absolute;inset:45% 0 0;z-index:1;pointer-events:none;background:linear-gradient(transparent 28%,#07101b44 55%,#070d18e8 100%)}
+.zz-mode-art-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0;pointer-events:none}
+#zz-mode-loader{z-index:2147480100;touch-action:none}
+.zz-mode-footer,.zz-mode-art .soc-load-panel,.zz-mode-art .zz-load-panel{
+ z-index:2;position:relative;display:grid;gap:clamp(4px,1.5cqw,8px);justify-items:stretch;align-content:end;
+ width:100%;max-width:none;box-sizing:border-box;padding:0 7% 6%;margin:0;border:0;border-radius:0;
+ background:none;box-shadow:none;text-align:left;
+}
+.zz-mode-kicker,.zz-mode-art .soc-load-tag,.zz-mode-art .zz-load-kicker{
+ color:var(--mode-accent);font:400 clamp(7px,2.1cqw,11px)/1.3 "Press Start 2P",monospace;letter-spacing:.09em;text-shadow:0 2px #06121f;
+}
+.zz-mode-name{margin:0;font:400 clamp(16px,6.8cqw,36px)/1.18 "Press Start 2P",monospace;letter-spacing:-.05em;color:#fff;text-shadow:0 3px #081521,0 0 11px var(--mode-accent)}
+.zz-mode-meter-label{display:flex;align-items:center;justify-content:space-between;gap:10px;
+ color:#f6fff9;font:400 clamp(7px,2.25cqw,12px)/1.2 "Press Start 2P",monospace;letter-spacing:.01em;text-shadow:0 2px #050a12}
+.zz-mode-percent{color:var(--mode-accent)}
+.zz-mode-track,.zz-mode-art .soc-progress,.zz-mode-art .zz-load-meter{
+ display:block;position:relative;box-sizing:border-box;width:100%;height:clamp(9px,3.5cqw,17px);
+ padding:2px;margin:0;border:1px solid #b7c5d080;border-radius:4px;background:#080e19;overflow:hidden;
+ box-shadow:0 2px 8px #0009,inset 0 1px 2px #000;
+}
+.zz-mode-fill,.zz-mode-art .zz-load-meter i{
+ display:block;height:100%;width:var(--zz-load-fill,0%);border-radius:2px;
+ background:repeating-linear-gradient(115deg,#ffffff38 0 4px,transparent 4px 10px),linear-gradient(90deg,color-mix(in srgb,var(--mode-accent) 64%,#12264e),var(--mode-accent));
+ box-shadow:0 0 9px var(--mode-accent);transition:width .20s ease-out;
+}
+.zz-mode-art .soc-progress::-webkit-progress-bar{background:#080e19;border-radius:2px}
+.zz-mode-art .soc-progress::-webkit-progress-value{border-radius:2px;background:repeating-linear-gradient(115deg,#ffffff38 0 4px,transparent 4px 10px),linear-gradient(90deg,#3eb481,var(--mode-accent));box-shadow:0 0 9px var(--mode-accent)}
+.zz-mode-art .soc-progress::-moz-progress-bar{border-radius:2px;background:linear-gradient(90deg,#3eb481,var(--mode-accent))}
+.zz-mode-art .soc-progress:indeterminate{background:#080e19 linear-gradient(90deg,transparent,var(--mode-accent),transparent) 0 0/55% 100% no-repeat}
+.zz-mode-art .soc-load-title,.zz-mode-art .zz-load-heading{margin:0;color:#fff;font-size:clamp(12px,3.7cqw,20px);font-weight:850;line-height:1.15;text-shadow:0 2px #071322}
+.zz-mode-art #soc-load-text,.zz-mode-art .zz-load-note{margin:0;color:#d9e6ec;font-size:clamp(9px,2.8cqw,13px);line-height:1.2;text-shadow:0 2px #071322}
+.zz-mode-art .soc-load-mark,.zz-mode-art .zz-load-icon{display:none}
+.zz-mode-art .soc-load-meter{width:100%;display:flex;flex-direction:column-reverse;gap:5px}
+.zz-mode-art .soc-load-meter output{color:var(--mode-accent);font:400 clamp(7px,2.15cqw,11px)/1.3 "Press Start 2P",monospace}
+.zz-mode-art .soc-load-actions{justify-content:flex-end;margin:0;gap:5px}
+.zz-mode-art .soc-load-actions .tool,.zz-mode-art .zz-load-action{justify-self:end;min-height:clamp(26px,7.5cqw,36px);padding:3px 9px;font-size:clamp(9px,2.7cqw,12px);background:#081824c9;border:1px solid #c1e3d77d;color:#fff}
+#zz-soccer-cover.zz-mode-art{position:absolute;inset:auto;left:var(--board-offset-x,0px);top:var(--board-offset-y,0px);width:var(--board-width,100%);height:var(--board-height,100%);padding:0;background:var(--mode-dark) url("./assets/loading-v724/soccer.webp") center/cover no-repeat;z-index:1}
+#soc-loading.zz-mode-art{display:flex;align-items:flex-end;justify-content:center;width:min(100%,calc(var(--soc-vh,100dvh)*450/710));height:min(100%,calc(100vw*710/450));margin:auto;padding:0;background:var(--mode-dark) url("./assets/loading-v724/soccer.webp") center/cover no-repeat;z-index:20;overflow:hidden}
+@media(prefers-reduced-motion:reduce){.zz-mode-fill,.zz-mode-art .soc-progress::-webkit-progress-value,.zz-mode-art .zz-load-meter i{transition:none;animation:none}}
+
+.zz-mode-art .soc-load-meter output{display:flex;justify-content:space-between;align-items:center}
+.zz-mode-art .soc-load-meter output::before{content:"NOW LOADING";color:#fff}

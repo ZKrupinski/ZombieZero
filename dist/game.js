@@ -3183,6 +3183,7 @@ let waitingForStart=false;
 function start(selectedMode='campaign'){
  if(campaignComicSession||waitingForStart||!canStartMode(selectedMode))return;
  if(!canUseHero(selectedHero)){selectedHero=0;renderHeroes();}
+ window.ZZModeLoading?.open(selectedMode);unlockAudio();
  const artId=HEROES[selectedHero]?.id;
  if(window.ZZHeroArtReady&&window.ZZEnsureHeroArt&&!window.ZZHeroArtReady(artId)){
   waitingForStart=true;unlockAudio();
@@ -3190,22 +3191,24 @@ function start(selectedMode='campaign'){
   const original=button?.innerHTML;if(button)button.textContent=zzGameText('캐릭터 준비 중…');
   window.ZZEnsureHeroArt(artId).then(()=>{
    waitingForStart=false;if(button)button.innerHTML=original;
-   if(HEROES[selectedHero]?.id===artId)start(selectedMode);
+   if(HEROES[selectedHero]?.id===artId)start(selectedMode);else window.ZZModeLoading?.close();
   }).catch(error=>{
-   waitingForStart=false;if(button)button.innerHTML=original;
+   waitingForStart=false;if(button)button.innerHTML=original;window.ZZModeLoading?.close();
    $('message').textContent=zzGameText('캐릭터 리소스 준비 실패')+' · '+(error?.message||artId)+' · '+zzGameText('다시 시작하세요.');
    console.warn('Selected hero art:',error);
   });return;
  }
+ window.ZZModeLoading?.phase(34);
  if(window.ZZGameplayArtReady&&window.ZZEnsureGameplayArt&&!window.ZZGameplayArtReady()){
   waitingForStart=true;unlockAudio();
   const control=$(selectedMode==='endless'?'endless':selectedMode==='mini'?'mini-horde':selectedMode==='fortress'?'fortress-horde':'start');
   const previous=control?.innerHTML;if(control)control.textContent=zzGameText('스테이지 준비 중…');
   const restore=()=>{waitingForStart=false;if(control)control.innerHTML=previous};
-  window.ZZEnsureGameplayArt().then(()=>{restore();if(window.ZZGameplayArtReady()&&HEROES[selectedHero]?.id===artId)start(selectedMode);else if(!window.ZZGameplayArtReady())throw Error('Ball art dimensions')}).catch(error=>{
-   restore();$('message').textContent=zzGameText('캐릭터 리소스 준비 실패')+' · '+zzGameText('다시 시작하세요.');console.warn('Ball art:',error);
+  window.ZZEnsureGameplayArt().then(()=>{restore();if(window.ZZGameplayArtReady()&&HEROES[selectedHero]?.id===artId)start(selectedMode);else if(!window.ZZGameplayArtReady())throw Error('Ball art dimensions');else window.ZZModeLoading?.close()}).catch(error=>{
+   restore();window.ZZModeLoading?.close();$('message').textContent=zzGameText('캐릭터 리소스 준비 실패')+' · '+zzGameText('다시 시작하세요.');console.warn('Ball art:',error);
   });return;
  }
+ window.ZZModeLoading?.phase(67);
  const first=selectedMode==='endless'?51:1;
  preparedStage=null;
  const plan=prepareStageArt(first,selectedMode),bg=stageArtForWave(first);
@@ -3218,11 +3221,17 @@ function start(selectedMode='campaign'){
   const deadline=Date.now()+8000;
   function wait(){
    if(Date.now()<deadline&&(citizenArtLoading()||preparedArtLoading(plan)||window.ZZStageArt?.loading?.[bg])){requestAnimationFrame(wait);return}
-   waitingForStart=false;if(button)button.innerHTML=original;startPrepared(selectedMode);
+   waitingForStart=false;if(button)button.innerHTML=original;finishModeStart(selectedMode);
   }
   requestAnimationFrame(wait);return;
  }
- startPrepared(selectedMode);
+ finishModeStart(selectedMode);
+}
+function finishModeStart(selectedMode){
+ const loader=window.ZZModeLoading;
+ if(!loader){startPrepared(selectedMode);return;}
+ waitingForStart=true;
+ loader.finish().then(()=>{waitingForStart=false;startPrepared(selectedMode);});
 }
 function startPrepared(selectedMode){window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y);resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
 // Random signed upward launch angle on every serve; retain original ball speed.
