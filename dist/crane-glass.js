@@ -21,12 +21,25 @@
   return s.blink?BLINK:IDLE;
  }
  function make({document,Image,calm}){
-  let image=null,body=null,hand=null,lamps=null,shape='',changed=0,last=IDLE,pose=IDLE,opened=0,mirrorX=0,steering=0,lastFrame=0;
+  let image=null,body=null,hand=null,lamps=null,aimFace=null,shape='',changed=0,last=IDLE,pose=IDLE,opened=0,mirrorX=0,steering=0,lastFrame=0;
   function prepare(){
    if(image)return;
    image=new Image();image.decoding='async';image.src=atlasPath;
    body=new Image();body.decoding='async';body.src=bodyPath;
    hand=new Image();hand.decoding='async';hand.src=handPath;
+  }
+  // The aiming cel was missing its right lower fang. Reuse the opposite
+  // fang from that same cel, mirrored with the mouth edge: exact original
+  // colors and pixel edges, composited once, before reflection blending.
+  function aimedFace(){
+   if(aimFace)return aimFace;
+   const c=document.createElement('canvas');c.width=CELL;c.height=CELL;
+   const g=c.getContext('2d');if(!g)return null;
+   g.imageSmoothingEnabled=false;
+   g.drawImage(image,CELL,0,CELL,CELL,0,0,CELL,CELL);
+   g.save();g.translate(CELL,0);g.scale(-1,1);
+   g.drawImage(image,CELL+63,216,23,19,63,216,23,19);
+   g.restore();aimFace=c;return c;
   }
   function reset(now=0){changed=opened=now;last=pose=IDLE;mirrorX=steering=0;lastFrame=now;}
   function lampMap(w,h){
@@ -72,11 +85,12 @@
     // Low additive contrast preserves the original prize colors through the glass.
     const show=(n,a)=>{
      if(a<=0)return;
-     const col=n%3*CELL,row=Math.floor(n/3)*CELL;
+     const source=n===AIM?aimedFace()||image:image;
+     const col=source===image?n%3*CELL:0,row=source===image?Math.floor(n/3)*CELL:0;
      g.globalCompositeOperation='source-over';g.globalAlpha=.098*a;
-     g.drawImage(image,col,row,CELL,CELL,x,y,size,size);
+     g.drawImage(source,col,row,CELL,CELL,x,y,size,size);
      g.globalCompositeOperation='screen';g.globalAlpha=((n===WIN||n===HOPE) ? .28 : .245)*a;
-     g.drawImage(image,col,row,CELL,CELL,x,y,size,size);
+     g.drawImage(source,col,row,CELL,CELL,x,y,size,size);
     };
     if(f<1)show(last,1-f);
     show(pose,f);

@@ -44,3 +44,20 @@ assert.doesNotMatch(css,/claw-voxel-hand|crane-voxel-press/);
 assert.match(career,/meter\.hidden=!target/);
 assert.doesNotMatch(career,/캠페인 10 클리어 시 재개|Clear Campaign 10|ステージ10で再開/);
 console.log('Crane: expressions, cached lighting, fingerless independent hands, backdrop without old hands and hidden unavailable recruit meter.');
+
+// Aiming and closed-grab frames share a cached, corrected mouth. Both
+// reflection passes must use the corrected cel, not an extra opaque layer.
+const aimOps=[],paintOps=[];let scratch=0;const surface={src:'aim-cache'};
+const scratchCtx={drawImage(im,...args){aimOps.push(['image',im.src,...args])},save(){aimOps.push(['save'])},translate(...args){aimOps.push(['translate',...args])},scale(...args){aimOps.push(['scale',...args])},restore(){aimOps.push(['restore'])}};
+surface.getContext=()=>scratchCtx;
+const lampSurface={src:'lamp-cache',getContext:()=>ctx};
+const aimGlass=make({Image,document:{createElement(){return scratch++===0?surface:lampSurface}},calm:()=>true});
+const paint={...ctx,drawImage(im,...args){paintOps.push([im.src,this.globalAlpha,...args])}};
+aimGlass.prepare();aimGlass.reset(0);aimGlass.draw(paint,500,522,{now:100,clawX:320,aiming:true,steer:1});
+assert.deepEqual(aimOps,[['image',atlasPath,256,0,256,256,0,0,256,256],['save'],['translate',256,0],['scale',-1,1],['image',atlasPath,319,216,23,19,63,216,23,19],['restore']]);
+assert.deepEqual(paintOps.filter(d=>d[0]==='aim-cache').map(d=>d.slice(0,6)),[['aim-cache',.098,0,0,256,256],['aim-cache',.245,0,0,256,256]]);
+for(let n=0;n<30;n++)aimGlass.draw(paint,500,522,{now:110+n*16,clawX:150,aiming:true,steer:-1});
+assert.equal(scratch,2,'only one corrected aiming cel and one light map; no per-frame allocation');
+aimGlass.draw(paint,500,522,{now:720,clawX:250,grab:true,phase:'close'});
+assert.equal(paintOps.filter(d=>d[0]==='aim-cache').length,64,'moving and gripping both use the fixed two-fang cel');
+console.log('PASS v729: aiming cel mirrors original fang once; both reflection passes retain the right tooth');
