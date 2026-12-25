@@ -16,7 +16,8 @@ let gates=new Map(),clubLoads=[],heroLoads=[],commits=[],painted=[],pairs=[[0,4]
 const assets=new Map(),gfile=name=>{if(!assets.has(name)){const im=img(name);im.decode=()=>gates.get(name)?.promise??Promise.resolve();im.setAttribute=()=>{};im.replaceWith=next=>replaced.push(next.src);assets.set(name,im);}return assets.get(name);};
 const gate=name=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});gates.set(name,{promise,resolve,reject});return gates.get(name);};
 const node=()=>({hidden:false,toggleAttribute(name,v){if(name==='value'&&!v)this.value=undefined;}}),nodes=new Map(),root={dataset:{}},c={closest:()=>({removeAttribute(){}}),focus(){}};
-const ctx={window,document:{hidden:false,fonts:{load:async()=>[{}]}},root,c,location:{href:'https://example.test/game/'},URL,options:{open:false},
+let now=1000;
+const ctx={window,Date:{now:()=>now},document:{hidden:false,fonts:{load:async()=>[{}]}},root,c,location:{href:'https://example.test/game/'},URL,options:{open:false},
  setTimeout,clearTimeout,console:{warn(){}},$:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},tr:(_,ko)=>ko,
  S:{CLUBS:Array.from({length:11},(_,i)=>i===0?{}:{asset:'r'}),SUPERS:atlas.keys,make:(seed,seconds,heroes,pair)=>{commits.push({seed,heroes,pair});return {pair}},difficultyForStreak:()=>1},
  pitch,ballArt,goals,impactHD,matchImpact:null,impactSmall:null,scoreFont:'400 27px "Press Start 2P"',
@@ -33,7 +34,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
  vm.runInContext("pitchDeck=['moon','harbor']",ctx);
  const delay=gate('club-4'),firstField=gate('./soccer-pitches/harbor.webp?v=699-v712-approved-pitches');
- ctx.start();await flush();ctx.revealMatch();
+ ctx.location.href='https://example.test/game/?entryAt=500';ctx.start();await flush();ctx.revealMatch();
  assert(assets.has('./soccer-pitches/harbor.webp?v=699-v712-approved-pitches'));assert(!assets.has('./soccer-pitches/moon.webp?v=699-v712-approved-pitches'));
  assert.equal(replaced.length,0);
  const meter=nodes.get('soc-load-meter');
@@ -42,7 +43,8 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  assert.equal(nodes.get('soc-load-percent').textContent,percent+'%');
  assert.deepEqual(clubLoads,[0,4]);assert.equal(heroLoads.length,2);assert.equal(commits.length,0);assert.equal(root.dataset.socVisible,undefined);
  delay.resolve();await flush();ctx.revealMatch();assert.equal(replaced.length,0);assert.ok(meter.value>percent&&meter.value<100);
- firstField.resolve();await flush();ctx.revealMatch();
+ firstField.resolve();await flush();ctx.revealMatch();assert.equal(replaced.length,0,'ready assets still wait on illustrated cover');
+ now+=1499;ctx.revealMatch();assert.equal(replaced.length,0);now++;ctx.revealMatch(); // 500ms was already spent under the parent cover
  assert.equal(root.dataset.socPitch,'harbor');assert.equal(replaced.length,1);
  assert.equal(root.dataset.socVisible,'true');assert.equal(painted[0].wasVisible,false);assert.deepEqual(ctx.goalLabels,[null,null]);
  assert.deepEqual(commits[0].pair,[0,4]);
@@ -52,7 +54,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  late.reject(new Error('missing'));await flush();await flush();
  assert.equal(ctx.prepared.status,'failed');ctx.revealMatch();assert.equal(ctx.state,old);assert.equal(nodes.get('soc-rematch-meter').hidden,true);assert.equal(nodes.get('soc-retry').hidden,false);
  assert.equal(replaced.length,1);assert.equal(root.dataset.socPitch,'harbor');
- gates.delete('./soccer-pitches/moon.webp?v=699-v712-approved-pitches');ctx.start(true);await flush();ctx.revealMatch();
+ gates.delete('./soccer-pitches/moon.webp?v=699-v712-approved-pitches');ctx.start(true);await flush();ctx.revealMatch();assert.equal(replaced.length,1,'retry also holds cover');now+=2000;ctx.revealMatch();
  assert.deepEqual(commits.map(s=>s.pair),[[0,4],[7,10]]);
  assert.equal(replaced.length,2);assert.equal(root.dataset.socPitch,'moon');
  const rounds=vm.runInContext(`pitchDeck=[]; Array.from({length:30},()=>{const p=nextPitch();lastPitchId=p.id;return p.id;})`,ctx);

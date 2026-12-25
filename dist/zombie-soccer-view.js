@@ -311,6 +311,7 @@ function menu(mode){
 // Hold a plan for exactly one match. Nothing is painted or simulated until
 // all of its original visual resources have decoded, including the scoreboard.
 const assetSources=new WeakMap(),decodedAssets=new WeakSet();
+const MIN_MATCH_LOADING_MS=2000;let matchLoadingUntil=0;
 const pitchIds=['park','junkyard','rooftop','frost','desert','sewer','temple','neon','moon','harbor'];
 let pitchDeck=[],lastPitchId=null;
 function nextPitch(){
@@ -435,13 +436,18 @@ function prepareMatch(){
 }
 function start(retry=false){
  nextMatchAt=0;wantsMatch=true;
+ const now=Date.now(),entry=Number(new URL(location.href).searchParams.get('entryAt'));
+ // Count the already-visible same-art parent cover towards the two seconds.
+ // Retries/rematches begin a new hold; slower asset preparation adds no wait.
+ const began=!hasMatch&&!retry&&entry>0&&entry<=now&&now-entry<60000?entry:now;
+ matchLoadingUntil=began+MIN_MATCH_LOADING_MS;
  $('soc-loading').hidden=false;
  if(prepared?.status!=='failed'||retry)prepareMatch();
  loadingUI();
 }
 function revealMatch(){
  const plan=prepared;
- if(!wantsMatch||plan?.status!=='ready'||document.hidden||options.open)return;
+ if(!wantsMatch||plan?.status!=='ready'||document.hidden||options.open||Date.now()<matchLoadingUntil)return;
  const {seed,pair,heroes,impact}=plan;
  commitPitch(plan.pitch);
  match=heroes;lastRival=heroes[1].id;lastClubs=pair;matchImpact=impact;
@@ -470,7 +476,7 @@ function showOptions(){
  options.showModal();
 }
 options.addEventListener('close',()=>{if(resumeOnClose){resumeOnClose=false;pause(false);}else if(paused)$('pause-settings').focus();});
-$('play').onclick=()=>{void screen();initSound();start(true)};
+$('play').onclick=()=>{const b=$('play');b.classList.add('zz-mode-activated');setTimeout(()=>b.classList.remove('zz-mode-activated'),120);void screen();initSound();start(true)};
 $('pause').onclick=()=>pause();$('start').onclick=()=>pause(false);
 $('options-toggle').onclick=$('pause-settings').onclick=showOptions;
 $('options-close').onclick=()=>options.close();

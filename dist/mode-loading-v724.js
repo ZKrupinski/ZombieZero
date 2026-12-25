@@ -19,10 +19,17 @@
   const p=Math.max(active.progress,Math.min(100,Math.max(0,Math.round(value))));
   active.progress=p;root.style.setProperty('--zz-load-fill',p+'%');track.setAttribute('aria-valuenow',String(p));percent.textContent=p+'%';
  }
+ function press(button){
+  if(!button?.classList)return;
+  button.classList.add('zz-mode-activated');
+  setTimeout(()=>button.classList.remove('zz-mode-activated'),120);
+ }
  function open(mode){
   if(active?.mode===mode)return true;
   if(!modes[mode]||!build())return false;
   const [name,asset]=modes[mode];
+  const id={campaign:'start',mini:'mini-horde',fortress:'fortress-horde',endless:'endless'}[mode];
+  press(document.getElementById?.(id));
   const session=active={mode,opened:performance.now(),progress:0};
   root.dataset.mode=mode;title.textContent=name;root.setAttribute('aria-label',name+' – NOW LOADING');root.setAttribute('aria-busy','true');
   root.hidden=false;phase(0);img.hidden=true;
@@ -40,8 +47,8 @@
  async function finish(){
   const session=active;if(!session)return;
   phase(100);
-  await Promise.all([sleep(680-(performance.now()-session.opened)),Promise.race([session.art,sleep(800-(performance.now()-session.opened))])]);
+  await Promise.all([sleep(2000-(performance.now()-session.opened)),Promise.race([session.art,sleep(800-(performance.now()-session.opened))])]);
   if(active===session)close();
  }
- window.ZZModeLoading={open,phase,finish,close};
+ window.ZZModeLoading={open,phase,finish,close,press};
 })();

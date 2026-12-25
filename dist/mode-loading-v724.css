@@ -54,3 +54,20 @@
 
 .zz-mode-art .soc-load-meter output{display:flex;justify-content:space-between;align-items:center}
 .zz-mode-art .soc-load-meter output::before{content:"NOW LOADING";color:#fff}
+
+/* v725: immediate scene handoff; the button depresses behind the opening
+   100ms cover fade. No delayed click handler or fake download progress. */
+#zz-mode-loader:not([hidden]),#zz-soccer-cover.zz-mode-art,#soc-loading.zz-mode-art:not([hidden]){
+ animation:zz-mode-enter .10s ease-out both;
+}
+@keyframes zz-mode-enter{from{opacity:.72}to{opacity:1}}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>:is(#endless,#mini-horde,#fortress-horde,#soccer-entry)[data-mode-name]:not(:disabled):is(:active,.zz-mode-activated){
+ transform:translateX(calc(var(--zz-icon-slot,0) * 109%)) translateY(2px) scale(.95)!important;
+ filter:brightness(1.28) saturate(1.10) drop-shadow(0 1px 1px #07111a)!important;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start:is(:active,.zz-start-activated,.zz-mode-activated){
+ transform:translateY(2px) scale(.97)!important;
+ filter:brightness(1.30) saturate(1.12)!important;
+}
+#play:is(:active,.zz-mode-activated){transform:translateY(2px) scale(.97);filter:brightness(1.18)}
+@media(prefers-reduced-motion:reduce){#zz-mode-loader:not([hidden]),#zz-soccer-cover.zz-mode-art,#soc-loading.zz-mode-art:not([hidden]){animation:none}}

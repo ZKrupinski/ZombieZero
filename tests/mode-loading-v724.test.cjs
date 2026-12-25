@@ -9,11 +9,11 @@ for(const key of ['campaign','swarm','defense','endless','soccer']){
  const offset=art.indexOf(Buffer.from([0x9d,0x01,0x2a]),12);assert(offset>0);
  assert.equal(art.readUInt16LE(offset+3)&0x3fff,900);assert.equal(art.readUInt16LE(offset+5)&0x3fff,1420);
 }
-assert.match(index,/mode-loading-v724\.css\?v=724/);
-assert.match(index,/mode-loading-v724\.js\?v=724/);
+assert.match(index,/mode-loading-v724\.css\?v=725/);
+assert.match(index,/mode-loading-v724\.js\?v=725/);
 assert.match(index,/class="zz-load-cover zz-mode-art" data-mode="soccer"/);
 assert.match(soc,/id="soc-loading" class="zz-mode-art" data-mode="soccer"/);
-assert.match(view,/nextMatchAt=0;wantsMatch=true;\s*\$\('soc-loading'\)\.hidden=false/);
+assert.match(view,/nextMatchAt=0;wantsMatch=true;[\s\S]*?\$\('soc-loading'\)\.hidden=false/);
 assert.match(css,/object-fit:cover/);assert.match(css,/--board-offset-x/);
 assert.match(game,/ZZModeLoading\?\.open\(selectedMode\)/);
 assert.match(game,/ZZModeLoading\?\.phase\(34\)/);
@@ -35,9 +35,10 @@ vm.runInNewContext(fs.readFileSync('dist/mode-loading-v724.js','utf8'),c);
   assert.equal(L.open(mode),true,'recursive start must not re-request art');
   assert.equal(requests.at(-1),'./assets/loading-v724/'+key+'.webp');
   L.phase(34);L.phase(67);L.phase(34);assert.equal(percent.textContent,'67%');
-  await L.finish();assert.equal(root.hidden,true);assert.equal(track.attrs['aria-valuenow'],'100');assert(time-at>=680);
+  await L.finish();assert.equal(root.hidden,true);assert.equal(track.attrs['aria-valuenow'],'100');assert(time-at>=2000);
  }
  assert.equal(host.children.length,1);assert.equal(requests.length,4);
+ L.open('campaign');time+=2600;const alreadySlow=time;await L.finish();assert.equal(time,alreadySlow,'no extra wait after a slow load');
  fail=true;L.open('mini');await L.finish();assert.equal(root.hidden,true,'decorative asset failure never traps user');
  L.open('endless');L.close();assert.equal(root.hidden,true);
  const called=[],phases=[],controls={};const flush=()=>new Promise(resolve=>setImmediate(resolve));

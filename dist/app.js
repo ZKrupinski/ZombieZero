@@ -190,7 +190,7 @@ function updateLabels(){
   if(soccerHost)return true;
   const host=document.createElement('div'),frame=document.createElement('iframe');
   host.id='zz-soccer-host';frame.title='Zombie Soccer';frame.setAttribute('allow','autoplay');
-  frame.src='./zombie-soccer.html'+query+'&embedded=1';
+  frame.src='./zombie-soccer.html'+query+'&embedded=1&entryAt='+Date.now();
   host.appendChild(frame);
   const loading=window.ZZLaunchCover?.soccer(()=>closeSoccer(true));
   if(loading)host.appendChild(loading);

@@ -4,7 +4,7 @@ const css=fs.readFileSync('dist/start-button-v567.css','utf8'),boot=fs.readFileS
 for(const id of ['idle','lit','pressed']){const path='assets/ui/start-v567/'+id+'.png',b=fs.readFileSync('dist/'+path);assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(b.readUInt32BE(16),2172);assert.equal(b.readUInt32BE(20),724);assert.equal(b[25],6);}
 assert(css.includes('center/contain no-repeat')&&css.includes('zz-start-neon-idle')&&css.includes('.zz-start-activated'));
 assert(css.includes('content:none!important')&&!css.includes('pressed.png')&&!css.includes('lit.png'),'same raster for every state');
-assert(game.includes("button.classList.add('zz-start-activated')")&&game.includes("if(mode==='menu')start('campaign');},150)"));
+assert(game.includes("button.classList.add('zz-start-activated')")&&game.includes("if(mode==='menu')start('campaign');setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');},120)"));
 assert(/start-button-v567\.css\?v=\d+/.test(html));
 const markup=html.match(/<button id="boot-start"[\s\S]*?<\/button>/)[0];
 assert.equal((markup.match(/<img\b/g)||[]).length,1);
