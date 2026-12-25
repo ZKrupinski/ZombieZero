@@ -1128,9 +1128,10 @@ try{endlessUnlocked=localStorage.getItem('zb-endless-unlocked')==='1'}catch{}
 // The full game always loads progression. Standalone combat harnesses without
 // that module can still exercise their isolated mode mechanics.
 const MODE_UNLOCK_GUIDE={
- mini:{name:'SWARM',get description(){return zzTranslate('guideSwarm','Face a dense swarm of tiny zombies. Use angled returns to cut through the crowd.')}},
- fortress:{name:'DEFENSE',get description(){return zzTranslate('guideDefense','Place barricades and devices before serving. Protect your line and hold off the horde.')}},
- endless:{name:'ENDLESS',get description(){return zzTranslate('guideEndless','Survive an uninterrupted series of waves. Set a new survival-time record.')}}
+ mini:{name:'SWARM',asset:'swarm',get description(){return zzTranslate('guideSwarm','Face a dense swarm of tiny zombies. Use angled returns to cut through the crowd.')}},
+ fortress:{name:'DEFENSE',asset:'defense',get description(){return zzTranslate('guideDefense','Place barricades and devices before serving. Protect your line and hold off the horde.')}},
+ endless:{name:'ENDLESS',asset:'endless',get description(){return zzTranslate('guideEndless','Survive an uninterrupted series of waves. Set a new survival-time record.')}},
+ soccer:{name:'SOCCER',asset:'soccer',get description(){return zzTranslate('guideSoccer','공을 튕겨 상대 골문을 노려라!')}}
 };
 let stageUnlockPending=null,stageUnlockDialog=null;
 function canStartMode(id){return window.ZZProgression?.modeUnlocked?.(id)??true;}
@@ -1142,24 +1143,28 @@ function showStageModeUnlock(id){
  dialog.id='mode-unlock-dialog';
  dialog.setAttribute('aria-labelledby','mode-unlock-title');
  dialog.setAttribute('aria-describedby','mode-unlock-description');
- const tag=document.createElement('p'),title=document.createElement('h2'),description=document.createElement('p'),info=document.createElement('p'),ok=document.createElement('button');
- tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','NEW MODE UNLOCKED');
- title.id='mode-unlock-title';title.textContent=zzGameText(guide.name);
+ const tag=document.createElement('p'),title=document.createElement('h2'),art=document.createElement('img'),description=document.createElement('p'),info=document.createElement('p'),ok=document.createElement('button');
+ art.className='zz-mode-art-image';art.alt='';art.setAttribute('aria-hidden','true');art.decoding='async';
+ tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','새 모드 OPEN!');
+ title.id='mode-unlock-title';title.textContent=guide.name;
  description.id='mode-unlock-description';description.textContent=guide.description;
  info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','Available from the main menu.');
  ok.type='button';ok.textContent='OK';ok.autofocus=true;
  ok.onclick=()=>dialog.close();
  dialog.addEventListener('cancel',event=>event.preventDefault());
  dialog.addEventListener('close',()=>{dialog.remove();if(stageUnlockDialog===dialog)stageUnlockDialog=null;releaseInput();keys={};},{once:true});
- dialog.append(tag,title,description,info,ok);
+ dialog.append(tag,title,art,description,info,ok);
  (document.fullscreenElement||document.body).appendChild(dialog);
  try{dialog.showModal();}catch{dialog.remove();return false;}
- stageUnlockDialog=dialog;globalThis.ZZAudioCue?.('unlock',225,.94,true);releaseInput();keys={};
+ stageUnlockDialog=dialog;
+ if(window.ZZModeLoading?.show)void window.ZZModeLoading.show(dialog,guide.asset,()=>stageUnlockDialog===dialog&&dialog.open);
+ else art.src='./assets/loading-v724/'+guide.asset+'.webp';
+ globalThis.ZZAudioCue?.('unlock',225,.94,true);releaseInput();keys={};
  return true;
 }
 // Read-only bridge from the main roster and owned loadout into the soccer mode.
 function launchZombieSoccer(){
- if(mode!=='menu'||waitingForStart||!canUseHero(selectedHero))return;
+ if(mode!=='menu'||waitingForStart||window.ZZModeLoading?.menuBusy?.()||!canStartMode('soccer')||!canUseHero(selectedHero))return;
  window.ZZModeLoading?.press($('soccer-entry'));
  const data=window.ZZProgression?.garage?.();
  window.ZZGarage?.load?.(selectedHero,data);
@@ -1182,13 +1187,8 @@ function endlessUI(){
  const mini=$('mini-horde');
  const barricade=$('fortress-horde');
  const soccer=$('soccer-entry');
- if(soccer){
-  soccer.hidden=mode!=='menu';
-  const name={ko:'좀비축구',ja:'ゾンビサッカー',en:'Zombie Soccer'}[window.ZZLocale?.language]||'좀비축구';
-  soccer.title=name;soccer.setAttribute('aria-label',name);
-  soccer.onclick=mode==='menu'?launchZombieSoccer:null;
- }
- const requirement=(id,previous)=>{const stage=window.ZZProgression?.MODE_UNLOCK_STAGE?.[id]??5;return window.ZZLocale?.t('modeRequirement','CLEAR {0} STAGE {1}',previous,stage)??('CLEAR '+previous+' STAGE '+stage);};
+
+ const requirement=(id,previous)=>{const stage=window.ZZProgression?.MODE_UNLOCK_STAGE?.[id]??3;return window.ZZLocale?.t('modeRequirement','CLEAR {0} STAGE {1}',previous,stage)??('CLEAR '+previous+' STAGE '+stage);};
  const configure=(button,id,label,previous,launch)=>{
   if(!button)return;
   const menu=mode==='menu',allowed=canStartMode(id);
@@ -1202,6 +1202,7 @@ function endlessUI(){
  };
  configure(mini,'mini','SWARM','CAMPAIGN',()=>start('mini'));
  configure(barricade,'fortress','DEFENSE','SWARM',()=>start('fortress'));
+ configure(soccer,'soccer','SOCCER','ENDLESS',launchZombieSoccer);
  el.hidden=mode!=='menu'&&mode!=='over';
  if(mode==='menu'){
   const allowed=canStartMode('endless');
@@ -2994,7 +2995,10 @@ function prepareStageIntro(){
 function beginEndlessShift(){
  if(runMode!=='endless'||mode!=='playing')return;
  resetCitizenSpeech();
- window.ZZProgression?.grant?.('wave',wave-50,10,selectedHero);
+ const progression=window.ZZProgression;
+ const wasSoccerLocked=progression?.modeUnlocked&&!progression.modeUnlocked('soccer');
+ const awarded=window.ZZProgression?.grant?.('wave',wave-50,10,selectedHero);
+ stageUnlockPending=awarded&&wasSoccerLocked&&progression.modeUnlocked('soccer')?'soccer':null;
  prepareStageIntro();
  mode='endlessShift';endlessShiftTime=0;endlessShiftSpawned=false;
  endlessBackgroundWait=0;window.ZZStageArt?.load?.(stageArtForWave(wave+1));prepareStageArt(wave+1);
@@ -3129,6 +3133,10 @@ function updateEndlessShift(dt){
  // V430: updateEnemyVisuals runs before this function. Do not clear the
  // death queue or evict current sprite sheets while any death is still playing.
  if(!endlessShiftSpawned&&enemyDeaths.some(d=>!d.done))return;
+ if(!endlessShiftSpawned&&endlessShiftTime+dt>=ENDLESS_SHIFT_SPAWN_AT&&stageUnlockPending){
+  const id=stageUnlockPending;stageUnlockPending=null;
+  if(showStageModeUnlock(id))return;
+ }
  if(!endlessShiftSpawned&&endlessShiftTime+dt>=ENDLESS_SHIFT_SPAWN_AT&&
     (window.ZZStageArt?.loading?.[stageArtForWave(wave+1)]||
      nextBossArtLoading(wave+1)||preparedArtLoading(preparedStage))&&endlessBackgroundWait<6){
@@ -3182,7 +3190,7 @@ function clearSkills(keepRocketVisual=false){active={};items=[];itemBirths?.clea
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
 function start(selectedMode='campaign'){
- if(campaignComicSession||waitingForStart||!canStartMode(selectedMode))return;
+ if(campaignComicSession||waitingForStart||!canStartMode(selectedMode)||window.ZZModeLoading?.menuBusy?.())return;
  if(!canUseHero(selectedHero)){selectedHero=0;renderHeroes();}
  window.ZZModeLoading?.open(selectedMode);unlockAudio();
  const artId=HEROES[selectedHero]?.id;

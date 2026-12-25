@@ -198,9 +198,11 @@
  }
  async function show(){
   if(!['menu','over'].includes(mode)||loading||dialog.open)return;
-  window.ZZCraneMusicUnlock?.();loading=true;open.disabled=true;open.setAttribute('aria-busy','true');
+  const loader=window.ZZModeLoading;
+  if(loader?.beginMenu&&!loader.beginMenu('claw'))return;
+  window.ZZCraneMusicUnlock?.();loading=true;open.disabled=true;open.setAttribute('aria-busy','true');loader?.phase?.(34);
   try{
-   await prepareAll();
+   await prepareAll();loader?.phase?.(67);
    if(!['menu','over'].includes(mode))return;
    if(data().craneReserved&&!P.garageAction('crane-cancel',null,0))throw Error('Credit recovery failed');
    if(!init()||!ready())throw Error('Crane board initialization failed');
@@ -253,10 +255,12 @@
   hud();draw();
   window.ZZCareer?.clawStatus(data(),arrivalRewards);
   // The first complete canvas frame and all visible bitmap assets exist before opening.
+  if(loader?.finish)await loader.finish();
+  if(!['menu','over'].includes(mode))return;
   dialog.showModal();if(arrivalRewards.length){for(const reward of arrivalRewards)showPrize(reward.id);renderHeroes();}window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
   }catch(e){console.error('Crane opening failed:',e);setCraneNote('LOAD ERROR');}
-  finally{loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
+  finally{loader?.endMenu?.('claw');loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
  }
  function saveAnimation(a,interrupt=false){
   if(!a.session.prepare(interrupt))return false;

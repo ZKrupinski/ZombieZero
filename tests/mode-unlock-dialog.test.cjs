@@ -23,18 +23,20 @@ const dialog=()=>body.children.find(n=>n.tag==='dialog'&&n.open);
 function unlock(m,n,label){
  clear(m,n);assert.equal(run('mode'),'clearing');assert(!dialog(),'do not interrupt the start of stage clear');
  run('update(1)');assert(!dialog());run('update(1.81)');const d=dialog();assert(d,'open after stage clear');
- assert.equal(d.attrs['aria-labelledby'],'mode-unlock-title');assert.equal(d.children[1].textContent,label);assert.equal(d.children[4].textContent,'OK');
+ assert.equal(d.attrs['aria-labelledby'],'mode-unlock-title');assert.equal(d.children[1].textContent,label);assert.equal(d.children[2].tag,'img');assert.equal(d.children[2].src,'./assets/loading-v724/'+label.toLowerCase()+'.webp');assert.equal(d.children[5].textContent,'OK');
  let cancelled=false;d.listeners.cancel({preventDefault(){cancelled=true;}});assert(cancelled);
  run('pause();update(5)');assert.equal(run('wave'),n,'hold stage until OK');assert.equal(run('mode'),'clearing');
- d.children[4].onclick();assert(!dialog());run('update(.01)');assert.equal(run('wave'),n+1,'resume normal next-stage flow');
+ d.children[5].onclick();assert(!dialog());run('update(.01)');assert.equal(run('wave'),n+1,'resume normal next-stage flow');
 }
-unlock('campaign',5,'SWARM');
+unlock('campaign',3,'SWARM');
 // Campaign art/comic starts normally on returning to the stage flow.
 run('campaignComicSession?.panel.remove();campaignComicSession=null');
 clear('campaign',20);run('update(2.81)');assert(!dialog(),'campaign stage 20 cannot skip SWARM');
 run('campaignComicSession?.panel.remove();campaignComicSession=null');
-unlock('mini',5,'DEFENSE');
-clear('mini',5);run('update(2.81)');assert(!dialog(),'repeat clear cannot repeat notice');
-unlock('fortress',5,'ENDLESS');
-clear('endless',60);run('update(.35);update(1.45)');assert(!dialog(),'Endless is terminal, no subsequent unlock');
-console.log('PASS clear celebration waits for OK on first unlock, true sequential thresholds, repeats and terminal endless');
+unlock('mini',3,'DEFENSE');
+clear('mini',3);run('update(2.81)');assert(!dialog(),'repeat clear cannot repeat notice');
+unlock('fortress',3,'ENDLESS');
+clear('endless',51);run('update(.35);update(1.45)');assert(!dialog(),'no Soccer before Endless stage 3');
+clear('endless',52);run('update(.35);update(1.45)');assert(!dialog(),'no Soccer before Endless stage 3');
+clear('endless',53);assert(!dialog());run('update(.36)');const soccer=dialog();assert(soccer,'Soccer popup before next Endless stage');assert.equal(soccer.children[1].textContent,'SOCCER');assert.equal(soccer.children[2].src,'./assets/loading-v724/soccer.webp');run('update(5)');assert.equal(run('wave'),53);soccer.children[5].onclick();run('update(.36);update(1.45)');assert.equal(run('wave'),54);clear('endless',53);run('update(2)');assert(!dialog(),'repeat clear cannot repeat Soccer unlock');
+console.log('PASS clear celebration waits for OK on first unlock, true sequential thresholds, repeats and Endless stage 3 unlocks Soccer');

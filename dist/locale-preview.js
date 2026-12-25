@@ -18,6 +18,7 @@
   modeRequirement:['{0}のステージ{1}をクリア','CLEAR {0} STAGE {1}'],
   guideSwarm:["小さくても大群だ。角度をつけて打ち返せ。","Tiny zombies. Big swarm. Bank your shots."],
   guideDefense:["サーブ前に装置を置け。防衛ラインを守れ。","Build before you serve. Hold the line."],
+  guideSoccer:['ボールを打ち返して相手ゴールを狙え！','Return the ball and aim for the rival goal!'],
   guideEndless:["敵は止まらない。何分もつ？","The waves don't stop. How long can you last?"],
   paused:["ひと休み。<br>ゲームとスキル時間は停止中。","Take a breather.<br>Game and skill timers paused."],
   win:['全50ステージクリア。','All 50 stages cleared.'],

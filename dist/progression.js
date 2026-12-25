@@ -195,8 +195,8 @@
   // Append only: preserve every existing slot and every saved reward.
   return window.ZZGarage.expandRoster(data);
  }
- const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:5,fortress:5,endless:5});
- const MODE_UNLOCK_FROM=Object.freeze({mini:'campaign',fortress:'mini',endless:'fortress'});
+ const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:3,fortress:3,endless:3,soccer:3});
+ const MODE_UNLOCK_FROM=Object.freeze({mini:'campaign',fortress:'mini',endless:'fortress',soccer:'endless'});
  function modeUnlocked(mode){
   if(!Object.prototype.hasOwnProperty.call(MODE_UNLOCK_STAGE,mode))return false;
   if(mode==='campaign'||state.legacyUnlockedModes.includes(mode))return true;
@@ -430,17 +430,25 @@
   if(!window.Image&&typeof Image!=='function'){
    selectedSkill='dual';renderList();refresh();modal.showModal();return true;
   }
+  const loader=window.ZZModeLoading;
+  if(loader?.beginMenu&&!loader.beginMenu('upgrade'))return false;
   upgradeOpenBusy=true;
   upgradeLaunchState('loading');
-  ensureUpgradeAssets().then(()=>{
+  loader?.phase?.(34);
+  ensureUpgradeAssets().then(async()=>{
    // Do not open if the player began a run during the download.
    if(overlay.hidden||!['selection','results'].includes(overlay.dataset.screen)||modal.open)return;
-   selectedSkill='dual';renderList();refresh();modal.showModal();
+   selectedSkill='dual';renderList();refresh();
+   loader?.phase?.(67);
+   if(loader?.finish)await loader.finish();
+   if(overlay.hidden||!['selection','results'].includes(overlay.dataset.screen)||modal.open)return;
+   modal.showModal();
    upgradeLaunchState(null);
   }).catch(error=>{
    console.warn('Upgrade resources not ready:',error);
    upgradeLaunchState('error'); // retry on next tap, no incomplete modal
   }).finally(()=>{
+   loader?.endMenu?.('upgrade');
    upgradeOpenBusy=false;
    if($('upgrade-open')?.dataset.upgradeLoad==='loading')upgradeLaunchState(null);
   });

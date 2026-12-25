@@ -1087,7 +1087,7 @@ function staticLabels(){
   }
   function txt(selector,key){const el=query(selector);if(el)el.textContent=t(key);}
   attr('#garage-heading','aria-label','차고','GARAGE');
-  const garage=query('#garage-heading');if(garage)garage.dataset.workshopTitle=t('차고');
+  const garage=query('#garage-heading');if(garage)garage.dataset.workshopTitle=lang==='ko'?'GARAGE':t('차고');
   attr('#garage-close','aria-label','차고 닫기');
   attr('#upgrade-dialog','aria-label','성장','ZOMBIE ZERO 성장 시스템');
   attr('.zz-upgrade-heading','aria-label','성장','UPGRADE');

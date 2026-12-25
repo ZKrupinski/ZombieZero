@@ -1,7 +1,8 @@
 /* v726: prepare five lightweight covers after title startup; reveal each
    decoded illustration, title and progress together as one composition. */
 (()=>{'use strict';
- const modes={campaign:['CAMPAIGN','campaign'],mini:['SWARM','swarm'],fortress:['DEFENSE','defense'],endless:['ENDLESS','endless']};
+ const modes={campaign:['CAMPAIGN','campaign'],mini:['SWARM','swarm'],fortress:['DEFENSE','defense'],endless:['ENDLESS','endless'],garage:['GARAGE','garage'],upgrade:['UPGRADE','upgrade'],claw:['CLAW','claw']};
+ const menuModes=new Set(['garage','upgrade','claw']);
  const cache=new Map(),ART_LIMIT=4000;
  let active=null,root=null,title=null,percent=null,track=null,fontReady=null;
  const artURL=key=>'./assets/loading-v724/'+key+'.webp';
@@ -20,7 +21,7 @@
  }
  function prewarm(){
   // Called after the title is already visible, never in its critical path.
-  for(const key of ['campaign','swarm','defense','endless','soccer'])prepare(key);
+  for(const key of ['campaign','swarm','defense','endless','soccer','garage','upgrade','claw'])prepare(key);
   warmFont();
  }
  function warmFont(){
@@ -73,7 +74,7 @@
   if(active?.mode===mode)return true;
   if(!modes[mode]||!build())return false;
   const [name,asset]=modes[mode];
-  const id={campaign:'start',mini:'mini-horde',fortress:'fortress-horde',endless:'endless'}[mode];
+  const id={campaign:'start',mini:'mini-horde',fortress:'fortress-horde',endless:'endless',garage:'garage-open',upgrade:'upgrade-open',claw:'radio-open'}[mode];
   press(document.getElementById?.(id));
   const session=active={mode,opened:performance.now(),progress:0};
   root.dataset.mode=mode;title.textContent=name;root.setAttribute('aria-label',name+' – NOW LOADING');root.setAttribute('aria-busy','true');
@@ -92,5 +93,16 @@
   await sleep(2000-(performance.now()-(session.shown??session.opened)));
   if(active===session)close();
  }
- window.ZZModeLoading={open,phase,finish,close,press,prewarm,show};
+ function beginMenu(mode){if(active||!menuModes.has(mode))return false;return open(mode);}
+ function menuBusy(){return !!active&&menuModes.has(active.mode);}
+ function endMenu(mode){if(active?.mode===mode)close();}
+ async function waitMenuImages(container,urls=[]){
+  const images=Array.from(container?.querySelectorAll?.('img')||[]);
+  for(const src of urls){const im=document.createElement('img');im.src=src;images.push(im);}
+  await new Promise(resolve=>{
+   const timer=setTimeout(resolve,4000);
+   Promise.allSettled(images.map(im=>im.decode?im.decode():Promise.resolve())).then(()=>{clearTimeout(timer);resolve();});
+  });
+ }
+ window.ZZModeLoading={open,phase,finish,close,press,prewarm,show,beginMenu,menuBusy,endMenu,waitMenuImages};
 })();

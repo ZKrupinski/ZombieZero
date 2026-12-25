@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const game=fs.readFileSync('dist/game.js','utf8'),index=fs.readFileSync('dist/index.html','utf8'),soc=fs.readFileSync('dist/zombie-soccer.html','utf8'),view=fs.readFileSync('dist/zombie-soccer-view.js','utf8'),css=fs.readFileSync('dist/mode-loading-v724.css','utf8');
-for(const key of ['campaign','swarm','defense','endless','soccer']){
+for(const key of ['campaign','swarm','defense','endless','soccer','garage','upgrade','claw']){
  const art=fs.readFileSync('dist/assets/loading-v724/'+key+'.webp');
  assert.equal(art.subarray(0,4).toString(),'RIFF');assert.equal(art.subarray(8,12).toString(),'WEBP');
  assert(art.length<400000&&art.length>50000,'bounded full resolution loading art');
@@ -42,7 +42,7 @@ async function advance(ms){time+=ms;for(const [id,t] of timers){if(t.at<=time){t
  const early=L.finish();await spin();await advance(800);assert.equal(root.hidden,true,'no title-only loading frame');
  release();delay=null;await spin();assert.equal(root.hidden,false);assert.equal(root.dataset.atomicPending,undefined);assert.equal(image.hidden,false);
  await advance(1999);assert.equal(root.hidden,false,'full artwork remains visible for two seconds');await advance(1);await early;assert.equal(root.hidden,true);
- L.prewarm();await spin();assert.equal(requests.length,5,'five lightweight covers prepared after title readiness');
+ L.prewarm();await spin();assert.equal(requests.length,8,'eight lightweight covers prepared after title readiness');
  for(const [mode,name,key] of [['campaign','CAMPAIGN','campaign'],['mini','SWARM','swarm'],['fortress','DEFENSE','defense'],['endless','ENDLESS','endless']]){
   assert.equal(L.open(mode),true);assert.equal(root.hidden,false);assert.equal(title.textContent,name);
   assert.equal(L.open(mode),true,'recursive start must not re-request art');
@@ -50,7 +50,7 @@ async function advance(ms){time+=ms;for(const [id,t] of timers){if(t.at<=time){t
   L.phase(34);L.phase(67);L.phase(34);assert.equal(percent.textContent,'67%');
   const done=L.finish();await spin();await advance(2000);await done;assert.equal(root.hidden,true);assert.equal(track.attrs['aria-valuenow'],'100');
  }
- assert.equal(host.children.length,1);assert.equal(requests.length,5);
+ assert.equal(host.children.length,1);assert.equal(requests.length,8);
  L.open('campaign');await spin();await advance(2600);const alreadySlow=time;const finished=L.finish();await spin();await advance(0);await finished;assert.equal(time,alreadySlow,'no extra wait after a slow load');
  L.open('endless');L.close();assert.equal(root.hidden,true);
  // A second isolated cover can use the same atomic reveal for Soccer.
@@ -58,6 +58,10 @@ async function advance(ms){time+=ms;for(const [id,t] of timers){if(t.at<=time){t
  await L.show(soccer,'soccer');assert.equal(soccer.dataset.atomicPending,undefined);assert.equal(soccer.img.hidden,false);
  assert.match(css,/data-atomic-pending="true"[^}]+visibility:hidden/);
  assert.match(soc,/ZZSoccerLoadingReady=[\s\S]*?loading-shell-ready/);
+ for(const key of ['garage','upgrade','claw']){
+  assert(L.beginMenu(key));assert(L.menuBusy());assert.equal(root.hidden,false);assert.equal(title.textContent,key.toUpperCase());assert(!L.beginMenu('garage'),'no concurrent dock entry');
+  const done=L.finish();await spin();await advance(2000);await done;assert(!L.menuBusy());assert(root.hidden);
+ }
  const called=[],phases=[],controls={};const flush=()=>new Promise(resolve=>setImmediate(resolve));
  const helper={open:m=>called.push('open:'+m),phase:p=>phases.push(p),close:()=>called.push('close'),finish:()=>new Promise(resolve=>setImmediate(resolve))};
  const gw={ZZModeLoading:helper,ZZHeroArtReady:()=>heroReady,ZZEnsureHeroArt:()=>Promise.resolve().then(()=>{heroReady=true}),ZZGameplayArtReady:()=>ballsReady,ZZEnsureGameplayArt:()=>Promise.resolve().then(()=>{ballsReady=true})};
@@ -69,5 +73,5 @@ async function advance(ms){time+=ms;for(const [id,t] of timers){if(t.at<=time){t
  assert.deepEqual(phases,[34,34,67],'real readiness phases');
  heroReady=false;gw.ZZEnsureHeroArt=()=>Promise.reject(Error('delayed image'));scope.start('mini');await flush();
  assert.equal(called.at(-1),'close','critical asset failure restores existing selection');
-  console.log('PASS five exact board ratio artworks, atomic image/title reveal, cached cover prewarm, two-second visible hold, mode mapping, measured phase updates, soccer shell and next-match cover');
+  console.log('PASS eight exact board ratio artworks, atomic image/title reveal, cached cover prewarm, two-second visible hold, mode mapping, measured phase updates, soccer shell and next-match cover');
 })().catch(e=>{console.error(e);process.exitCode=1});

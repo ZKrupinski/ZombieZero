@@ -446,10 +446,18 @@
  for(const [prefix,page] of ((system.requiresCraneOwnership?.()||system.craneEnabled?.())?[['garage','parts']]:[['garage','parts'],['radio','signal']])){
   const dialog=$(prefix+'-dialog'),content=$(prefix+'-body');
   $(prefix+'-open').onclick=()=>{
-   if(!['menu','over'].includes(mode))return;
+   if(!['menu','over'].includes(mode)||dialog.open)return;
+   const loader=window.ZZModeLoading,key=prefix==='garage'?'garage':'claw';
+   if(loader?.beginMenu&&!loader.beginMenu(key))return;
    panel=dialog;body=content;note=$(prefix+'-note');tab=page;garageHero=selectedHero;
-   note.textContent='';render();dialog.showModal();dialog.scrollTop=0;
-   if(page==='parts')refreshGarageReel();
+   const reveal=()=>{if(!['menu','over'].includes(mode)||dialog.open||panel!==dialog)return;dialog.showModal();dialog.scrollTop=0;if(page==='parts')refreshGarageReel();};
+   try{
+    loader?.phase?.(34);note.textContent='';render();
+    if(loader?.waitMenuImages&&loader?.finish){
+     const urls=prefix==='garage'?['assets/ui/upgrade-skyline-v200.webp','assets/ui/garage-v621/marquee.webp','assets/ui/close-v203.webp','assets/ui/garage-bay-v308.webp','assets/ui/garage-v621/steel.webp','assets/ui/upgrade-barrier-v198.webp','assets/ui/garage-v621/portraits-v631.webp']:[];
+     void loader.waitMenuImages(content,urls).then(()=>{loader.phase(67);return loader.finish();}).then(reveal).catch(error=>console.warn('Garage opening:',error)).finally(()=>loader.endMenu(key));
+    }else reveal();
+   }catch(error){loader?.endMenu?.(key);throw error;}
   };
   content.onclick=handleAction;
   $(prefix+'-close').onclick=()=>dialog.close();
