@@ -88,7 +88,7 @@ html:not([data-soc-visible="true"]) .stage{visibility:hidden;pointer-events:none
 #soc-rematch-meter{width:min(100%,220px)}
 @media(prefers-reduced-motion:reduce){.soc-world{transform:none!important}.soc-goal-flash{display:none}.soc-progress:indeterminate{animation:none;background-position:50% 0}.soc-progress::-webkit-progress-value{transition:none}}
 @media(max-height:290px){.soc-load-mark{height:44px;width:44px}.soc-load-mark img{width:34px;height:34px}.soc-load-panel{gap:5px}}
-</style><link rel="stylesheet" href="mode-loading-v724.css?v=725"></head>
+</style><link rel="stylesheet" href="mode-loading-v724.css?v=726"></head>
 <body><main>
 <div class="stage" aria-hidden="true"><div class="board"><div class="soc-world">
 <img id="pitch-art" width="960" height="1520" alt="" aria-hidden="true" fetchpriority="high">
@@ -105,7 +105,7 @@ html:not([data-soc-visible="true"]) .stage{visibility:hidden;pointer-events:none
 <p id="win-streak" hidden></p><button type="button" id="play" class="primary">다음 경기</button><p id="soc-rematch-status" role="status" hidden></p><progress id="soc-rematch-meter" class="soc-progress" max="100" aria-labelledby="play" hidden></progress>
 <nav class="dialog-tools"><a id="back" class="tool" href="./?v=666&amp;return=soccer">‹ ZOMBIE ZERO</a></nav>
 </div></section></div></div>
-<section id="soc-loading" class="zz-mode-art" data-mode="soccer" aria-labelledby="soc-load-heading">
+<section id="soc-loading" class="zz-mode-art" data-mode="soccer" data-atomic-pending="true" aria-labelledby="soc-load-heading">
 <div class="soc-load-panel">
 <div class="soc-load-mark" aria-hidden="true"><img alt="" width="48" height="48" src="data:image/webp;base64,UklGRhwFAABXRUJQVlA4WAoAAAAQAAAALwAALwAAQUxQSGIBAAABCrjVti1r3t9iresOQM0QqbylgpJpYq1WbJAs4e5ZAQ0O//dkged9v4hw4DaSIlUNZJnuuvsNTOEgjL2PzHuvFHer6djbcKREyJl8qXhxSStqfkbIxAUicnlz/7faHrL/5eay0FKvDWS2fN1W1eaQVVWNsxKEadfu3Le10fzTEaY31fuddCuN6yd90rHuwwlTtJiZJ20NUAqgPmUkHsu573a9ndr1ts+NwZDZ93ZDHWzKrISjWJdeB9kFjeEINJ4OshtyxCrjXr+7Nw61IJx/azfd5fVtPmRfiZSbgFnVPCXpz7J8058R0w0lEEbcUMisauoZkWbHfyjRR9bD6d/2H0bUXy9BKPkqqKvSm4QxS+0mSl5LjD0LSBUYR6wgVaEZr5DiP8jwC/hd8CfC/07wv0P47xz/P8L/T+FxAB9n4HEMHifxcRge5+F5BJ6n4HkQnmfheRxdJ8DrkH+uc+B1FAFWUDgglAMAAFARAJ0BKjAAMAA+bS6RRiQioaEuOAswgA2JQBdmYHAStAexnXMX1X8N/NXxm+rD+OK4eWZyd8D/VcZOkC+ReVv6eOdJ8v/wv/S9wb+U/1b/Z9ir0e/2KZg+Ql30yOfoAytc6EVyEFStJBQpse7S1zrC3/r9EMVe7U+RiT0svPd2Hjq06OvHoCGffc8sL0yDb50jAAD+/9isd/kN6hlshFyB0MlgNWtDz0ZdNC/9X/xraJV9MsCvwgdRE8aiDcCBCe16kL5FboX2vMzag0N6+0YIXe9Lf98PX/BZSLJJkmg6TmF+7BsMPBav8NETtVUfvxC4twFRe36byCvJhskonL4trt7Dh0DNSUfpRm3cvxv4jdP/kOY/P/wS27WqivxVibz4jCgBglHR9JKddNK3GYf/eoldBiW8/HI8g3ebGjETqJft835PhwxPfzVOGapLv0LNPRp7DAmaUToSs/653Q29YHhV0T5ogx2iO7L/LNoYZB+quPE0HxcOZr8UT1YsBpQ8jtrXoPW+LtT/7yD6mJAj8ZVtnwEOA0/FN2Mq3V4LrUahj4cYoaEyrAmJg8IUVxbf7OJPW9UPf9uV1dh9rQCmd57kgx3zHTDpW3NO80HJBLLhshMl5TcenrdLqH6AUqluKuWc1r2c4UmZaQ//F7Cyya9ukH6YGKbqVxRWkcrczAzUbsevBgPghoxhIC8SykYb3s1Pxr3rBYnPgsoLG3rx2Vz2jKumDoTP21DQVcZLfaid3UGpQ6HFMbKMjTvbCfV1P1lWxa2UTeIzoM8DDurWF7fZjF7O6hXt8S2tqtwsMQWVE3K4skVtv+a5wi1Q4sXJ3yYG1285dHxbxw5hc6Ud8duAEKBHpxXsGOyCaWX8kRZ160ff8eY/VjMD4h7swI1DmCfd9cXeS3iJHipTjbUmvqyZM/+UP1HGc2qu0oDgGfsp1N3dfxbr3dZZwYnk6YMr8Zv39nGz0q3U2dljURr15Q//1vG3L6MYI5HFcNX0meSGUwa9PlDK9F1hFK9B5pOXlO84N+bO6EBi8jHb9FE5cE1hPJhfpHn01pHKUPBj6STzE9moY2tpEuPRlWLNtjgEZ0iYieWf/CkSrl4UVxL2IdSm1gXBt9Dc+11dvCE1yKkrGLSR0ZNkp2cLdKXIAZ84SjCrYmKY1FTg+Jgc5/ql8P0LnLFOb6Wb+B21IKUtCqS1VfYBHdmCsHDwtIIKE8ruAAA="></div>
 <span class="soc-load-tag" aria-hidden="true">ZOMBIE ZERO</span><h2 class="zz-mode-name" aria-hidden="true">SOCCER</h2>
@@ -115,7 +115,15 @@ html:not([data-soc-visible="true"]) .stage{visibility:hidden;pointer-events:none
 <div class="soc-load-actions"><button id="soc-retry" class="tool" type="button" hidden>다시 시도</button><button id="soc-loading-back" class="tool" type="button">메인 메뉴</button></div>
 </div>
 </section>
-<script>try{if(parent!==window&&new URLSearchParams(location.search).get('embedded')==='1')parent.ZZSoccerHost?.(window,'loading-shell-ready')}catch{}</script>
+<script src="mode-loading-v724.js?v=726"></script><script>
+ const soccerCover=document.getElementById('soc-loading');
+ window.ZZSoccerLoadingReady=(window.ZZModeLoading?.show(soccerCover,'soccer')??Promise.resolve()).then(()=>{
+  delete soccerCover.dataset.atomicPending;
+  let visibleAt=Date.now();
+  try{if(parent!==window&&new URLSearchParams(location.search).get('embedded')==='1')visibleAt=Number(parent.ZZSoccerHost?.(window,'loading-shell-ready'))||visibleAt;}catch{}
+  return visibleAt;
+ });
+ </script>
 <dialog id="options-dialog" aria-labelledby="options-title"><div class="options-head"><div><span class="tag">SETTINGS</span><h2 id="options-title">게임 옵션</h2></div><button id="options-close" class="tool" type="button" aria-label="옵션 닫기">×</button></div>
 <div class="options-actions"><button id="sound" type="button" aria-pressed="true">소리 켬</button><button id="soc-bgm" type="button" aria-pressed="true">BGM ON</button><button id="fullscreen" type="button" aria-pressed="false">전체화면</button><label><span id="language-label">언어 변경</span><select id="soc-language"><option value="auto">기기 언어</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option></select></label></div>
-</dialog></main><script defer src="audio-fx.js?v=639"></script><script defer src="zombie-soccer-audio.js?v=717"></script><script defer src="zombie-soccer-music.js?v=717"></script><script defer src="hero-play-profiles.js?v=665-v679-hero-gear-identity-v680-rarity-balance"></script><script defer src="zombie-soccer-sim.js?v=720"></script><script defer src="assets/ip/v2/sprite-geometry.js"></script><script defer src="assets/ip/item-icons.js?v=56-premium-clean-alpha"></script><script defer src="item-drop-fx.js?v=674"></script><script defer src="ball-skill-skin.js?v=693"></script><script defer src="zombie-soccer-view.js?v=725"></script></body></html>
+</dialog></main><script defer src="audio-fx.js?v=639"></script><script defer src="zombie-soccer-audio.js?v=717"></script><script defer src="zombie-soccer-music.js?v=717"></script><script defer src="hero-play-profiles.js?v=665-v679-hero-gear-identity-v680-rarity-balance"></script><script defer src="zombie-soccer-sim.js?v=720"></script><script defer src="assets/ip/v2/sprite-geometry.js"></script><script defer src="assets/ip/item-icons.js?v=56-premium-clean-alpha"></script><script defer src="item-drop-fx.js?v=674"></script><script defer src="ball-skill-skin.js?v=693"></script><script defer src="zombie-soccer-view.js?v=726"></script></body></html>

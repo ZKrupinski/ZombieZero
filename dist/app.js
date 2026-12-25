@@ -193,8 +193,11 @@ function updateLabels(){
   frame.src='./zombie-soccer.html'+query+'&embedded=1&entryAt='+Date.now();
   host.appendChild(frame);
   const loading=window.ZZLaunchCover?.soccer(()=>closeSoccer(true));
-  if(loading)host.appendChild(loading);
-  frame.addEventListener?.('load',()=>loading?.remove(),{once:true});
+  if(loading){
+   loading.dataset.atomicPending='true';
+   host.style.visibility='hidden';
+   host.appendChild(loading);
+  }
   // Prime on the real mode-button gesture, before the new iframe exists.
   // This context belongs to the match alone, never to main-game music.
   let audio=null;
@@ -202,6 +205,12 @@ function updateLabels(){
   soccerHost={host,frame,audio,loading,wasInert:main.inert,history:false};main.inert=true;
   try{window.history.pushState({...window.history.state,zzSoccer:true},'');soccerHost.history=true;}catch{}
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(host);
+  if(loading){
+   const active=soccerHost;
+   void (window.ZZModeLoading?.show(loading,'soccer',()=>soccerHost===active&&loading.isConnected)??Promise.resolve()).then(()=>{
+    if(soccerHost===active&&loading.isConnected){active.coverVisibleAt=Date.now();host.style.visibility='visible';}
+   });
+  }
   frame.focus({preventScroll:true});
   window.ZZSyncAudioWindow?.();
   return true;
@@ -209,7 +218,7 @@ function updateLabels(){
  window.ZZSoccerHost=(source,action)=>{
   if(!soccerHost||source!==soccerHost.frame.contentWindow)return null;
   if(action==='close'){closeSoccer(true);return true;}
-  if(action==='loading-shell-ready'){soccerHost.loading?.remove();return true;}
+  if(action==='loading-shell-ready'){soccerHost.loading?.remove();soccerHost.host.style.visibility='visible';return soccerHost.coverVisibleAt||Date.now();}
   if(action==='audio-context')return soccerHost.audio;
   if(action==='fullscreen-state')return fullState();
   if(action==='fullscreen-toggle'){
@@ -515,5 +524,5 @@ if(selectionLogo&&typeof ResizeObserver!=='undefined'){
 window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastFitKey='';if(desktopPopup&&!document.fullscreenElement){desktopSizeApplied=false;restoreDesktopWindow();}fit();updateLabels()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
 if('serviceWorker' in navigator){if(!window.ZZFreshBoot)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 fit();updateLabels();requestAnimationFrame(fit);
-void titleArtwork.finally(()=>window.ZZLaunchCover?.ready());
+void titleArtwork.finally(()=>{window.ZZLaunchCover?.ready();window.ZZModeLoading?.prewarm();});
 })();

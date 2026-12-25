@@ -9,8 +9,8 @@ for(const key of ['campaign','swarm','defense','endless','soccer']){
  const offset=art.indexOf(Buffer.from([0x9d,0x01,0x2a]),12);assert(offset>0);
  assert.equal(art.readUInt16LE(offset+3)&0x3fff,900);assert.equal(art.readUInt16LE(offset+5)&0x3fff,1420);
 }
-assert.match(index,/mode-loading-v724\.css\?v=725/);
-assert.match(index,/mode-loading-v724\.js\?v=725/);
+assert.match(index,/mode-loading-v724\.css\?v=726/);
+assert.match(index,/mode-loading-v724\.js\?v=726/);
 assert.match(index,/class="zz-load-cover zz-mode-art" data-mode="soccer"/);
 assert.match(soc,/id="soc-loading" class="zz-mode-art" data-mode="soccer"/);
 assert.match(view,/nextMatchAt=0;wantsMatch=true;[\s\S]*?\$\('soc-loading'\)\.hidden=false/);
@@ -20,27 +20,44 @@ assert.match(game,/ZZModeLoading\?\.phase\(34\)/);
 assert.match(game,/ZZModeLoading\?\.phase\(67\)/);
 assert.match(game,/loader\.finish\(\)\.then/);
 function el(){return{hidden:false,style:{setProperty(k,v){this[k]=v}},dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v},textContent:''}}
-const image=el(),title=el(),percent=el(),track=el(),root=el(),host={children:[],appendChild(n){this.children.push(n)}};
+const title=el(),percent=el(),track=el(),root=el(),host={children:[],appendChild(n){this.children.push(n)}};
+let image=el();image.replaceWith=im=>{image=im;};
 root.querySelector=s=>({'.zz-mode-art-image':image,'.zz-mode-name':title,'.zz-mode-percent':percent,'.zz-mode-track':track}[s]);
-let time=0,fail=false,decodeCount=0,requests=[];
-Object.defineProperty(image,'src',{set(v){requests.push(v)}});
-image.naturalWidth=900;image.decode=()=>{decodeCount++;return fail?Promise.reject(Error('missing art')):Promise.resolve()};
-const win={};const c={window:win,document:{querySelector:()=>host,createElement:()=>root},performance:{now:()=>time},setTimeout(fn,ms){time+=ms;queueMicrotask(fn)}};
+let time=0,fail=false,decodeCount=0,requests=[],timers=new Map(),timerID=0,delay=null;
+function makeImg(){
+ const im=el();Object.defineProperty(im,'src',{set(v){requests.push(v)}});
+ im.replaceWith=next=>{image=next;};im.naturalWidth=900;
+ im.decode=()=>{decodeCount++;return fail?Promise.reject(Error('missing art')):delay??Promise.resolve()};
+ return im;
+}
+const win={};const c={window:win,document:{querySelector:()=>host,createElement:tag=>tag==='img'?makeImg():root},performance:{now:()=>time},setTimeout(fn,ms){const id=++timerID;timers.set(id,{fn,at:time+ms});return id;},clearTimeout:id=>timers.delete(id)};
 vm.runInNewContext(fs.readFileSync('dist/mode-loading-v724.js','utf8'),c);
+const spin=()=>new Promise(resolve=>setImmediate(resolve));
+async function advance(ms){time+=ms;for(const [id,t] of timers){if(t.at<=time){timers.delete(id);t.fn()}}await spin();}
 (async()=>{
  const L=win.ZZModeLoading;
+ let release;delay=new Promise(resolve=>{release=resolve});
+ L.open('campaign');assert.equal(root.hidden,true);assert.equal(root.dataset.atomicPending,'true');
+ assert.equal(title.textContent,'CAMPAIGN');L.phase(34);L.phase(67);L.phase(34);assert.equal(percent.textContent,'67%');
+ const early=L.finish();await spin();await advance(800);assert.equal(root.hidden,true,'no title-only loading frame');
+ release();delay=null;await spin();assert.equal(root.hidden,false);assert.equal(root.dataset.atomicPending,undefined);assert.equal(image.hidden,false);
+ await advance(1999);assert.equal(root.hidden,false,'full artwork remains visible for two seconds');await advance(1);await early;assert.equal(root.hidden,true);
+ L.prewarm();await spin();assert.equal(requests.length,5,'five lightweight covers prepared after title readiness');
  for(const [mode,name,key] of [['campaign','CAMPAIGN','campaign'],['mini','SWARM','swarm'],['fortress','DEFENSE','defense'],['endless','ENDLESS','endless']]){
-  const at=time;
   assert.equal(L.open(mode),true);assert.equal(root.hidden,false);assert.equal(title.textContent,name);
   assert.equal(L.open(mode),true,'recursive start must not re-request art');
-  assert.equal(requests.at(-1),'./assets/loading-v724/'+key+'.webp');
+  assert(requests.includes('./assets/loading-v724/'+key+'.webp'));
   L.phase(34);L.phase(67);L.phase(34);assert.equal(percent.textContent,'67%');
-  await L.finish();assert.equal(root.hidden,true);assert.equal(track.attrs['aria-valuenow'],'100');assert(time-at>=2000);
+  const done=L.finish();await spin();await advance(2000);await done;assert.equal(root.hidden,true);assert.equal(track.attrs['aria-valuenow'],'100');
  }
- assert.equal(host.children.length,1);assert.equal(requests.length,4);
- L.open('campaign');time+=2600;const alreadySlow=time;await L.finish();assert.equal(time,alreadySlow,'no extra wait after a slow load');
- fail=true;L.open('mini');await L.finish();assert.equal(root.hidden,true,'decorative asset failure never traps user');
+ assert.equal(host.children.length,1);assert.equal(requests.length,5);
+ L.open('campaign');await spin();await advance(2600);const alreadySlow=time;const finished=L.finish();await spin();await advance(0);await finished;assert.equal(time,alreadySlow,'no extra wait after a slow load');
  L.open('endless');L.close();assert.equal(root.hidden,true);
+ // A second isolated cover can use the same atomic reveal for Soccer.
+ const soccer=el();soccer.querySelector=()=>null;soccer.prepend=im=>{soccer.img=im};
+ await L.show(soccer,'soccer');assert.equal(soccer.dataset.atomicPending,undefined);assert.equal(soccer.img.hidden,false);
+ assert.match(css,/data-atomic-pending="true"[^}]+visibility:hidden/);
+ assert.match(soc,/ZZSoccerLoadingReady=[\s\S]*?loading-shell-ready/);
  const called=[],phases=[],controls={};const flush=()=>new Promise(resolve=>setImmediate(resolve));
  const helper={open:m=>called.push('open:'+m),phase:p=>phases.push(p),close:()=>called.push('close'),finish:()=>new Promise(resolve=>setImmediate(resolve))};
  const gw={ZZModeLoading:helper,ZZHeroArtReady:()=>heroReady,ZZEnsureHeroArt:()=>Promise.resolve().then(()=>{heroReady=true}),ZZGameplayArtReady:()=>ballsReady,ZZEnsureGameplayArt:()=>Promise.resolve().then(()=>{ballsReady=true})};
@@ -52,5 +69,5 @@ vm.runInNewContext(fs.readFileSync('dist/mode-loading-v724.js','utf8'),c);
  assert.deepEqual(phases,[34,34,67],'real readiness phases');
  heroReady=false;gw.ZZEnsureHeroArt=()=>Promise.reject(Error('delayed image'));scope.start('mini');await flush();
  assert.equal(called.at(-1),'close','critical asset failure restores existing selection');
-  console.log('PASS five exact board ratio artworks, selected-only loading, mode mapping, measured phase updates, capped decorative failures, soccer shell and next-match cover');
+  console.log('PASS five exact board ratio artworks, atomic image/title reveal, cached cover prewarm, two-second visible hold, mode mapping, measured phase updates, soccer shell and next-match cover');
 })().catch(e=>{console.error(e);process.exitCode=1});

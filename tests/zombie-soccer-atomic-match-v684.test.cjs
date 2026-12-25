@@ -34,6 +34,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
  vm.runInContext("pitchDeck=['moon','harbor']",ctx);
  const delay=gate('club-4'),firstField=gate('./soccer-pitches/harbor.webp?v=699-v712-approved-pitches');
+ let coverReady;window.ZZSoccerLoadingReady=new Promise(resolve=>{coverReady=resolve});
  ctx.location.href='https://example.test/game/?entryAt=500';ctx.start();await flush();ctx.revealMatch();
  assert(assets.has('./soccer-pitches/harbor.webp?v=699-v712-approved-pitches'));assert(!assets.has('./soccer-pitches/moon.webp?v=699-v712-approved-pitches'));
  assert.equal(replaced.length,0);
@@ -44,7 +45,8 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual(clubLoads,[0,4]);assert.equal(heroLoads.length,2);assert.equal(commits.length,0);assert.equal(root.dataset.socVisible,undefined);
  delay.resolve();await flush();ctx.revealMatch();assert.equal(replaced.length,0);assert.ok(meter.value>percent&&meter.value<100);
  firstField.resolve();await flush();ctx.revealMatch();assert.equal(replaced.length,0,'ready assets still wait on illustrated cover');
- now+=1499;ctx.revealMatch();assert.equal(replaced.length,0);now++;ctx.revealMatch(); // 500ms was already spent under the parent cover
+ now+=500;ctx.revealMatch();assert.equal(replaced.length,0,'match waits until complete artwork/title reveal');
+ coverReady(now);await flush();now+=1999;ctx.revealMatch();assert.equal(replaced.length,0);now++;ctx.revealMatch(); // full composed cover was visible for two seconds
  assert.equal(root.dataset.socPitch,'harbor');assert.equal(replaced.length,1);
  assert.equal(root.dataset.socVisible,'true');assert.equal(painted[0].wasVisible,false);assert.deepEqual(ctx.goalLabels,[null,null]);
  assert.deepEqual(commits[0].pair,[0,4]);

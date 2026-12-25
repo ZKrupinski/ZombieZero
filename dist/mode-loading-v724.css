@@ -48,8 +48,8 @@
 .zz-mode-art .soc-load-meter output{color:var(--mode-accent);font:400 clamp(7px,2.15cqw,11px)/1.3 "Press Start 2P",monospace}
 .zz-mode-art .soc-load-actions{justify-content:flex-end;margin:0;gap:5px}
 .zz-mode-art .soc-load-actions .tool,.zz-mode-art .zz-load-action{justify-self:end;min-height:clamp(26px,7.5cqw,36px);padding:3px 9px;font-size:clamp(9px,2.7cqw,12px);background:#081824c9;border:1px solid #c1e3d77d;color:#fff}
-#zz-soccer-cover.zz-mode-art{position:absolute;inset:auto;left:var(--board-offset-x,0px);top:var(--board-offset-y,0px);width:var(--board-width,100%);height:var(--board-height,100%);padding:0;background:var(--mode-dark) url("./assets/loading-v724/soccer.webp") center/cover no-repeat;z-index:1}
-#soc-loading.zz-mode-art{display:flex;align-items:flex-end;justify-content:center;width:min(100%,calc(var(--soc-vh,100dvh)*450/710));height:min(100%,calc(100vw*710/450));margin:auto;padding:0;background:var(--mode-dark) url("./assets/loading-v724/soccer.webp") center/cover no-repeat;z-index:20;overflow:hidden}
+#zz-soccer-cover.zz-mode-art{position:absolute;inset:auto;left:var(--board-offset-x,0px);top:var(--board-offset-y,0px);width:var(--board-width,100%);height:var(--board-height,100%);padding:0;background:var(--mode-dark);z-index:1}
+#soc-loading.zz-mode-art{display:flex;align-items:flex-end;justify-content:center;width:min(100%,calc(var(--soc-vh,100dvh)*450/710));height:min(100%,calc(100vw*710/450));margin:auto;padding:0;background:var(--mode-dark);z-index:20;overflow:hidden}
 @media(prefers-reduced-motion:reduce){.zz-mode-fill,.zz-mode-art .soc-progress::-webkit-progress-value,.zz-mode-art .zz-load-meter i{transition:none;animation:none}}
 
 .zz-mode-art .soc-load-meter output{display:flex;justify-content:space-between;align-items:center}
@@ -71,3 +71,7 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
 }
 #play:is(:active,.zz-mode-activated){transform:translateY(2px) scale(.97);filter:brightness(1.18)}
 @media(prefers-reduced-motion:reduce){#zz-mode-loader:not([hidden]),#zz-soccer-cover.zz-mode-art,#soc-loading.zz-mode-art:not([hidden]){animation:none}}
+
+/* v726: no text-only first frame or partially painted cover. */
+.zz-mode-art[data-atomic-pending="true"]{visibility:hidden!important;pointer-events:none!important;animation:none!important}
+.zz-mode-art-image[hidden]{display:none!important}

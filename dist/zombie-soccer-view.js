@@ -442,6 +442,11 @@ function start(retry=false){
  const began=!hasMatch&&!retry&&entry>0&&entry<=now&&now-entry<60000?entry:now;
  matchLoadingUntil=began+MIN_MATCH_LOADING_MS;
  $('soc-loading').hidden=false;
+ if(!hasMatch&&!retry&&window.ZZSoccerLoadingReady){
+  // Cover duration begins only when the complete composed cover can be shown.
+  matchLoadingUntil=Infinity;
+  void window.ZZSoccerLoadingReady.then(visibleAt=>{if(wantsMatch&&!hasMatch&&matchLoadingUntil===Infinity)matchLoadingUntil=visibleAt+MIN_MATCH_LOADING_MS;});
+ }
  if(prepared?.status!=='failed'||retry)prepareMatch();
  loadingUI();
 }

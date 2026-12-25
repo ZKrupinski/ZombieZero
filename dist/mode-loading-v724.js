@@ -1,8 +1,53 @@
-/* v724. Load only the selected mode image; the decorative image can never
-   block gameplay beyond a short bounded first-paint grace period. */
+/* v726: prepare five lightweight covers after title startup; reveal each
+   decoded illustration, title and progress together as one composition. */
 (()=>{'use strict';
  const modes={campaign:['CAMPAIGN','campaign'],mini:['SWARM','swarm'],fortress:['DEFENSE','defense'],endless:['ENDLESS','endless']};
- let active=null,root=null,img=null,title=null,percent=null,track=null;
+ const cache=new Map(),ART_LIMIT=4000;
+ let active=null,root=null,title=null,percent=null,track=null,fontReady=null;
+ const artURL=key=>'./assets/loading-v724/'+key+'.webp';
+ function prepare(key){
+  if(cache.has(key)&&cache.get(key).status!=='failed')return cache.get(key);
+  const image=document.createElement('img');
+  image.className='zz-mode-art-image';image.alt='';image.setAttribute('aria-hidden','true');image.decoding='async';image.fetchPriority='low';
+  const record={image,status:'loading'};
+  cache.set(key,record);image.src=artURL(key);
+  const loaded=()=>image.decode?image.decode():new Promise((resolve,reject)=>{
+   if(image.complete){image.naturalWidth?resolve():reject();return;}
+   image.addEventListener('load',resolve,{once:true});image.addEventListener('error',reject,{once:true});
+  });
+  record.ready=Promise.resolve().then(loaded).then(()=>{record.status=image.naturalWidth>0?'ready':'failed';return record.status;},()=>{record.status='failed';return record.status;});
+  return record;
+ }
+ function prewarm(){
+  // Called after the title is already visible, never in its critical path.
+  for(const key of ['campaign','swarm','defense','endless','soccer'])prepare(key);
+  warmFont();
+ }
+ function warmFont(){
+  if(!fontReady)fontReady=document.fonts?.load?.('400 24px "Press Start 2P"').catch(()=>{})??Promise.resolve();
+  return fontReady;
+ }
+ function show(cover,key,valid=()=>true){
+  cover.dataset.atomicPending='true';
+  const record=prepare(key);record.image.fetchPriority='high';
+  const reveal=()=>{
+   if(!valid())return null;
+   const old=cover.querySelector('.zz-mode-art-image');
+   if(record.status==='ready'){
+    if(old!==record.image){if(old)old.replaceWith(record.image);else cover.prepend(record.image);}
+    record.image.hidden=false;
+   }else if(old)old.hidden=true;
+   delete cover.dataset.atomicPending;
+   cover.hidden=false;
+   return performance.now();
+  };
+  const font=warmFont();
+  if(record.status==='ready'&&(!document.fonts?.check||document.fonts.check('400 24px "Press Start 2P"')))return Promise.resolve(reveal());
+  return new Promise(resolve=>{
+   const timer=setTimeout(resolve,ART_LIMIT);
+   Promise.all([record.ready,font]).then(()=>{clearTimeout(timer);resolve();},()=>{clearTimeout(timer);resolve();});
+  }).then(reveal);
+ }
  function build(){
   if(root)return true;
   const host=document.querySelector('.machine');
@@ -10,7 +55,7 @@
   root=document.createElement('section');root.id='zz-mode-loader';root.className='zz-mode-art';root.hidden=true;
   root.setAttribute('aria-busy','true');
   root.innerHTML='<img class="zz-mode-art-image" alt="" aria-hidden="true" decoding="async"><div class="zz-mode-footer"><span class="zz-mode-kicker">ZOMBIE ZERO</span><h2 class="zz-mode-name"></h2><div class="zz-mode-meter-label"><span>NOW LOADING</span><output class="zz-mode-percent">0%</output></div><div class="zz-mode-track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="zz-mode-fill"></i></div></div>';
-  img=root.querySelector('.zz-mode-art-image');title=root.querySelector('.zz-mode-name');
+  title=root.querySelector('.zz-mode-name');
   percent=root.querySelector('.zz-mode-percent');track=root.querySelector('.zz-mode-track');host.appendChild(root);return true;
  }
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
@@ -32,13 +77,8 @@
   press(document.getElementById?.(id));
   const session=active={mode,opened:performance.now(),progress:0};
   root.dataset.mode=mode;title.textContent=name;root.setAttribute('aria-label',name+' – NOW LOADING');root.setAttribute('aria-busy','true');
-  root.hidden=false;phase(0);img.hidden=true;
-  const src='./assets/loading-v724/'+asset+'.webp';
-  img.src=src;
-  session.art=Promise.resolve().then(()=>img.decode?img.decode():new Promise((resolve,reject)=>{
-    if(img.complete){img.naturalWidth?resolve():reject();return;}
-    img.addEventListener('load',resolve,{once:true});img.addEventListener('error',reject,{once:true});
-  })).then(()=>{if(active===session&&img.naturalWidth>0)img.hidden=false;},()=>{});
+  phase(0);
+  session.art=show(root,asset,()=>active===session).then(at=>{session.shown=at;return at;});
   return true;
  }
  function close(){
@@ -47,8 +87,10 @@
  async function finish(){
   const session=active;if(!session)return;
   phase(100);
-  await Promise.all([sleep(2000-(performance.now()-session.opened)),Promise.race([session.art,sleep(800-(performance.now()-session.opened))])]);
+  await session.art;
+  if(active!==session)return;
+  await sleep(2000-(performance.now()-(session.shown??session.opened)));
   if(active===session)close();
  }
- window.ZZModeLoading={open,phase,finish,close,press};
+ window.ZZModeLoading={open,phase,finish,close,press,prewarm,show};
 })();
