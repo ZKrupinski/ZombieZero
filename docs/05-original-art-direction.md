@@ -1,4 +1,7 @@
 # ZOMBIE ZERO · Original Art Direction Bible
+
+> **2026-12-26 renewal standard (future green mascot art):** See [ZOMBIE ZERO Mascot Renewal Design v2.0](36-zombie-renewal-design-v2/README.md) for the approved cube geometry, facial expressions, modular outfits/hair, skin-palette and brain-top-section references, and sprite-production contract. Preserve the brand, original object-zombie roster, and gameplay camera rules below. The design-reference commit does not replace live game art.
+
 Status: v0.1 · 2026-11-13 · Reference / production contract (NOT implemented art).
 Scope: Existing ZombieZero web arcade first; expandable franchise identity second.
 
