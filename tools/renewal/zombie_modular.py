@@ -23,34 +23,81 @@ def put(obj,group):
 
 def srgb(v):return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
 M={}
-def material(name,h,rough=.75):
+def material(name,h,rough=.67):
  if name in M:return M[name]
  rgb=tuple(int(h.lstrip('#')[i:i+2],16)/255 for i in (0,2,4))
  m=bpy.data.materials.new(name);m.diffuse_color=tuple(srgb(v) for v in rgb)+(1,);m.use_nodes=True
- bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=m.diffuse_color;bs.inputs['Roughness'].default_value=rough;bs.inputs['Emission Color'].default_value=m.diffuse_color;bs.inputs['Emission Strength'].default_value=.045;bs.inputs['Specular IOR Level'].default_value=.18
+ bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=m.diffuse_color;bs.inputs['Roughness'].default_value=rough;bs.inputs['Emission Color'].default_value=m.diffuse_color;bs.inputs['Emission Strength'].default_value=.045;bs.inputs['Specular IOR Level'].default_value=.23
  M[name]=m;return m
-skin=material('P01 | grass green','74B735'); hair=material('H01 | dark warm charcoal','28221F'); ivory=material('Eye ivory','FFF9E8'); pupil=material('Pupil vermilion','D62B43'); nose=material('Nose red','E74A4B'); nostril=material('Nostril red shade','8C2028'); mouth=material('Mouth deep charcoal','211D17'); teeth=material('Small ivory fangs','FFF0D5'); red=material('C01 tomato red','C94339'); shorts=material('C01 charcoal','353333'); brain=material('BRAIN candy pink','F786AF'); brainline=material('Brain fold pink','D85E8E');
-PALETTE=['74B735','A7C443','6B8F3D','A5D39B','6CAE92','5B7D39','779C99','A99DB0'];SKIN_MATS=[material('P%02d'% (i+1),h) for i,h in enumerate(PALETTE)]
+skin=material('P01 | grass green','68B745'); hair=material('H01 | dark warm charcoal','28221F'); ivory=material('Eye ivory','FFF9E8'); pupil=material('Pupil vermilion','D62B43'); nose=material('Nose red','E74A4B'); nostril=material('Nostril red shade','8C2028'); mouth=material('Mouth deep charcoal','211D17'); teeth=material('Small ivory fangs','FFF0D5'); red=material('C01 tomato red','C94339'); shorts=material('C01 charcoal','353333'); brain=material('BRAIN candy pink','F786AF'); brainline=material('Brain fold pink','D85E8E');
+PALETTE=['68B745','A7C443','6B8F3D','A5D39B','6CAE92','5B7D39','779C99','A99DB0'];SKIN_MATS=[material('P%02d'% (i+1),h) for i,h in enumerate(PALETTE)]
 
 def empty(name,loc=(0,0,0),parent=None,group='RIG'):
  o=bpy.data.objects.new(name,None);SC[group].objects.link(o);o.location=loc
  if parent:o.parent=parent
  return o
-root=empty('ROOT | feet origin');body=empty('BODY | bob',(0,0,0),root);head=empty('HEAD | socket',(0,0,1.15),body);cap=empty('HAIR | independently movable',(0,0,1.07),head);core=empty('BRAIN | center recess',(0,0,1.055),head);face=empty('FACE | front plane',(0,0,0),head)
+root=empty('ROOT | feet origin');body=empty('BODY | bob',(0,0,0),root);head=empty('HEAD | socket',(0,0,1.15),body);head.scale=(1.08,1.03,1.12);cap=empty('HAIR | independently movable',(0,0,1.07),head);core=empty('BRAIN | center recess',(0,0,1.055),head);face=empty('FACE | front plane',(0,0,0),head)
 upper=empty('TORSO | garment',(0,0,0),body)
-armL=empty('ARM_L | shoulder',(-.52,-.02,.95),body);armR=empty('ARM_R | shoulder',(.52,-.02,.95),body)
+armL=empty('ARM_L | shoulder',(-.52,-.12,.95),body);armR=empty('ARM_R | shoulder',(.52,-.12,.95),body)
 legL=empty('LEG_L | hip',(-.23,0,.45),root);legR=empty('LEG_R | hip',(.23,0,.45),root)
 
 def set_parent(o,p):
  if p:o.parent=p
 
+def soft_cube_mesh(name,dims,radius,puff):
+ # A sculpted cube: retain six broad readable planes and an angular silhouette.
+ # Only the narrow edge band is rounded. A very shallow per-face crown lets
+ # normals create a gentle gradient, rather than a flat solid RGB panel.
+ h=[float(d)/2 for d in dims];r=min(radius,min(h)*.36)
+ samples=(-1,-.96,-.88,-.72,-.43,0,.43,.72,.88,.96,1)
+ verts=[];faces=[];known={}
+ def vertex(p):
+  key=tuple(round(a,7) for a in p)
+  if key not in known:known[key]=len(verts);verts.append(tuple(p))
+  return known[key]
+ for axis in range(3):
+  u,v=[k for k in range(3) if k!=axis]
+  for side in (-1,1):
+   grid=[]
+   for a in samples:
+    row=[]
+    for b in samples:
+     p=[0.,0.,0.];p[axis]=side*h[axis];p[u]=a*h[u];p[v]=b*h[v]
+     q=[max(-(h[k]-r),min(h[k]-r,p[k])) for k in range(3)]
+     delta=Vector([p[k]-q[k] for k in range(3)]).normalized()*r
+     for k in range(3):p[k]=q[k]+delta[k]
+     # Crown is zero at the shared face perimeter and only about 1–2% deep.
+     p[axis]+=side*puff*(1-a*a)*(1-b*b)
+     row.append(vertex(p))
+    grid.append(row)
+   for j in range(len(samples)-1):
+    for k in range(len(samples)-1):
+     ids=[grid[j][k],grid[j+1][k],grid[j+1][k+1],grid[j][k+1]]
+     p0,p1,p2=[Vector(verts[i]) for i in ids[:3]]
+     if (p1-p0).cross(p2-p0)[axis]*side<0:ids.reverse()
+     faces.append(ids)
+ mesh=bpy.data.meshes.new(name+' | soft plane mesh');mesh.from_pydata(verts,[],faces);mesh.update()
+ for f in mesh.polygons:f.use_smooth=True
+ return mesh
+
 def cube(name,loc,dims,mat,group,parent=None,bevel=.025,rot=None):
- bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=name;o.dimensions=dims;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+ # Sculpt only the large shape blocks, never tiny decals, eyebrows, mouth or
+ # pupils. No changes to joints, skin masks, collider geometry or palette.
+ main_head=name.startswith('HEAD | cube skin')
+ soft=main_head or (group in {'SKIN_HEAD','HAIR','TORSO','LEGS','ARMS','BRAIN'} and min(dims)>=.17 and bevel>=.02)
+ if soft:
+  r=.082 if main_head else bevel*1.22
+  puff=.014 if main_head else min(.010,min(dims)*.019)
+  if name.startswith(('SKIN | rectangular hand','SKIN | foot')):puff=min(puff,.003)
+  mesh=soft_cube_mesh(name,dims,r,puff);o=bpy.data.objects.new(name,mesh);SC[group].objects.link(o);o.location=loc
+ else:
+  bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=name;o.dimensions=dims;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+  if bevel:
+   mod=o.modifiers.new('small crisp bevel','BEVEL');mod.width=bevel;mod.segments=3;mod.limit_method='ANGLE';mod.harden_normals=True
+   n=o.modifiers.new('weighted planar normals','WEIGHTED_NORMAL');n.keep_sharp=True;n.weight=50
+  put(o,group)
  if rot:o.rotation_euler=rot
- if bevel:
-  mod=o.modifiers.new('small crisp bevel','BEVEL');mod.width=bevel;mod.segments=3;mod.limit_method='ANGLE';mod.harden_normals=True
-  n=o.modifiers.new('weighted planar normals','WEIGHTED_NORMAL');n.keep_sharp=True;n.weight=50
- o.data.materials.append(mat);put(o,group);set_parent(o,parent);return o
+ o.data.materials.append(mat);set_parent(o,parent);return o
 
 def polygon(name,pts,y,d,mat,group,parent=None,bevel=.008):
  # Front surface faces -Y; shape expressed in the x/z plane.
@@ -79,8 +126,8 @@ def surf_rect(name,x,z,w,h,y,mat,group='FACE',parent=face,bev=.035,rot=0):
 head_obj=cube('HEAD | cube skin',(0,0,.535),(1.45,1.28,1.07),skin,'SKIN_HEAD',head,0)
 # Boolean cutter coordinates local to head. Apply while in world pose using world matrix.
 cutter=cube('TEMP | center socket',(0,0,1.06),(.285,.285,.19),skin,'SKIN_HEAD',head,0)
-bpy.context.view_layer.update();bpy.context.view_layer.objects.active=head_obj;head_obj.select_set(True);m=head_obj.modifiers.new('center recess','BOOLEAN');m.operation='DIFFERENCE';m.object=cutter;bpy.ops.object.modifier_apply(modifier=m.name);bpy.data.objects.remove(cutter,do_unlink=True)
-m=head_obj.modifiers.new('small planar bevel','BEVEL');m.width=.065;m.segments=4;m.harden_normals=True;head_obj.modifiers.new('weighted normals','WEIGHTED_NORMAL')
+bpy.context.view_layer.update();bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=head_obj;head_obj.select_set(True);m=head_obj.modifiers.new('center recess','BOOLEAN');m.operation='DIFFERENCE';m.object=cutter;bpy.ops.object.modifier_apply(modifier=m.name);bpy.data.objects.remove(cutter,do_unlink=True)
+m=head_obj.modifiers.new('subtle socket lip bevel','BEVEL');m.width=.009;m.segments=3;m.limit_method='ANGLE';m.angle_limit=.85
 for x,side in [(-.805,'L'),(.805,'R')]:cube('EAR_'+side,(x,-.005,.60),(.29,.42,.40),skin,'SKIN_HEAD',head,.052)
 # Core defaults hidden by cap geometry (also explicit render visibility toggle).
 cube('BRAIN | tiny cube',(0,0,-.025),(.205,.205,.176),brain,'BRAIN',core,.022)
@@ -128,15 +175,15 @@ def mouth_shape(kind):
 
 # shape, mouth, brow angles L/R, pupil x/y offsets. More IDs follow in the production pass.
 FACE_PARAMS={
- 1:('wide','smile',-.34,.34,0,0),2:('asym','flat',-.03,.31,.06,.06),3:('half','smile',0,0,.0,-.08),4:('wide','smile',.20,-.20,0,0),5:('wide','smile',.44,-.44,-.06,-.07),6:('asym','grin',-.30,.10,.075,.035),7:('wide','o',0,0,0,0),8:('half','smile',0,0,0,0),9:('half','flat',0,0,0,-.05),10:('squint','grin',-.35,.35,0,0),11:('wide','sad',-.35,.35,0,.0),12:('wide','smile',.40,-.40,0,-.005),13:('laugh','open',.18,-.18,0,0),14:('wink','smile',0,.33,.08,.0),15:('wide','flat',.15,-.1,0,.03),16:('wide','open',.04,-.04,0,.055),17:('wide','sad',.4,-.4,0,-.10),18:('squint','sad',-.3,.3,0,0),19:('half','smile',0,.25,.07,0),20:('half','flat',0,0,-.10,.03),21:('wide','smile',.40,-.40,.09,-.02),22:('wide','grin',-.3,.3,.02,0),23:('asym','sad',0,-.3,0,0),24:('wide','sad',.3,-.3,0,0),25:('spiral','sad',.3,-.3,0,0),26:('x','o',0,0,0,0),27:('half','grin',-.5,.5,0,0),28:('half','o',0,0,0,0),29:('squint','open',-.3,.3,0,0),30:('half','open',0,0,0,-.06),31:('closed','smile',0,0,0,0),32:('wide','flat',-.4,.4,0,-.10),33:('heart','smile',.35,-.35,0,0),34:('half','sad',0,0,0,.08),35:('asym','grin',-.5,.35,.06,0),36:('asym','sad',0,-.25,0,0)}
+ 1:('wide','smile',-.34,.34,0,0),2:('asym','flat',-.03,.31,.06,.06),3:('half','smile',0,0,.0,-.08),4:('wide','smile',-.39,.39,0,0),5:('wide','smile',.44,-.44,-.06,-.07),6:('asym','grin',-.30,.10,.075,.035),7:('wide','o',0,0,0,0),8:('half','smile',0,0,0,0),9:('half','flat',0,0,0,-.05),10:('squint','grin',-.35,.35,0,0),11:('wide','sad',-.35,.35,0,.0),12:('wide','smile',.40,-.40,0,-.005),13:('laugh','open',.18,-.18,0,0),14:('wink','smile',0,.33,.08,.0),15:('wide','flat',.15,-.1,0,.03),16:('wide','open',.04,-.04,0,.055),17:('wide','sad',.4,-.4,0,-.10),18:('squint','sad',-.3,.3,0,0),19:('half','smile',0,.25,.07,0),20:('half','flat',0,0,-.10,.03),21:('wide','smile',.40,-.40,.09,-.02),22:('wide','grin',-.3,.3,.02,0),23:('asym','sad',0,-.3,0,0),24:('wide','sad',.3,-.3,0,0),25:('spiral','sad',.3,-.3,0,0),26:('x','o',0,0,0,0),27:('half','grin',-.5,.5,0,0),28:('half','o',0,0,0,0),29:('squint','open',-.3,.3,0,0),30:('half','open',0,0,0,-.06),31:('closed','smile',0,0,0,0),32:('wide','flat',-.4,.4,0,-.10),33:('heart','smile',.35,-.35,0,0),34:('half','sad',0,0,0,.08),35:('asym','grin',-.5,.35,.06,0),36:('asym','sad',0,-.25,0,0)}
 
 def make_face(id):
  clear_group('FACE');kind,mk,a1,a2,px,pz=FACE_PARAMS[id]
  for j,x in enumerate([-.313,.313]):
-  z=.565;w=.535;h=.585
+  z=.565;w=.505 if id==4 else .535;h=.61 if id==4 else .585
   half=kind=='half' or (kind=='asym' and j==0)
   if kind!='closed':
-   polygon('eye white',rounded_points(x,z if not half else z-.065,w,h if not half else .33,.165 if not half else .052),-.684,.036,ivory,'FACE',face,.009)
+   polygon('eye white',rounded_points(x,z if not half else z-.065,w,h if not half else .33,.211 if id==4 and not half else .165 if not half else .052),-.684,.036,ivory,'FACE',face,.009)
   # Glyph eyes (separate pieces, not skin distortion).
   k=kind
   if k=='wink' and j==1:k='wide'
@@ -154,9 +201,13 @@ def make_face(id):
   else:
    dx=px
    if id==36:dx=-.105 if j==0 else .105
-   surf_rect('red square pupil',x+dx,z+pz if not half else z-.065+pz,.110,.120,-.711,pupil,bev=.008)
+   surf_rect('red square pupil',x+dx,z+pz if not half else z-.065+pz,.084 if id==4 else .110,.105 if id==4 else .120,-.711,pupil,bev=.008)
   angle=a1 if j==0 else a2
-  surf_rect('black eyebrow',x,.894,.43,.127,-.690,hair,bev=.030,rot=-angle)
+  # The default mascot's bigger eyes need a slightly longer inner brow.
+  # Hold the outer end steady and keep a clear gap at the nose bridge.
+  bx=x+(.036 if j==0 else -.036) if id==4 else x
+  bz=.879 if id==4 else .894
+  surf_rect('black eyebrow',bx,bz,.51 if id==4 else .43,.127,-.690,hair,bev=.030,rot=-angle)
  # Red square pig nose with two inset-looking front patches.
  surf_rect('red nose',0,.36,.32,.175,-.739,nose,bev=.025)
  for x in [-.064,.064]:surf_rect('nostril',x,.36,.064,.064,-.775,nostril,bev=.008)
@@ -415,16 +466,23 @@ scene.render.threads_mode='FIXED';scene.render.threads=4
 scene.render.resolution_x=scene.render.resolution_y=args.size;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA';scene.render.film_transparent=True
 scene.view_settings.view_transform='Standard';scene.view_settings.look='Medium High Contrast' if 'Medium High Contrast' in [x.name for x in scene.bl_rna.properties if False] else 'None'
 scene.world.use_nodes=True; bg=scene.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.40,.42,.40,1); bg.inputs['Strength'].default_value=.48
-camdata=bpy.data.cameras.new('Gameplay orthographic');cam=bpy.data.objects.new('Gameplay orthographic',camdata);SC['LIGHT_CAMERA'].objects.link(cam);scene.camera=cam;camdata.type='ORTHO';camdata.ortho_scale=3.2
+camdata=bpy.data.cameras.new('Gameplay orthographic');cam=bpy.data.objects.new('Gameplay orthographic',camdata);SC['LIGHT_CAMERA'].objects.link(cam);scene.camera=cam;camdata.type='PERSP';camdata.lens=72;camdata.sensor_width=36;camdata.ortho_scale=3.2
 # Use fixed camera, rotate root for actual facings. target chosen below head midpoint to preserve feet.
-def aim(o,target):o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
-cam.location=(0,-8,4.6);aim(cam,(0,0,1.23))
+def aim(o,target):
+ # Match the former projected span at the target, but use a real perspective
+ # camera; the elevated cube and face are closer to camera than the shoes.
+ target=Vector(target)
+ if o==cam:
+  direction=(o.location-target).normalized()
+  o.location=target+direction*(camdata.ortho_scale*camdata.lens/camdata.sensor_width)
+ o.rotation_euler=(target-o.location).to_track_quat('-Z','Y').to_euler()
+cam.location=(0,-8,5.22);aim(cam,(0,0,1.23))
 def light(name,loc,power,size):
  data=bpy.data.lights.new(name,'AREA');data.energy=power;data.shape='DISK';data.size=size;o=bpy.data.objects.new(name,data);SC['LIGHT_CAMERA'].objects.link(o);o.location=loc;aim(o,(0,0,1.2))
-light('Key | soft top left',(-3.6,-4.2,6.2),440,3.4);light('Fill | soft front right',(4.0,-3.0,3.0),200,4.0);light('Rim | soft top rear',(1.2,4.2,5.2),245,3.5)
+light('Key | soft top left',(-3.6,-4.2,6.2),480,3.4);light('Fill | soft front right',(4.0,-3.0,3.0),145,4.0);light('Rim | soft top rear',(1.2,4.2,5.2),225,3.5)
 # Motion rig: distinct rigid parts. Walk phase varies opposing legs and subtly swings extended arms.
 def pose(frame=0,direction='front',action='walk'):
- root.rotation_euler=(0,0,{'front':0,'left':-.45,'right':.45,'concept':-.55}[direction]);phase=2*pi*frame/8
+ root.rotation_euler=(0,0,{'front':0,'left':-.76,'right':.76,'concept':-.76}[direction]);phase=2*pi*frame/8
  body.location=(0,0,.022*(1-cos(2*phase))) if action=='walk' else (0,0,0)
  body.rotation_euler=(0,0,0);head.rotation_euler=(0,0,0);cap.location=(0,0,1.07);cap.rotation_euler=(0,0,0);core.location=(0,0,1.055)
  for i,(l,arm) in enumerate([(legL,armL),(legR,armR)]):
@@ -432,12 +490,16 @@ def pose(frame=0,direction='front',action='walk'):
   l.location.z=.45+(.04*max(0,sin(t)) if action=='walk' else 0)
   arm.rotation_euler=(.09*sin(t)+.02,0,0) if action=='walk' else (0,0,0)
  if action=='hurt':
-  body.rotation_euler=(.08 if frame==0 else -.045,0,0);head.rotation_euler=(.04,0,0)
+  body.rotation_euler=(-.15 if frame==0 else .06,0,0)
+  head.rotation_euler=(-.15 if frame==0 else .07,0,0)
+  cap.location.z=1.07+(.44 if frame==0 else .15)
+  cap.rotation_euler=(-.27 if frame==0 else -.08,.08 if frame==0 else 0,0)
+  core.location.z=1.055+(.18 if frame==0 else .06)
  if action=='brain':
   t=[0,.14,.38,.68,.76,.56,.16,0][frame%8];cap.location.z=1.07+t;cap.rotation_euler=(-.13*sin(pi*frame/7),0,0);core.location.z=1.055+[0,0,.01,.055,.12,.075,.01,0][frame%8]
  # hide the tiny core at rest so no bleed through hair; reveal during opening.
  for o in SC['BRAIN'].objects:
-  if o.type=='MESH':o.hide_render=(action!='brain' or frame==0 or frame==7)
+  if o.type=='MESH':o.hide_render=(action not in ('brain','hurt') or (action=='brain' and frame in (0,7)))
  bpy.context.view_layer.update()
 
 def render(path):
@@ -453,6 +515,7 @@ pose(0,'concept','idle');scene.frame_set(1);bpy.ops.wm.save_as_mainfile(filepath
 if args.mode=='quality':
  cam.location=(0,-8,3.48);camdata.ortho_scale=3.12;aim(cam,(0,0,1.28));pose(0,'concept','idle');render('quality_concept.png');pose(0,'front','idle');render('quality_front.png')
 if args.mode=='check':
+ camdata.ortho_scale=4.35;cam.location=(0,-8,5.22);aim(cam,(0,0,1.48))
  pose(0,'concept','idle');render('check_concept.png');pose(0,'front','idle');render('check_front.png')
 if args.mode in ('preview','all'):
  for d in ['front','concept','left','right']:
@@ -478,7 +541,7 @@ if args.mode=='proof':
 
 if args.mode in ('layers','catalog'):
  # Leave guard space for taller hair caps and frame bob; preserve a fixed camera and anchor.
- camdata.ortho_scale=3.85;aim(cam,(0,0,1.43))
+ camdata.ortho_scale=4.35;cam.location=(0,-8,5.22);aim(cam,(0,0,1.48))
  # Proof of independently composed sprites in the actual 128x128 cell contract.
  # Only body frame animation travels through the rig; rigid head and each face/hair option is separate.
  from bpy_extras.object_utils import world_to_camera_view
@@ -531,17 +594,18 @@ if args.mode in ('layers','catalog'):
    make_face(4);make_hair(1);make_outfit(1);pose(0,d,'idle');show({'SKIN_HEAD','FACE','HAIR','TORSO','LEGS','ARMS'});render(f'REFERENCE_{d}.png')
  # Batch metadata is additive instead of pretending all 36 modules were produced in this run.
  mf='layers.json' if not iscatalog else f'catalog_{part}_{"polish_" if args.polish else ""}{args.start:02d}_{args.end:02d}_{"-".join(directions)}.json'
- with open(os.path.join(OUT,mf),'w') as f:json.dump({'cell':args.size,'orthographic_scale':camdata.ortho_scale,'camera_target':[0,0,1.43],'directions':directions,'fps':6.4,'heads':['HEAD'] if part in ('all','head','static') else [],'face_ids':face_ids if part in ('all','face','static') else [],'hair_ids':hair_ids if part in ('all','hair','static') else [],'body_ids':body_ids if part in ('all','body') else [],'body_frames':{f'C{i:02d}':8 if iscatalog or i==1 else 1 for i in body_ids} if part in ('all','body') else {},'palette':PALETTE,'head_offsets':offsets,'layer_order':['body','head','face','hair'],'model_version':'quality-v1.1','costume_polish':args.polish,'render_samples':args.samples,'notes':'Concept-derived pilot; masks recolor only skin. No live game integration.'},f,indent=2)
+ with open(os.path.join(OUT,mf),'w') as f:json.dump({'cell':args.size,'orthographic_scale':camdata.ortho_scale,'projection':'perspective','world_origin_projection':[round(world_to_camera_view(scene,cam,Vector((0,0,0))).x*args.size,3),round((1-world_to_camera_view(scene,cam,Vector((0,0,0))).y)*args.size,3)],'camera_target':[0,0,1.48],'directions':directions,'fps':6.4,'heads':['HEAD'] if part in ('all','head','static') else [],'face_ids':face_ids if part in ('all','face','static') else [],'hair_ids':hair_ids if part in ('all','hair','static') else [],'body_ids':body_ids if part in ('all','body') else [],'body_frames':{f'C{i:02d}':8 if iscatalog or i==1 else 1 for i in body_ids} if part in ('all','body') else {},'palette':PALETTE,'head_offsets':offsets,'layer_order':['body','head','face','hair'],'model_version':'quality-v1.4-soft-plane','costume_polish':args.polish,'render_samples':args.samples,'notes':'Concept-derived pilot; masks recolor only skin. No live game integration.'},f,indent=2)
 
 if args.mode in ('hitcatalog','braincatalog'):
+ from bpy_extras.object_utils import world_to_camera_view
  # Independent animated layer packs for hit and cap-open; same selected IDs as walking.
  # Hit uses the walking catalog camera and two front frames, matching existing game hurt group.
  # Brain popup has a wider top-visible camera, so module assets stay aligned even for tall H12.
  action='hurt' if args.mode=='hitcatalog' else 'brain';prefix='hit' if action=='hurt' else 'brain';part=args.death_part
  groups={'head':{'SKIN_HEAD'},'face':{'FACE'},'hair':{'HAIR'},'brain':{'BRAIN'},'body':{'TORSO','LEGS','ARMS'}}[part]
- if action=='hurt':camdata.ortho_scale=3.85;target=(0,0,1.43);direction='front';frames=2
+ if action=='hurt':camdata.ortho_scale=5.0;cam.location=(0,-8,5.22);target=(0,0,1.76);direction='front';frames=2
  else:
-  cam.location=(0,-7,5.8);camdata.ortho_scale=4.75;target=(0,0,1.60);direction='concept';frames=8
+  cam.location=(0,-7,5.8);camdata.ortho_scale=5.65;target=(0,0,1.88);direction='concept';frames=8
  aim(cam,target)
  if args.motion_reference:
   make_face(args.face);make_hair(args.hair);make_outfit(args.outfit);set_skin(args.skin)
@@ -549,8 +613,9 @@ if args.mode in ('hitcatalog','braincatalog'):
    for group in ['SKIN_HEAD','FACE','HAIR','BRAIN','TORSO','LEGS','ARMS']:
     for obj in SC[group].objects:
      if obj.type=='MESH':obj.hide_render=False
+   if action=='hurt':make_face(29 if f==0 else 26)
    pose(f,direction,action);render(f'{prefix}_reference_f{f:02d}.png')
-  with open(os.path.join(OUT,'motion_reference.json'),'w') as f:json.dump({'action':prefix,'cell':args.size,'camera_scale':camdata.ortho_scale,'camera_target':list(target),'frames':frames},f,indent=2)
+  with open(os.path.join(OUT,'motion_reference.json'),'w') as f:json.dump({'action':prefix,'cell':args.size,'camera_scale':camdata.ortho_scale,'camera_target':list(target),'world_origin_projection':[round(world_to_camera_view(scene,cam,Vector((0,0,0))).x*args.size,3),round((1-world_to_camera_view(scene,cam,Vector((0,0,0))).y)*args.size,3)],'frames':frames},f,indent=2)
   print('MOTION REFERENCE COMPLETE:',OUT);sys.exit(0)
  max_id={'body':36,'face':36,'hair':12,'head':1,'brain':1}[part];ids=list(range(max(1,args.start),min(max_id,args.end)+1))
  def mm(name,val):
@@ -584,15 +649,21 @@ if args.mode in ('hitcatalog','braincatalog'):
        m=obj.data.materials[0];mats.append((obj,m));obj.data.materials[0]=mw if m==skin or m==M.get('Skin groove') else mb
     scene.cycles.samples=4;render(key+'_skinmask.png');scene.cycles.samples=samples
     for obj,m in mats:obj.data.materials[0]=m
- with open(os.path.join(OUT,f'{prefix}_{part}_{args.start:02d}_{args.end:02d}.json'),'w') as f:json.dump({'part':part,'ids':ids,'frames':frames,'cell':args.size,'camera_scale':camdata.ortho_scale,'camera_target':list(target),'direction':direction,'action':prefix,'palette':PALETTE,'source_model_version':'quality-v1.1','note':'Isolated modular motion; no live game art replacement.'},f,indent=2)
+ with open(os.path.join(OUT,f'{prefix}_{part}_{args.start:02d}_{args.end:02d}.json'),'w') as f:json.dump({'part':part,'ids':ids,'frames':frames,'cell':args.size,'camera_scale':camdata.ortho_scale,'camera_target':list(target),'world_origin_projection':[round(world_to_camera_view(scene,cam,Vector((0,0,0))).x*args.size,3),round((1-world_to_camera_view(scene,cam,Vector((0,0,0))).y)*args.size,3)],'direction':direction,'action':prefix,'palette':PALETTE,'source_model_version':'quality-v1.4-soft-plane','note':'Isolated modular motion; no live game art replacement.'},f,indent=2)
 
 if args.mode in ('death','deathcatalog'):
  # Rigid, toy-like staged disassembly, inspired by existing eight-frame normal / critical clips.
  # No baked sparks: the existing game combat FX remain independent. Never modify combat resolution.
  make_face(args.face);make_hair(args.hair);make_outfit(args.outfit);set_skin(args.skin)
- fragL=empty('DEATH_L | split head',(-.36,0,0),head);fragR=empty('DEATH_R | split head',(.36,0,0),head)
- halves=[cube('DEATH | green half',(0,0,.535),(.715,1.28,1.07),skin,'SKIN_HEAD',fragL,.045),cube('DEATH | green half',(0,0,.535),(.715,1.28,1.07),skin,'SKIN_HEAD',fragR,.045)]
- for o in halves:o.hide_render=True
+ # Irregular 8 chunky blocks from the original head, not two identical halves.
+ fragments=[];chunks=[]
+ for iy,y in enumerate((-.32,.32)):
+  for iz,z in enumerate((.26,.79)):
+   for ix,x in enumerate((-.365,.365)):
+    j=len(fragments);pivot=Vector((x,y,z))
+    frag=empty('BURST | chunk %02d'%j,pivot,head)
+    block=cube('BURST | cube %02d'%j,(0,0,0),(.70,.61,.50),skin,'SKIN_HEAD',frag,.035)
+    block.hide_render=True;fragments.append((frag,pivot));chunks.append(block)
  earobjs=[o for o in SC['SKIN_HEAD'].objects if o.name.startswith('EAR_')]
  faceobjs=[o for o in SC['FACE'].objects if o.type=='MESH']
  old=[(o,o.parent,o.location.copy(),o.rotation_euler.copy()) for o in earobjs+faceobjs]
@@ -601,25 +672,32 @@ if args.mode in ('death','deathcatalog'):
    for x in SC[g].objects:
     if x.type=='MESH':x.hide_render=False
   for o,p,loc,rot in old:o.parent=p;o.location=loc;o.rotation_euler=rot;o.hide_render=False
-  for f,x in [(fragL,-.36),(fragR,.36)]:f.location=(x,0,0);f.rotation_euler=(0,0,0)
-  for o in halves:o.hide_render=True
+  for f,pivot in fragments:f.location=pivot;f.rotation_euler=(0,0,0);f.scale=(1,1,1)
+  for o in chunks:o.hide_render=True
   head_obj.hide_render=False;head.location=(0,0,1.15);upper.location=(0,0,0);upper.rotation_euler=(0,0,0)
-  for arm,x in [(armL,-.52),(armR,.52)]:arm.location=(x,-.02,.95)
+  for arm,x in [(armL,-.52),(armR,.52)]:arm.location=(x,-.12,.95)
   for leg,x in [(legL,-.23),(legR,.23)]:leg.location=(x,0,.45)
   for o in SC['HAIR'].objects:
    if o.type=='MESH':o.hide_render=False
  def split(t,amplitude):
   head_obj.hide_render=True
-  for o in halves:o.hide_render=False
+  for o in chunks:o.hide_render=False
   for o,p,loc,rot in old:
-   centroid=loc.x
-   if o.type=='MESH' and len(o.data.vertices)>0:centroid+=sum(v.co.x for v in o.data.vertices)/len(o.data.vertices)
-   if p==face and abs(centroid)<.045:
-    o.hide_render=True;continue # centered nose/mouth disappears on cube separation, teeth/eyes ride their half
-   f=fragL if centroid<0 else fragR;o.parent=f;o.location=loc-Vector((-.36 if centroid<0 else .36,0,0));o.rotation_euler=rot
-  for side,f in [(-1,fragL),(1,fragR)]:
-   f.location=(side*(.36+amplitude*.72*t),.09*t,.13*amplitude*sin(t*pi*.6));f.rotation_euler=(side*.10*t,side*.40*t,side*.19*t)
- wide=args.mode=='deathcatalog' or args.death_wide;cscale=5.7 if wide else 5.0;ctarget=(0,0,1.76 if wide else 1.56);camdata.ortho_scale=cscale;cam.location=(0,-8,4.65);aim(cam,ctarget)
+   co=loc.copy()
+   if o.type=='MESH' and len(o.data.vertices)>0:co+=sum((v.co for v in o.data.vertices),Vector())/len(o.data.vertices)
+   # Give the eyes/brows to upper front chunks. Clearly separate all facial details.
+   if p==face and abs(co.x)<.10:o.hide_render=True;continue
+   ix=int(co.x>=0);iz=int(co.z>=.53);index=iz*2+ix
+   f,pivot=fragments[index];o.parent=f;o.location=loc-pivot;o.rotation_euler=rot
+  # A sharp initial blast then a decelerating outward spread. Vary each fragment's
+  # pitch, roll and arc, so the pieces are visibly tumbling in three dimensions.
+  travel=(1-(1-t)**2)*amplitude
+  for j,(f,pivot) in enumerate(fragments):
+   side=-1 if pivot.x<0 else 1;high=-1 if pivot.z<.53 else 1;depth=-1 if pivot.y<0 else 1
+   f.location=pivot+Vector((side*(.48+.28*(j%3))*travel,depth*(.26+.24*((j+1)%3))*travel,high*(.39+.15*((j+2)%3))*travel+.28*sin(pi*t)+(.10 if j%2 else -.07)*travel))
+   f.rotation_euler=(depth*(.35+j*.10)*t,side*(.45+(j%4)*.26)*t,(-1 if j%2 else 1)*(.58+j*.12)*t)
+   unit=1-.22*max(0,(t-.55)/.45);f.scale=(unit,unit,unit)
+ wide=args.mode=='deathcatalog' or args.death_wide;cscale=7.45 if wide else 6.2;ctarget=(0,0,1.95 if wide else 1.68);camdata.ortho_scale=cscale;cam.location=(0,-8,5.42);aim(cam,ctarget)
  def death_mask_mat(name,value):
   dm=bpy.data.materials.new(name);dm.use_nodes=True;dn=dm.node_tree.nodes;dn.clear();em=dn.new('ShaderNodeEmission');em.inputs[0].default_value=(value,value,value,1);out=dn.new('ShaderNodeOutputMaterial');dm.node_tree.links.new(em.outputs[0],out.inputs['Surface']);return dm
  dmaskwhite=death_mask_mat('DEATH skin mask',1);dmaskblack=death_mask_mat('DEATH clothes mask',0)
@@ -639,7 +717,7 @@ if args.mode in ('death','deathcatalog'):
    for f in range(8):
     # In isolated module renders, early frames are exactly identical between action types.
     # Reuse the actual normal PNG byte-for-byte instead of wasting render time.
-    shared_count={'head':4,'face':4,'body':4,'hair':2,'brain':3}[args.death_part]
+    shared_count={'head':3,'face':3,'body':3,'hair':2,'brain':3}[args.death_part]
     if args.mode=='deathcatalog' and critical and f<shared_count:
      base=tag+f'_normal_f{f:02d}';dest=tag+f'_critical_f{f:02d}'
      for suffix in ('.png','_skinmask.png'):
@@ -651,12 +729,12 @@ if args.mode in ('death','deathcatalog'):
     if f in (1,2):
      body.rotation_euler=(.055 if f==1 else -.08,0,.035 if f==1 else -.035);head.rotation_euler=(-.11*f,0,0)
     if f>=2:
-     step=[0,0,.10,.44,.78,.98,.96,.88][f];cap.location.z=1.07+step*amplitude;cap.rotation_euler=(-.15*step,.17*step,.12*step)
+     step=[0,0,.19,.72,1.06,1.20,1.15,1.02][f];cap.location.z=1.07+step*amplitude;cap.rotation_euler=(-.24*step,.21*step,.24*step)
      core.location.z=1.055+(.03 if f==2 else .14+.08*(f-3))*amplitude
      for o in SC['BRAIN'].objects:
       if o.type=='MESH':o.hide_render=f<3
-    if f>=4:
-     t=(f-3)/4
+    if f>=3:
+     t=(f-2)/5
      split(t,amplitude);head.rotation_euler=(-.08*t,0,0)
      for side,arm in [(-1,armL),(1,armR)]:
       arm.location.x=side*(.52+.46*amplitude*t);arm.location.z=.95+.22*amplitude*t;arm.rotation_euler=(.26*t,side*.38*t,side*.58*t)
@@ -681,6 +759,6 @@ if args.mode in ('death','deathcatalog'):
        for obj,origm in mats:obj.data.materials[0]=origm
     else:render(f'death_{name}_f{f:02d}.png')
  reset_death();pose(0,'front','idle')
- with open(os.path.join(OUT,'death_meta.json' if args.mode=='death' else f'death_{args.death_part}_{args.start:02d}_{args.end:02d}.json'),'w') as f:json.dump({'part':args.death_part if args.mode=='deathcatalog' else 'full_base','ids':ids,'cell':args.size,'normal_count':8,'critical_count':8,'normal_frame_ms':65,'critical_frame_ms':72.5,'source_model_version':'quality-v1.1','brain':'tiny central separable cube','camera_scale':cscale,'target':list(ctarget),'note':'Concept-derived sample, default selected model; no game integration.'},f,indent=2)
+ with open(os.path.join(OUT,'death_meta.json' if args.mode=='death' else f'death_{args.death_part}_{args.start:02d}_{args.end:02d}.json'),'w') as f:json.dump({'part':args.death_part if args.mode=='deathcatalog' else 'full_base','ids':ids,'cell':args.size,'normal_count':8,'critical_count':8,'normal_frame_ms':65,'critical_frame_ms':72.5,'source_model_version':'quality-v1.4-soft-plane','brain':'tiny central separable cube','camera_scale':cscale,'target':list(ctarget),'note':'Concept-derived sample, default selected model; no game integration.'},f,indent=2)
 
 print('RENEWAL PILOT RENDER COMPLETE:',OUT)

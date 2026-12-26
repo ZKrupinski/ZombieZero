@@ -4,7 +4,9 @@ import json,hashlib,math,copy
 from pathlib import Path
 from PIL import Image
 from io import BytesIO
-P=Path(__file__).resolve().parent;B=P/'catalog_v11';O=B/'optimized_v16';O.mkdir(exist_ok=True)
+import argparse
+parser=argparse.ArgumentParser();parser.add_argument('--source-root',type=Path);parser.add_argument('--out',type=Path);args=parser.parse_args()
+P=Path(__file__).resolve().parent;B=args.source_root or P/'catalog_v11';O=args.out or B/'optimized_v16';O.mkdir(parents=True,exist_ok=True)
 dirs={'walk':B/'pack01-36-polished','hit':B/'hit_modular_full_pack','brain':B/'brain_modular_full_pack','death':B/'death_modular_full_pack'}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def encode(im,stem,dst):

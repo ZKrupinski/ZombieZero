@@ -1,0 +1,113 @@
+name: Render ZombieZero soft-plane renewal candidate (artifact only)
+on:
+  push:
+    branches: [renewal-render-v21]
+    paths:
+      - 'tools/renewal/**'
+      - '.github/workflows/renewal-render-v21.yml'
+      - 'dist/assets/ip/renewal-v2/*.js'
+      - 'tests/renewal-resources-staging.test.cjs'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: renewal-render-v21
+  cancel-in-progress: true
+jobs:
+  render:
+    if: github.ref == 'refs/heads/renewal-render-v21'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install verified Blender 4.3.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/blender"
+          cd "$RUNNER_TEMP/blender"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 25 --max-time 240 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o blender.tar.xz
+          printf '4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  blender.tar.xz\n' | sha256sum --check
+          tar -xJf blender.tar.xz --strip-components=1
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+      - name: Render deterministic independent shard
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --version | head -2
+          test "$(blender --version | sed -n '1p')" = 'Blender 4.3.2'
+          python tools/renewal/run_perspective_batches.py --out raw --workers 1 --samples 16 --shards 8 --shard ${{ matrix.shard }}
+      - name: Preserve only generated PNG cells and metadata
+        if: always()
+        shell: bash
+        run: |
+          find raw -maxdepth 2 -type f \( -name '*.blend' -o -name '*.blend1' -o -name '*.partial.png' \) -delete || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-v21-${{ matrix.shard }}
+          path: |
+            raw/**/*.png
+            raw/**/*.json
+            raw/**/blender.log
+          retention-days: 7
+          compression-level: 1
+          if-no-files-found: error
+  pack:
+    needs: render
+    if: github.ref == 'refs/heads/renewal-render-v21'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install atlas packer dependencies
+        run: python -m pip install "Pillow>=10,<12" "numpy>=1.26,<3"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-v21-*
+          merge-multiple: true
+          path: raw
+      - name: Pack and verify exact canonical resources
+        run: |
+          set -euo pipefail
+          find raw -name COMPLETE.json | wc -l
+          python tools/renewal/finish_perspective_revision.py --raw raw --out packed
+      - name: Verify game-facing manifests without publishing
+        run: |
+          set -euo pipefail
+          for k in walk hit brain death; do
+            rm -rf "dist/assets/ip/renewal-v2/$k"
+            cp -r "packed/optimized_v18/$k" "dist/assets/ip/renewal-v2/$k"
+          done
+          node tests/renewal-resources-staging.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('packed/optimized_v18/Optimization_QA.json') != ''
+        with:
+          name: packed-v21-candidate
+          path: packed/optimized_v18/
+          retention-days: 14
+          compression-level: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v21-art-review
+          path: |
+            packed/pack01-36-polished/*Catalog*.png
+            packed/pack01-36-polished/QA.json
+          retention-days: 14
+          if-no-files-found: error

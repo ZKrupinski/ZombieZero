@@ -14,10 +14,63 @@ const src=(kind,name)=>new URL(kind+'/'+name,base).href;
 const plans=new Map();let active=null,loadingManifests=null,soccer=null,lastFailure=null;
 const green=z=>!!z&&!z.boss&&(z.form??0)===0&&!Number.isInteger(z.eliteKind);
 const modeIndex={campaign:0,mini:1,fortress:2,endless:0};
+// Purely cosmetic progression. IDs classify visual prominence, not combat stats
+// or the rarity/acquisition system used by the crane mode.
+const STYLE_TIERS=Object.freeze({
+ outfit:[[1,2,3,4,5,12,14,17],[6,7,10,11,13,15,16,18,20,24],[8,9,19,21,22,23,25,31,34,35],[26,27,28,29,30,32,33,36]],
+ face:[[1,2,3,4,5,6,9,12,15,19,20,32],[7,8,10,11,14,17,18,21,23,24,27,28,30,34,35,36],[13,16,22,25,29,31],[26,33]],
+ hair:[[1,13,14,15],[2,4,6,7,10,16,17,18],[3,5,9,11],[8,12]],
+ skin:[[1],[2,3,5,6],[4,7],[8]]
+});
+const BASE_STYLE={outfit:1,face:4,hair:1,skin:1};
+function stageOrdinal(number,mode){return Math.max(1,Math.floor(Number(number)||1)-(mode==='endless'?50:0));}
+function tierForStage(number,mode){const n=stageOrdinal(number,mode);return n>=16?3:n>=9?2:n>=4?1:0;}
+function styleTier(part,id){return STYLE_TIERS[part].findIndex(ids=>ids.includes(id));}
+function mix(x){x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0;}
+function randomIndex(seed,salt){return mix((seed^salt)>>>0)/4294967296;}
+function stageKey(number,mode){return mix(stageOrdinal(number,mode)*1009+(modeIndex[mode]||0)*719);}
 function wardrobeBank(number,mode){
- const ordinal=mode==='endless'?Math.max(1,number-50):Math.max(1,number);
- const bank=((ordinal-1+(modeIndex[mode]||0))%3+3)%3;
- return Array.from({length:12},(_,i)=>bank*12+i+1);
+ const n=stageOrdinal(number,mode),tier=tierForStage(number,mode);
+ // Twelve active outfit textures maximum; canonical C01 is always loaded.
+ const quotas=tier===0?[8]:tier===1?[6,6]:tier===2?[5,4,3]:n<28?[4,3,3,2]:[4,3,2,3],ids=[1];
+ for(let t=0;t<=tier;t++){
+  const choices=STYLE_TIERS.outfit[t].filter(k=>k!==1),q=quotas[t]-(t===0?1:0),offset=((n-1)+(modeIndex[mode]||0)*3+t*5)%choices.length;
+  for(let j=0;j<q;j++)ids.push(choices[(offset+j)%choices.length]);
+ }
+ return ids;
+}
+function poolElement(part,tier,ordinal,ids,seed,index){
+ const weights=tier===0?[1]:tier===1?[.77,.23]:tier===2?[.63,.28,.09]:ordinal<28?[.54,.28,.14,.04]:[.44,.31,.18,.07];
+ const salts={outfit:0x211,face:0x455,hair:0x719,skin:0x999},u=randomIndex(seed, salts[part]+index*1949);
+ let rank=0,s=weights[0];while(rank<tier&&u>=s)s+=weights[++rank];
+ const eligible=STYLE_TIERS[part][rank].filter(x=>part!=='outfit'||ids.includes(x));
+ return eligible[Math.floor(randomIndex(seed,salts[part]+index*7369+0x1234)*eligible.length)]??BASE_STYLE[part];
+}
+function stageCohort(ids,number,mode){
+ const tier=tierForStage(number,mode),n=stageOrdinal(number,mode),seed=stageKey(number,mode),pool=[{...BASE_STYLE}];
+ for(let i=1;i<26;i++){
+  const v={...BASE_STYLE};
+  // Most non-canonical variants have one or two changed elements, not a random
+  // costume explosion. More obviously different combinations gradually appear.
+  const parts=['outfit','face','hair','skin'],first=Math.floor(randomIndex(seed,i*4957)*parts.length),count=tier===0?1:tier===3&&i%5===0?3:2;
+  for(let j=0;j<count;j++){const part=parts[(first+j)%4];v[part]=poolElement(part,tier,n,ids,seed,i+j*77);}
+  pool.push(v);
+ }
+ if(tier>0){
+  // At threshold stages ensure one distinct new-tier look is visible, without
+  // altering the actor's enemy type, HP, collision or any gameplay RNG.
+  const part=['outfit','face','hair','skin'][(n+(modeIndex[mode]||0))%4];
+  const opts=STYLE_TIERS[part][tier].filter(x=>part!=='outfit'||ids.includes(x));
+  pool[1]={...BASE_STYLE,[part]:opts[Math.floor(randomIndex(seed,0xf378)*opts.length)]};
+ }
+ return pool;
+}
+function appearanceFor(number,mode,pool,z,index){
+ const n=stageOrdinal(number,mode),tier=tierForStage(number,mode),seed=mix(Math.floor((Number.isFinite(z?.seed)?z.seed:0)*1000003)>>>0);
+ if(index===0&&[4,9,16].includes(n))return pool[1];
+ const baseChance=tier===0?.78:tier===1?.68:tier===2?.55:n<28?.47:.40;
+ if(randomIndex(seed,0x1ac9)<baseChance)return pool[0];
+ return pool[1+Math.floor(randomIndex(seed,0x27ab)*(pool.length-1))];
 }
 async function json(kind,name){
  const url=src(kind,name),r=await fetch(url,{cache:'force-cache'});
@@ -26,20 +79,10 @@ async function json(kind,name){
 }
 function manifests(){
  if(!loadingManifests)loadingManifests=Promise.all([json('walk','manifest.json'),json('hit','hit_manifest.json'),json('death','death_manifest.json')]).then(([walk,hit,death])=>{
-  if(walk.outfit_ids?.length!==36||walk.face_ids?.length!==36||walk.hair_ids?.length!==12||walk.palette?.length!==8||hit.modules?.length!==85||death.modules?.length!==86)throw Error('Incomplete renewal inventory');
+  if(walk.outfit_ids?.length!==36||walk.face_ids?.length!==36||walk.hair_ids?.length!==18||walk.palette?.length!==8||hit.modules?.length!==92||death.modules?.length!==93)throw Error('Incomplete renewal inventory');
   return {walk,hit,death};
  }).catch(err=>{loadingManifests=null;throw err});
  return loadingManifests;
-}
-// Optional performance route: 26 distinct appearances per stage, 12 canonical-green
-// outfits plus two variations for each other skin, rotated deterministically by stage.
-// User's entire modular library remains available; this bounds frame texture pages.
-function stageCohort(ids,number,mode){
- const pool=[],offset=number*7+(modeIndex[mode]||0)*13;
- for(let skin=1;skin<=8;skin++)for(let i=0;i<(skin===1?12:2);i++){
-  pool.push({outfit:ids[(i+(skin===1?0:skin*3+offset))%ids.length],face:1+(offset+i*11+skin*5)%36,hair:1+(offset+i*5+skin*3)%12,skin});
- }
- return pool;
 }
 function releasePlan(plan){
  if(!plan)return;
@@ -62,15 +105,15 @@ function requestStage(number,mode){
    ZZRenewalCatalog.loadMotion(m.hit,n=>src('hit',n),{...opts,maxBytes:4*1024*1024}),
    ZZRenewalCatalog.loadMotion(m.death,n=>src('death',n),{...opts,maxBytes:8*1024*1024})
   ]);
+  const pool=stageCohort(outfitIds,number,mode);
+  const resolver=(z,m,index)=>appearanceFor(number,mode,pool,z,index);
+  plan.cohortSize=pool.length;plan.styleTier=tierForStage(number,mode);
   if(packedCohort){
-    const pool=stageCohort(outfitIds,number,mode);
-    const variantsBySkin=new Map();for(const v of pool){const a=variantsBySkin.get(v.skin)||[];a.push(v);variantsBySkin.set(v.skin,a);}
-    const resolver=(z,m)=>{const base=ZZRenewalStaging.variantFor(z,m),a=variantsBySkin.get(base.skin),seed=Math.abs(Number.isFinite(z.seed)?z.seed:0);return a[Math.floor(seed*1000003)%a.length];};
     const start=performance.now();walk.warmActors(pool.flatMap(v=>walk.m.directions.map(d=>({v,d}))));
     await walk.warmPackedSprites(pool);hit.warmMotion(pool);death.warmMotion(pool);
-    plan.packedPrewarmMs=performance.now()-start;plan.cohortSize=pool.length;
+    plan.packedPrewarmMs=performance.now()-start;
     plan.adapter=new ZZRenewalStaging.Adapter(walk,hit,death,{variantResolver:resolver,skipWarm:true});
-   }else plan.adapter=new ZZRenewalStaging.Adapter(walk,hit,death);
+   }else plan.adapter=new ZZRenewalStaging.Adapter(walk,hit,death,{variantResolver:resolver});
   if(plans.get(key)!==plan||plan.status==='released'){releasePlan(plan);return plan;}plan.status='ready';return plan;
  }).catch(err=>{if(plan.status!=='released'){plan.status='failed';plan.error=String(err);lastFailure=plan.error;}return plan;});
  return plan;
@@ -118,14 +161,14 @@ function requestSoccer(){
  }).catch(err=>{state.status='failed';lastFailure=String(err);return false;});
  return state.promise;
 }
-function soccerVariant(p){const raw=Number.isFinite(p.id)?Math.floor(p.id):0,i=Math.abs(raw);return{outfit:1,face:1+(i*7+3)%36,hair:1+(i*5)%12,skin:1};}
+function soccerVariant(p){const raw=Number.isFinite(p.id)?Math.floor(p.id):0,i=Math.abs(raw);return{outfit:1,face:[4,4,1,2,3,5,6,9,12,15][i%10],hair:[1,1,1,13,14,1,15,1,1,13][i%10],skin:1};}
 function drawSoccer(ctx,p,pose,step,scale){
  if(!soccer||soccer.status!=='ready')return false;
- const v=soccerVariant(p);
+ const v=soccerVariant(p);scale*=soccer.walk.m.recommended_game_scale/.54455;
  try{
-  const ok=pose===3?soccer.hit.drawMotion(ctx,v,'hit',step%2,0,5,scale):soccer.walk.drawAtFoot(ctx,v,['front','left','right'][pose]||'front',step%8,0,5,scale);
+  const ok=pose===3?soccer.hit.drawMotion(ctx,{...v,face:step%2===0?29:26},'hit',step%2,0,5,scale):soccer.walk.drawAtFoot(ctx,v,['front','left','right'][pose]||'front',step%8,0,5,scale);
   if(ok)soccer.draws++;return ok;
  }catch(err){soccer.status='failed';lastFailure=String(err);return false;}
 }
-global.ZZRenewalBridge={enabled,wardrobeBank,requestStage,beginStage,eligible,draw,drawDeath,status,requestSoccer,drawSoccer,get soccerStatus(){return soccer?.status??'idle';}};
+global.ZZRenewalBridge={enabled,wardrobeBank,stageCohort,tierForStage,styleTier,appearanceFor,requestStage,beginStage,eligible,draw,drawDeath,status,requestSoccer,drawSoccer,get soccerStatus(){return soccer?.status??'idle';}};
 })(typeof window!=='undefined'?window:globalThis);
