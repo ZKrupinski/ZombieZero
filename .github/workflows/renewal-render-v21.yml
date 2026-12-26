@@ -24,8 +24,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p toolchain
-          curl --fail --location --retry 5 --retry-delay 8 --retry-all-errors --connect-timeout 25 --max-time 240 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o toolchain/blender.tar.xz
-          printf '4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  toolchain/blender.tar.xz\n' | sha256sum --check
+          # Blender's publicly listed download mirrors serve the exact official
+          # archive. Verify the pinned SHA-256 before using any download.
+          # https://projects.blender.org/infrastructure/mirror/wiki
+          digest=4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6
+          archive=release/Blender4.3/blender-4.3.2-linux-x64.tar.xz
+          ok=0
+          for base in https://download.blender.org https://mirrors.ocf.berkeley.edu/blender https://mirror.clarkson.edu/blender https://mirror.dotsrc.org/blender https://ftp.nluug.nl/graphics/blender; do
+            rm -f toolchain/blender.tar.xz
+            if curl --fail --location --retry 1 --retry-delay 2 --retry-all-errors --connect-timeout 25 --max-time 240 "$base/$archive" -o toolchain/blender.tar.xz && printf '%s  toolchain/blender.tar.xz\n' "$digest" | sha256sum --check; then
+              ok=1
+              break
+            fi
+          done
+          test "$ok" = 1
       - uses: actions/upload-artifact@v4
         with:
           name: blender-4.3.2-verified
