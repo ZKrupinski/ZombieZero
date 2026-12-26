@@ -47,9 +47,9 @@ def optimize(rec,sdir,tdir):
   entries[key]=(fingerprint,e.copy());count+=1
  items=sorted([(k,*v) for k,v in unique.items()],key=lambda q:(-q[1].height,-q[1].width,q[0]))
  if not items:raise ValueError('unexpected empty whole group')
- widths=[128,192,256,384,512,768,1024,1536,2048]
+ widths=[128,192,256,384,512,768,1024,1536,2048,2560,3072,4096]
  plans=[shelf(items,w) for w in widths if w>=max(t[1].width for t in items)+4]
- plans=[x for x in plans if x and x[1]<=4096];W,H,coords=min(plans,key=lambda q:(q[0]*q[1],max(q[0],q[1])))
+ plans=[x for x in plans if x and x[1]<=4096];assert plans,(rec['file'],'atlas exceeds 4096x4096',len(items));W,H,coords=min(plans,key=lambda q:(q[0]*q[1],max(q[0],q[1])))
  atlas=Image.new('RGBA',(W,H));ma=Image.new('RGBA',(W,H)) if oldmask else None
  for k,im,mask in items:
   x,y,_,_=coords[k];atlas.paste(im,(x,y))

@@ -32,10 +32,10 @@ if args.action=='hit':
 elif args.action=='brain':
  tw,th=208,256;scale=(128/wm.get("camera_span",3.85))/(size/camera);pitch=math.atan2(5.8-target[2],7);origin_y=m0.get('world_origin_projection',[size/2,size*(.5+target[2]*math.cos(pitch)/camera)])[1];anchor=[104,204];offset=(round(anchor[0]-size/2*scale),round(anchor[1]-origin_y*scale))
 else:
- tw,th=352,384;anchor=[176,315]
+ tw,th=288,320;anchor=[144,264]
  if not args.reference:raise ValueError('Provide matched base full reference renders for death anchor')
  ref=Path(args.reference);info=json.loads((ref/'death_meta.json').read_text());assert info['cell']==size and info['camera_scale']==camera and info['target']==target and info.get('source_model_version')=='quality-v1.5-soft-plane-contact'
- b=load(ref/'death_normal_f00.png').getchannel('A').point(lambda x:255 if x>8 else 0).getbbox();assert b;scale=140/(b[3]-b[1]);offset=(round(anchor[0]-size/2*scale),round(anchor[1]-b[3]*scale))
+ b=load(ref/'death_normal_f00.png').getchannel('A').point(lambda x:255 if x>8 else 0).getbbox();assert b;reference_height=b[3]-b[1];scale=112/reference_height;offset=(round(anchor[0]-size/2*scale),round(anchor[1]-b[3]*scale))
 
 def convert(im):
  r=im.resize((round(size*scale),round(size*scale)),Image.Resampling.LANCZOS);c=Image.new('RGBA',(tw,th));c.alpha_composite(r,offset);ar=np.array(c);ar[ar[:,:,3]==0,:3]=0;return Image.fromarray(ar,'RGBA')
@@ -45,7 +45,7 @@ def png_name(k,kind,f,mask=False):return f'{k}_{kind}_f{f:02d}'+('_skinmask' if 
 # pack each body separately for lazy loading. Head / face / hair / brain packed by group.
 grouped={}
 for key,(d,m) in parts.items():
- group=key if key.startswith('C') else {'HEAD':'head','BRAIN':'brain'}.get(key,'face' if key.startswith('A') else 'hair');grouped.setdefault(group,[]).append((key,d,m))
+ group=key if key.startswith('C') else {'HEAD':'head','BRAIN':'brain','A08':'faceTone','A28':'faceTone'}.get(key,'face' if key.startswith('A') else 'hair');grouped.setdefault(group,[]).append((key,d,m))
 
 packs={};total=0;empty=0
 for group,modules in grouped.items():
@@ -79,4 +79,5 @@ for group,modules in grouped.items():
   f=O/f'{args.action}_{group}_mask.png';am.save(f,optimize=True);pack['mask_file']=f.name;pack['mask_sha256']=hashlib.sha256(f.read_bytes()).hexdigest()
  packs[group]=pack
 manifest={'action':args.action,'source_model_version':'quality-v1.5-soft-plane-contact','source_cell':size,'cell':[tw,th],'source_scale':scale,'source_offset':list(offset),'foot_anchor':anchor,'camera':camera,'camera_target':target,'palette':wm['palette'],'kinds':kinds,'frames':frames,'order':['body','head','face','brain','hair'],'modules':sorted(parts),'total_cells':total,'empty_cells':empty,'packs':packs,'note':'Independent motion assets, staging only'}
+if args.action=='death':manifest.update({'display_scale':100/192,'reference_height':112,'source_reference_height':reference_height})
 (O/f'{args.action}_manifest.json').write_text(json.dumps(manifest,indent=2));print('motion atlas verified',args.action,'cells',total,'empty',empty,'scale',scale,'foot',anchor)

@@ -4,12 +4,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 import math, random, hashlib, json, sys
 O=Path(sys.argv[1]);mf=O/'death_manifest.json';m=json.loads(mf.read_text())
-w,h=m['cell'];cx,cy=m['foot_anchor'][0],m['foot_anchor'][1]-100
+w,h=m['cell'];unit=m.get('reference_height',140)/140;cx,cy=m['foot_anchor'][0],m['foot_anchor'][1]-100*unit
 S=3
 def effect(kind,f):
  im=Image.new('RGBA',(w*S,h*S))
  if f<2:return im.resize((w,h))
- critical=kind=='critical';strength=1.22 if critical else 1
+ critical=kind=='critical';strength=(1.22 if critical else 1)*unit
  r=[0,0,24,92,105,112,119,126][f]*strength
  opacity=[0,0,.65,1,.94,.78,.49,.22][f]
  def poly(canvas,pts,col):ImageDraw.Draw(canvas).polygon([(round(x*S),round(y*S)) for x,y in pts],fill=col)
@@ -19,7 +19,7 @@ def effect(kind,f):
  center=[0,0,15,38,32,21,9,0][f]*strength
  if center:
   d.ellipse(((cx-center)*S,(cy-center)*S,(cx+center)*S,(cy+center)*S),fill=rgba((255,180,53),.92))
-  im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(8*S)))
+  im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(8*S*unit)))
  rng=random.Random(321 if critical else 159)
  if f in (3,4):
   rays=12;outer=r*.88;inner=outer*.20
@@ -38,7 +38,7 @@ def effect(kind,f):
    xx,yy=cx+dx*rr*.94,cy+dy*rr*.94;d=ImageDraw.Draw(im);sz=max(1.1,width*.6);d.ellipse(((xx-sz)*S,(yy-sz)*S,(xx+sz)*S,(yy+sz)*S),fill=rgba((255,206,81),.85))
  # Separate chunky white-hot stars from the flare: no identical concentric circle.
  for j in range(13 if critical else 8):
-  a=rng.uniform(0,math.tau);rad=r*rng.uniform(.42,1.02);x=cx+math.cos(a)*rad;y=cy+math.sin(a)*rad;sz=rng.uniform(1.4,4.8)*max(.2,1-(f-2)*.10)
+  a=rng.uniform(0,math.tau);rad=r*rng.uniform(.42,1.02);x=cx+math.cos(a)*rad;y=cy+math.sin(a)*rad;sz=unit*rng.uniform(1.4,4.8)*max(.2,1-(f-2)*.10)
   poly(im,[(x,y-sz*1.6),(x+sz,y),(x,y+sz*1.6),(x-sz,y)],rgba((255,248,201),.96))
  return im.resize((w,h),Image.Resampling.LANCZOS)
 entries={};items=[];x=y=2;row=0;W=1024

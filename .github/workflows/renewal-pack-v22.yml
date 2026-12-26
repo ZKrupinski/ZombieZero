@@ -1,0 +1,79 @@
+name: Repack verified V22 raw cells (artifact only)
+on:
+  push:
+    branches: [renewal-pack-v22]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: renewal-pack-v22
+  cancel-in-progress: true
+jobs:
+  pack:
+    if: github.ref == 'refs/heads/renewal-pack-v22'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm exact source run and eight unexpired raw shards
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51999298559/artifacts" > /tmp/raw-artifacts.json
+          python - <<'PY'
+          import json
+          data=json.load(open('/tmp/raw-artifacts.json'))
+          shards=[a for a in data['artifacts'] if a['name'].startswith('raw-v22-')]
+          assert {a['name'] for a in shards}=={f'raw-v22-{i}' for i in range(8)}
+          assert all(not a['expired'] and a['workflow_run']['head_sha']=='cb724a92d1cd1665a576239bb5f0382ff2d389e6' for a in shards)
+          print('Exact rendered source verified:',len(shards))
+          PY
+      - name: Install packer dependencies
+        run: python -m pip install "Pillow>=10,<12" "numpy>=1.26,<3"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51999298559
+          pattern: raw-v22-*
+          merge-multiple: true
+          path: raw
+      - name: Pack and verify all V22 modular resources without oversampling
+        run: |
+          set -euo pipefail
+          python tools/renewal/finish_perspective_revision.py --raw raw --out packed
+          printf '%s\n' "$GITHUB_SHA" > packed/optimized_v18/source-commit.txt
+          printf '%s\n' cb724a92d1cd1665a576239bb5f0382ff2d389e6 > packed/optimized_v18/raw-source-commit.txt
+      - name: Verify game-facing manifests without publishing
+        run: |
+          set -euo pipefail
+          for k in walk hit brain death; do
+            rm -rf "dist/assets/ip/renewal-v2/$k"
+            cp -r "packed/optimized_v18/$k" "dist/assets/ip/renewal-v2/$k"
+          done
+          node tests/renewal-resources-staging.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('packed/optimized_v18/Optimization_QA.json') != ''
+        with:
+          name: packed-v22-candidate
+          path: packed/optimized_v18/
+          retention-days: 14
+          compression-level: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('packed/pack01-36-polished/QA.json') != ''
+        with:
+          name: v22-art-review
+          path: |
+            packed/pack01-36-polished/*Catalog*.png
+            packed/pack01-36-polished/QA.json
+          retention-days: 14
+          if-no-files-found: error
