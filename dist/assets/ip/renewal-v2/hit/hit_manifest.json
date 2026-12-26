@@ -1,27 +1,28 @@
 {
   "action": "hit",
+  "source_model_version": "quality-v1.5-soft-plane-contact",
   "source_cell": 192,
   "cell": [
-    128,
-    128
+    176,
+    208
   ],
-  "source_scale": 0.6666666666666666,
+  "source_scale": 0.7662835417038681,
   "source_offset": [
-    0,
-    0
+    14,
+    38
   ],
   "foot_anchor": [
-    64.0,
-    116
+    88,
+    166
   ],
-  "camera": 3.8499999046325684,
+  "camera": 5.0,
   "camera_target": [
     0,
     0,
-    1.43
+    1.76
   ],
   "palette": [
-    "74B735",
+    "68B745",
     "A7C443",
     "6B8F3D",
     "A5D39B",
@@ -78,6 +79,7 @@
     "A34",
     "A35",
     "A36",
+    "BRAIN",
     "C01",
     "C02",
     "C03",
@@ -126,2477 +128,2671 @@
     "H10",
     "H11",
     "H12",
+    "H13",
+    "H14",
+    "H15",
+    "H16",
+    "H17",
+    "H18",
     "HEAD"
   ],
-  "total_cells": 170,
+  "total_cells": 184,
   "empty_cells": 0,
   "packs": {
+    "C01": {
+      "file": "hit_C01.webp",
+      "size": [
+        128,
+        42
+      ],
+      "sha256": "20f9fcd596b69db7fe9d1948b462b0ffa2b185de0982b3656dff4230752e5c6d",
+      "entries": {
+        "C01/hit/0": {
+          "rect": [
+            2,
+            2,
+            45,
+            38
+          ],
+          "offset": [
+            65,
+            123
+          ]
+        },
+        "C01/hit/1": {
+          "rect": [
+            51,
+            2,
+            45,
+            37
+          ],
+          "offset": [
+            65,
+            124
+          ]
+        }
+      },
+      "mask_file": "hit_C01_mask.webp",
+      "mask_sha256": "15c5d2752cded735f5e74f24553df859726a8a3939d23078c9ff053e133d94b7"
+    },
     "C02": {
       "file": "hit_C02.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "e90561bf63f3135914a7f4c7e36071f4bcbaa46a39ed780e15c92cf10f4b3741",
+      "sha256": "f3b8876f7f80ab860a64069f75456e53ece772eb8ca5d04b2f93925db810b718",
       "entries": {
         "C02/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C02/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C02_mask.webp",
-      "mask_sha256": "7a8e56f28a0640bde8ecc394c6a6b08667ceb519c0560a09ee436c69f95a0d1c"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C03": {
       "file": "hit_C03.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "8a84da2f915df18e23a62e402b71dd3e7728c4d33762706598454308e17ac3d5",
+      "sha256": "d16bbb1fbe41d43c122f33e13118abb36d666e6fc1087eac358102d110904199",
       "entries": {
         "C03/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C03/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C03_mask.webp",
-      "mask_sha256": "4dd1de55c5bf89ef00e4a5544a8f9410cad71549f3549e553450c7b750a66199"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C04": {
       "file": "hit_C04.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "33705a02fd428dc5b2c770cc0f3d3eed6f13e0033dfe47a50b3227d9bd4351a9",
+      "sha256": "3b0ce36d3bc681f3b8f32ce8c2f6d2772ebb589865293be4bc6d01991d4b0ede",
       "entries": {
         "C04/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C04/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C04_mask.webp",
-      "mask_sha256": "84c94cad7c1f100743bae1c96b2b2cfe95bd1bc2e853fbb8ddbecbb557ac3319"
+      "mask_sha256": "4d0fead0627c3b10ad8611e99374d7511ca27e54eab45bbb76d91fea974ffc9c"
     },
     "C05": {
       "file": "hit_C05.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "24b08f807326d58a5717c87f86a18bbb0abc7063cf9dc6b80970ff4ba47b6351",
+      "sha256": "e71fd89f640cc9e23fe089eaea8e183079c2ffdcba3620865a4fb123c9b06c84",
       "entries": {
         "C05/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C05/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C05_mask.webp",
-      "mask_sha256": "a4dcf2fb663511b7fd39fd17b9bdc33372b53c9b089301332e3243bca7b72abc"
+      "mask_sha256": "10cbd1d49820fc074380703b5b759efa28fc51acbcd51fa64310d6c6bb1fe678"
     },
     "C06": {
       "file": "hit_C06.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "7fcdb1144e2f54fb75b4f6b01164e34ef79d3730d9354a00f8e745cc24bd34c3",
+      "sha256": "529657a619b78a80c733917a1929a67e44480fc675e4567af7e92aec38818fa9",
       "entries": {
         "C06/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C06/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C06_mask.webp",
-      "mask_sha256": "4dd1de55c5bf89ef00e4a5544a8f9410cad71549f3549e553450c7b750a66199"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C07": {
       "file": "hit_C07.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "681817e70350a086ab7465725a72a7f8c0fa64937bcb4819ed783b73791ec302",
+      "sha256": "a0dc49834547794d2326a8f07b91e881e8e783af45d247b068940b7f05a3ca66",
       "entries": {
         "C07/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C07/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C07_mask.webp",
-      "mask_sha256": "0aa70849513c3fbfc16e9043144fe61a5141ea25a4edbd855d560d6af1155408"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C08": {
       "file": "hit_C08.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "969960feda903f9c3076564cf794d18ab4e4c3bb52d0ab1276fe86400191ea16",
+      "sha256": "9f2c53488e0fa38d82f72f7c17539b19182e06813c81c8b4b8a4dfd39cadc647",
       "entries": {
         "C08/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C08/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C08_mask.webp",
-      "mask_sha256": "a3b335205e033e35e44f5c1c80b1ccb647e348ef180a84f763cea0b1ace3ccc2"
+      "mask_sha256": "9ed7344b4e5195cd238418a9da6c2469d16c03e4ada1f530acb0d6ad695da247"
     },
     "C09": {
       "file": "hit_C09.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "0bd0627c7b0a3a4cfa66499e1e4686eb791a98d1090302c0febf4afcaeaccf21",
+      "sha256": "7ffa92979437ddff227482914af6faf65ed670f522c5afceae23098c1dd38f74",
       "entries": {
         "C09/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C09/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C09_mask.webp",
-      "mask_sha256": "5da760bbcd93c97b716b1e31ecd683e72f34ff764b36b96212e8ef10c975a89b"
+      "mask_sha256": "f8507c630089435aea273742c1b79a806298bdda67735b9a49a819a3b9d29ad4"
     },
     "C10": {
       "file": "hit_C10.webp",
       "size": [
         128,
-        49
+        43
       ],
-      "sha256": "fe742be11ee0bfaeb8b2dc5f83caf0593fc6e5a4a73eb4a8fa9b621167f9401b",
+      "sha256": "421af6531d3184102a4fe73a9714e7802286dbb6953e8aa46765b6518a5b8641",
       "entries": {
         "C10/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            44
+            2,
+            45,
+            39
           ],
           "offset": [
-            40,
-            68
+            65,
+            122
           ]
         },
         "C10/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            45
+            45,
+            38
           ],
           "offset": [
-            40,
-            67
+            65,
+            123
           ]
         }
       },
       "mask_file": "hit_C10_mask.webp",
-      "mask_sha256": "6d8aca0facd6e6054303e5be667c848a95745f23beaa794a945288306105599a"
+      "mask_sha256": "d1f3d4f635496367071a88e1f92fcf48714ea9569757ad0ac9e34562ab278037"
     },
     "C11": {
       "file": "hit_C11.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "f439ff516a25bbcbcf33679caf746919ef1182b1a8f29f5db63be1d70a55b0e7",
+      "sha256": "df9eb50b77022b296f87f492a3582d3525797b857b96e349eced07137bbeb3bb",
       "entries": {
         "C11/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C11/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C11_mask.webp",
-      "mask_sha256": "4dd1de55c5bf89ef00e4a5544a8f9410cad71549f3549e553450c7b750a66199"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C12": {
       "file": "hit_C12.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "32457ebec5c1b8aba0d4ae36f461e983651f1c81d9f84fecd490df1f03e2cf96",
+      "sha256": "f4f9f77e65bddd3dbccb956f57ac1bbd62d5d566f013e227a211976506a74ed3",
       "entries": {
         "C12/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C12/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C12_mask.webp",
-      "mask_sha256": "a83a95100a1ce831722f04e0f5fe7e7d32296e776ddfbff08af4f8aaba2507bf"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C13": {
       "file": "hit_C13.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "ace23aabda3dbe804fab9b2e9b020db84f6333eba3baa5a92f5ce888f6a45120",
+      "sha256": "c25caeaded524f1395b3666b32e74f8695803219e9c53d3a3b72c4c7c2560b5a",
       "entries": {
         "C13/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C13/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C13_mask.webp",
-      "mask_sha256": "1d8b46ad5aa88ebc8c4d74f52f0c3d24449f2955b4f1349e50ca581dab2e7ac7"
+      "mask_sha256": "68d97d269ed58cd95111549aafe48707e0be64521f19f8625516a3d892276900"
     },
     "C14": {
       "file": "hit_C14.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "f8566b3197332019be74ed41e4bae71e91fd6d7150a7ee80cd54cc28d0cf0281",
+      "sha256": "eeab67ebec8e614a75d260db8696b0417712b3251939e02897be4611f046156c",
       "entries": {
         "C14/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C14/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C14_mask.webp",
-      "mask_sha256": "7145ffa5e500e23cd615344058eea83545bede0ccbe6a2b7dd4edc9b4071d1d0"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C15": {
       "file": "hit_C15.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "b1d6d78fe61d8547d46238dede390d9a7d75d0312859ab5d0c56b64f4eb2a002",
+      "sha256": "51983f0eb28a1b37e8e3f065521c857e0099479fc8b74dc52a3d1a389ca16320",
       "entries": {
         "C15/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C15/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C15_mask.webp",
-      "mask_sha256": "7145ffa5e500e23cd615344058eea83545bede0ccbe6a2b7dd4edc9b4071d1d0"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C16": {
       "file": "hit_C16.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "2844264031fd41dc99a87ffad3c8e31f239cd1f0c710cd842c31228269664506",
+      "sha256": "166f36661b2ac4803f69d4fce33d32ee69d1760f36243a1ab37578e43da09307",
       "entries": {
         "C16/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C16/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C16_mask.webp",
-      "mask_sha256": "8e8a1893fb707fdd2cd4e19fdabd8b7616cd43f88488caddf3c284a1c5cafe97"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C17": {
       "file": "hit_C17.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "f196a454dfb00e2efc94b4c2fae5774cdeea2773bffd8afa429753ff9065464e",
+      "sha256": "d0fe952f5c12f5549caa519ef0bf8ac8fc48d9fc58e545f90d2043562b015cc8",
       "entries": {
         "C17/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C17/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C17_mask.webp",
-      "mask_sha256": "94869a7811fc6a34c0b63d946176865494edd96f4478ad1b0e1a82d52e61f804"
+      "mask_sha256": "15c5d2752cded735f5e74f24553df859726a8a3939d23078c9ff053e133d94b7"
     },
     "C18": {
       "file": "hit_C18.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "4470ad03803d3301133091b504e349e17f4db1d1b221cbcc6da10f8ed799588d",
+      "sha256": "28b63d69dcaa91cded1cd676f7c11698855c221e6c3d97e68f56f58920821946",
       "entries": {
         "C18/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C18/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C18_mask.webp",
-      "mask_sha256": "4dd1de55c5bf89ef00e4a5544a8f9410cad71549f3549e553450c7b750a66199"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C19": {
       "file": "hit_C19.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "d6985aaef3ac08fda98d18a8df95a82f9c57f858f669c96a36167f04dc82c913",
+      "sha256": "2e5bd4d15bbe8ec7e742c17d20c8c3ece762c71fce6f9acb04412e6f2d0acebf",
       "entries": {
         "C19/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C19/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C19_mask.webp",
-      "mask_sha256": "afd26f7ca497e41866c68a8aa2c7335695b7e4f9f2ba1fd10597d136391973df"
+      "mask_sha256": "f30f34ba3156e8b666fcb8d87722f1672208a59156b738752471b4a346b44b0c"
     },
     "C20": {
       "file": "hit_C20.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "62b89bf8c2d71c28e6be143d1ed4e5dd9c923f144d9317f2b5f8994bc1222cc6",
+      "sha256": "4891eb7a755c18da845f566f76bfbf575c53f3134ea663f93f36789a076bf65d",
       "entries": {
         "C20/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C20/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C20_mask.webp",
-      "mask_sha256": "a4a45541622349d26a3bc4be01f807a2e531b1d43d8dce18167383ffe8bcc1bc"
+      "mask_sha256": "13bef1180e4e6a2154e382fd8a4d0a3e1c30332f989f7f7f6dfcd298ffc19f2c"
     },
     "C21": {
       "file": "hit_C21.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "5b7c6213958e33ca78b31e5bbe93eff6f340d2eb909685b9b9cf4292c7a72cd5",
+      "sha256": "f509b04b034f0d258e762d013d103f5a6e48d4778421a30f0688484893b2a522",
       "entries": {
         "C21/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C21/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C21_mask.webp",
-      "mask_sha256": "537821c6ecef01e935e39bcb82c88975a455c97c3402a30627b7df39cc716678"
+      "mask_sha256": "8ea3fdf07b974ba00b682646fca00fd2210aa814ea7585fd8b1a14a2c2c3944f"
     },
     "C22": {
       "file": "hit_C22.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "bd8fe353d74c677bfd02fad564a40b1f90c6565e98de1fff90161a6b7dba20dd",
+      "sha256": "9144f94a1f2e928f14fb064e9619e0b09e297bb50dfd14845c0f7565b813ca52",
       "entries": {
         "C22/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C22/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C22_mask.webp",
-      "mask_sha256": "5c3fd7f76f4f6d61969cb5ceaceff80e8d8f84fef1112e659ee7de3bc538efdb"
+      "mask_sha256": "2c732019a05365e94dd5da19b85c5546f7452a4b5df1e57c865db5b33fd3c772"
     },
     "C23": {
       "file": "hit_C23.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "16a18d8aa93df6180343a3105ab6f0ce9bb11995a5dcd09d6dcaff3c7a17537e",
+      "sha256": "d4601926d34d4a17f7f68b4ad359b784edc8ab5ec36f4309fc47885b92d605d9",
       "entries": {
         "C23/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C23/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C23_mask.webp",
-      "mask_sha256": "94869a7811fc6a34c0b63d946176865494edd96f4478ad1b0e1a82d52e61f804"
+      "mask_sha256": "15c5d2752cded735f5e74f24553df859726a8a3939d23078c9ff053e133d94b7"
     },
     "C24": {
       "file": "hit_C24.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "f6c8353568d2b5ca8a0c989273f3650ffbe839192aa86124da9224bbe9acc57e",
+      "sha256": "220ed8b7626ed2f646c3820121e088baed6655c16bc241e1b3e3d9e3fe475238",
       "entries": {
         "C24/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C24/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C24_mask.webp",
-      "mask_sha256": "4dd1de55c5bf89ef00e4a5544a8f9410cad71549f3549e553450c7b750a66199"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C25": {
       "file": "hit_C25.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "ffa520c25640920e347341861d9888797d2423c3b670fd035e17051bf90b8230",
+      "sha256": "336f995ed18853eabee63a7acebdf0c39c63721e426e3d061a3976029844a0df",
       "entries": {
         "C25/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C25/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C25_mask.webp",
-      "mask_sha256": "7145ffa5e500e23cd615344058eea83545bede0ccbe6a2b7dd4edc9b4071d1d0"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C26": {
       "file": "hit_C26.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "527129ddeab8e03f2acf60cc7f583716bc55ae899cac39871f7b65a169db8184",
+      "sha256": "8114b7040f0d58d3d1e1e7491dd6b1d112383f77c6f3db6226efe451e07c95d8",
       "entries": {
         "C26/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C26/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C26_mask.webp",
-      "mask_sha256": "d100bc0f2d7b2dacfaad7a947727e34d25af994b2c76446d39af6b9689b2f26b"
+      "mask_sha256": "bb989000df336dcd561e9c3ff450d72e08da625e4e7b1f9839faff3f969b33d4"
     },
     "C27": {
       "file": "hit_C27.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "cb2a5b517c6fe0abf25c7bbb18d8b1041d2c744134408a89cb3102d8cc56b09c",
+      "sha256": "3406eb175c487a2025b0decc4128dad8f1074bcfb7c9e7293c83deb17764f64d",
       "entries": {
         "C27/hit/0": {
           "rect": [
-            56,
             2,
-            50,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            39,
-            70
+            65,
+            123
           ]
         },
         "C27/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            50,
-            43
+            45,
+            37
           ],
           "offset": [
-            39,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C27_mask.webp",
-      "mask_sha256": "efcb9864dcb2a310701cd73e52d636319c116c5b60a00bdac75666f6a7786d90"
+      "mask_sha256": "ce38a6bc675164f8170c11e9414c082a27aa10dffa9c381f7e2d1c420ca4ba46"
     },
     "C28": {
       "file": "hit_C28.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "06c6379e3838bf54fd7d3e6893ac4c8c4dfc67303a66606801d3ce3f67935d28",
+      "sha256": "068143a5085a0f5fa03ad6e0a39a78924c654b701d26bbb642bf74b49f44edca",
       "entries": {
         "C28/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C28/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C28_mask.webp",
-      "mask_sha256": "0b25b91964b60b1dec245f89bee1126bc2445b03bd8c034076d24cb21e9bb443"
+      "mask_sha256": "4f764536230197956318af92796a8f35c706701afd703cd5dc4ad46210e5f78c"
     },
     "C29": {
       "file": "hit_C29.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "8a7b1cee58ec289017297ddaa49c7fb12d046f22bc1e4270261e863d40278430",
+      "sha256": "0a6211fd44c14c89ac63b228942230f49d7a67dfa114009b674346cda94850a9",
       "entries": {
         "C29/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C29/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C29_mask.webp",
-      "mask_sha256": "7a8e56f28a0640bde8ecc394c6a6b08667ceb519c0560a09ee436c69f95a0d1c"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C30": {
       "file": "hit_C30.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "02119e430d7c01fe0ff963c5799aba86f33369c159f81ef9ddcddd66faaa8493",
+      "sha256": "090b358070752a0486dde72cfd7293b1a12a4eb257b8bc9698209dbba35fb5f7",
       "entries": {
         "C30/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C30/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C30_mask.webp",
-      "mask_sha256": "4dd1de55c5bf89ef00e4a5544a8f9410cad71549f3549e553450c7b750a66199"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C31": {
       "file": "hit_C31.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "baf77222059b47003807324ed90d4fb29cb67c81ef40740bc73616e8de8f4ae6",
+      "sha256": "46a9ee72d78a69810aba41a7bf8caac263bf870dc76f0db114b8ee3dd9541bf3",
       "entries": {
         "C31/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C31/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C31_mask.webp",
-      "mask_sha256": "7145ffa5e500e23cd615344058eea83545bede0ccbe6a2b7dd4edc9b4071d1d0"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C32": {
       "file": "hit_C32.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "853f0eab4fa47021c12faac93fcb3cc3c5261a913328b6a6ecd8ee3fa04c7238",
+      "sha256": "22e6f486eece984769bffe72564ba607ad9feed18d5ab3a8bb55ae138ec54680",
       "entries": {
         "C32/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C32/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C32_mask.webp",
-      "mask_sha256": "e870b92613bee939fb4bc2957ee7525c38aa98399433a3382eec5c02963cdc01"
+      "mask_sha256": "9e612e87c5a0265aab3d99a42fc2935201aa4c4b84f42727e52bae0966bb92f3"
     },
     "C33": {
       "file": "hit_C33.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "9d4057ad78ae7ee7751a76125469323e3c2a91130400ce1575684dd4889e406a",
+      "sha256": "06123a559cd31b07c6ca344cfa9b80b6c9ec8d09325150647367c2b24fd8ff7b",
       "entries": {
         "C33/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C33/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C33_mask.webp",
-      "mask_sha256": "4dd1de55c5bf89ef00e4a5544a8f9410cad71549f3549e553450c7b750a66199"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C34": {
       "file": "hit_C34.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "88462195c623fdfa3a3f0ecc4632ef892d4aafb14a680a40b67af13a20468972",
+      "sha256": "8d05b3826667c6f624e4952263077c1eee84de329a7afc94637885f4a4885798",
       "entries": {
         "C34/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C34/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C34_mask.webp",
-      "mask_sha256": "4dd1de55c5bf89ef00e4a5544a8f9410cad71549f3549e553450c7b750a66199"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
     "C35": {
       "file": "hit_C35.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "1945cd23dc806c21899dd419a1d082ddd0fa4c5ee93a51018aa476f44205c4a1",
+      "sha256": "beba3261e5ac80873448c7fe054e27d89c7b51bcd385afec24fdb338b0bb0f46",
       "entries": {
         "C35/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C35/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C35_mask.webp",
-      "mask_sha256": "e434ebb49050ecdbd8926a0acfddb0e6c8fcf204337b74936d73ee3786c866d2"
+      "mask_sha256": "61e99c7900eb2f9f825c5dd6482832447f0c8869cdfe0820bc60a55d780ca5e7"
     },
     "C36": {
       "file": "hit_C36.webp",
       "size": [
         128,
-        47
+        42
       ],
-      "sha256": "2016ba9b0dd51502820dfe368d2eff426be7c9fb4b0a0ba2cad336080450c399",
+      "sha256": "03e1e3682a102ac1f77dbaa5f2fee261dea1bb9c4c16aa09026c37fa1c9b24ad",
       "entries": {
         "C36/hit/0": {
           "rect": [
-            54,
             2,
-            48,
-            42
+            2,
+            45,
+            38
           ],
           "offset": [
-            40,
-            70
+            65,
+            123
           ]
         },
         "C36/hit/1": {
           "rect": [
+            51,
             2,
-            2,
-            48,
-            43
+            45,
+            37
           ],
           "offset": [
-            40,
-            69
+            65,
+            124
           ]
         }
       },
       "mask_file": "hit_C36_mask.webp",
-      "mask_sha256": "7145ffa5e500e23cd615344058eea83545bede0ccbe6a2b7dd4edc9b4071d1d0"
+      "mask_sha256": "c0eb80da9a6562a58f34977532fb15c6d92dd0659f5ad4c89557505d5e66b218"
     },
-    "C01": {
-      "file": "hit_C01.webp",
+    "brain": {
+      "file": "hit_brain.webp",
       "size": [
         128,
-        47
+        13
       ],
-      "sha256": "93221debe30977037acc0804aa5b617fa7376993a99c5d21ee094f1c9925a5a0",
+      "sha256": "659d2de4c23ad3b7ac770004fc941441ffefa542a0de13344f87635ecb2ed573",
       "entries": {
-        "C01/hit/0": {
+        "BRAIN/hit/0": {
           "rect": [
-            54,
+            15,
             2,
-            48,
-            42
+            9,
+            8
           ],
           "offset": [
-            40,
-            70
+            83,
+            83
           ]
         },
-        "C01/hit/1": {
+        "BRAIN/hit/1": {
           "rect": [
             2,
             2,
-            48,
-            43
+            9,
+            9
           ],
           "offset": [
-            40,
-            69
+            83,
+            93
           ]
         }
-      },
-      "mask_file": "hit_C01_mask.webp",
-      "mask_sha256": "94869a7811fc6a34c0b63d946176865494edd96f4478ad1b0e1a82d52e61f804"
+      }
     },
     "face": {
       "file": "hit_face.webp",
       "size": [
-        192,
-        603
+        768,
+        146
       ],
-      "sha256": "8a875709f14d6dbfb055718a86ad3e93c88cf6e1f63881ba4a40031d8c423dc9",
+      "sha256": "f00cf7be1be7a5fe0eaca566b08081f9555042fb230904daab06ecee652a4789",
       "entries": {
         "A01/hit/0": {
           "rect": [
-            134,
-            284,
-            40,
-            29
+            346,
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            54
+            68,
+            94
           ]
         },
         "A01/hit/1": {
           "rect": [
-            134,
-            111,
-            40,
-            31
+            489,
+            80,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A02/hit/0": {
           "rect": [
-            94,
-            512,
-            40,
-            27
+            389,
+            43,
+            39,
+            32
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A02/hit/1": {
           "rect": [
-            90,
-            284,
-            40,
-            29
+            407,
+            115,
+            41,
+            28
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A03/hit/0": {
           "rect": [
-            134,
-            543,
-            40,
-            27
+            696,
+            43,
+            39,
+            31
           ],
           "offset": [
-            44,
-            56
+            68,
+            96
           ]
         },
         "A03/hit/1": {
           "rect": [
-            46,
-            350,
-            40,
-            29
+            587,
+            115,
+            41,
+            27
           ],
           "offset": [
-            44,
-            50
+            67,
+            112
           ]
         },
         "A04/hit/0": {
           "rect": [
-            138,
-            416,
-            40,
-            28
+            563,
+            2,
+            39,
+            34
           ],
           "offset": [
-            44,
-            55
+            68,
+            93
           ]
         },
         "A04/hit/1": {
           "rect": [
-            90,
-            181,
-            40,
-            30
+            227,
+            115,
+            41,
+            29
           ],
           "offset": [
-            44,
-            49
+            67,
+            110
           ]
         },
         "A05/hit/0": {
           "rect": [
-            90,
-            317,
-            40,
-            29
+            434,
+            2,
+            39,
+            34
           ],
           "offset": [
-            44,
-            54
+            68,
+            93
           ]
         },
         "A05/hit/1": {
           "rect": [
-            134,
-            146,
-            40,
-            31
+            86,
+            80,
+            41,
+            30
           ],
           "offset": [
-            44,
-            48
+            67,
+            109
           ]
         },
         "A06/hit/0": {
           "rect": [
-            136,
-            250,
-            40,
-            29
+            131,
+            2,
+            39,
+            35
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A06/hit/1": {
           "rect": [
-            46,
-            40,
-            40,
-            32
+            221,
+            80,
+            41,
+            30
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A07/hit/0": {
           "rect": [
-            2,
-            574,
-            40,
-            27
+            610,
+            43,
+            39,
+            31
           ],
           "offset": [
-            44,
-            56
+            68,
+            96
           ]
         },
         "A07/hit/1": {
           "rect": [
-            94,
-            416,
-            40,
-            28
-          ],
-          "offset": [
-            44,
-            50
-          ]
-        },
-        "A08/hit/0": {
-          "rect": [
-            2,
-            512,
-            42,
+            497,
+            115,
+            41,
             27
           ],
           "offset": [
-            43,
-            56
-          ]
-        },
-        "A08/hit/1": {
-          "rect": [
-            90,
-            250,
-            42,
-            29
-          ],
-          "offset": [
-            43,
-            50
+            67,
+            112
           ]
         },
         "A09/hit/0": {
           "rect": [
-            86,
-            574,
-            40,
-            26
+            309,
+            80,
+            39,
+            30
           ],
           "offset": [
-            44,
-            56
+            68,
+            96
           ]
         },
         "A09/hit/1": {
           "rect": [
-            138,
-            512,
-            40,
-            27
+            720,
+            115,
+            41,
+            26
           ],
           "offset": [
-            44,
-            50
+            67,
+            112
           ]
         },
         "A10/hit/0": {
           "rect": [
-            134,
-            216,
-            40,
-            30
+            217,
+            2,
+            39,
+            35
           ],
           "offset": [
-            44,
-            54
+            68,
+            94
           ]
         },
         "A10/hit/1": {
           "rect": [
-            2,
-            40,
-            40,
-            32
+            131,
+            80,
+            41,
+            30
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A11/hit/0": {
           "rect": [
-            90,
-            383,
-            40,
-            29
+            348,
+            2,
+            39,
+            34
           ],
           "offset": [
-            44,
-            54
+            68,
+            94
           ]
         },
         "A11/hit/1": {
           "rect": [
-            136,
-            76,
-            40,
-            31
+            444,
+            80,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A12/hit/0": {
           "rect": [
-            2,
-            317,
-            40,
-            29
+            131,
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            54
+            68,
+            94
           ]
         },
         "A12/hit/1": {
           "rect": [
-            48,
-            76,
-            40,
-            31
+            137,
+            115,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A13/hit/0": {
           "rect": [
-            90,
-            216,
-            40,
-            30
+            305,
+            2,
+            39,
+            34
           ],
           "offset": [
-            44,
-            55
+            68,
+            95
           ]
         },
         "A13/hit/1": {
           "rect": [
-            90,
-            40,
-            40,
-            32
+            176,
+            80,
+            41,
+            30
           ],
           "offset": [
-            44,
-            49
+            67,
+            111
           ]
         },
         "A14/hit/0": {
           "rect": [
-            46,
-            383,
-            40,
-            29
+            260,
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            54
+            68,
+            94
           ]
         },
         "A14/hit/1": {
           "rect": [
-            46,
-            111,
-            40,
-            31
+            47,
+            115,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A15/hit/0": {
           "rect": [
             2,
-            480,
-            40,
-            28
+            80,
+            39,
+            31
           ],
           "offset": [
-            44,
-            55
+            68,
+            95
           ]
         },
         "A15/hit/1": {
           "rect": [
-            46,
-            317,
-            40,
-            29
+            362,
+            115,
+            41,
+            28
           ],
           "offset": [
-            44,
-            49
+            67,
+            111
           ]
         },
         "A16/hit/0": {
           "rect": [
-            46,
-            284,
-            40,
-            29
+            174,
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            56
+            68,
+            96
           ]
         },
         "A16/hit/1": {
           "rect": [
-            46,
-            250,
-            40,
-            30
+            624,
+            80,
+            41,
+            29
           ],
           "offset": [
-            44,
-            50
+            67,
+            112
           ]
         },
         "A17/hit/0": {
           "rect": [
-            134,
-            317,
-            40,
-            29
+            520,
+            2,
+            39,
+            34
           ],
           "offset": [
-            44,
-            54
+            68,
+            94
           ]
         },
         "A17/hit/1": {
           "rect": [
             2,
-            181,
-            40,
-            31
+            115,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A18/hit/0": {
           "rect": [
+            391,
             2,
-            448,
-            40,
-            28
+            39,
+            34
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A18/hit/1": {
           "rect": [
-            2,
-            146,
-            40,
-            31
+            534,
+            80,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A19/hit/0": {
           "rect": [
-            134,
-            448,
-            40,
-            28
+            88,
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A19/hit/1": {
           "rect": [
-            2,
-            250,
-            40,
-            30
+            182,
+            115,
+            41,
+            29
           ],
           "offset": [
-            44,
-            49
+            67,
+            110
           ]
         },
         "A20/hit/0": {
           "rect": [
-            130,
-            574,
-            40,
-            26
+            266,
+            80,
+            39,
+            30
           ],
           "offset": [
-            44,
-            56
+            68,
+            96
           ]
         },
         "A20/hit/1": {
           "rect": [
-            90,
-            543,
-            40,
-            27
+            675,
+            115,
+            41,
+            26
           ],
           "offset": [
-            44,
-            50
+            67,
+            112
           ]
         },
         "A21/hit/0": {
           "rect": [
-            90,
-            350,
-            40,
-            29
+            45,
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            54
+            68,
+            94
           ]
         },
         "A21/hit/1": {
           "rect": [
-            90,
-            146,
-            40,
-            31
+            669,
+            80,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A22/hit/0": {
           "rect": [
-            134,
-            40,
-            40,
-            32
+            2,
+            2,
+            39,
+            37
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A22/hit/1": {
           "rect": [
+            692,
             2,
-            2,
-            40,
-            34
+            41,
+            33
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A23/hit/0": {
           "rect": [
-            134,
-            480,
-            40,
-            28
+            606,
+            2,
+            39,
+            34
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A23/hit/1": {
           "rect": [
-            2,
-            111,
-            40,
-            31
+            399,
+            80,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A24/hit/0": {
           "rect": [
-            48,
-            416,
-            42,
-            28
+            260,
+            2,
+            41,
+            34
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A24/hit/1": {
           "rect": [
-            2,
-            76,
-            42,
-            31
+            352,
+            80,
+            43,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A25/hit/0": {
           "rect": [
-            46,
-            448,
-            40,
-            28
+            477,
+            2,
+            39,
+            34
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A25/hit/1": {
           "rect": [
-            92,
-            76,
-            40,
-            31
+            714,
+            80,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A26/hit/0": {
           "rect": [
-            2,
-            543,
-            40,
-            27
+            653,
+            43,
+            39,
+            31
           ],
           "offset": [
-            44,
-            56
+            68,
+            96
           ]
         },
         "A26/hit/1": {
           "rect": [
-            90,
-            448,
-            40,
-            28
+            542,
+            115,
+            41,
+            27
           ],
           "offset": [
-            44,
-            50
+            67,
+            112
           ]
         },
         "A27/hit/0": {
           "rect": [
-            134,
-            181,
-            40,
-            30
+            88,
+            2,
+            39,
+            36
           ],
           "offset": [
-            44,
-            54
+            68,
+            93
           ]
         },
         "A27/hit/1": {
           "rect": [
-            134,
-            2,
-            40,
-            33
-          ],
-          "offset": [
-            44,
-            47
-          ]
-        },
-        "A28/hit/0": {
-          "rect": [
-            48,
-            512,
-            42,
-            27
-          ],
-          "offset": [
+            520,
             43,
-            56
-          ]
-        },
-        "A28/hit/1": {
-          "rect": [
-            2,
-            416,
-            42,
-            28
+            41,
+            31
           ],
           "offset": [
-            43,
-            50
+            67,
+            109
           ]
         },
         "A29/hit/0": {
           "rect": [
-            46,
-            216,
-            40,
-            30
+            174,
+            2,
+            39,
+            35
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A29/hit/1": {
           "rect": [
-            90,
-            2,
-            40,
-            33
+            475,
+            43,
+            41,
+            31
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A30/hit/0": {
           "rect": [
             2,
-            383,
-            40,
-            29
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            56
+            68,
+            96
           ]
         },
         "A30/hit/1": {
           "rect": [
-            90,
-            111,
-            40,
-            31
+            579,
+            80,
+            41,
+            29
           ],
           "offset": [
-            44,
-            50
+            67,
+            112
           ]
         },
         "A31/hit/0": {
           "rect": [
-            46,
-            574,
-            36,
-            27
+            45,
+            80,
+            37,
+            31
           ],
           "offset": [
-            46,
-            56
+            69,
+            96
           ]
         },
         "A31/hit/1": {
           "rect": [
-            134,
-            383,
-            36,
-            29
+            632,
+            115,
+            39,
+            27
           ],
           "offset": [
-            46,
-            50
+            68,
+            112
           ]
         },
         "A32/hit/0": {
           "rect": [
-            90,
-            480,
-            40,
-            28
+            303,
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            54
+            68,
+            93
           ]
         },
         "A32/hit/1": {
           "rect": [
-            2,
-            284,
-            40,
-            29
+            317,
+            115,
+            41,
+            28
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A33/hit/0": {
           "rect": [
-            2,
-            350,
-            40,
-            29
+            217,
+            43,
+            39,
+            33
           ],
           "offset": [
-            44,
-            54
+            68,
+            94
           ]
         },
         "A33/hit/1": {
           "rect": [
-            46,
-            146,
-            40,
-            31
+            272,
+            115,
+            41,
+            29
           ],
           "offset": [
-            44,
-            48
+            67,
+            110
           ]
         },
         "A34/hit/0": {
           "rect": [
-            46,
-            543,
-            40,
-            27
+            432,
+            43,
+            39,
+            32
           ],
           "offset": [
-            44,
-            56
+            68,
+            96
           ]
         },
         "A34/hit/1": {
           "rect": [
-            134,
-            350,
-            40,
-            29
+            452,
+            115,
+            41,
+            27
           ],
           "offset": [
-            44,
-            50
+            67,
+            112
           ]
         },
         "A35/hit/0": {
           "rect": [
+            45,
             2,
-            216,
-            40,
-            30
+            39,
+            36
           ],
           "offset": [
-            44,
-            54
+            68,
+            93
           ]
         },
         "A35/hit/1": {
           "rect": [
-            46,
-            2,
-            40,
-            33
+            565,
+            43,
+            41,
+            31
           ],
           "offset": [
-            44,
-            47
+            67,
+            109
           ]
         },
         "A36/hit/0": {
           "rect": [
-            46,
-            480,
-            40,
-            28
+            649,
+            2,
+            39,
+            34
           ],
           "offset": [
-            44,
-            55
+            68,
+            94
           ]
         },
         "A36/hit/1": {
           "rect": [
-            46,
-            181,
-            40,
-            30
+            92,
+            115,
+            41,
+            29
           ],
           "offset": [
-            44,
-            49
+            67,
+            110
+          ]
+        }
+      }
+    },
+    "faceTone": {
+      "file": "hit_faceTone.png",
+      "size": [
+        192,
+        35
+      ],
+      "sha256": "8c5cb8e0c9ae2ac1b77db78d847d49a07e07aee6279f4605c630b7f083f27387",
+      "entries": {
+        "A08/hit/0": {
+          "rect": [
+            49,
+            2,
+            43,
+            31
+          ],
+          "offset": [
+            66,
+            96
+          ]
+        },
+        "A08/hit/1": {
+          "rect": [
+            143,
+            2,
+            43,
+            27
+          ],
+          "offset": [
+            66,
+            112
+          ]
+        },
+        "A28/hit/0": {
+          "rect": [
+            2,
+            2,
+            43,
+            31
+          ],
+          "offset": [
+            66,
+            96
+          ]
+        },
+        "A28/hit/1": {
+          "rect": [
+            96,
+            2,
+            43,
+            27
+          ],
+          "offset": [
+            66,
+            112
           ]
         }
       },
-      "mask_file": "hit_face_mask.webp",
-      "mask_sha256": "59da5d83c74009e7a33be03d47cb7b37a58b70926cd85a91339d29cb466f73d4"
+      "mask_file": "hit_faceTone_mask.webp",
+      "mask_sha256": "734c8046bb747a863e59782831e664cdcbb1baf05186ca84e7c17262e07d7b63"
     },
     "hair": {
       "file": "hit_hair.webp",
       "size": [
         192,
-        312
+        430
       ],
-      "sha256": "cec23b4af933134ef43a3651d8898e27c43488fbca28d83f79c730593237110f",
+      "sha256": "d5633dbedd632f7e9a3adaff6710e100e97a25bca5356eef88897529f0ab1f61",
       "entries": {
         "H01/hit/0": {
           "rect": [
             2,
-            169,
-            50,
-            34
+            336,
+            51,
+            28
           ],
           "offset": [
-            39,
-            22
+            63,
+            58
           ]
         },
         "H01/hit/1": {
           "rect": [
-            2,
-            280,
-            50,
+            120,
+            268,
+            55,
             30
           ],
           "offset": [
-            39,
-            20
+            60,
+            75
           ]
         },
         "H02/hit/0": {
           "rect": [
-            110,
-            130,
-            50,
-            35
+            2,
+            88,
+            51,
+            34
           ],
           "offset": [
-            39,
-            24
+            63,
+            52
           ]
         },
         "H02/hit/1": {
           "rect": [
-            110,
-            207,
-            50,
-            31
+            116,
+            88,
+            55,
+            33
           ],
           "offset": [
-            39,
-            21
+            60,
+            75
           ]
         },
         "H03/hit/0": {
           "rect": [
-            114,
             2,
-            50,
-            40
+            163,
+            51,
+            32
           ],
           "offset": [
-            39,
-            19
+            63,
+            54
           ]
         },
         "H03/hit/1": {
           "rect": [
-            68,
-            90,
-            50,
-            36
+            2,
+            46,
+            55,
+            38
           ],
           "offset": [
-            39,
-            16
+            60,
+            70
           ]
         },
         "H04/hit/0": {
           "rect": [
-            2,
-            207,
+            57,
+            400,
             50,
-            34
+            28
           ],
           "offset": [
-            39,
-            24
+            63,
+            58
           ]
         },
         "H04/hit/1": {
           "rect": [
-            56,
-            280,
-            50,
+            2,
+            268,
+            55,
             30
           ],
           "offset": [
-            39,
-            22
+            60,
+            77
           ]
         },
         "H05/hit/0": {
           "rect": [
-            122,
-            90,
-            50,
-            36
-          ],
-          "offset": [
-            39,
-            18
-          ]
-        },
-        "H05/hit/1": {
-          "rect": [
-            56,
-            207,
-            50,
-            33
-          ],
-          "offset": [
-            39,
-            15
-          ]
-        },
-        "H06/hit/0": {
-          "rect": [
-            110,
-            169,
-            50,
-            34
-          ],
-          "offset": [
-            39,
-            24
-          ]
-        },
-        "H06/hit/1": {
-          "rect": [
-            110,
-            280,
-            50,
-            30
-          ],
-          "offset": [
-            39,
-            22
-          ]
-        },
-        "H07/hit/0": {
-          "rect": [
-            56,
-            130,
-            50,
-            35
-          ],
-          "offset": [
-            39,
-            24
-          ]
-        },
-        "H07/hit/1": {
-          "rect": [
-            56,
-            245,
+            123,
+            199,
             50,
             31
           ],
           "offset": [
-            39,
-            21
+            63,
+            55
+          ]
+        },
+        "H05/hit/1": {
+          "rect": [
+            61,
+            126,
+            53,
+            33
+          ],
+          "offset": [
+            61,
+            70
+          ]
+        },
+        "H06/hit/0": {
+          "rect": [
+            111,
+            400,
+            50,
+            27
+          ],
+          "offset": [
+            63,
+            60
+          ]
+        },
+        "H06/hit/1": {
+          "rect": [
+            64,
+            199,
+            55,
+            31
+          ],
+          "offset": [
+            60,
+            77
+          ]
+        },
+        "H07/hit/0": {
+          "rect": [
+            112,
+            163,
+            51,
+            32
+          ],
+          "offset": [
+            63,
+            54
+          ]
+        },
+        "H07/hit/1": {
+          "rect": [
+            2,
+            126,
+            55,
+            33
+          ],
+          "offset": [
+            60,
+            75
           ]
         },
         "H08/hit/0": {
           "rect": [
             2,
             2,
-            54,
-            41
+            53,
+            40
           ],
           "offset": [
-            37,
-            20
+            61,
+            56
           ]
         },
         "H08/hit/1": {
           "rect": [
-            68,
-            47,
-            54,
+            59,
+            2,
+            57,
             39
           ],
           "offset": [
-            37,
-            17
+            59,
+            72
           ]
         },
         "H09/hit/0": {
           "rect": [
-            2,
-            130,
-            50,
-            35
+            57,
+            163,
+            51,
+            32
           ],
           "offset": [
-            39,
-            24
+            63,
+            54
           ]
         },
         "H09/hit/1": {
           "rect": [
-            2,
-            245,
-            50,
-            31
+            57,
+            88,
+            55,
+            33
           ],
           "offset": [
-            39,
-            21
+            60,
+            75
           ]
         },
         "H10/hit/0": {
           "rect": [
-            56,
-            169,
+            120,
+            302,
             50,
-            34
+            30
           ],
           "offset": [
-            39,
-            20
+            63,
+            56
           ]
         },
         "H10/hit/1": {
           "rect": [
-            110,
-            245,
-            50,
-            31
+            118,
+            126,
+            53,
+            32
           ],
           "offset": [
-            39,
-            17
+            61,
+            71
           ]
         },
         "H11/hit/0": {
           "rect": [
             2,
-            47,
-            62,
-            39
+            199,
+            58,
+            31
           ],
           "offset": [
-            33,
-            19
+            59,
+            55
           ]
         },
         "H11/hit/1": {
           "rect": [
-            2,
-            90,
-            62,
-            36
+            61,
+            46,
+            63,
+            37
           ],
           "offset": [
-            33,
-            16
+            56,
+            70
           ]
         },
         "H12/hit/0": {
           "rect": [
-            60,
-            2,
+            128,
+            46,
             50,
-            41
+            37
           ],
           "offset": [
-            39,
-            14
+            63,
+            50
           ]
         },
         "H12/hit/1": {
           "rect": [
-            126,
-            47,
-            50,
-            38
+            120,
+            2,
+            53,
+            39
           ],
           "offset": [
-            39,
-            11
+            61,
+            65
+          ]
+        },
+        "H13/hit/0": {
+          "rect": [
+            57,
+            368,
+            51,
+            28
+          ],
+          "offset": [
+            63,
+            58
+          ]
+        },
+        "H13/hit/1": {
+          "rect": [
+            2,
+            302,
+            55,
+            30
+          ],
+          "offset": [
+            60,
+            75
+          ]
+        },
+        "H14/hit/0": {
+          "rect": [
+            112,
+            336,
+            51,
+            28
+          ],
+          "offset": [
+            63,
+            58
+          ]
+        },
+        "H14/hit/1": {
+          "rect": [
+            2,
+            234,
+            55,
+            30
+          ],
+          "offset": [
+            60,
+            75
+          ]
+        },
+        "H15/hit/0": {
+          "rect": [
+            2,
+            368,
+            51,
+            28
+          ],
+          "offset": [
+            63,
+            58
+          ]
+        },
+        "H15/hit/1": {
+          "rect": [
+            61,
+            268,
+            55,
+            30
+          ],
+          "offset": [
+            60,
+            75
+          ]
+        },
+        "H16/hit/0": {
+          "rect": [
+            112,
+            368,
+            51,
+            28
+          ],
+          "offset": [
+            63,
+            58
+          ]
+        },
+        "H16/hit/1": {
+          "rect": [
+            61,
+            302,
+            55,
+            30
+          ],
+          "offset": [
+            60,
+            75
+          ]
+        },
+        "H17/hit/0": {
+          "rect": [
+            57,
+            336,
+            51,
+            28
+          ],
+          "offset": [
+            63,
+            58
+          ]
+        },
+        "H17/hit/1": {
+          "rect": [
+            61,
+            234,
+            55,
+            30
+          ],
+          "offset": [
+            60,
+            75
+          ]
+        },
+        "H18/hit/0": {
+          "rect": [
+            2,
+            400,
+            51,
+            28
+          ],
+          "offset": [
+            63,
+            58
+          ]
+        },
+        "H18/hit/1": {
+          "rect": [
+            120,
+            234,
+            55,
+            30
+          ],
+          "offset": [
+            60,
+            75
           ]
         }
       }
@@ -2605,32 +2801,32 @@
       "file": "hit_head.webp",
       "size": [
         192,
-        56
+        55
       ],
-      "sha256": "57b57b957f43ea388eca153eb1a776567f579b24b700d1f756e0982968bb8f76",
+      "sha256": "218e21df07779626b1239d6096bb5c5f22d71f7881fab80f62f24d28dd96cd5c",
       "entries": {
         "HEAD/hit/0": {
           "rect": [
+            71,
             2,
-            2,
-            64,
-            52
+            61,
+            39
           ],
           "offset": [
-            32,
-            32
+            57,
+            90
           ]
         },
         "HEAD/hit/1": {
           "rect": [
-            70,
             2,
-            64,
-            49
+            2,
+            65,
+            51
           ],
           "offset": [
-            32,
-            31
+            55,
+            89
           ]
         }
       }
