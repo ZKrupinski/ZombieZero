@@ -28,6 +28,18 @@ def material(name,h,rough=.67):
  rgb=tuple(int(h.lstrip('#')[i:i+2],16)/255 for i in (0,2,4))
  m=bpy.data.materials.new(name);m.diffuse_color=tuple(srgb(v) for v in rgb)+(1,);m.use_nodes=True
  bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=m.diffuse_color;bs.inputs['Roughness'].default_value=rough;bs.inputs['Emission Color'].default_value=m.diffuse_color;bs.inputs['Emission Strength'].default_value=.045;bs.inputs['Specular IOR Level'].default_value=.23
+ # Short-range contact shadow plus a mild concavity tint, baked into PNG only.
+ # No darkening pass on the whole sprite; preserve the original palette on open planes.
+ nodes=m.node_tree.nodes;links=m.node_tree.links
+ base_tint=nodes.new('ShaderNodeRGB');base_tint.name='Base tint';base_tint.outputs[0].default_value=m.diffuse_color
+ ao=nodes.new('ShaderNodeAmbientOcclusion');ao.name='Subtle short-range contact AO';ao.inputs['Distance'].default_value=.14;ao.samples=8
+ ao_weight=nodes.new('ShaderNodeMath');ao_weight.operation='MULTIPLY_ADD';ao_weight.inputs[1].default_value=.24;ao_weight.inputs[2].default_value=.76
+ links.new(ao.outputs['AO'],ao_weight.inputs[0])
+ geo=nodes.new('ShaderNodeNewGeometry');curv=nodes.new('ShaderNodeValToRGB');curv.name='Mild concavity and curvature shading'
+ ramp=curv.color_ramp;ramp.interpolation='EASE';ramp.elements[0].position=.42;ramp.elements[0].color=(.88,.88,.88,1);ramp.elements[1].position=.59;ramp.elements[1].color=(1,1,1,1);ramp.elements.new(.50).color=(.992,.992,.992,1)
+ links.new(geo.outputs['Pointiness'],curv.inputs[0])
+ mul=nodes.new('ShaderNodeMixRGB');mul.blend_type='MULTIPLY';mul.inputs[0].default_value=1;links.new(base_tint.outputs[0],mul.inputs[1]);links.new(ao_weight.outputs[0],mul.inputs[2])
+ shaded=nodes.new('ShaderNodeMixRGB');shaded.blend_type='MULTIPLY';shaded.inputs[0].default_value=1;links.new(mul.outputs[0],shaded.inputs[1]);links.new(curv.outputs[0],shaded.inputs[2]);links.new(shaded.outputs[0],bs.inputs['Base Color'])
  M[name]=m;return m
 skin=material('P01 | grass green','68B745'); hair=material('H01 | dark warm charcoal','28221F'); ivory=material('Eye ivory','FFF9E8'); pupil=material('Pupil vermilion','D62B43'); nose=material('Nose red','E74A4B'); nostril=material('Nostril red shade','8C2028'); mouth=material('Mouth deep charcoal','211D17'); teeth=material('Small ivory fangs','FFF0D5'); red=material('C01 tomato red','C94339'); shorts=material('C01 charcoal','353333'); brain=material('BRAIN candy pink','F786AF'); brainline=material('Brain fold pink','D85E8E');
 PALETTE=['68B745','A7C443','6B8F3D','A5D39B','6CAE92','5B7D39','779C99','A99DB0'];SKIN_MATS=[material('P%02d'% (i+1),h) for i,h in enumerate(PALETTE)]
@@ -86,8 +98,8 @@ def cube(name,loc,dims,mat,group,parent=None,bevel=.025,rot=None):
  main_head=name.startswith('HEAD | cube skin')
  soft=main_head or (group in {'SKIN_HEAD','HAIR','TORSO','LEGS','ARMS','BRAIN'} and min(dims)>=.17 and bevel>=.02)
  if soft:
-  r=.082 if main_head else bevel*1.22
-  puff=.014 if main_head else min(.010,min(dims)*.019)
+  r=.094 if main_head else bevel*1.30
+  puff=.021 if main_head else min(.012,min(dims)*.023)
   if name.startswith(('SKIN | rectangular hand','SKIN | foot')):puff=min(puff,.003)
   mesh=soft_cube_mesh(name,dims,r,puff);o=bpy.data.objects.new(name,mesh);SC[group].objects.link(o);o.location=loc
  else:
@@ -280,10 +292,10 @@ def make_hair(i):
 # The palette changes only shared skin material and groove tint; never RGB-shift the full frame.
 def set_skin(i):
  rgb=tuple(int(PALETTE[i-1][j:j+2],16)/255 for j in (0,2,4));rgba=tuple(srgb(v) for v in rgb)+(1,)
- skin.diffuse_color=rgba;n=skin.node_tree.nodes.get('Principled BSDF');n.inputs['Base Color'].default_value=rgba;n.inputs['Emission Color'].default_value=rgba
+ skin.diffuse_color=rgba;n=skin.node_tree.nodes.get('Principled BSDF');n.inputs['Base Color'].default_value=rgba;n.inputs['Emission Color'].default_value=rgba;skin.node_tree.nodes['Base tint'].outputs[0].default_value=rgba
  g=M.get('Skin groove');gv=tuple(srgb(v*.57) for v in rgb)+(1,)
  if g:
-  g.diffuse_color=gv;gn=g.node_tree.nodes.get('Principled BSDF');gn.inputs['Base Color'].default_value=gv;gn.inputs['Emission Color'].default_value=gv
+  g.diffuse_color=gv;gn=g.node_tree.nodes.get('Principled BSDF');gn.inputs['Base Color'].default_value=gv;gn.inputs['Emission Color'].default_value=gv;g.node_tree.nodes['Base tint'].outputs[0].default_value=gv
 
 # C01–C36 modular garment data: primary, secondary, trim, recognizable cut.
 # These are model approximations of the approved concept drawings; each style needs visual approval.
@@ -594,7 +606,7 @@ if args.mode in ('layers','catalog'):
    make_face(4);make_hair(1);make_outfit(1);pose(0,d,'idle');show({'SKIN_HEAD','FACE','HAIR','TORSO','LEGS','ARMS'});render(f'REFERENCE_{d}.png')
  # Batch metadata is additive instead of pretending all 36 modules were produced in this run.
  mf='layers.json' if not iscatalog else f'catalog_{part}_{"polish_" if args.polish else ""}{args.start:02d}_{args.end:02d}_{"-".join(directions)}.json'
- with open(os.path.join(OUT,mf),'w') as f:json.dump({'cell':args.size,'orthographic_scale':camdata.ortho_scale,'projection':'perspective','world_origin_projection':[round(world_to_camera_view(scene,cam,Vector((0,0,0))).x*args.size,3),round((1-world_to_camera_view(scene,cam,Vector((0,0,0))).y)*args.size,3)],'camera_target':[0,0,1.48],'directions':directions,'fps':6.4,'heads':['HEAD'] if part in ('all','head','static') else [],'face_ids':face_ids if part in ('all','face','static') else [],'hair_ids':hair_ids if part in ('all','hair','static') else [],'body_ids':body_ids if part in ('all','body') else [],'body_frames':{f'C{i:02d}':8 if iscatalog or i==1 else 1 for i in body_ids} if part in ('all','body') else {},'palette':PALETTE,'head_offsets':offsets,'layer_order':['body','head','face','hair'],'model_version':'quality-v1.4-soft-plane','costume_polish':args.polish,'render_samples':args.samples,'notes':'Concept-derived pilot; masks recolor only skin. No live game integration.'},f,indent=2)
+ with open(os.path.join(OUT,mf),'w') as f:json.dump({'cell':args.size,'orthographic_scale':camdata.ortho_scale,'projection':'perspective','world_origin_projection':[round(world_to_camera_view(scene,cam,Vector((0,0,0))).x*args.size,3),round((1-world_to_camera_view(scene,cam,Vector((0,0,0))).y)*args.size,3)],'camera_target':[0,0,1.48],'directions':directions,'fps':6.4,'heads':['HEAD'] if part in ('all','head','static') else [],'face_ids':face_ids if part in ('all','face','static') else [],'hair_ids':hair_ids if part in ('all','hair','static') else [],'body_ids':body_ids if part in ('all','body') else [],'body_frames':{f'C{i:02d}':8 if iscatalog or i==1 else 1 for i in body_ids} if part in ('all','body') else {},'palette':PALETTE,'head_offsets':offsets,'layer_order':['body','head','face','hair'],'model_version':'quality-v1.5-soft-plane-contact','costume_polish':args.polish,'render_samples':args.samples,'notes':'Concept-derived pilot; masks recolor only skin. No live game integration.'},f,indent=2)
 
 if args.mode in ('hitcatalog','braincatalog'):
  from bpy_extras.object_utils import world_to_camera_view
@@ -649,7 +661,7 @@ if args.mode in ('hitcatalog','braincatalog'):
        m=obj.data.materials[0];mats.append((obj,m));obj.data.materials[0]=mw if m==skin or m==M.get('Skin groove') else mb
     scene.cycles.samples=4;render(key+'_skinmask.png');scene.cycles.samples=samples
     for obj,m in mats:obj.data.materials[0]=m
- with open(os.path.join(OUT,f'{prefix}_{part}_{args.start:02d}_{args.end:02d}.json'),'w') as f:json.dump({'part':part,'ids':ids,'frames':frames,'cell':args.size,'camera_scale':camdata.ortho_scale,'camera_target':list(target),'world_origin_projection':[round(world_to_camera_view(scene,cam,Vector((0,0,0))).x*args.size,3),round((1-world_to_camera_view(scene,cam,Vector((0,0,0))).y)*args.size,3)],'direction':direction,'action':prefix,'palette':PALETTE,'source_model_version':'quality-v1.4-soft-plane','note':'Isolated modular motion; no live game art replacement.'},f,indent=2)
+ with open(os.path.join(OUT,f'{prefix}_{part}_{args.start:02d}_{args.end:02d}.json'),'w') as f:json.dump({'part':part,'ids':ids,'frames':frames,'cell':args.size,'camera_scale':camdata.ortho_scale,'camera_target':list(target),'world_origin_projection':[round(world_to_camera_view(scene,cam,Vector((0,0,0))).x*args.size,3),round((1-world_to_camera_view(scene,cam,Vector((0,0,0))).y)*args.size,3)],'direction':direction,'action':prefix,'palette':PALETTE,'source_model_version':'quality-v1.5-soft-plane-contact','note':'Isolated modular motion; no live game art replacement.'},f,indent=2)
 
 if args.mode in ('death','deathcatalog'):
  # Rigid, toy-like staged disassembly, inspired by existing eight-frame normal / critical clips.
@@ -759,6 +771,6 @@ if args.mode in ('death','deathcatalog'):
        for obj,origm in mats:obj.data.materials[0]=origm
     else:render(f'death_{name}_f{f:02d}.png')
  reset_death();pose(0,'front','idle')
- with open(os.path.join(OUT,'death_meta.json' if args.mode=='death' else f'death_{args.death_part}_{args.start:02d}_{args.end:02d}.json'),'w') as f:json.dump({'part':args.death_part if args.mode=='deathcatalog' else 'full_base','ids':ids,'cell':args.size,'normal_count':8,'critical_count':8,'normal_frame_ms':65,'critical_frame_ms':72.5,'source_model_version':'quality-v1.4-soft-plane','brain':'tiny central separable cube','camera_scale':cscale,'target':list(ctarget),'note':'Concept-derived sample, default selected model; no game integration.'},f,indent=2)
+ with open(os.path.join(OUT,'death_meta.json' if args.mode=='death' else f'death_{args.death_part}_{args.start:02d}_{args.end:02d}.json'),'w') as f:json.dump({'part':args.death_part if args.mode=='deathcatalog' else 'full_base','ids':ids,'cell':args.size,'normal_count':8,'critical_count':8,'normal_frame_ms':65,'critical_frame_ms':72.5,'source_model_version':'quality-v1.5-soft-plane-contact','brain':'tiny central separable cube','camera_scale':cscale,'target':list(ctarget),'note':'Concept-derived sample, default selected model; no game integration.'},f,indent=2)
 
 print('RENEWAL PILOT RENDER COMPLETE:',OUT)

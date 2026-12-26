@@ -16,7 +16,7 @@ for dn in args.batch:
    k=({'head':'HEAD','brain':'BRAIN','hair':f'H{i:02d}','face':f'A{i:02d}','body':f'C{i:02d}'}[part]);assert k not in parts,(k,f);parts[k]=(d,m)
 # H13-H18 reproduce the exact H01 movement/cap geometry with muted color only.
 for idx in HAIR_COLORS:parts[f'H{idx:02d}']=parts['H01']
-assert metas,'no completed motion batches';m0=metas[0];size=m0['cell'];camera=m0['camera_scale'];target=m0['target'] if args.action=='death' else m0['camera_target'];assert all((m['cell'],m['camera_scale'],m.get('target',m.get('camera_target')))==(size,camera,target) for m in metas),'mixed source camera/size'
+assert metas,'no completed motion batches';assert all(m.get('source_model_version')=='quality-v1.5-soft-plane-contact' for m in metas),'mixed or obsolete motion model';m0=metas[0];size=m0['cell'];camera=m0['camera_scale'];target=m0['target'] if args.action=='death' else m0['camera_target'];assert all((m['cell'],m['camera_scale'],m.get('target',m.get('camera_target')))==(size,camera,target) for m in metas),'mixed source camera/size'
 frames=2 if args.action=='hit' else 8;kinds=['normal','critical'] if args.action=='death' else [args.action]
 def load(p):
  src=Image.open(p).convert('RGBA');assert src.size==(size,size),(p,src.size);return src
@@ -34,7 +34,7 @@ elif args.action=='brain':
 else:
  tw,th=352,384;anchor=[176,315]
  if not args.reference:raise ValueError('Provide matched base full reference renders for death anchor')
- ref=Path(args.reference);info=json.loads((ref/'death_meta.json').read_text());assert info['cell']==size and info['camera_scale']==camera and info['target']==target
+ ref=Path(args.reference);info=json.loads((ref/'death_meta.json').read_text());assert info['cell']==size and info['camera_scale']==camera and info['target']==target and info.get('source_model_version')=='quality-v1.5-soft-plane-contact'
  b=load(ref/'death_normal_f00.png').getchannel('A').point(lambda x:255 if x>8 else 0).getbbox();assert b;scale=140/(b[3]-b[1]);offset=(round(anchor[0]-size/2*scale),round(anchor[1]-b[3]*scale))
 
 def convert(im):
@@ -78,5 +78,5 @@ for group,modules in grouped.items():
   for x,y,im in mask_pending:am.alpha_composite(im,(x,y))
   f=O/f'{args.action}_{group}_mask.png';am.save(f,optimize=True);pack['mask_file']=f.name;pack['mask_sha256']=hashlib.sha256(f.read_bytes()).hexdigest()
  packs[group]=pack
-manifest={'action':args.action,'source_cell':size,'cell':[tw,th],'source_scale':scale,'source_offset':list(offset),'foot_anchor':anchor,'camera':camera,'camera_target':target,'palette':wm['palette'],'kinds':kinds,'frames':frames,'order':['body','head','face','brain','hair'],'modules':sorted(parts),'total_cells':total,'empty_cells':empty,'packs':packs,'note':'Independent motion assets, staging only'}
+manifest={'action':args.action,'source_model_version':'quality-v1.5-soft-plane-contact','source_cell':size,'cell':[tw,th],'source_scale':scale,'source_offset':list(offset),'foot_anchor':anchor,'camera':camera,'camera_target':target,'palette':wm['palette'],'kinds':kinds,'frames':frames,'order':['body','head','face','brain','hair'],'modules':sorted(parts),'total_cells':total,'empty_cells':empty,'packs':packs,'note':'Independent motion assets, staging only'}
 (O/f'{args.action}_manifest.json').write_text(json.dumps(manifest,indent=2));print('motion atlas verified',args.action,'cells',total,'empty',empty,'scale',scale,'foot',anchor)

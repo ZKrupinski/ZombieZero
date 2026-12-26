@@ -10,7 +10,7 @@ from hair_colors import HAIR_COLORS,variant as hair_color_variant
 p=argparse.ArgumentParser();p.add_argument('--static',required=True);p.add_argument('--body',nargs='+',required=True);p.add_argument('--out',required=True);p.add_argument('--cell',type=int,default=128);p.add_argument('--verify',action='store_true');p.add_argument('--allow-overrides',action='store_true');a=p.parse_args()
 S=Path(a.static);Bs=[Path(x) for x in a.body];O=Path(a.out);O.mkdir(parents=True,exist_ok=True);CELL=a.cell
 meta_static=sorted(S.glob('catalog_static_*.json'));assert len(meta_static)==1,'wait for static render batch completion';sm=json.loads(meta_static[0].read_text());
-D=['front','left','right'];P=sm['palette'];assert sm['directions']==D and sm['model_version']=='quality-v1.4-soft-plane';assert sm['face_ids']==list(range(1,37));assert sm['hair_ids']==list(range(1,13));hair_ids=sm['hair_ids']+list(HAIR_COLORS);
+D=['front','left','right'];P=sm['palette'];assert sm['directions']==D and sm['model_version']=='quality-v1.5-soft-plane-contact';assert sm['face_ids']==list(range(1,37));assert sm['hair_ids']==list(range(1,13));hair_ids=sm['hair_ids']+list(HAIR_COLORS);
 body_files={};bids=[];body_meta=[]
 for B in Bs:
  for f in sorted(B.glob('catalog_body_*.json')):
@@ -68,7 +68,7 @@ for i in (8,28):
   e=faces['entries'][f'A{i:02d}/{d}'];ox,oy=e['offset'];x,y,w,h=e['rect'];ms=get(S/f'A{i:02d}_{d}_skinmask.png');face_mask.alpha_composite(ms.crop((ox,oy,ox+w,oy+h)),(x,y))
 fm=O/'faces_mask.png';face_mask.save(fm,optimize=True);faces['mask_file']=fm.name;faces['mask_sha256']=hashlib.sha256(fm.read_bytes()).hexdigest()
 body={f'C{i:02d}':pack_body(i) for i in bids}
-manifest={'version':'renewal-v2-qa-catalog-v11','cell':CELL,'source_cell':sm['cell'],'directions':D,'face_ids':sm['face_ids'],'hair_ids':hair_ids,'square_hair_colors':{str(i):h for i,h in HAIR_COLORS.items()},'outfit_ids':bids,'palette':P,'head_frame_offsets':offsets,'fps':6.4,'head':heads,'face':faces,'hair':hairs,'body':body,'notes':'Production-resource staging preview; not yet live-game art. Trim coordinates are relative to 128-cell anchor. Camera shared, no runtime geometry replaced.'}
+manifest={'version':'renewal-v2-qa-catalog-v22','model_version':sm['model_version'],'cell':CELL,'source_cell':sm['cell'],'directions':D,'face_ids':sm['face_ids'],'hair_ids':hair_ids,'square_hair_colors':{str(i):h for i,h in HAIR_COLORS.items()},'outfit_ids':bids,'palette':P,'head_frame_offsets':offsets,'fps':6.4,'head':heads,'face':faces,'hair':hairs,'body':body,'notes':'Production-resource staging preview; not yet live-game art. Trim coordinates are relative to 128-cell anchor. Camera shared, no runtime geometry replaced.'}
 (O/'manifest.json').write_text(json.dumps(manifest,indent=2))
 
 @functools.lru_cache(maxsize=10000)

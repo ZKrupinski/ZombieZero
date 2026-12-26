@@ -17,11 +17,11 @@ function checkPack(dir,p,cell){
  }
 }
 const walk=read('walk','manifest.json');assert.equal(walk.outfit_ids.length,36);assert.equal(walk.face_ids.length,36);assert.equal(walk.hair_ids.length,18);assert.equal(walk.palette.length,8);
-assert.equal(walk.projection,'perspective');assert(walk.camera_span>4);assert.deepEqual(walk.directions,['front','left','right']);assert.equal(Object.keys(walk.body).length,36);
+assert.equal(walk.model_version,'quality-v1.5-soft-plane-contact');assert.equal(walk.projection,'perspective');assert(walk.camera_span>4);assert.deepEqual(walk.directions,['front','left','right']);assert.equal(Object.keys(walk.body).length,36);
 for(const p of Object.values(walk.body)){assert.equal(Object.keys(p.entries).length,24);assert(p.mask_file);checkPack('walk',p,[walk.cell,walk.cell])}
 for(const p of [walk.head,walk.face,walk.hair])checkPack('walk',p,[walk.cell,walk.cell]);
 for(const [kind,modules,expected,emptyCount] of [['hit',92,184,0],['brain',92,736,2],['death',93,1488,10]]){
- const m=read(kind,kind+'_manifest.json');assert.equal(m.modules.length,modules);assert.equal(m.total_cells,expected);assert.equal(m.empty_cells,emptyCount);
+ const m=read(kind,kind+'_manifest.json');assert.equal(m.source_model_version,'quality-v1.5-soft-plane-contact');assert.equal(m.modules.length,modules);assert.equal(m.total_cells,expected);assert.equal(m.empty_cells,emptyCount);
  const before=cells;for(const p of Object.values(m.packs))checkPack(kind,p,m.cell);assert.equal(cells-before,expected);
  for(let n=1;n<=36;n++){const c='C'+String(n).padStart(2,'0');assert(m.packs[c].mask_file);for(const k of m.kinds)for(let f=0;f<m.frames;f++)assert(m.packs[c].entries[c+'/'+k+'/'+f])}
 }
