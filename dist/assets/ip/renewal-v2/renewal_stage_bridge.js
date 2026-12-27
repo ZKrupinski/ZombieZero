@@ -20,11 +20,11 @@ const STYLE_TIERS=Object.freeze({
  outfit:[[1,2,3,4,5,12,14,17],[6,7,10,11,13,15,16,18,20,24],[8,9,19,21,22,23,25,31,34,35],[26,27,28,29,30,32,33,36]],
  face:[[1,2,3,4,5,6,9,12,15,19,20,32],[7,8,10,11,14,17,18,21,23,24,27,28,30,34,35,36],[13,16,22,25,29,31],[26,33]],
  hair:[[1,13,14,15],[2,4,6,7,10,16,17,18],[3,5,9,11],[8,12]],
- skin:[[1],[2,3,5,6],[4,7],[8]]
+ skin:[[1],[2,3,5,6,7],[4],[8]]
 });
 const BASE_STYLE={outfit:1,face:4,hair:1,skin:1};
 function stageOrdinal(number,mode){return Math.max(1,Math.floor(Number(number)||1)-(mode==='endless'?50:0));}
-function tierForStage(number,mode){const n=stageOrdinal(number,mode);return n>=16?3:n>=9?2:n>=4?1:0;}
+function tierForStage(number,mode){const n=stageOrdinal(number,mode);return n>=9?3:n>=4?2:1;}
 function styleTier(part,id){return STYLE_TIERS[part].findIndex(ids=>ids.includes(id));}
 function mix(x){x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0;}
 function randomIndex(seed,salt){return mix((seed^salt)>>>0)/4294967296;}
@@ -32,7 +32,7 @@ function stageKey(number,mode){return mix(stageOrdinal(number,mode)*1009+(modeIn
 function wardrobeBank(number,mode){
  const n=stageOrdinal(number,mode),tier=tierForStage(number,mode);
  // Twelve active outfit textures maximum; canonical C01 is always loaded.
- const quotas=tier===0?[8]:tier===1?[6,6]:tier===2?[5,4,3]:n<28?[4,3,3,2]:[4,3,2,3],ids=[1];
+ const quotas=tier===1?[6,6]:tier===2?[5,4,3]:n<16?[4,3,3,2]:[3,3,3,3],ids=[1];
  for(let t=0;t<=tier;t++){
   const choices=STYLE_TIERS.outfit[t].filter(k=>k!==1),q=quotas[t]-(t===0?1:0),offset=((n-1)+(modeIndex[mode]||0)*3+t*5)%choices.length;
   for(let j=0;j<q;j++)ids.push(choices[(offset+j)%choices.length]);
@@ -40,35 +40,45 @@ function wardrobeBank(number,mode){
  return ids;
 }
 function poolElement(part,tier,ordinal,ids,seed,index){
- const weights=tier===0?[1]:tier===1?[.77,.23]:tier===2?[.63,.28,.09]:ordinal<28?[.54,.28,.14,.04]:[.44,.31,.18,.07];
- const salts={outfit:0x211,face:0x455,hair:0x719,skin:0x999},u=randomIndex(seed, salts[part]+index*1949);
- let rank=0,s=weights[0];while(rank<tier&&u>=s)s+=weights[++rank];
- const eligible=STYLE_TIERS[part][rank].filter(x=>part!=='outfit'||ids.includes(x));
+ // A changed slot always selects a genuinely different part, not the base.
+ const weights=tier===1?[.62,.38]:tier===2?[.46,.37,.17]:ordinal<16?[.40,.34,.19,.07]:ordinal<28?[.33,.32,.23,.12]:[.28,.30,.25,.17];
+ const salts={outfit:0x211,face:0x455,hair:0x719,skin:0x999},u=randomIndex(seed,salts[part]+index*1949);
+ let rank=0,sum=weights[0];while(rank<tier&&u>=sum)sum+=weights[++rank];
+ const valid=t=>STYLE_TIERS[part][t].filter(x=>x!==BASE_STYLE[part]&&(part!=='outfit'||ids.includes(x)));
+ const eligible=valid(rank).length?valid(rank):valid(1).length?valid(1):valid(0);
  return eligible[Math.floor(randomIndex(seed,salts[part]+index*7369+0x1234)*eligible.length)]??BASE_STYLE[part];
 }
 function stageCohort(ids,number,mode){
  const tier=tierForStage(number,mode),n=stageOrdinal(number,mode),seed=stageKey(number,mode),pool=[{...BASE_STYLE}];
- for(let i=1;i<26;i++){
-  const v={...BASE_STYLE};
-  // Most non-canonical variants have one or two changed elements, not a random
-  // costume explosion. More obviously different combinations gradually appear.
-  const parts=['outfit','face','hair','skin'],first=Math.floor(randomIndex(seed,i*4957)*parts.length),count=tier===0?1:tier===3&&i%5===0?3:2;
-  for(let j=0;j<count;j++){const part=parts[(first+j)%4];v[part]=poolElement(part,tier,n,ids,seed,i+j*77);}
-  pool.push(v);
- }
- if(tier>0){
-  // At threshold stages ensure one distinct new-tier look is visible, without
-  // altering the actor's enemy type, HP, collision or any gameplay RNG.
-  const part=['outfit','face','hair','skin'][(n+(modeIndex[mode]||0))%4];
-  const opts=STYLE_TIERS[part][tier].filter(x=>part!=='outfit'||ids.includes(x));
-  pool[1]={...BASE_STYLE,[part]:opts[Math.floor(randomIndex(seed,0xf378)*opts.length)]};
+ // Deliberate mixed cohorts. 21 maximum to fit all three directions in the existing 16 MiB packed-cache budget;
+ // every alternate has at least two changed parts. Different silhouettes,
+ // wardrobes, and skin shades are visible from STAGE 01.
+ const pairs=[['outfit','skin'],['hair','face'],['skin','hair'],['outfit','face'],['skin','face'],['outfit','hair'],['skin','hair'],['skin','outfit']];
+ const key=v=>[v.outfit,v.face,v.hair,v.skin].join(':');
+ const seen=new Set([key(pool[0])]);
+ for(let i=1;i<21;i++){
+  let v;
+  for(let attempt=0;attempt<64;attempt++){
+   v={...BASE_STYLE};const pair=pairs[(i-1)%pairs.length],parts=(i%4===0)?[...pair,['outfit','face','hair','skin'].filter(p=>!pair.includes(p))[i%2]]:pair;
+   for(let j=0;j<parts.length;j++){const part=parts[j];v[part]=poolElement(part,tier,n,ids,seed,i+j*77+attempt*251);}
+   if(i===1&&[1,4,9].includes(n)){
+    const featured=['outfit','hair','skin'][(modeIndex[mode]||0)%3];
+    const opts=STYLE_TIERS[featured][tier].filter(x=>featured!=='outfit'||ids.includes(x));
+    v[featured]=opts[Math.floor(randomIndex(seed,0xf378)*opts.length)];
+   }
+   if(!seen.has(key(v)))break;
+  }
+  seen.add(key(v));pool.push(v);
  }
  return pool;
 }
 function appearanceFor(number,mode,pool,z,index){
  const n=stageOrdinal(number,mode),tier=tierForStage(number,mode),seed=mix(Math.floor((Number.isFinite(z?.seed)?z.seed:0)*1000003)>>>0);
- if(index===0&&[4,9,16].includes(n))return pool[1];
- const baseChance=tier===0?.78:tier===1?.68:tier===2?.55:n<28?.47:.40;
+ // Small groups show the mascot and a few intentionally different looks,
+ // even when random sampling would otherwise pick duplicates.
+ if(index===0)return pool[0];
+ if(index>=1&&index<=6)return pool[index];
+ const baseChance=tier===1?.23:tier===2?.20:n<16?.18:n<28?.16:.14;
  if(randomIndex(seed,0x1ac9)<baseChance)return pool[0];
  return pool[1+Math.floor(randomIndex(seed,0x27ab)*(pool.length-1))];
 }

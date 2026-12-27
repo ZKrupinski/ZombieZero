@@ -38,15 +38,42 @@ const bridge=fs.readFileSync(path.join(root,'renewal_stage_bridge.js'),'utf8');
 let fetches=0;const sandbox={URL,URLSearchParams,location:{search:'',href:'https://example.test/'},fetch(){fetches++;throw Error('default must not fetch')}};sandbox.parent=sandbox;vm.createContext(sandbox);vm.runInContext(bridge,sandbox);
 assert.equal(sandbox.ZZRenewalBridge.enabled,false);assert.equal(sandbox.ZZRenewalBridge.requestStage(1,'campaign'),null);assert.equal(fetches,0);
 const bridgeApi=sandbox.ZZRenewalBridge;
+// Exact shelf pack simulation for the actual walk cells. The current 16 MiB
+// cache fits every direction/frame without falling back to layered drawings.
+function packedPageCount(pool){
+ let pages=1,sx=2,sy=2,row=0;const side=1024;
+ for(const d of walk.directions)for(const v of pool)for(let f=0;f<8;f++){
+  const body=walk.body['C'+String(v.outfit).padStart(2,'0')].entries[d+'/'+f],
+    face=walk.face.entries['A'+String(v.face).padStart(2,'0')+'/'+d],
+    hair=walk.hair.entries['H'+String(v.hair).padStart(2,'0')+'/'+d],
+    head=walk.head.entries[d],offset=walk.head_frame_offsets[d][f].map(Math.round),
+    all=[[body,[0,0]],[head,offset],[face,offset],[hair,offset]];
+  const x=Math.min(...all.map(([e,o])=>e.offset[0]+o[0])),y=Math.min(...all.map(([e,o])=>e.offset[1]+o[1])),
+    right=Math.max(...all.map(([e,o])=>e.offset[0]+o[0]+e.rect[2])),bottom=Math.max(...all.map(([e,o])=>e.offset[1]+o[1]+e.rect[3])),w=right-x,h=bottom-y;
+  if(sx+w+2>side){sx=2;sy+=row+4;row=0}
+  if(sy+h+2>side){pages++;sx=2;sy=2;row=0}
+  sx+=w+4;row=Math.max(row,h)
+ }
+ return pages;
+}
+const parts=['outfit','face','hair','skin'],base=[1,4,1,1];
+const signature=v=>parts.map(part=>v[part]).join(':');
 for(const [mode,start] of [['campaign',1],['mini',1],['fortress',1],['endless',51]]){
  const seen=new Set();
  for(let i=0;i<50;i++){
   const stage=start+i,tier=bridgeApi.tierForStage(stage,mode),ids=Array.from(bridgeApi.wardrobeBank(stage,mode)),pool=bridgeApi.stageCohort(ids,stage,mode);
-  assert(ids.includes(1)&&ids.length<=12);for(const id of ids){seen.add(id);assert(bridgeApi.styleTier('outfit',id)<=tier)}
-  for(const v of pool){assert(ids.includes(v.outfit));for(const part of ['outfit','face','hair','skin'])assert(bridgeApi.styleTier(part,v[part])<=tier)}
-  let canon=0;for(let x=1;x<=144;x++){const z={seed:x*.137},v=bridgeApi.appearanceFor(stage,mode,pool,z,x);if(v.outfit===1&&v.face===4&&v.hair===1&&v.skin===1)canon++;}
-  assert(canon>=40,'base look must always remain prevalent');
-  if([3,8,15].includes(i))assert(Object.keys(pool[1]).some(part=>bridgeApi.styleTier(part,pool[1][part])===tier),'new tier spotlight');
+  assert.equal(tier,i>=8?3:i>=3?2:1);
+  assert(ids.includes(1)&&ids.length===12);for(const id of ids){seen.add(id);assert(bridgeApi.styleTier('outfit',id)<=tier)}
+  assert.equal(pool.length,21);assert.equal(new Set(pool.map(signature)).size,21);
+  for(const [j,v] of pool.entries()){assert(ids.includes(v.outfit));for(const part of parts)assert(bridgeApi.styleTier(part,v[part])<=tier);if(j>0)assert(parts.filter((p,k)=>v[p]!==base[k]).length>=2)}
+  assert(packedPageCount(pool)<=4,'all 504 walk cells must fit existing 16 MiB packed cache');
+  const actors=Array.from({length:144},(_,x)=>bridgeApi.appearanceFor(stage,mode,pool,{seed:x*.12345+.02},x));
+  const canon=actors.filter(v=>signature(v)===base.join(':')).length;
+  assert(canon>=12&&canon<=48,'canonical mascot remains common individually without dominating');
+  assert(new Set(actors.map(signature)).size>=18,'visibly diverse 144 actor formation');
+  assert.equal(new Set(actors.slice(0,7).map(signature)).size,7,'small formations must contain differing appearances');
+  if([0,3,8].includes(i))assert(parts.some(part=>bridgeApi.styleTier(part,pool[1][part])===tier),'new tier spotlight');
+  if(i===0)assert(parts.every(part=>new Set(actors.map(v=>v[part])).size>=4),'early variety across every component');
  }
  assert.equal(seen.size,36);
 }
