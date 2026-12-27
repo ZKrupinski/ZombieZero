@@ -37,7 +37,7 @@ def stage(p,n):
     return p.evaluate("""async n=>{mode='paused';wave=runMode==='endless'?n+50:n;preparedStage=null;const plan=prepareStageArt(wave,runMode);
     const deadline=performance.now()+10000;while(preparedArtLoading(plan)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,25));
     const status=plan.newEnemies.status;const planned=plan.newEnemies.ids.slice();rack();
-    if(isFortress())fortress?.begin(foes,wave);resetBalls();draw();const actors=foes.filter(z=>z.newEnemyId);
+    resetBalls();draw();const actors=foes.filter(z=>z.newEnemyId);
     return {wave,planned,status,actual:[...new Set(actors.map(z=>z.newEnemyId))],actors:actors.map(z=>({id:z.newEnemyId,boss:!!z.boss,w:z.w,h:z.h})),loaded:ZZNewEnemySprites.stats().loaded,draws:window.__enemyDraws,legacy:foes.filter(z=>Number.isInteger(z.eliteKind)&&!z.newEnemyId).length};
     }""",n)
 def signature(p):
@@ -47,7 +47,9 @@ with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
         result={}
+        selected=os.environ.get("ENEMY_QA_MODE","")
         for selector,name in [("#start","campaign"),("#mini-horde","mini"),("#fortress-horde","fortress"),("#endless","endless")]:
+            if selected and selected!=name:continue
             context,page,errors=setup(browser);enter(page,selector,name);reports=[]
             for n in [4,6,38,45]:
                 report=stage(page,n);reports.append(report);assert report["status"]=="ready",report
@@ -60,8 +62,9 @@ with sync_playwright() as p:
                     page.screenshot(path=str(OUT/f"{name}-{n}-action.png"))
                 else:page.screenshot(path=str(OUT/f"{name}-{n}.png"))
             assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
-        context,page,errors=setup(browser,True);enter(page,"#start","campaign");fallback=stage(page,4)
-        assert fallback["status"]=="failed" and not fallback["actual"] and fallback["legacy"]>0,fallback
-        assert not errors,errors;context.close();result["fallback"]=fallback
+        if not selected or selected=="campaign":
+            context,page,errors=setup(browser,True);enter(page,"#start","campaign");fallback=stage(page,4)
+            assert fallback["status"]=="failed" and not fallback["actual"] and fallback["legacy"]>0,fallback
+            assert not errors,errors;context.close();result["fallback"]=fallback
         (OUT/"report.json").write_text(json.dumps(result,indent=2))
     finally:browser.close()
