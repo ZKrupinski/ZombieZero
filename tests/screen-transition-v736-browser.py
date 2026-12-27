@@ -23,6 +23,15 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     c=b.new_context(viewport={"width":450,"height":710},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers="block",locale="en-US")
     c.add_init_script("if(!localStorage.getItem('zz-growth-v1'))localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(FIXTURE))+");")
+    # Test-only control of the match clock, not of the DOM or transition engine.
+    # The actual simulator tick, win result and next-match UI run unchanged.
+    def seed_result(route):
+        response=route.fetch();source=response.text()
+        anchor="localize();updateSoccerMusicButton();if(embedded)initSound();start();requestAnimationFrame(frame);"
+        assert source.count(anchor)==1
+        control="window.__qaEndSoccer=()=>{state.time=.05;state.score[0]=1;state.score[1]=0;state.overtime=false;state.phase='play';};"
+        route.fulfill(response=response,body=source.replace(anchor,control+anchor,1))
+    c.route("**/zombie-soccer-view.js*",seed_result)
     p=c.new_page();errors=[];p.on("pageerror",lambda e:(errors.append(str(e)),print("PAGEERROR",e,flush=True)));reports={}
     p.on("console",lambda m:print("CONSOLE",m.type,m.text[:500],flush=True) if m.type in ("error","warning") else None)
     p.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
@@ -69,8 +78,12 @@ with sync_playwright() as pw:
     assert frame
     frame.wait_for_function("document.documentElement.dataset.socVisible==='true'",timeout=120000);idle(frame)
     p.screenshot(path=str(OUT/"soccer.png"))
-    watch(frame);frame.evaluate("()=>{playing=false;menu('end')}");click(frame,"#play")
-    frame.wait_for_function("wantsMatch===true",timeout=30000);frame.wait_for_function("wantsMatch===false&&playing===true",timeout=120000);idle(frame)
+    frame.evaluate("()=>window.__qaEndSoccer()")
+    frame.locator("#end-card").wait_for(state="visible",timeout=15000)
+    assert frame.locator("#end-card").evaluate("e=>getComputedStyle(e).animationName")=="zz-overlay-in"
+    watch(frame);click(frame,"#play")
+    frame.locator("#soc-loading").wait_for(state="visible",timeout=30000)
+    frame.locator("#soc-loading").wait_for(state="hidden",timeout=120000);idle(frame)
     reports["soccer-rematch"]=history(frame,"soccer result → loader → match")
     click(frame,"#pause");watch(p);click(frame,"#pause-main-menu");p.wait_for_function("!window.ZZSoccerFrameActive?.()",timeout=30000);idle(p)
     reports["soccer-back"]=history(p,"soccer → selection")
