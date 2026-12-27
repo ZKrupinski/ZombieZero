@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>ZombieZero Boss Resource QA</title>
+<style>body{font:14px system-ui;background:#1c2828;color:#fcf3d5;margin:16px}h1{font-size:21px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}button,select{padding:8px;color:#222}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.card{background:radial-gradient(ellipse at 50% 60%,#505e42,#273731);padding:8px;border-radius:6px;text-align:center;overflow:hidden}
+canvas{max-width:100%;image-rendering:auto}small{display:block;opacity:.7}</style>
+<header><h1>ZombieZero • Boss Atlas QA</h1>
+<label>Clip <select id="clip"><option>idle</option><option>front</option><option>left</option><option>right</option>
+<option>attack</option><option>special_b</option><option>hit</option><option>death</option><option>critical</option><option>prop0</option></select></label><button id="toggle">Pause</button><button id="restart">Restart</button><label><input type="checkbox" id="debug"> Pivot/box</label></header>
+<p>Staging-only, no game logic. Fixed pivot, actual decoded WebP and suggested game display size. A/B are distinct 3D poses, not mirrored.</p>
+<div id="status">Loading…</div><main id="cards"></main>
+<script>
+const ROOT='../runtime/', qs=s=>document.querySelector(s), clips={idle:['main',0],front:['main',1],left:['main',2],hit:['main',3],death:['main',4],right:['right',0],attack:['actions',0],special_b:['actions',1],critical:['actions',2],prop0:['props',0]};
+let actors=[],t0=performance.now(),paused=false,pauseAt=0;
+qs('#restart').onclick=()=>{t0=performance.now();if(paused)pauseAt=t0;};
+qs('#clip').onchange=()=>qs('#restart').click();
+qs('#toggle').onclick=()=>{paused=!paused;if(paused)pauseAt=performance.now();else t0+=performance.now()-pauseAt;qs('#toggle').textContent=paused?'Play':'Pause';};
+async function get(url){const r=await fetch(url);if(!r.ok)throw Error(url+' '+r.status);return r.json();}
+async function init(){const index=await get(ROOT+'manifest.json');for(const f of index.files){const meta=await get(ROOT+f.manifest),imgs={};
+for(const [k,d] of Object.entries(meta.atlases)){const im=new Image();im.src=ROOT+d.file;await im.decode();if(im.naturalWidth!==d.width||im.naturalHeight!==d.height)throw Error('atlas dimension mismatch: '+d.file);imgs[k]=im;}
+const section=document.createElement('section');section.className='card';
+const title=document.createElement('strong');title.textContent=meta.id+' '+meta.name;
+const canvas=document.createElement('canvas');canvas.width=200;canvas.height=200;const small=document.createElement('small');small.textContent=meta.proposed_game_height_px+'px • fixed pivot';
+section.append(title,canvas,small);qs('#cards').appendChild(section);actors.push({meta,imgs,canvas});}
+qs('#status').textContent=actors.length+' loaded actors • '+index.boss_frame_count+' boss frames • '+index.prop_frame_count+' prop frames';window.__qaReady=true;
+requestAnimationFrame(draw);}
+function frameOf(meta,clip,ms){if(clip==='prop0')return Math.floor(ms/80)%8;const c=meta.clips[clip];const times=c.frame_ms||Array(8).fill(1000/c.fps);const total=times.reduce((a,b)=>a+b,0);let time=ms%total;for(let i=0;i<8;i++){if(time<times[i])return i;time-=times[i];}return 7;}
+function draw(now){const cl=qs('#clip').value;const [kind,row]=clips[cl];const time=(paused?pauseAt:now)-t0;for(const a of actors){const {meta,imgs,canvas}=a, ctx=canvas.getContext('2d');ctx.clearRect(0,0,200,200);
+const atlas=meta.atlases[kind],f=frameOf(meta,cl,time),cell=atlas.cell;const s=cl==='prop0'?.62:meta.suggested_cell_scale_at_game_height;const p=cl==='prop0'?[cell/2,cell/2]:meta.pivot;
+const gx=100,gy=cl==='prop0'?95:170,x=gx-p[0]*s,y=gy-p[1]*s;
+ctx.drawImage(imgs[kind],cell*f,cell*row,cell,cell,x,y,cell*s,cell*s);
+if(qs('#debug').checked){ctx.strokeStyle='#dbe588';ctx.strokeRect(x+.5,y+.5,cell*s,cell*s);ctx.strokeStyle='#ffdf60';ctx.beginPath();ctx.moveTo(gx-8,gy);ctx.lineTo(gx+8,gy);ctx.moveTo(gx,gy-8);ctx.lineTo(gx,gy+8);ctx.stroke();}}
+requestAnimationFrame(draw);}
+init().catch(e=>{qs('#status').textContent='ERROR: '+e.message;window.__qaError=e.message;});
+</script></html>

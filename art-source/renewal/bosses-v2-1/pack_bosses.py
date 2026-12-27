@@ -40,7 +40,7 @@ def pack(id,kind,rows,cell=256):
  png=masters/id/f'{id}_{kind}.png';web=runtime/id/f'{id}_{kind}.webp'
  png.parent.mkdir(parents=True,exist_ok=True);web.parent.mkdir(parents=True,exist_ok=True)
  out.save(png,compress_level=6)
- out.save(web,format='WEBP',quality=96,method=6,exact=True,alpha_quality=100)
+ out.save(web,format='WEBP',quality=96,method=4,exact=True,alpha_quality=100)
  actual=Image.open(web).convert('RGBA')
  if actual.size!=out.size:raise AssertionError('Bad decoded WebP')
  if actual.getchannel('A').tobytes()!=out.getchannel('A').tobytes():raise AssertionError(f'WebP alpha changed: {web}')

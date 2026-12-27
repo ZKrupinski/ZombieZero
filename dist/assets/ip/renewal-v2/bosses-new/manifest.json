@@ -1,0 +1,17 @@
+{
+  "version": "2.1-boss-resource-stage",
+  "status": "staged_not_integrated",
+  "approved_concept": "canonical README v2.1 chapters 12\u201316",
+  "boss_ids": [
+    "B01"
+  ],
+  "boss_frame_count": 72,
+  "prop_frame_count": 24,
+  "runtime_total_bytes": 1102606,
+  "files": [
+    {
+      "id": "B01",
+      "manifest": "B01/manifest.json"
+    }
+  ]
+}
