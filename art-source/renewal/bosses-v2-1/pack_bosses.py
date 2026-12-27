@@ -6,7 +6,7 @@ packs, verifies cell alpha margins/decoded WebP, records hashes and pivots.
 import argparse,json,hashlib,os,shutil
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
-P=argparse.ArgumentParser();P.add_argument('--frames',default='finalframes');P.add_argument('--out',default='deliverable');P.add_argument('--ids',default=','.join('B%02d'%i for i in range(1,13)));P.add_argument('--allow-partial',action='store_true');A=P.parse_args()
+P=argparse.ArgumentParser();P.add_argument('--frames',default='finalframes');P.add_argument('--out',default='deliverable');P.add_argument('--ids',default=','.join('B%02d'%i for i in range(1,13)));P.add_argument('--allow-partial',action='store_true');P.add_argument('--resume',action='store_true');A=P.parse_args()
 src=Path(A.frames);dst=Path(A.out);runtime=dst/'runtime';masters=dst/'masters';qa=dst/'qa';model=dst/'models'
 for p in [runtime,masters,qa,model]:p.mkdir(parents=True,exist_ok=True)
 CLIPS={'main':['idle','front','left','hit','death'],'right':['right'],'actions':['attack','special_b','critical']}
@@ -52,6 +52,11 @@ for id in ids:
  if not complete(id):
   if A.allow_partial:print(f'PENDING {id}');continue
   raise AssertionError(f'Incomplete {id}')
+ old=runtime/id/'manifest.json'
+ if A.resume and old.is_file():
+  old_meta=json.loads(old.read_text())
+  if old_meta.get('atlases') and all(p.stat().st_mtime<=old.stat().st_mtime for p in (src/id).glob('*.png')) and all((runtime/v['file']).is_file() and sha(runtime/v['file'])==v['sha256'] and (masters/v['master_png']).is_file() and sha(masters/v['master_png'])==v['png_sha256'] for v in old_meta['atlases'].values()):
+   bosses.append(old_meta);print('REUSED VERIFIED',id,flush=True);continue
  md=json.loads((src/id/'meta.json').read_text());md['atlases']={}
  for kind,rows in CLIPS.items():
   data,_=pack(id,kind,rows);md['atlases'][kind]=data
