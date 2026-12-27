@@ -457,7 +457,13 @@ function prepareMatch(){
   plan.impact=effects;plan.status='ready';loadingUI();
  })().catch(error=>{plan.status='failed';console.warn('Soccer match assets:',error);loadingUI();});
 }
+let matchWipeBusy=false;
 function start(retry=false){
+ const covered=arguments[1]===true,screenFX=window.ZZScreenFX;
+ if(hasMatch&&covered!==true&&screenFX){
+  if(!matchWipeBusy){matchWipeBusy=true;void screenFX.swap(()=>{matchWipeBusy=false;start(retry,true)});}
+  return;
+ }
  nextMatchAt=0;wantsMatch=true;
  const now=Date.now(),entry=Number(new URL(location.href).searchParams.get('entryAt'));
  // Count the already-visible same-art parent cover towards the two seconds.
@@ -474,8 +480,13 @@ function start(retry=false){
  loadingUI();
 }
 function revealMatch(){
- const plan=prepared;
+ const covered=arguments[0]===true,plan=prepared;
  if(!wantsMatch||plan?.status!=='ready'||document.hidden||options.open||Date.now()<matchLoadingUntil)return;
+ const screenFX=window.ZZScreenFX;
+ if(covered!==true&&screenFX){
+  if(!matchWipeBusy){matchWipeBusy=true;void screenFX.swap(()=>{matchWipeBusy=false;if(prepared===plan)revealMatch(true)});}
+  return;
+ }
  const {seed,pair,heroes,impact,bossPair}=plan;
  commitPitch(plan.pitch);
  match=heroes;lastRival=heroes[1].id;lastClubs=pair;matchImpact=impact;
@@ -511,7 +522,7 @@ $('play').onclick=()=>{const b=$('play');b.classList.add('zz-mode-activated');se
 $('pause').onclick=()=>pause();$('start').onclick=()=>pause(false);
 $('options-toggle').onclick=$('pause-settings').onclick=showOptions;
 $('options-close').onclick=()=>options.close();
-function returnToMain(){if(host('close')!==true)location.assign($('back').href);}
+function returnToMain(){if(host('close')===true)return;const go=()=>location.assign($('back').href);if(window.ZZScreenFX)void window.ZZScreenFX.cover().then(go);else go();}
 $('pause-main-menu').onclick=returnToMain;
 $('soc-loading-back').onclick=returnToMain;
 $('soc-retry').onclick=()=>{void screen();initSound();start(true)};

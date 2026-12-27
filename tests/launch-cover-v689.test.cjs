@@ -22,5 +22,5 @@ assert.equal(Number(meter.attrs['aria-valuenow']),progress,'optional and repeate
 callbacks[0]();assert.equal(cover.children['.zz-load-action'].hidden,false);
 C.window.ZZLaunchCover.ready();
 assert.equal(meter.attrs['aria-valuenow'],'100');assert.equal(cover.hidden,true);assert(!keys.has('zz-launching'));
-assert.match(app,/action==='loading-shell-ready'\)\{soccerHost\.loading\?\.remove\(\)/);
+assert.match(app,/action==='loading-shell-ready'\)\{const active=soccerHost;active\.loading\?\.remove\(\);revealSoccerHost\(active\)/);
 console.log('Inline load art, real milestones, stalled-launch recovery and Soccer handoff verified.');

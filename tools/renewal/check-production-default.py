@@ -41,14 +41,16 @@ def setup(browser, fail=False):
         page.route("**/zombie-soccer-view.js*",force_green)
     page.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
     assert page.evaluate("ZZRenewalBridge.enabled && ZZRenewalBridge.status().packedCohort && !ZZRenewalBridge.status().active")
-    page.locator("#boot-start").click(force=True,timeout=90000)
+    page.wait_for_function("!document.documentElement.classList.contains('zz-launching')&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')",timeout=120000)
+    page.locator("#boot-start").click(timeout=90000)
     page.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000)
+    page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     return context,page,errors,bad
 
 def enter(page, selector, expected, fail=False):
     page.locator(selector).wait_for(state="visible",timeout=90000)
     page.wait_for_function("sel=>!document.querySelector(sel).disabled && getComputedStyle(document.querySelector(sel)).pointerEvents!=='none'",arg=selector,timeout=30000)
-    page.locator(selector).click(force=True,timeout=60000)
+    page.locator(selector).click(timeout=60000)
     page.wait_for_function("['playing','building','stageComic','stageNumber'].includes(mode)",timeout=120000)
     end=time.monotonic()+100
     defense_clicked=False
@@ -58,10 +60,11 @@ def enter(page, selector, expected, fail=False):
         if state["mode"]=="stageComic":
             page.evaluate("""()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}""")
         if state["mode"]=="building" and not defense_clicked and page.locator("#fortress-ready").is_visible() and page.locator("#fortress-ready").is_enabled():
-            page.locator("#fortress-ready").click(force=True,timeout=10000)
+            page.locator("#fortress-ready").click(timeout=10000)
             defense_clicked=True
         page.wait_for_timeout(150)
     page.wait_for_function("mode==='playing'",timeout=30000)
+    page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     state=page.evaluate(STATE)
     assert state["runMode"]==expected, state
     if fail:
@@ -71,17 +74,18 @@ def enter(page, selector, expected, fail=False):
         page.wait_for_function("ZZRenewalBridge.status().walk?.packedHits>0",timeout=15000)
     print("V730 ACTUAL",expected,"legacy fallback" if fail else "default packed",state["green"],flush=True)
     if not fail:
-        page.locator("#pause").click(force=True,timeout=60000)
+        page.locator("#pause").click(timeout=60000)
         page.wait_for_function("mode==='paused'",timeout=15000)
-        page.locator("#pause-main-menu").click(force=True,timeout=60000)
+        page.locator("#pause-main-menu").click(timeout=60000)
         page.wait_for_function("mode==='menu'",timeout=30000)
+        page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
 
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
         ctx,page,errors,bad=setup(browser)
         page.locator("#radio-open").wait_for(state="visible",timeout=90000)
-        page.locator("#radio-open").click(force=True,timeout=60000)
+        page.locator("#radio-open").click(timeout=60000)
         page.locator("#claw-canvas").wait_for(state="visible",timeout=90000)
         page.wait_for_function("document.querySelector('#radio-dialog').open && ZZCrane.shapes(ZZCrane.mascotLookKey(35)).length>0",timeout=90000)
         result=page.evaluate("""()=>{const C=ZZCrane,keys=Array.from({length:36},(_,i)=>C.visualKey('z_green_zombie','0-mix-'+i));
@@ -94,11 +98,11 @@ with sync_playwright() as p:
         # Verify actual draw loop, not only the manifest: canvas is painted and shows stock.
         page.wait_for_function("""()=>{const c=document.getElementById('claw-canvas'),d=c.getContext('2d').getImageData(50,200,400,300).data;return d.some((v,i)=>i%4===3&&v>0)}""",timeout=15000)
         print("V731 ACTUAL CLAW",result,flush=True)
-        page.locator("#radio-close").click(force=True,timeout=60000)
+        page.locator("#radio-close").click(timeout=60000)
         page.wait_for_function("!document.querySelector('#radio-dialog').open && mode==='menu'",timeout=30000)
         for selector,name in [("#start","campaign"),("#mini-horde","mini"),("#fortress-horde","fortress"),("#endless","endless")]:
             enter(page,selector,name)
-        page.locator("#soccer-entry").click(force=True,timeout=60000)
+        page.locator("#soccer-entry").click(timeout=60000)
         page.frame_locator("#zz-soccer-host iframe").locator("#field").wait_for(state="visible",timeout=90000)
         frame=next(f for f in page.frames if "zombie-soccer.html" in f.url)
         frame.wait_for_function("ZZRenewalBridge.status().soccerStatus==='ready'&&ZZRenewalBridge.status().soccerDraws>0",timeout=90000)

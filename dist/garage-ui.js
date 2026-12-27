@@ -455,7 +455,7 @@
     loader?.phase?.(34);note.textContent='';render();
     if(loader?.waitMenuImages&&loader?.finish){
      const urls=prefix==='garage'?['assets/ui/upgrade-skyline-v200.webp','assets/ui/garage-v621/marquee.webp','assets/ui/close-v203.webp','assets/ui/garage-bay-v308.webp','assets/ui/garage-v621/steel.webp','assets/ui/upgrade-barrier-v198.webp','assets/ui/garage-v621/portraits-v631.webp']:[];
-     void loader.waitMenuImages(content,urls).then(()=>{loader.phase(67);return loader.finish();}).then(reveal).catch(error=>console.warn('Garage opening:',error)).finally(()=>loader.endMenu(key));
+     void loader.waitMenuImages(content,urls).then(()=>{loader.phase(67);return loader.finish();}).then(reveal).catch(error=>console.warn('Garage opening:',error)).finally(()=>{loader.endMenu(key);void window.ZZScreenFX?.reveal?.();});
     }else reveal();
    }catch(error){loader?.endMenu?.(key);throw error;}
   };

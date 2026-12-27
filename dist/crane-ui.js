@@ -357,7 +357,7 @@
   dialog.showModal();if(arrivalRewards.length){for(const reward of arrivalRewards)showPrize(reward.id,reward.look);renderHeroes();}window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
   }catch(e){console.error('Crane opening failed:',e);setCraneNote('LOAD ERROR');}
-  finally{loader?.endMenu?.('claw');loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
+  finally{loader?.endMenu?.('claw');void window.ZZScreenFX?.reveal?.();loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
  }
  function saveAnimation(a,interrupt=false){
   if(!a.session.prepare(interrupt))return false;

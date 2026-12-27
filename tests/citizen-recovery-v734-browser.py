@@ -29,11 +29,13 @@ def run(browser,persistent):
     c.route(pattern,route)
     page=c.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
-    page.locator("#boot-start").click(force=True,timeout=90000)
+    page.wait_for_function("!document.documentElement.classList.contains('zz-launching')&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')",timeout=120000)
+    page.locator("#boot-start").click(timeout=90000)
     page.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000)
+    page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     page.locator("#start").wait_for(state="visible",timeout=90000)
     page.wait_for_function("!document.querySelector('#start').disabled",timeout=30000)
-    page.locator("#start").click(force=True,timeout=60000)
+    page.locator("#start").click(timeout=60000)
     page.wait_for_function("['playing','stageComic','stageNumber'].includes(mode)",timeout=120000)
     end=time.monotonic()+100
     while time.monotonic()<end and page.evaluate("mode")!="playing":
@@ -41,6 +43,7 @@ def run(browser,persistent):
             page.evaluate("()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}")
         page.wait_for_timeout(150)
     page.wait_for_function("mode==='playing'",timeout=30000)
+    page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     page.wait_for_function("!window.ZZCitizenCast18.loading&&!!window.ZZCitizenCast18.preview",timeout=20000)
     info=page.evaluate("""()=>{const cast=ZZCitizenCast18;return {ready:cast.ready,count:cast.sheets.filter(Boolean).length,
         frames:citizens.map(p=>{const f=citizenSpriteFrame(p,false);return {identity:p.identity,src:f?.atlas?.src,frame:f?.frame,row:f?.row,individual:f?.individual}})}}""")

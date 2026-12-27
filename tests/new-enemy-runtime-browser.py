@@ -16,13 +16,15 @@ def setup(browser, fail=False):
     p.on("pageerror",lambda e: errors.append(str(e)))
     if fail:p.route("**/elites-new/E01-toaster/critical.png",lambda r:r.abort())
     p.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
-    p.locator("#boot-start").click(force=True,timeout=90000)
+    p.wait_for_function("!document.documentElement.classList.contains('zz-launching')&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')",timeout=120000)
+    p.locator("#boot-start").click(timeout=90000)
     p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000)
+    p.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     return c,p,errors
 def enter(p,sel,expected):
     p.locator(sel).wait_for(state="visible",timeout=90000)
     p.wait_for_function("sel=>!document.querySelector(sel).disabled && getComputedStyle(document.querySelector(sel)).pointerEvents!==\'none\'",arg=sel,timeout=30000)
-    p.locator(sel).click(force=True,timeout=60000)
+    p.locator(sel).click(timeout=60000)
     p.wait_for_function("['playing','building','stageComic','stageNumber'].includes(mode)",timeout=120000)
     end=time.monotonic()+100
     defense_clicked=False
@@ -31,10 +33,11 @@ def enter(p,sel,expected):
         if m=="playing":break
         if m=="stageComic": p.evaluate("()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}")
         if m=="building" and not defense_clicked and p.locator("#fortress-ready").is_visible() and p.locator("#fortress-ready").is_enabled():
-            p.locator("#fortress-ready").click(force=True,timeout=10000)
+            p.locator("#fortress-ready").click(timeout=10000)
             defense_clicked=True
         p.wait_for_timeout(150)
     p.wait_for_function("mode==='playing'",timeout=30000);assert p.evaluate("runMode")==expected
+    p.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
 def stage(p,n):
     return p.evaluate("""async n=>{mode='paused';wave=runMode==='endless'?n+50:n;preparedStage=null;const plan=prepareStageArt(wave,runMode);
     const deadline=performance.now()+10000;while(preparedArtLoading(plan)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,25));

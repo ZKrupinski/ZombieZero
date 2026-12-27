@@ -14,11 +14,13 @@ def run(browser,old):
     if old:c.route(re.compile(r"/game\.js(?:\?.*)?$"),lambda route:route.fulfill(path=str(BASELINE),content_type="application/javascript"))
     page=c.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
-    page.locator("#boot-start").click(force=True,timeout=90000)
+    page.wait_for_function("!document.documentElement.classList.contains('zz-launching')&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')",timeout=120000)
+    page.locator("#boot-start").click(timeout=90000)
     page.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000)
+    page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     page.locator("#mini-horde").wait_for(state="visible",timeout=90000)
     page.wait_for_function("!document.querySelector('#mini-horde').disabled",timeout=30000)
-    page.locator("#mini-horde").click(force=True,timeout=60000)
+    page.locator("#mini-horde").click(timeout=60000)
     page.wait_for_function("mode==='playing'&&runMode==='mini'",timeout=120000)
     info=page.evaluate("""async ()=>{mode='paused';Math.random=()=>.42;wave=38;preparedStage=null;const plan=prepareStageArt(wave,runMode);
       const deadline=performance.now()+15000;while(preparedArtLoading(plan)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,25));

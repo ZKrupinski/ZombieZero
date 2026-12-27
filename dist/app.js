@@ -179,38 +179,49 @@ function updateLabels(){
  // and let the soccer HUD anchor to the browser edges instead of the board.
  function fullState(){return !!(document.fullscreenElement||document.webkitFullscreenElement)||immersivePWA();}
  function closeSoccer(undoEntry){
-  const active=soccerHost;if(!active)return;
-  soccerHost=null;active.host.remove();main.inert=active.wasInert;
-  void active.audio?.close().catch(()=>{});
-  window.ZZSyncAudioWindow?.();
-  if(undoEntry&&active.history&&window.history.state?.zzSoccer)window.history.back();
-  fit();updateLabels();button('soccer-entry')?.focus({preventScroll:true});
+  const active=soccerHost;if(!active||active.closing)return;active.closing=true;
+  const commit=()=>{if(soccerHost!==active)return;
+   soccerHost=null;active.host.remove();main.inert=active.wasInert;
+   void active.audio?.close().catch(()=>{});window.ZZSyncAudioWindow?.();
+   if(undoEntry&&active.history&&window.history.state?.zzSoccer)window.history.back();
+   fit();updateLabels();button('soccer-entry')?.focus({preventScroll:true});
+  };
+  if(window.ZZScreenFX)void window.ZZScreenFX.swap(commit);else commit();
+ }
+ function revealSoccerHost(active){
+  const show=()=>{if(soccerHost!==active||active.closing||active.shown)return;
+   active.shown=true;active.coverVisibleAt=Date.now();active.host.style.visibility='visible';
+   void window.ZZScreenFX?.reveal?.();
+  };
+  if(active.wipe)void active.wipe.then(show);else show();
  }
  window.ZZOpenSoccer=(query,soundEnabled=true)=>{
   if(soccerHost)return true;
+  const wipe=window.ZZScreenFX?.cover?.();
   const host=document.createElement('div'),frame=document.createElement('iframe');
+  if(wipe)host.style.visibility='hidden';
   host.id='zz-soccer-host';frame.title='Zombie Soccer';frame.setAttribute('allow','autoplay');
   frame.src='./zombie-soccer.html'+query+'&embedded=1&entryAt='+Date.now();
   host.appendChild(frame);
   const loading=window.ZZLaunchCover?.soccer(()=>closeSoccer(true));
   if(loading){
    loading.dataset.atomicPending='true';
-   host.style.visibility='hidden';
+   if(wipe)host.style.visibility='hidden';
    host.appendChild(loading);
   }
   // Prime on the real mode-button gesture, before the new iframe exists.
   // This context belongs to the match alone, never to main-game music.
   let audio=null;
   if(soundEnabled)try{audio=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}
-  soccerHost={host,frame,audio,loading,wasInert:main.inert,history:false};main.inert=true;
+  soccerHost={host,frame,audio,loading,wasInert:main.inert,history:false,wipe,shown:false};main.inert=true;
   try{window.history.pushState({...window.history.state,zzSoccer:true},'');soccerHost.history=true;}catch{}
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(host);
+  const active=soccerHost;
   if(loading){
-   const active=soccerHost;
-   void (window.ZZModeLoading?.show(loading,'soccer',()=>soccerHost===active&&loading.isConnected)??Promise.resolve()).then(()=>{
-    if(soccerHost===active&&loading.isConnected){active.coverVisibleAt=Date.now();host.style.visibility='visible';}
+   void (window.ZZModeLoading?.show(loading,'soccer',()=>soccerHost===active&&loading.isConnected,active.wipe)??Promise.resolve()).then(()=>{
+    if(soccerHost===active&&loading.isConnected)revealSoccerHost(active);
    });
-  }
+  }else revealSoccerHost(active);
   frame.focus({preventScroll:true});
   window.ZZSyncAudioWindow?.();
   return true;
@@ -218,7 +229,7 @@ function updateLabels(){
  window.ZZSoccerHost=(source,action)=>{
   if(!soccerHost||source!==soccerHost.frame.contentWindow)return null;
   if(action==='close'){closeSoccer(true);return true;}
-  if(action==='loading-shell-ready'){soccerHost.loading?.remove();soccerHost.host.style.visibility='visible';return soccerHost.coverVisibleAt||Date.now();}
+  if(action==='loading-shell-ready'){const active=soccerHost;active.loading?.remove();revealSoccerHost(active);return active.coverVisibleAt||Date.now()+(active.wipe?170:0);}
   if(action==='audio-context')return soccerHost.audio;
   if(action==='fullscreen-state')return fullState();
   if(action==='fullscreen-toggle'){
@@ -427,12 +438,14 @@ function updateLabels(){
      root.classList.add('zz-selection-start-art-ready');
     }
     // Commit the scene swap only when the first play-ready frame is complete.
+    if(window.ZZScreenFX)await window.ZZScreenFX.cover();
     boot.hidden=true;
     if(bootScene)bootScene.hidden=true;
     root.classList.remove('zz-scene-loading');
     root.classList.add('zz-scene-selection','zz-boot-complete');
-    updateLabels();fit();
+    updateLabels();fit();void window.ZZScreenFX?.reveal?.();
    }catch(err){
+    void window.ZZScreenFX?.reveal?.();
     if(bootStatus)bootStatus.textContent=window.ZZLocale?.language!=='ko'&&window.ZZLocale?window.ZZLocale.t('loadError',''):'리소스 준비 실패 · '+(err?.message||'알 수 없는 오류')+' · GAME START를 눌러 다시 시도하세요.';
     root.classList.remove('zz-scene-loading');
     root.classList.remove('zz-scene-selection');
