@@ -101,6 +101,7 @@ for(const form of [0,1,2,3]){
  assert(draws.every(d=>near(d.scale,1.30)),'boss '+form+' no visual size pop at release');
  assert.equal(g.globalAlpha,1,'boss '+form+' alpha restored after draw');
 }
+vm.runInContext(piece('function spitThrower(z){','function nextThrowableKind('),ctx);
 for(let form=0;form<4;form++)assert.equal(calc("spitThrower({boss:true,bossForm:"+form+"})"),true);
 assert.equal(calc("spitThrower({eliteKind:1})"),true);
 assert.equal(calc("spitThrower({boss:true,bossForm:0,newEnemyId:'B01'})"),false);

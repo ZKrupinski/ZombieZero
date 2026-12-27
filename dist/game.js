@@ -1178,7 +1178,7 @@ function launchZombieSoccer(){
   power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
- let query='?v=705&lang='+encodeURIComponent(lang);
+ let query='?v=732&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
  if(window.ZZOpenSoccer?.(query,sound))return;
  window.location.assign('./zombie-soccer.html'+query);
@@ -2863,6 +2863,7 @@ function march(dt){
    // This also prevents regular march from swallowing the staggered ripple.
    done.push(z);continue;
   }
+  if(z.newEnemyId&&z.fortressFrozenUntil>clock){done.push(z);continue;}
   if(z.newEnemyId&&window.ZZNewEnemySprites?.stepSignature(z,dt*enemySlowRate(),clock,{foes,canMove:canKnockback,minX:zombieMinX(),maxX:zombieMaxX,bottom:DEFENSE_Y-18,sound:()=>sfx('wall')})){done.push(z);continue;}
   if(z.boss){bossPatrolStep(z,dt);done.push(z);continue;}
   if(moveElite(z,dt*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1))){done.push(z);continue;}

@@ -180,7 +180,65 @@
   })().catch(e=>{mascotPreparation=null;console.warn('Claw mascot renewal unavailable:',e);});
   return mascotPreparation;
  }
- const prepareAll=()=>{glass?.prepare();return Promise.all([prepareArt(),prepareChrome(),prepareMascots()]);};
+ // Use the exact approved first idle frame and normalize only once to the
+ // existing base ID's physical doll size. No full enemy animation retention.
+ let newDollPreparation=null,newDollSignature=null;
+ function prepareNewDolls(){
+  const api=window.ZZNewEnemySprites;
+  if(!api)return Promise.resolve();
+  const specs=C.plannedDollLooks(data(),HEROES),wanted=new Set(specs.map(s=>s.key)),signature=[...wanted].sort().join(',');
+  if(newDollPreparation){
+   if(newDollSignature===signature)return newDollPreparation;
+   return newDollPreparation.then(()=>prepareNewDolls());
+  }
+  // Release only old new-enemy cosmetic tiles, not the approved 36 mascots,
+  // existing prize identities, or any of the current saved board's looks.
+  for(const key of zombieArt.keys())if(/@[EB][0-9]{2}$/.test(key)&&!wanted.has(key)){
+   zombieArt.delete(key);boundsCache.delete(key);dollLight.delete(key);C.dropVariantMask(key);
+  }
+  const missing=specs.filter(s=>!zombieArt.has(s.key)||!C.masksReady([{id:s.key}]));
+  if(!missing.length)return Promise.resolve();
+  newDollSignature=signature;
+  newDollPreparation=(async()=>{
+   const byModel=new Map();
+   for(const s of missing){const a=byModel.get(s.model)||[];a.push(s);byModel.set(s.model,a);}
+   const prepared=[],deadline=performance.now()+6000,savedDeadline=performance.now()+10000;
+   // Previously saved cabinet silhouettes are loaded first by the engine's
+   // ordered plan, with their own bounded cold-load budget. At most one
+   // decoded source atlas resident at a time; only tiny actual
+   // idle-frame canvases remain when cabinet becomes visible.
+   for(const [model,entries] of byModel){
+    const spec=api.catalog[model];if(!spec?.files?.main)continue;
+    const saved=entries.some(entry=>entry.saved);
+    const remaining=(saved?savedDeadline:deadline)-performance.now();if(!saved&&remaining<=0)break;
+    let img=new Image(),timer=0;
+    try{
+     img.src=spec.files.main;
+     await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Slow doll atlas '+model)),Math.min(saved?4500:2500,Math.max(saved?1200:0,remaining)));})]);
+     if(img.naturalWidth!==spec.cell*8)throw Error('Wrong doll atlas '+model);
+     const tile=document.createElement('canvas');tile.width=tile.height=spec.cell;
+     tile.getContext('2d').drawImage(img,0,0,spec.cell,spec.cell,0,0,spec.cell,spec.cell);
+     for(const entry of entries){
+      const key=entry.key,b=spriteBounds(key,tile,false,0),c=document.createElement('canvas');c.width=c.height=C.MASK;
+      const q=c.getContext('2d',{willReadFrequently:true}),scale=C.dollSize(entry.id)/Math.max(b.w,b.h),dw=b.w*scale,dh=b.h*scale;
+      q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';
+      q.drawImage(tile,b.x,b.y,b.w,b.h,(C.MASK-dw)/2,(C.MASK-dh)/2,dw,dh);
+      const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
+      let coverage=0;for(let j=0;j<alpha.length;j++){alpha[j]=rgba[j*4+3];if(alpha[j]>=100)coverage++;}
+      if(coverage<20||coverage>alpha.length*.9)throw Error('Invalid doll alpha '+key);
+      prepared.push({key,tile,alpha});
+     }
+    }catch(e){console.warn('Crane new cosmetic look unavailable:',model,e);for(const entry of entries)boundsCache.delete(entry.key);}
+    finally{clearTimeout(timer);img.src='';img=null;}
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   // All successfully decoded masks/tiles are committed synchronously before
+   // physics starts. Missing optional looks never block the old cabinet.
+   for(const {key,tile,alpha} of prepared){C.registerMask(key,alpha);zombieArt.set(key,tile);}
+  })().finally(()=>{newDollPreparation=null;newDollSignature=null;});
+  return newDollPreparation;
+ }
+ const prepareAll=()=>{glass?.prepare();return Promise.all([prepareArt(),prepareChrome(),prepareMascots(),prepareNewDolls()]);};
  const roster=()=>[...HEROES,...C.ZOMBIES];
  function prepareArt(){
   if(C.masksReady(roster()))return Promise.resolve();

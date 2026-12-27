@@ -4,6 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "independent-copy; artwork renewal pending reference",
-  "repository": "https://github.com/ZKrupinski/ZombieZero"
+  "status": "renewal v732; approved basic, elite and boss resources integrated",
+  "repository": "https://github.com/ZKrupinski/ZombieZero",
+  "release_version": "v732",
+  "release_date": "2026-12-27"
 }
