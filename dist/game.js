@@ -235,19 +235,19 @@ function contactStamp(kind,tone,variant){
  p.arc(cx+2,cy-1,1.9,0,Math.PI*2);p.fill();
  contactStampCache.set(key,canvas);return canvas;
 }
-function spawnContact(b,x,y,nx,ny,kind){
+function spawnContact(b,x,y,nx,ny,kind,pierceHit=false){
  if(!b||b.held)return;
  if(Number.isFinite(b.contactAt)&&clock-b.contactAt<.045)return;
  b.contactAt=clock;
- queueContact(ballContactFX,x,y,nx,ny,kind,null,(typeof miniBallScale==='function'?miniBallScale():1));
+ queueContact(ballContactFX,x,y,nx,ny,kind,null,(typeof miniBallScale==='function'?miniBallScale():1),pierceHit);
 }
-function queueContact(queue,x,y,nx,ny,kind,target,sizeMultiplier=1){
+function queueContact(queue,x,y,nx,ny,kind,target,sizeMultiplier=1,pierceHit=false){
  const entry=typeof contactPool!=='undefined'?(contactPool.pop()||{}):{};
  // V459: seed visual-only motion once per contact, including pooled entries.
  const serial=++contactMotionSerial,seed=Math.sin(serial*78.233+x*12.9898+y*37.719)*43758.5453;
  const random=seed-Math.floor(seed),phase=random*Math.PI*2;
- Object.assign(entry,{x,y,nx,ny,kind,target,sizeMultiplier,tone:0,angle:(random-.5)*Math.PI/3,phase,exitAngle:(random<.5?1:-1)*(.28+.12*Math.abs(random-.5)*2),
-  variant:Math.floor(Math.abs(x*7+y*3+clock*41))%12,t:0,life:queue===trashContactFX?.42:kind==='enemy'?.30:kind==='ceiling'?.25:.27});queue.push(entry);
+ Object.assign(entry,{x,y,nx,ny,kind,target,sizeMultiplier,pierceHit:!!pierceHit,tone:0,angle:(random-.5)*Math.PI/3,phase,exitAngle:(random<.5?1:-1)*(.28+.12*Math.abs(random-.5)*2),
+  variant:Math.floor(Math.abs(x*7+y*3+clock*41))%12,t:0,life:queue===trashContactFX?.42:kind==='enemy'?(pierceHit?.18:.30):kind==='ceiling'?.25:.27});queue.push(entry);
 }
 function contactFace(b,z,r,ox,oy){
  const x=clamp(b.x,z.x+2,z.x+z.w-2),y=clamp(b.y,z.y+2,z.y+z.h-2);
@@ -272,9 +272,11 @@ function drawContactFX(bloom=1,queue=ballContactFX,target=null,captureOnly=false
  for(const f of queue){
   if(target!==null&&f.target!==target)continue;
   if(f.t>=f.life)continue;
+  // Piercing contact glyphs are crisp bitmap stamps, not extra bloom sources.
+  if(captureOnly&&f.pierceHit)continue;
   const img=hdReady?contactAtlasHD:atlasReady?contactAtlasImage:contactStamp(f.kind,f.tone,f.variant);if(!img)continue;
   const trash=queue===trashContactFX;
-  const motionScale=trash?(f.kind==='ground'?.68:.2175)*f.sizeMultiplier:f.sizeMultiplier;
+  const motionScale=(trash?(f.kind==='ground'?.68:.2175)*f.sizeMultiplier:f.sizeMultiplier)*(f.pierceHit?.78:1);
   // V462: stronger local hit shake, hard-cut full-opacity hold and stepped exit.
   // Full alpha throughout the main hold; no entrance or exit alpha curve.
   const exit=f.t>=f.life-.034;
@@ -308,7 +310,7 @@ function drawContactFX(bloom=1,queue=ballContactFX,target=null,captureOnly=false
   g.globalAlpha=bloom;
   if(atlasReady)g.drawImage(img,sx,sy,cell,cell,-w/2,-w/2,w,w);
   else g.drawImage(img,-22,-32,64,64);
-  if(fxEnabled&&!captureOnly){
+  if(fxEnabled&&!captureOnly&&!f.pierceHit){
    g.globalCompositeOperation='lighter';g.globalAlpha=.15;
    if(atlasReady)g.drawImage(img,sx,sy,cell,cell,-w/2,-w/2,w,w);
    else g.drawImage(img,-22,-32,64,64);
@@ -717,6 +719,7 @@ function effectLightRGB(hex){
 }
 function drawEffectLightSpills(){
  if(!fxEnabled)return;
+ const pierceCells=new Set();
  // V87: these reflections live BELOW their effect positions; the rendered
  // sparks, flames and electric bolts remain at their original sprite anchors.
  for(const f of hitFlashes){
@@ -727,6 +730,14 @@ function drawEffectLightSpills(){
   const drop=Number.isFinite(f.groundY)?
     clamp(f.groundY-f.y+6,26,105):29;
   const rgb=f.piercing?[87,213,255]:f.critical?[255,226,142]:[255,194,105];
+  if(f.pierceHit){
+   const key=Math.floor(f.x/44)+':'+Math.floor((f.y+drop)/44);
+   if(u<.55&&pierceCells.size<6&&!pierceCells.has(key)){
+    pierceCells.add(key);
+    drawProjectedLightSpill(f.x,f.y,30*(f.miniFxScale||1),rgb,.17*Math.pow(1-u,1.8),drop,.94,true,false);
+   }
+   continue;
+  }
   const alpha=(f.critical?.79:.64)*Math.pow(1-u,1.25);
   drawProjectedLightSpill(f.x,f.y,(f.critical?74:54)*(f.miniFxScale||1),rgb,alpha,drop,.94);
   drawHitGroundGlint(f,u,drop);
@@ -1056,7 +1067,7 @@ function drawEffects(labels=false){
 // Under a six-ball impact barrage, each square still draws into the scene
 // and shared bloom. Avoid a separate blurred shadow for every tiny square.
 let sharedParticleGlow=false;
-function drawPixelBurst(x,y,t,radius,count,seed,palette,heading=0,particleScale=1,motionPower=.56,fadePower=1.3,glowScale=1){
+function drawPixelBurst(x,y,t,radius,count,seed,palette,heading=0,particleScale=1,motionPower=.56,fadePower=1.3,glowScale=1,opacity=1){
  if(t>=1)return;
  const fade=Math.pow(1-t,fadePower),travel=Math.pow(t,motionPower);
  g.save();g.translate(x,y);g.shadowColor=palette[1]||'#fff';g.shadowBlur=sharedParticleGlow?0:11*fade*glowScale;
@@ -1068,16 +1079,16 @@ function drawPixelBurst(x,y,t,radius,count,seed,palette,heading=0,particleScale=
   const box=Math.max(3,Math.round((i%5===0?10:i%3===0?8:6)*(1-t*.56)*particleScale));
   const px=Math.round(cos*distance-box/2),py=Math.round(sin*distance-box/2);
   g.fillStyle=palette[i%palette.length];
-  g.globalAlpha=fade*(i%4===0?1:.91);
+  g.globalAlpha=opacity*fade*(i%4===0?1:.91);
   g.fillRect(px,py,box,box);
   if(i%3===0&&t<.77){
    const d=distance*.68;
-   g.globalAlpha=fade*.45;g.fillRect(Math.round(cos*d-1),Math.round(sin*d-1),Math.max(1,box-2),Math.max(1,box-2));
+   g.globalAlpha=opacity*fade*.45;g.fillRect(Math.round(cos*d-1),Math.round(sin*d-1),Math.max(1,box-2),Math.max(1,box-2));
   }
  }
  if(t<.24){
   const core=(t<.08?20:t<.15?14:7)*(1-Math.max(0,t-.15))*Math.min(1,particleScale);
-  g.globalAlpha=(1-t/.24)*.92;g.fillStyle='#fffefa';
+  g.globalAlpha=opacity*(1-t/.24)*.92;g.fillStyle='#fffefa';
   g.fillRect(-core/2,-core/2,core,core);
  }
  g.restore();
@@ -3362,7 +3373,7 @@ function retireBall(b,reason='expire'){
    miniScale:(typeof miniBallScale==='function'?miniBallScale():1),reason,t:0,life:reason==='lost'?.65:.5});
  if(fxEnabled)burst(b.x,clamp(b.y,24,H-24),reason==='lost'?'#ff9d9f':'#b8f9ef',6);
 }
-function burst(x,y,color,n=12){
+function burst(x,y,color,n=12,pierceHit=false){
  if(!fxEnabled)return;
  const count=Math.min(52,Math.max(1,Math.floor(n)));
  for(let i=0;i<count;i++){
@@ -3371,7 +3382,7 @@ function burst(x,y,color,n=12){
   const life=.14+Math.random()*.15;
   const p=typeof particlePool!=='undefined'?(particlePool.pop()||{}):{};
   p.x=x;p.y=y;p.vx=Math.cos(angle)*velocity;p.vy=Math.sin(angle)*velocity-30;
-  p.t=p.life=life;p.color=color;p.size=4+Math.random()*4;particles.push(p);
+  p.t=p.life=life;p.color=color;p.size=4+Math.random()*4;p.pierceHit=!!pierceHit;particles.push(p);
  }
 }
 
@@ -3834,7 +3845,7 @@ function fortressContact(z,kind,x=0,y=-1,freeze=null){
  const flash=typeof flashPool!=='undefined'?(flashPool.pop()||{}):{};
  Object.assign(flash,{x:position.x+z.w/2,y:position.y+z.h/2,groundY:position.y+z.h,
   t:0,life:.48,critical:false,spread:Math.max(z.w,z.h),delay:0,
-  miniFxScale:isMiniHorde()?MINI_HORDE_SCALE:1,piercing:kind==='ice',angle:Math.atan2(y,x)});
+  miniFxScale:isMiniHorde()?MINI_HORDE_SCALE:1,piercing:kind==='ice',pierceHit:false,angle:Math.atan2(y,x)});
  hitFlashes.push(flash);
  feedback(z.boss?'bossHit':'hit');sfx(z.boss?'bosshit':'hit');
 }
@@ -3851,9 +3862,9 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   if(!impact?.bankSplash&&!impact?.rocketBlast){
   const flash=typeof flashPool!=='undefined'?(flashPool.pop()||{}):{};
  Object.assign(flash,{x:z.x+z.w/2,y:z.y+z.h/2,groundY:z.y+z.h,
-   t:0,life:critical?.39:.48,critical,spread:Math.max(z.w,z.h),delay:0,
+   t:0,life:piercingCritical?.22:critical?.39:.48,critical,spread:Math.max(z.w,z.h),delay:0,
    miniFxScale:isMiniHorde()?MINI_HORDE_SCALE:1,
-   piercing:piercingCritical||has('pierce'),angle:Math.atan2(impact?.y??-1,impact?.x??0)});hitFlashes.push(flash);
+   piercing:piercingCritical||has('pierce'),pierceHit:!!piercingCritical,angle:Math.atan2(impact?.y??-1,impact?.x??0)});hitFlashes.push(flash);
   }
   // Scarlett's third handbag return earns a prismatic hit without floating text.
   if(impact?.sparkle)burst(z.x+z.w/2,z.y+z.h/2,'#c9dfff',12);
@@ -3878,10 +3889,10 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   z.hp<=0?(z.boss?150:55):burning?20:38,
   // Hit and kill values belong to the score calculation, not floating text.
   z.hp<=0?(z.boss?'BOSS BREAK!':critical&&!piercingCritical?'CRITICAL!':''):'',
-  !burning&&z.hp>0&&!critical,false,!!impact?.rocketBlast);
+  !burning&&(piercingCritical||z.hp>0&&!critical),false,!!impact?.rocketBlast);
  score+=z.hp<=0?(z.boss?1500:100*z.max)+Math.min(combo,10)*10:25;
  if(!impact?.rocketBlast&&(z.hp<=0||critical||burning))burst(hitPosition.x+z.w/2,hitPosition.y+z.h/2,
-  burning?'#ff985f':critical?'#fff6be':TYPES[z.kind].color,z.boss?20:burning?3:12);
+  burning?'#ff985f':critical?'#fff6be':TYPES[z.kind].color,piercingCritical?6:z.boss?20:burning?3:12,piercingCritical);
  if(!burning&&amount>=2&&!z.boss)sfx('powerhit');
  if(!burning&&z.hp>0){
   if(z.boss)sfx('bosshit');
@@ -3890,7 +3901,7 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
  if(z.hp<=0){
   if(impact?.rocketBlast)enemyDeath(z,critical,impact.rocketBlast);else enemyDeath(z,critical);
    if(z.boss)window.ZZProgression?.grant?.('boss',wave,25);
-  if(critical)burst(z.x+z.w/2,z.y+8,'#fff0ad',17);
+  if(critical)burst(z.x+z.w/2,z.y+8,'#fff0ad',piercingCritical?5:17,piercingCritical);
   recordKill();if(z.boss)citizenReaction('boss');foes.splice(foes.indexOf(z),1);
   if(!z.boss&&z.form===1)explodeRedBarrel(z);
   drop(z);sfx(z.boss?'boss':'kill');
@@ -4119,7 +4130,7 @@ for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b
   if(b.pierceContacts.has(z)||(!piercing&&b.lastHit===z&&b.hitLock>0))continue;
   if(b.x+radius>z.x&&b.x-radius<z.x+z.w&&b.y+radius>z.y&&b.y-radius<z.y+z.h){
    const impact={x:b.vx,y:b.vy};
-   b.pierceContacts.add(z);const f=contactFace(b,z,radius,ox,oy);spawnContact(b,piercing?f[0]:ox,piercing?f[1]:oy,f[2],f[3],'enemy');
+   b.pierceContacts.add(z);const f=contactFace(b,z,radius,ox,oy);spawnContact(b,piercing?f[0]:ox,piercing?f[1]:oy,f[2],f[3],'enemy',piercing);
    if(piercing){
     // A penetrating ball retains its velocity through unique targets.
    }else if(ox+radius<=z.x||ox-radius>=z.x+z.w){b.vx*=-1;b.x=ox;ballImpact(b,'x',b.vx,'enemy')}
@@ -4884,11 +4895,25 @@ function drawCriticalPopups(){
 }
 function drawImpactFlashes(){
  if(!fxEnabled||!hitFlashes.length)return;
+ const pierceCells=new Set();
  for(const f of hitFlashes){
   if(f.t<(f.delay||0))continue;
   const t=clamp((f.t-(f.delay||0))/Math.max(.01,f.life-(f.delay||0)),0,1);
   if(t>=1)continue;
   const palette=f.piercing?['#ffffff','#a3f5ff','#4dc8ed']:['#fffefe','#ffe58c','#ffac51'];
+  if(f.pierceHit){
+   // Each hit keeps a compact cyan-white burst; neighboring impact glows do
+   // not accumulate into a single opaque sheet over the packed zombies.
+   const mini=f.miniFxScale||1,seed=(f.x*.17+f.y*.09)%6.28;
+   const paint=(opacity,glow)=>drawPixelBurst(f.x,f.y,t,32*mini,Math.max(4,Math.ceil(13*mini)),seed,palette,
+    f.angle||0,.66*mini,.68,1.8,glow,opacity);
+   paint(.80,.16);
+   const key=Math.floor(f.x/44)+':'+Math.floor(f.y/44);
+   if(t<.50&&pierceCells.size<6&&!pierceCells.has(key)){
+    pierceCells.add(key);captureBloom(()=>paint(.14,0));
+   }
+   continue;
+  }
   const drawHit=()=>drawPixelBurst(f.x,f.y,t,(f.critical?55:(f.spread||44))*(f.miniFxScale||1),Math.max(4,Math.ceil((f.critical?32:16)*(f.miniFxScale||1))),
     (f.x*.17+f.y*.09)%6.28,palette,f.angle||0,(f.critical?1:1.75)*(f.miniFxScale||1),
     f.critical?.56:1.45,f.critical?1.3:.78,f.critical?1:.35);
@@ -5947,24 +5972,26 @@ drawKillCombo();drawBarrelBlasts();
   drawHeroBallSprite(b,r,palette.main);
  }
  drawBallVanish();
-  if(particles.length)luminous(()=>{
+  if(particles.length){const paintRallySparks=(captureOnly=false)=>{
   g.save();
   const n=particles.length, visibleCount=rallyParticlePaintCount(n,sharedParticleGlow);
   for(let j=0;j<visibleCount;j++){
    // Stable stride across the queue: keep both new and older bursts represented.
    // The physics/effect queues are untouched and both render passes use the same subset.
    const p=particles[Math.floor(j*n/visibleCount)];
+   if(p.pierceHit&&captureOnly)continue;
    // Cull only completely offscreen pixels, including the maximum glow fringe.
    if(p.x<-32||p.x>W+32||p.y<-32||p.y>H+32)continue;
    const fade=clamp(p.t/(p.life||.25),0,1);
    const size=Math.max(2,Math.round(p.size*(.6+.4*fade)));
    g.globalAlpha=fade;
    g.fillStyle=p.color;g.shadowColor=p.color;g.shadowBlur=sharedParticleGlow?0:6*fade;
+   if(p.pierceHit){g.globalAlpha*=.78;g.shadowBlur=0;}
    g.fillRect(Math.round(p.x-size/2),Math.round(p.y-size/2),size,size);
    if(fade>.65){g.fillStyle='#fffce7';g.fillRect(Math.round(p.x),Math.round(p.y),Math.max(1,size*.35),Math.max(1,size*.35));}
   }
   g.restore();
- });
+ };luminous(()=>paintRallySparks(),()=>paintRallySparks(true));}
  
 drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true));if(trashContactFX.length)captureBloom(()=>drawContactFX(.26,trashContactFX,null,true));if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());drawEffectLightSpills();// Badges are above Bloom and shield, but citizen dialogue must be the front layer.
 drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();g.restore();drawDanger();drawOutcome();
