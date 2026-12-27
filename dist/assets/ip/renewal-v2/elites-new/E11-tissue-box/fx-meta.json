@@ -1,0 +1,36 @@
+{
+  "cell": 96,
+  "frames": 4,
+  "anchor": [
+    48,
+    48
+  ],
+  "bounds": [
+    [
+      18,
+      31,
+      78,
+      70
+    ],
+    [
+      18,
+      31,
+      79,
+      70
+    ],
+    [
+      17,
+      31,
+      78,
+      70
+    ],
+    [
+      17,
+      31,
+      78,
+      70
+    ]
+  ],
+  "source": "independently modeled 3D signature props",
+  "status": "staged, runtime not implemented"
+}

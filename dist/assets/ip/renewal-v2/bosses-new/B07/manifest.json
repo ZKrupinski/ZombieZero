@@ -1,0 +1,1107 @@
+{
+  "motion_projected_bounds": [
+    0.0685,
+    0.0464,
+    0.9525,
+    0.8501
+  ],
+  "render_percent": 125,
+  "event_socket_px": {
+    "attack": [
+      [
+        128.0,
+        210.35
+      ],
+      [
+        128.0,
+        210.5
+      ],
+      [
+        128.0,
+        209.87
+      ],
+      [
+        128.0,
+        204.95
+      ],
+      [
+        128.0,
+        206.09
+      ],
+      [
+        128.0,
+        208.02
+      ],
+      [
+        128.0,
+        209.89
+      ],
+      [
+        128.0,
+        210.35
+      ]
+    ],
+    "special_b": [
+      [
+        128.0,
+        210.35
+      ],
+      [
+        132.65,
+        210.37
+      ],
+      [
+        137.38,
+        210.47
+      ],
+      [
+        136.26,
+        210.35
+      ],
+      [
+        133.08,
+        210.51
+      ],
+      [
+        132.76,
+        210.41
+      ],
+      [
+        131.68,
+        210.35
+      ],
+      [
+        128.0,
+        210.35
+      ]
+    ]
+  },
+  "special_b_proposal": {
+    "name": "Tilted Ball Pair",
+    "event_frame": 4,
+    "cue": "rotate body and roll two balls from separated positions"
+  },
+  "timing_ms": [
+    1050,
+    1000,
+    1050,
+    7800
+  ],
+  "id": "B07",
+  "name": "Gumball King",
+  "cell": 256,
+  "pivot": [
+    128.0,
+    207.36
+  ],
+  "camera": {
+    "lens_mm": 72,
+    "elevation_deg": 28,
+    "actual_3d_facings_deg": [
+      0,
+      -32.1,
+      32.1
+    ]
+  },
+  "clips": {
+    "idle": {
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "front": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "left": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "right": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "hit": {
+      "frames": 8,
+      "fps": 20,
+      "loop": false
+    },
+    "death": {
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "critical": {
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "attack": {
+      "frames": 8,
+      "frame_ms": [
+        350,
+        350,
+        350,
+        333,
+        333,
+        334,
+        525,
+        525
+      ],
+      "phase": [
+        "anticipation",
+        "anticipation",
+        "anticipation",
+        "active",
+        "active",
+        "active",
+        "recovery",
+        "recovery"
+      ],
+      "loop": false
+    },
+    "special_b": {
+      "frames": 8,
+      "frame_ms": [
+        350,
+        350,
+        350,
+        333,
+        333,
+        334,
+        525,
+        525
+      ],
+      "phase": [
+        "anticipation",
+        "anticipation",
+        "anticipation",
+        "active",
+        "active",
+        "active",
+        "recovery",
+        "recovery"
+      ],
+      "loop": false
+    }
+  },
+  "special_move_proposal": {
+    "name": "Gumball Split",
+    "events": [
+      {
+        "frame": 2,
+        "cue": "knob turns"
+      },
+      {
+        "frame": 3,
+        "cue": "first color ball rolls"
+      },
+      {
+        "frame": 4,
+        "cue": "second ball rolls"
+      },
+      {
+        "frame": 5,
+        "cue": "third ball rolls"
+      }
+    ],
+    "telegraph": "candy balls bounce and turn dial",
+    "active": "staggered colored balls on separated paths",
+    "recovery": "balls settle",
+    "counterplay": "time gaps between rolling balls",
+    "prop": "gumball"
+  },
+  "stage_only": true,
+  "notes": "Pure rendered asset, not integrated AI. Effects and mechanics proposal. No separate cast shadow baked. All directions real 3D.",
+  "atlases": {
+    "main": {
+      "file": "B07/B07_main.webp",
+      "master_png": "B07/B07_main.png",
+      "cell": 256,
+      "width": 2048,
+      "height": 1280,
+      "rows": [
+        "idle",
+        "front",
+        "left",
+        "hit",
+        "death"
+      ],
+      "sha256": "b953931d434a63be9479dfa449a630fd96b0b6ca74ef8d63944588aa695c43b9",
+      "png_sha256": "bd7e699a9ae5a09ed16b595bd979bc7b8098076a30ff2fe2dc4ae13dcd8d51b5",
+      "bytes": 570306,
+      "alpha_min_margin": 15,
+      "frame_bbox": {
+        "idle:0": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "idle:1": [
+          38,
+          46,
+          219,
+          223
+        ],
+        "idle:2": [
+          38,
+          45,
+          219,
+          223
+        ],
+        "idle:3": [
+          38,
+          44,
+          219,
+          223
+        ],
+        "idle:4": [
+          37,
+          44,
+          219,
+          223
+        ],
+        "idle:5": [
+          37,
+          44,
+          218,
+          223
+        ],
+        "idle:6": [
+          37,
+          45,
+          218,
+          223
+        ],
+        "idle:7": [
+          37,
+          46,
+          218,
+          223
+        ],
+        "front:0": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "front:1": [
+          39,
+          44,
+          220,
+          226
+        ],
+        "front:2": [
+          39,
+          42,
+          220,
+          227
+        ],
+        "front:3": [
+          39,
+          44,
+          220,
+          226
+        ],
+        "front:4": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "front:5": [
+          36,
+          44,
+          217,
+          226
+        ],
+        "front:6": [
+          36,
+          42,
+          217,
+          227
+        ],
+        "front:7": [
+          36,
+          44,
+          217,
+          226
+        ],
+        "left:0": [
+          38,
+          47,
+          199,
+          238
+        ],
+        "left:1": [
+          38,
+          45,
+          201,
+          232
+        ],
+        "left:2": [
+          39,
+          43,
+          202,
+          231
+        ],
+        "left:3": [
+          38,
+          45,
+          201,
+          232
+        ],
+        "left:4": [
+          38,
+          47,
+          199,
+          238
+        ],
+        "left:5": [
+          37,
+          43,
+          198,
+          240
+        ],
+        "left:6": [
+          37,
+          41,
+          197,
+          241
+        ],
+        "left:7": [
+          37,
+          43,
+          198,
+          240
+        ],
+        "hit:0": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "hit:1": [
+          44,
+          39,
+          221,
+          223
+        ],
+        "hit:2": [
+          34,
+          40,
+          211,
+          223
+        ],
+        "hit:3": [
+          42,
+          41,
+          220,
+          223
+        ],
+        "hit:4": [
+          38,
+          43,
+          218,
+          223
+        ],
+        "hit:5": [
+          37,
+          45,
+          218,
+          223
+        ],
+        "hit:6": [
+          38,
+          46,
+          219,
+          223
+        ],
+        "hit:7": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "death:0": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "death:1": [
+          43,
+          42,
+          221,
+          223
+        ],
+        "death:2": [
+          32,
+          45,
+          225,
+          216
+        ],
+        "death:3": [
+          29,
+          47,
+          230,
+          210
+        ],
+        "death:4": [
+          28,
+          53,
+          231,
+          208
+        ],
+        "death:5": [
+          31,
+          62,
+          229,
+          211
+        ],
+        "death:6": [
+          38,
+          74,
+          222,
+          217
+        ],
+        "death:7": [
+          48,
+          89,
+          211,
+          224
+        ]
+      },
+      "unique_pixel_frames": {
+        "idle": 8,
+        "front": 5,
+        "left": 5,
+        "hit": 7,
+        "death": 8
+      },
+      "frame_pixel_hashes": {
+        "idle:0": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "idle:1": "7f3d877191bcce0436809ddc565448a9f2184a3e50631a7c2b0fc68f28f95b55",
+        "idle:2": "de4cb4a00010ab62e7b6c82e80fac42fb44e3350e0484f095746d02adf9f9893",
+        "idle:3": "6b61c08d13a1148c54aba034c586c4ca0483f64710d9e9b4f6cc5be9953d05fb",
+        "idle:4": "3487a36b98aa998157a2c98c37e4086ef710133dd539f2038edd4ccd71f3f046",
+        "idle:5": "8e9c4d04994462b9fc96f5b679ee53b6b80c223b2ba9742a1ed59a6656f091cd",
+        "idle:6": "b8b7316164ec203e8f6ef06259195dc2abd7e6af16a7bf6ef33cf4a5516c69f4",
+        "idle:7": "3e064ebdb335039f0a7ef57e60df0340bf2f6f03b53aa91863b0f14422d84fce",
+        "front:0": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "front:1": "3c57d89874ff8cd3f1ca234bcb785b697f7ca5fcd001c74f776f4a7837541d2a",
+        "front:2": "d68492cd5a7ab5bd2db2b363c2c26814f7f24fa7b2e369c0b3afb56d5ba834c5",
+        "front:3": "3c57d89874ff8cd3f1ca234bcb785b697f7ca5fcd001c74f776f4a7837541d2a",
+        "front:4": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "front:5": "f4c9c7d3aea568f4cb01fb7cc63f1f9e9387a757a34a2d144b62b036e0fe25fe",
+        "front:6": "e1559cd51ebaca9e112416db43b0b36b1382bc0930ae07c5dba0af39986cc5fa",
+        "front:7": "f4c9c7d3aea568f4cb01fb7cc63f1f9e9387a757a34a2d144b62b036e0fe25fe",
+        "left:0": "1d470c94484b6d5e405d193dc12c7754699655ea836c8670bd0461d5ec2da7c5",
+        "left:1": "8aecde799ea8759971fdaa0c590a5234cb76ae38ace5f8529e4fc66476f4eb8e",
+        "left:2": "82e40f1f78938a357af1bff2d1232406ba20a48beb5f59d80bc1cda312681d88",
+        "left:3": "8aecde799ea8759971fdaa0c590a5234cb76ae38ace5f8529e4fc66476f4eb8e",
+        "left:4": "1d470c94484b6d5e405d193dc12c7754699655ea836c8670bd0461d5ec2da7c5",
+        "left:5": "6bde2244d61ee374e9c975031b1f1ac5bd5ec096bdeb5c3ef0ae2cd89c19206f",
+        "left:6": "d71c0fd4afc976b86a27fc5e6e463a85a8aa495490b23e77913d724ac0332158",
+        "left:7": "6bde2244d61ee374e9c975031b1f1ac5bd5ec096bdeb5c3ef0ae2cd89c19206f",
+        "hit:0": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "hit:1": "b2c83df497ac00f8a3751b3abddb4926d26157a9e8fb9ad1473a4a825872a309",
+        "hit:2": "14ca3783ea21a8c954e752492fe64a834b101a835b6b48e7e1d22938874ad952",
+        "hit:3": "292ccadaf7fcec71cf010d97545820c306315109dabe0a483bec1963df2fa5fa",
+        "hit:4": "1900c7279c688f980e1e88983dbcf132cb417720edd6db4f16a3cd0be3b7ec95",
+        "hit:5": "891e17e0a9421bd19d28c86bd1512c048c8a514497fbca60d13b86bd6e0c270c",
+        "hit:6": "96a0cf7feeb0cd7cefe4ed9d1cda8b8fab9174e73d9d7febdb9ce8da23f0fe72",
+        "hit:7": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "death:0": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "death:1": "c0a16dcf869a432a4eddb761f0d50524a81909498b8745ae209824563b74d791",
+        "death:2": "5ab4a0de1c533a9c987314a037bd5f747708e0c6ea017b721238d87ffa3629ef",
+        "death:3": "494417df31f64bdf85a71d63884d4c828a22e741243fb632f25d24de1b0e0236",
+        "death:4": "cbdfccea88948faae08cd0ad766551d81e0e70b3a956315541d58f03cb37b453",
+        "death:5": "bb00bfd66efdc2999f24d666f7413aa86ea16d3a7541b399bec483d937570caf",
+        "death:6": "6464b6b1d621e2165f4bb43422f37a7170521866fde7cb4340719bcd4cf62552",
+        "death:7": "dc82c34c7c45e758ba656c00ae318355a4647914477e28d58ed9f40cc3b545a9"
+      },
+      "foreground_rgb_mae": 3.171,
+      "foreground_rgb_psnr_db": 33.83
+    },
+    "right": {
+      "file": "B07/B07_right.webp",
+      "master_png": "B07/B07_right.png",
+      "cell": 256,
+      "width": 2048,
+      "height": 256,
+      "rows": [
+        "right"
+      ],
+      "sha256": "908a65a4f48dc820634a429136bc2feee009a18b4ce79c39ce97741dd055d4fd",
+      "png_sha256": "8c57549b988f0c4da8d489f3c6f1297616fc077a3a3e60b19c8a7cdc923c189d",
+      "bytes": 116250,
+      "alpha_min_margin": 15,
+      "frame_bbox": {
+        "right:0": [
+          57,
+          47,
+          218,
+          238
+        ],
+        "right:1": [
+          58,
+          43,
+          219,
+          240
+        ],
+        "right:2": [
+          59,
+          41,
+          220,
+          241
+        ],
+        "right:3": [
+          58,
+          43,
+          219,
+          240
+        ],
+        "right:4": [
+          57,
+          47,
+          218,
+          238
+        ],
+        "right:5": [
+          55,
+          45,
+          218,
+          232
+        ],
+        "right:6": [
+          54,
+          43,
+          217,
+          231
+        ],
+        "right:7": [
+          55,
+          45,
+          218,
+          232
+        ]
+      },
+      "unique_pixel_frames": {
+        "right": 5
+      },
+      "frame_pixel_hashes": {
+        "right:0": "45216cfc7771a1ea3a203a8d78265d7c3f44a61fff709c42c6b2d9e291ed73ee",
+        "right:1": "b18890208c0ea897d73725b7220132cf0ca072f0c38d200953880ead189acf6d",
+        "right:2": "566be7e33b915d04eb5eb63577612d15cc3797492ae33e0d8e286d721437f3da",
+        "right:3": "b18890208c0ea897d73725b7220132cf0ca072f0c38d200953880ead189acf6d",
+        "right:4": "45216cfc7771a1ea3a203a8d78265d7c3f44a61fff709c42c6b2d9e291ed73ee",
+        "right:5": "8f22a05744c3cd4b0f9cea34c967e0001aeac9b526dc2b7e41081cb22ea2281c",
+        "right:6": "9477c6decb460a1d139294904d5ef8feb1d38d5d6bf881b973967bcf53eb3ed1",
+        "right:7": "8f22a05744c3cd4b0f9cea34c967e0001aeac9b526dc2b7e41081cb22ea2281c"
+      },
+      "foreground_rgb_mae": 3.042,
+      "foreground_rgb_psnr_db": 34.22
+    },
+    "actions": {
+      "file": "B07/B07_actions.webp",
+      "master_png": "B07/B07_actions.png",
+      "cell": 256,
+      "width": 2048,
+      "height": 768,
+      "rows": [
+        "attack",
+        "special_b",
+        "critical"
+      ],
+      "sha256": "3f32dbd6aeb1317a975f4732f78a988e652220804e9e638e516834c33f6c95a0",
+      "png_sha256": "40e1805fb26bf93aa4749f47110b61acad328287dcdbaaccef9735a9a77a6458",
+      "bytes": 345316,
+      "alpha_min_margin": 14,
+      "frame_bbox": {
+        "attack:0": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "attack:1": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "attack:2": [
+          38,
+          46,
+          218,
+          223
+        ],
+        "attack:3": [
+          38,
+          40,
+          218,
+          223
+        ],
+        "attack:4": [
+          38,
+          42,
+          218,
+          223
+        ],
+        "attack:5": [
+          38,
+          44,
+          218,
+          223
+        ],
+        "attack:6": [
+          38,
+          46,
+          218,
+          223
+        ],
+        "attack:7": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "special_b:0": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "special_b:1": [
+          44,
+          47,
+          224,
+          223
+        ],
+        "special_b:2": [
+          51,
+          48,
+          230,
+          223
+        ],
+        "special_b:3": [
+          46,
+          47,
+          226,
+          223
+        ],
+        "special_b:4": [
+          39,
+          48,
+          220,
+          223
+        ],
+        "special_b:5": [
+          40,
+          47,
+          221,
+          223
+        ],
+        "special_b:6": [
+          41,
+          47,
+          222,
+          223
+        ],
+        "special_b:7": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "critical:0": [
+          38,
+          47,
+          218,
+          223
+        ],
+        "critical:1": [
+          43,
+          42,
+          221,
+          223
+        ],
+        "critical:2": [
+          28,
+          41,
+          229,
+          216
+        ],
+        "critical:3": [
+          21,
+          40,
+          238,
+          210
+        ],
+        "critical:4": [
+          19,
+          44,
+          242,
+          205
+        ],
+        "critical:5": [
+          21,
+          51,
+          241,
+          209
+        ],
+        "critical:6": [
+          28,
+          66,
+          233,
+          217
+        ],
+        "critical:7": [
+          41,
+          84,
+          219,
+          228
+        ]
+      },
+      "unique_pixel_frames": {
+        "attack": 7,
+        "special_b": 7,
+        "critical": 8
+      },
+      "frame_pixel_hashes": {
+        "attack:0": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "attack:1": "33b220c374ea06ff82000dfeb4a9b80bcc925d274aadcf2d7c4458125fa84b27",
+        "attack:2": "c65ee89fa446e2e19107f4db9fd8b085cb9d040356dbc65cfb3e10b8ee37e9d7",
+        "attack:3": "194c5432929d2be5faec4cf2c4eb72a5634e15649cf0a214c88cd18d9a3bd5f3",
+        "attack:4": "d8c260f4e4ad0a008eb23bebff8936d5582688aed7c5bb804a2c802aac8c734d",
+        "attack:5": "b810bdfe4f3a1b8bdcef898e17ef9297fdc2dee340008d0de577d4933b99fe02",
+        "attack:6": "44ec211f4d183f9bc7351f94e352e1da32f87fa383fcdd7cd7a543bad510c9ce",
+        "attack:7": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "special_b:0": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "special_b:1": "87eab91885e5a970f9af5dcd74ce18eae3fe7e01e677a67ccea7968e1836cea9",
+        "special_b:2": "0df7b1f5bdfe09162c4404c1d141e37db9cc479a159678e5b48a466a64cf63ba",
+        "special_b:3": "b4c8ba3beaec6bb654f33a4ddd9a54c5f9972862793d6bcad7c076f459315d6a",
+        "special_b:4": "cdfa70fdad47756c28ecd80d59a4dd6f822152125c3cec58fd7a6f9954c37cc0",
+        "special_b:5": "31e0227a3c5742ab9d7c796f6604291f7f6d0554ea9d1441fedf95dd85e5e4de",
+        "special_b:6": "c03245bb45673aa6ddd1919647eb43d7c7bf2ff2a6d4f2851623b6ef75a2b151",
+        "special_b:7": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "critical:0": "5e5dc518af7e11234d66e33a04918bac9b057490a129b6ecddac0ed5f58e7eb2",
+        "critical:1": "c0a16dcf869a432a4eddb761f0d50524a81909498b8745ae209824563b74d791",
+        "critical:2": "fa0acbe3a9c1c6462db5a5e1795a004532a385e27c8e2824abbb4f108fa1fe9c",
+        "critical:3": "d0b09f5677707ca72edfb53b39efdd2cdc67de43b01fb0cc2240e1b83825a35c",
+        "critical:4": "a91e5785515da44012cf161f433d10a3328534e0176f1c7c029a5ce3ab15aff6",
+        "critical:5": "68cb5bd59093f1a5a1bdc3c647be611b80a88125380270efc73778f611cf3c59",
+        "critical:6": "074e9d782ea0ce119707e2ab5a13f0e86d27b35581f0419ef3815a8e87a090a5",
+        "critical:7": "fedb694a5b99e390db994ced41d1890fdaf7a9316373e26b844f19f13f0b8f63"
+      },
+      "foreground_rgb_mae": 3.181,
+      "foreground_rgb_psnr_db": 33.78
+    },
+    "props": {
+      "file": "B07/B07_props.webp",
+      "master_png": "B07/B07_props.png",
+      "cell": 128,
+      "width": 1024,
+      "height": 384,
+      "rows": [
+        "prop0",
+        "prop1",
+        "prop2"
+      ],
+      "sha256": "c9364691d2fccd1382eeb9fd75f87df6caeaae5859c66f90ac08825689dc769d",
+      "png_sha256": "8a7eb849f4e162a9c4c88063917c08999a76ad678c094f3245fd5e1ae5ceb4dd",
+      "bytes": 54018,
+      "alpha_min_margin": 24,
+      "frame_bbox": {
+        "prop0:0": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop0:1": [
+          28,
+          32,
+          100,
+          104
+        ],
+        "prop0:2": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop0:3": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop0:4": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop0:5": [
+          28,
+          31,
+          100,
+          104
+        ],
+        "prop0:6": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop0:7": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop1:0": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop1:1": [
+          28,
+          32,
+          100,
+          104
+        ],
+        "prop1:2": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop1:3": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop1:4": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop1:5": [
+          28,
+          31,
+          100,
+          104
+        ],
+        "prop1:6": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop1:7": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop2:0": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop2:1": [
+          28,
+          32,
+          100,
+          104
+        ],
+        "prop2:2": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop2:3": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop2:4": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop2:5": [
+          28,
+          31,
+          100,
+          104
+        ],
+        "prop2:6": [
+          28,
+          32,
+          100,
+          103
+        ],
+        "prop2:7": [
+          28,
+          32,
+          100,
+          103
+        ]
+      },
+      "unique_pixel_frames": {
+        "prop0": 8,
+        "prop1": 8,
+        "prop2": 8
+      },
+      "frame_pixel_hashes": {
+        "prop0:0": "0372c4b855ec5849c13a4872a6ab50d1a20aecb27b8818aa1b262c95cd43908a",
+        "prop0:1": "baedb0fcd6f56f32ab818c90d5785f1298dc211685f97a551ae470d4d86af7b4",
+        "prop0:2": "08e92dfa289a09e4d9b81c7627addef18b590e5ccb7b729748c478e70e158b65",
+        "prop0:3": "17c34cc95943a7be5cc9f58f141c8d4b8db6787162b3849f90508727743a1fb3",
+        "prop0:4": "931aa5963934ff601196799510f4c665f8f5378f31fea1a0cd439a09f81c1080",
+        "prop0:5": "2fc7e646e6d94e096f67637c943231d20ee713601cd824c5f62918dcaa6a08fd",
+        "prop0:6": "b742cbf3941aebdfd851a9f5e98f7de438ddcd05b1fd95d592ae1e3836290572",
+        "prop0:7": "a268668c55dcddcac83a10574835566d23f4de8775e4fe332b78aaf40e8b925f",
+        "prop1:0": "c7a86915dc2a3e8c99c0bbb99b0d5b426fc197f2bc6ceb18c864810ee1f975a8",
+        "prop1:1": "ba56617c5f8d262efd3002245179e8aeec6c6d5bb25f9f22ce92efef2c103df1",
+        "prop1:2": "25172b4ed77eb75cfee3ad4d9567c70f57e7f0e59b44248a83e8b03ac9a627f8",
+        "prop1:3": "ecd66ac2a9dff73e4a58aa205352558fba1b1d4e461ae16cf705d228bf3a9b3c",
+        "prop1:4": "19a21198cdd2d9103839e6ac25bd1f88e2c5bc06e1fa2f3bded7091be0469fbe",
+        "prop1:5": "97c598c4c2f7cf623fda5959a83cd0024893cdd5c16539b7591a787ed9da731c",
+        "prop1:6": "36cba9514bfd33011d4db82f98934d6d5e68957f85069638881fa6343ceeb692",
+        "prop1:7": "2ab661dd20413cbcd644a24f2691689f935dc6fc2878b7c63bda5ee41c584dbc",
+        "prop2:0": "ae0e1dc60c9a76202fee35cbcff6b6cee431bc362e19a8306a0c66f0122d498e",
+        "prop2:1": "73b0d5d63a2f5acfb322f6a95a8edd717853042a974cb1f82976d5af379ee45c",
+        "prop2:2": "50df1841b687978921af3883fc4f5225531bdde9d8740712ca26231e11442f0f",
+        "prop2:3": "c637cf1bdb203d1a5f3e12e74ca79929f2c6435d3ce49d449a9a50eacb042fc9",
+        "prop2:4": "771d8519deb0f9385138381fc6177d58dc4128af29d7c4974395659da0b13abc",
+        "prop2:5": "04c81caf9db4c6bc3d195263c26865b24ff08f28d2dc26cf8d4e763113e8c402",
+        "prop2:6": "6300787cdf11e12117bfa25c247bd4b2fdfed9e4a0d12be5defbc70e1a20e7ad",
+        "prop2:7": "ef8d3606d7ad61ad3e8e625d34a57c898e8a93dda4c1ec706d637e97780db167"
+      },
+      "foreground_rgb_mae": 1.703,
+      "foreground_rgb_psnr_db": 38.61
+    }
+  },
+  "proposed_game_height_px": 137,
+  "neutral_bbox_px": [
+    38,
+    47,
+    218,
+    223
+  ],
+  "rendered_boss_frames": 72,
+  "rendered_prop_frames": 24,
+  "clip_layout_contract": "main rows idle/front/left/hit/death; right one row; actions A/B/critical; prop rows color variants",
+  "foot_pivot_cell_px": [
+    128.0,
+    207.36
+  ],
+  "suggested_cell_scale_at_game_height": 0.7784,
+  "proposed_event_contract": {
+    "status": "visual_assets_only_gameplay_not_implemented",
+    "phase_ms": {
+      "anticipation": 1050,
+      "active": 1000,
+      "recovery": 1050,
+      "cooldown_after_recovery": 7800
+    },
+    "direction": "lock announced world-space direction at anticipation; no tracking during activation",
+    "socket_coordinate_space": "pixel location within 256px sprite cell, apply fixed sprite placement transform and actor world position",
+    "A": {
+      "clip": "attack",
+      "events": [
+        {
+          "frame": 2,
+          "cue": "knob turns",
+          "socket_px": [
+            128.0,
+            209.87
+          ]
+        },
+        {
+          "frame": 3,
+          "cue": "first color ball rolls",
+          "socket_px": [
+            128.0,
+            204.95
+          ]
+        },
+        {
+          "frame": 4,
+          "cue": "second ball rolls",
+          "socket_px": [
+            128.0,
+            206.09
+          ]
+        },
+        {
+          "frame": 5,
+          "cue": "third ball rolls",
+          "socket_px": [
+            128.0,
+            208.02
+          ]
+        }
+      ]
+    },
+    "B": {
+      "clip": "special_b",
+      "event_frame": 4,
+      "socket_px": [
+        133.08,
+        210.51
+      ]
+    },
+    "prop_atlas": "B07/B07_props.webp",
+    "prop_suggested_display_px": 34,
+    "prop_variants": 3,
+    "runtime_caution": "Actual projectile release, collision, spawn, wind/pulse effect, invulnerability, and interruption handling remain future tested gameplay logic."
+  },
+  "runtime_preload_note": "Load only the upcoming/current boss. Decode main/right and required prop/action sheets before revealing stage; release previous boss assets when no active reference. Avoid eager loading all 12 bosses.",
+  "decoded_rgba_bytes_all_atlases": 20447232,
+  "motion_qa": {
+    "gait": {
+      "idle": {
+        "max_adjacent_bbox_center_delta_px": 0.71,
+        "max_ground_bbox_delta_px": 0,
+        "bbox_area_ratio": 1.028
+      },
+      "front": {
+        "max_adjacent_bbox_center_delta_px": 1.5,
+        "max_ground_bbox_delta_px": 4,
+        "bbox_area_ratio": 1.057
+      },
+      "left": {
+        "max_adjacent_bbox_center_delta_px": 4.12,
+        "max_ground_bbox_delta_px": 10,
+        "bbox_area_ratio": 1.05
+      },
+      "right": {
+        "max_adjacent_bbox_center_delta_px": 4.12,
+        "max_ground_bbox_delta_px": 10,
+        "bbox_area_ratio": 1.056
+      }
+    },
+    "signature_a_vs_b_foreground_changed_fraction": 0.773,
+    "hit_vs_idle_foreground_changed_fraction": 0.862,
+    "normal_death_midframe_connected_fragments": 13,
+    "critical_death_midframe_connected_fragments": 13,
+    "note": "Pixel/bbox continuity check complements human visual review; movement is posed in 3D, no game simulation."
+  }
+}
