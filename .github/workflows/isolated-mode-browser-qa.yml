@@ -7,7 +7,12 @@ permissions:
 jobs:
   real-modes:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        scenario: [soccer-early-desktop, soccer-late-mobile, soccer-fallback, claw-mobile, claw-desktop, claw-fallback]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,13 +25,26 @@ jobs:
         run: node tests/new-enemy-soccer-claw.test.cjs
       - name: Install Chromium
         run: |
-          python -m pip install playwright
+          python -m pip install playwright pillow
           python -m playwright install --with-deps chromium
-      - name: Run real entry, selected roster, capture and reload checks
-        run: python tests/new-enemy-soccer-claw-browser.py --repo . --out enemy-mode-qa
+      - name: Real mode entry and capture
+        run: python tests/new-enemy-soccer-claw-browser.py --scenario ${{ matrix.scenario }} --repo . --out enemy-mode-qa
+      - name: Inspect actual screen thumbnails
+        if: always()
+        run: |
+          python - <<'PY'
+          import base64, io, pathlib
+          from PIL import Image
+          for f in sorted(pathlib.Path('enemy-mode-qa').glob('*.png')):
+              im=Image.open(f).convert('RGB');im.thumbnail((650,1250))
+              stream=io.BytesIO();im.save(stream,'JPEG',quality=77,optimize=True)
+              enc=base64.b64encode(stream.getvalue()).decode()
+              pieces=[enc[i:i+5000] for i in range(0,len(enc),5000)]
+              for i,part in enumerate(pieces):print(f'QA_IMAGE|{f.stem}|{i+1}|{len(pieces)}|{part}')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: enemy-mode-qa
+          name: enemy-mode-qa-${{ matrix.scenario }}
           path: enemy-mode-qa
           if-no-files-found: ignore
