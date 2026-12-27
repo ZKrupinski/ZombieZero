@@ -21,9 +21,33 @@ function run(src,loader,assert){
  const pending=[],w={};class Img{set src(v){this.url=v;pending.push(this)}}
  new Function('window','Image',loader)(w,Img);
  const requests=[];
- while(pending.length){const im=pending.shift();requests.push(im.url);im.naturalWidth=im.url.includes('citizens-v480')?1024:1024;im.naturalHeight=im.url.includes('citizens-v480')?384:512;im.onload();}
- assert(w.ZZCitizenCast18.ready&&w.ZZCitizenCast18.sheets.length===18);
- assert(new Set(requests.filter(x=>x.includes('citizens-v480'))).size===18);
+ const drain=fail=>{
+  while(pending.length){
+   const im=pending.shift();requests.push(im.url);
+   if(fail?.(im.url)){im.onerror();continue;}
+   im.naturalWidth=im.url.includes('citizen-preview-v734')?768:1024;
+   im.naturalHeight=im.url.includes('citizens-v480')?384:512;im.onload();
+  }
+ };
+ // A transient image failure must retry only that identity, not clear the roster.
+ const count03=()=>requests.filter(x=>x.includes('citizen-03.webp')).length;
+ drain(url=>url.includes('citizen-03.webp')&&count03()===1);
+ assert(w.ZZCitizenCast18.ready&&w.ZZCitizenCast18.sheets.every(Boolean));
+ assert.equal(count03(),2);
+ assert.equal(new Set(requests.filter(x=>/citizen-\d\d\.webp/.test(x)).map(x=>x.split('?')[0])).size,18);
+ assert(w.ZZCitizenCast18.preview);
+ // A permanently missing source may not replace the other 17 with old art.
+ const w2={};new Function('window','Image',loader)(w2,Img);
+ drain(url=>url.includes('citizen-03.webp'));
+ assert.equal(w2.ZZCitizenCast18.ready,false);assert.equal(w2.ZZCitizenCast18.loading,false);
+ assert.equal(w2.ZZCitizenCast18.sheets.filter(Boolean).length,17);assert(w2.ZZCitizenCast18.preview);
+ const prior=w2.ZZCitizenCast18.sheets[0];
+ window.ZZCitizenCast18=w2.ZZCitizenCast18;window.ZZCitizenCast={ready:true,cheer:{legacy:true},attack:{legacy:true}};
+ const actual=f.citizenSpriteFrame({identity:2,alive:true,phase:0},false);
+ assert.equal(actual.atlas,w2.ZZCitizenCast18.preview);assert.equal(actual.frame,2);assert.equal(actual.row,0);assert(actual.individual);
+ assert.equal(f.citizenSpriteFrame({identity:0,alive:true,phase:0},false).atlas,prior);
+ w2.ZZCitizenCast18.ensure();drain();
+ assert(w2.ZZCitizenCast18.ready&&w2.ZZCitizenCast18.sheets.every(Boolean));assert.equal(w2.ZZCitizenCast18.sheets[0],prior);
 }
 
 const src=fs.readFileSync('dist/game.js','utf8'),loader=fs.readFileSync('dist/assets/ip/citizen-cast-v41.js','utf8');
@@ -33,4 +57,4 @@ for(let i=1;i<=18;i++){
  assert.equal(b.toString('ascii',12,16),'VP8X');assert(b[20]&16);
  assert.equal(b.readUIntLE(24,3)+1,1024);assert.equal(b.readUIntLE(27,3)+1,384);
 }
-run(src,loader,assert);console.log('PASS v481: 18 transparent atlases, unique identities, three 8-frame states, loader');
+run(src,loader,assert);console.log('PASS v481: 18 transparent atlases, unique identities, three 8-frame states, single-file retry and exact identity fallback');
