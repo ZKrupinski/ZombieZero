@@ -141,13 +141,15 @@
   })().catch(e=>{chromePreparation=null;for(const [path,img] of chromeAssets)if(!loaded(img))chromeAssets.delete(path);throw e;});
   return chromePreparation;
  }
- // Twenty-four approved front-facing modular dolls, including the canonical
+ // Thirty-six approved front-facing modular dolls, including the canonical
  // mascot, red/gold cap colors and several different silhouettes/outfits.
  const mascotLooks=[
   [1,4,1,1],[2,1,19,1],[3,6,31,2],[4,9,22,1],[5,12,34,3],[12,15,2,5],
   [14,19,32,1],[17,20,13,6],[1,32,14,1],[3,5,15,1],[4,7,7,2],[5,10,25,1],
   [12,11,37,3],[14,14,6,1],[17,17,24,7],[2,18,36,1],[3,21,4,4],[4,23,20,1],
-  [5,24,10,5],[12,27,40,1],[14,28,16,2],[17,30,17,1],[2,34,18,6],[1,35,8,8]
+  [5,24,10,5],[12,27,40,1],[14,28,16,2],[17,30,17,1],[2,34,18,6],[1,35,8,8],
+  [3,3,21,2],[4,8,33,1],[5,13,23,5],[12,16,35,1],[14,22,26,3],[17,25,38,1],
+  [1,26,27,7],[2,29,39,1],[3,31,28,6],[4,33,29,1],[5,36,41,4],[12,2,42,1]
  ].map(([outfit,face,hair,skin])=>({outfit,face,hair,skin}));
  let mascotPreparation=null;
  function prepareMascots(){
