@@ -13,6 +13,18 @@ def setup(browser, fail=False):
     context = browser.new_context(viewport={"width":450,"height":710}, device_scale_factor=1,
                                   is_mobile=True, has_touch=True, service_workers="block", locale="en-US")
     context.add_init_script("if(!localStorage.getItem('zz-growth-v1'))localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(FIXTURE))+");")
+    context.add_init_script("""(()=>{const images=new Set();window.__clawMascotTestPixels=images;
+      Object.defineProperty(window,'ZZRenewalCatalog',{configurable:true,set(catalog){
+        Object.defineProperty(window,'ZZRenewalCatalog',{value:catalog,writable:true,configurable:true});
+        const proto=catalog.RenewalRenderer.prototype,draw=proto.draw;
+        proto.draw=function(ctx,v,d,f,x,y,scale){
+          const ok=draw.call(this,ctx,v,d,f,x,y,scale);
+          if(ok&&ctx.canvas.width===128&&ctx.canvas.height===128&&d==='front'&&f===0&&x===0&&y===0){
+            const rgba=ctx.getImageData(0,0,128,128).data;let hash=2166136261;for(const b of rgba)hash=Math.imul(hash^b,16777619);images.add(hash>>>0);}
+          return ok;
+        };
+      }});
+    })();""")
     page = context.new_page()
     errors, bad = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -65,6 +77,22 @@ with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
         ctx,page,errors,bad=setup(browser)
+        page.locator("#radio-open").wait_for(state="visible",timeout=90000)
+        page.locator("#radio-open").click(force=True,timeout=60000)
+        page.locator("#claw-canvas").wait_for(state="visible",timeout=90000)
+        page.wait_for_function("document.querySelector('#radio-dialog').open && ZZCrane.shapes(ZZCrane.mascotLookKey(35)).length>0",timeout=90000)
+        result=page.evaluate("""()=>{const C=ZZCrane,keys=Array.from({length:36},(_,i)=>C.visualKey('z_green_zombie','0-mix-'+i));
+          const silhouettes=keys.map(k=>JSON.stringify(C.shapes(k)));
+          const d=ZZProgression.garage(),board=d.crane;
+          return {keys,distinct:new Set(silhouettes).size,pixels:window.__clawMascotTestPixels.size,allMasks:keys.every(k=>k.startsWith('z_green_zombie@')&&C.shapes(k).length>0),bodies:board.bodies.length,stock:C.ZOMBIES.length,
+             green:board.bodies.filter(v=>v.id==='z_green_zombie').map(v=>C.visualKey(v.id,v.serial)),coins:d.tickets,credits:d.craneCredits};}""")
+        assert result["allMasks"] and len(set(result["keys"]))==36 and result["distinct"]>=6 and result["pixels"]==36,result
+        assert result["bodies"]>0 and result["stock"]==15 and len(set(result["green"]))>=2 and result["coins"]==10 and result["credits"]==0,result
+        # Verify actual draw loop, not only the manifest: canvas is painted and shows stock.
+        page.wait_for_function("""()=>{const c=document.getElementById('claw-canvas'),d=c.getContext('2d').getImageData(50,200,400,300).data;return d.some((v,i)=>i%4===3&&v>0)}""",timeout=15000)
+        print("V731 ACTUAL CLAW",result,flush=True)
+        page.locator("#radio-close").click(force=True,timeout=60000)
+        page.wait_for_function("!document.querySelector('#radio-dialog').open && mode==='menu'",timeout=30000)
         for selector,name in [("#start","campaign"),("#mini-horde","mini"),("#fortress-horde","fortress"),("#endless","endless")]:
             enter(page,selector,name)
         page.locator("#soccer-entry").click(force=True,timeout=60000)

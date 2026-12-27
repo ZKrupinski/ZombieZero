@@ -141,7 +141,46 @@
   })().catch(e=>{chromePreparation=null;for(const [path,img] of chromeAssets)if(!loaded(img))chromeAssets.delete(path);throw e;});
   return chromePreparation;
  }
- const prepareAll=()=>{glass?.prepare();return Promise.all([prepareArt(),prepareChrome()]);};
+ // Thirty-six approved front-facing modular dolls, including the canonical
+ // mascot, red/gold cap colors and several different silhouettes/outfits.
+ const mascotLooks=[
+  [1,4,1,1],[2,1,19,1],[3,6,31,2],[4,9,22,1],[5,12,34,3],[12,15,2,5],
+  [14,19,32,1],[17,20,13,6],[1,32,14,1],[3,5,15,1],[4,7,7,2],[5,10,25,1],
+  [12,11,37,3],[14,14,6,1],[17,17,24,7],[2,18,36,1],[3,21,4,4],[4,23,20,1],
+  [5,24,10,5],[12,27,40,1],[14,28,16,2],[17,30,17,1],[2,34,18,6],[1,35,8,8],
+  [3,3,21,2],[4,8,33,1],[5,13,23,5],[12,16,35,1],[14,22,26,3],[17,25,38,1],
+  [1,26,27,7],[2,29,39,1],[3,31,28,6],[4,33,29,1],[5,36,41,4],[12,2,42,1]
+ ].map(([outfit,face,hair,skin])=>({outfit,face,hair,skin}));
+ let mascotPreparation=null;
+ function prepareMascots(){
+  if(!window.ZZRenewalBridge?.enabled||!window.ZZRenewalCatalog)return Promise.resolve();
+  if(mascotPreparation)return mascotPreparation;
+  mascotPreparation=(async()=>{
+   const base=new URL('assets/ip/renewal-v2/walk/',location.href),src=name=>new URL(name+'?v=730',base).href;
+   const response=await fetch(src('manifest.json'),{cache:'force-cache'});if(!response.ok)throw Error('Claw mascot manifest '+response.status);
+   const manifest=await response.json(),outfitIds=[...new Set(mascotLooks.map(v=>v.outfit))];
+   const renderer=await window.ZZRenewalCatalog.load({...manifest,outfit_ids:outfitIds},src,{outfitIds,maxBytes:1024*1024});
+   const ready=[];
+   for(let i=0;i<C.MASCOT_LOOK_COUNT;i++){
+    const key=C.mascotLookKey(i),tile=document.createElement('canvas');tile.width=tile.height=manifest.cell;
+    if(!renderer.draw(tile.getContext('2d'),mascotLooks[i],'front',0,0,0))throw Error('Claw mascot layer '+i);
+    const bounds=spriteBounds(key,tile,false,0),mask=document.createElement('canvas');mask.width=mask.height=C.MASK;
+    const q=mask.getContext('2d',{willReadFrequently:true}),scale=C.dollSize('z_green_zombie')/Math.max(bounds.w,bounds.h),dw=bounds.w*scale,dh=bounds.h*scale;
+    q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(tile,bounds.x,bounds.y,bounds.w,bounds.h,(C.MASK-dw)/2,(C.MASK-dh)/2,dw,dh);
+    const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
+    let covered=0;for(let j=0;j<alpha.length;j++){alpha[j]=rgba[j*4+3];if(alpha[j]>=100)covered++;}
+    if(covered<20||covered>alpha.length*.9)throw Error('Claw mascot alpha '+i);
+    ready.push({key,tile,alpha});
+    if(i%4===3)await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   // Atomic switch: no loading textures in the pile, and every silhouette
+   // is registered before simulation begins. Only small composite cells remain.
+   for(const {key,tile,alpha} of ready){C.registerMask(key,alpha);zombieArt.set(key,tile);}
+   renderer.resetCaches?.();renderer.images={};
+  })().catch(e=>{mascotPreparation=null;console.warn('Claw mascot renewal unavailable:',e);});
+  return mascotPreparation;
+ }
+ const prepareAll=()=>{glass?.prepare();return Promise.all([prepareArt(),prepareChrome(),prepareMascots()]);};
  const roster=()=>[...HEROES,...C.ZOMBIES];
  function prepareArt(){
   if(C.masksReady(roster()))return Promise.resolve();
@@ -257,7 +296,7 @@
   // The first complete canvas frame and all visible bitmap assets exist before opening.
   if(loader?.finish)await loader.finish();
   if(!['menu','over'].includes(mode))return;
-  dialog.showModal();if(arrivalRewards.length){for(const reward of arrivalRewards)showPrize(reward.id);renderHeroes();}window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
+  dialog.showModal();if(arrivalRewards.length){for(const reward of arrivalRewards)showPrize(reward.id,reward.look);renderHeroes();}window.ZZCraneMusic?.({active:true,phase:'idle'});dialog.scrollTop=0;joy.focus({preventScroll:true});queueStockReaction(board());
   nudgeAt=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
   }catch(e){console.error('Crane opening failed:',e);setCraneNote('LOAD ERROR');}
   finally{loader?.endMenu?.('claw');loading=false;open.disabled=false;open.removeAttribute('aria-busy');}
@@ -275,7 +314,7 @@
   if(anim.session.frames.length){
    if(!saveAnimation(anim,true))return false;
    const rewards=anim.result?.rewards||[];
-   if(rewards.length){for(const reward of rewards.slice(anim.shownPrizes||0))showPrize(reward.id);renderHeroes();}
+   if(rewards.length){for(const reward of rewards.slice(anim.shownPrizes||0))showPrize(reward.id,reward.look);renderHeroes();}
   }
   anim=null;return true;
  }
@@ -333,7 +372,7 @@
   dollLight.set(id,tile);return tile;
  }
  function doll(d,p,top=false){
-  const {img,atlas,row}=art(d.id),s=C.dollSize(d.id);g.save();g.translate(p.x,p.y);g.rotate((d.a||0)+(d.wriggle||0)*.22);
+  const visual=C.visualKey(d.id,d.serial),{img,atlas,row}=art(visual),s=C.dollSize(d.id);g.save();g.translate(p.x,p.y);g.rotate((d.a||0)+(d.wriggle||0)*.22);
   // One short, synchronized visual flinch on opening and after a confirmed prize.
   // Rigid render-only movement: never squash or stretch the original sprite.
   const reaction=!anim?stockReactionPose(d.serial,lastTime):null;
@@ -343,12 +382,12 @@
    const pulse=Math.sin(Math.PI*u)*(1-u),rock=Math.sin(2*Math.PI*u)*(1-u);
    g.translate(dir*s*.035*rock,-s*.045*pulse);g.translate(0,s*.38);g.rotate(dir*.07*rock);g.translate(0,-s*.38);
   }
-  if((img.complete&&img.naturalWidth)||zombieArt.has(d.id)){
-   const b=spriteBounds(d.id,img,atlas,row),scale=s/Math.max(b.w,b.h),dw=b.w*scale,dh=b.h*scale;
+  if((img.complete&&img.naturalWidth)||zombieArt.has(visual)){
+   const b=spriteBounds(visual,img,atlas,row),scale=s/Math.max(b.w,b.h),dw=b.w*scale,dh=b.h*scale;
    // Keep original painted silhouette; normalized visible bounds remove unequal transparent padding.
    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
    g.shadowColor='rgba(5,11,19,.32)';g.shadowBlur=2;g.shadowOffsetY=2;
-   const tile=litDoll(d.id,img,b);
+   const tile=litDoll(visual,img,b);
    if(tile)g.drawImage(tile,-dw/2,-dh/2,dw,dh);
    else g.drawImage(img,b.x,b.y,b.w,b.h,-dw/2,-dh/2,dw,dh);
    if(reaction&&reaction.flash>.01){
@@ -427,7 +466,7 @@
   }
   const map=new Map(b.bodies.map(d=>[d.serial,d]));
   const bodies=a.bodies.map(d=>{const e=map.get(d.serial);return e&&Math.abs(e.y-d.y)<200?{...d,x:lerp(d.x,e.x),y:lerp(d.y,e.y),a:lerp(d.a,e.a)}:d});
-  return {claw,bodies,prizes:a.prizes||[],shake:lerp(a.shake||0,b.shake||0)};
+  return {claw,bodies,prizes:a.prizes||[],prizeLooks:a.prizeLooks||[],shake:lerp(a.shake||0,b.shake||0)};
  }
  const PRIZE_HOLD_MS=1750,prizeQueue=[];
  let prizeTimer=0,prizeGlowAt=-Infinity;
@@ -436,15 +475,15 @@
   clearTimeout(prizeTimer);prizeTimer=0;prizeQueue.length=0;
   body.querySelector('.crane-prize-pop')?.classList.remove('prize-visible');
  }
- function showPrize(id){prizeGlowAt=performance.now();glassWinUntil=prizeGlowAt+1720;glassMissUntil=0;window.ZZCraneAudioEvent?.('prize');if(prizeGlowAt>=craneMusicResultUntil){craneMusicResultUntil=prizeGlowAt+1250;window.ZZCraneMusic?.({phase:'idle',event:'win'});}prizeQueue.push(id);if(!prizeTimer)nextPrize();}
+ function showPrize(id,look=id){prizeGlowAt=performance.now();glassWinUntil=prizeGlowAt+1720;glassMissUntil=0;window.ZZCraneAudioEvent?.('prize');if(prizeGlowAt>=craneMusicResultUntil){craneMusicResultUntil=prizeGlowAt+1250;window.ZZCraneMusic?.({phase:'idle',event:'win'});}prizeQueue.push({id,look});if(!prizeTimer)nextPrize();}
  function nextPrize(){
   const pop=body.querySelector('.crane-prize-pop');
   if(!pop||!dialog.open){clearPrizes();return;}
   if(!prizeQueue.length){pop.classList.remove('prize-visible');prizeTimer=0;return;}
-  const id=prizeQueue.shift(),{img,atlas,row}=art(id);
-  if(!((img.complete&&img.naturalWidth)||zombieArt.has(id))){nextPrize();return;}
+  const {id,look}=prizeQueue.shift(),visual=zombieArt.has(look)?look:id,{img,atlas,row}=art(visual);
+  if(!((img.complete&&img.naturalWidth)||zombieArt.has(visual))){nextPrize();return;}
   // Preserve the exact physical doll proportions: basic zombie 42/84, hero 84/84.
-  const b=spriteBounds(id,img,atlas,row),q=pop.getContext('2d'),s=150*prizeScale(id)/Math.max(b.w,b.h),dw=b.w*s,dh=b.h*s;
+  const b=spriteBounds(visual,img,atlas,row),q=pop.getContext('2d'),s=150*prizeScale(id)/Math.max(b.w,b.h),dw=b.w*s,dh=b.h*s;
   q.clearRect(0,0,192,192);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(img,b.x,b.y,b.w,b.h,(192-dw)/2,(192-dh)/2,dw,dh);
   pop.classList.remove('prize-visible');void pop.offsetWidth;pop.classList.add('prize-visible');
   prizeTimer=setTimeout(()=>{prizeTimer=0;pop.classList.remove('prize-visible');nextPrize();},PRIZE_HOLD_MS);
@@ -509,7 +548,7 @@
   resetFX();
   g.clearRect(0,0,C.W,C.H);
   const frames=anim?.session.frames||[],frame=sampleFrame(frames,(anim?.t||0)*40);
-  if(anim&&frame?.prizes?.length>(anim.shownPrizes||0)){for(const id of frame.prizes.slice(anim.shownPrizes||0))showPrize(id);anim.shownPrizes=frame.prizes.length;}
+  if(anim&&frame?.prizes?.length>(anim.shownPrizes||0)){for(let i=anim.shownPrizes||0;i<frame.prizes.length;i++)showPrize(frame.prizes[i],frame.prizeLooks?.[i]);anim.shownPrizes=frame.prizes.length;}
   const bodies=frame?.bodies||board()?.bodies||[],c=frame?.claw||{...C.suspendedPose(swing),rail:x,gap:C.CLOSED_GAP};
   g.save();g.translate(frame?.shake||0,0);
   const W=C.W,H=C.H,F=C.FLOOR,R=C.RIGHT;
@@ -570,7 +609,7 @@
    settleAt=performance.now()+350;
    if(rewards.length)setCraneNote(r?.kind==='reset'?'LUCKY GET {0}':'GET {0}',names);else setCraneNote(r?.kind==='reset'||r?.kind==='settle'?'READY':r?.kind==='wiggle'?'ALIVE':r?.kind==='kick'?'SHAKE':r?.struggled?'ESCAPED':r?.dropped?'SLIPPED':'MISS');
    if(!ok)setCraneNote('SAVE ERROR');if(ok&&r?.kind==='grab'&&rewards.length){nudgeAt=performance.now();}
-   if(ok&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id);renderHeroes()}if(ok&&hasStock()&&(C.empty(board())||(rewards.length||['grab','reset'].includes(r?.kind))&&C.needsPreviewRefresh(board(),data(),HEROES))){init();queueStockReaction(board());}hud();
+   if(ok&&rewards.length){for(const reward of rewards.slice(completed.shownPrizes||0))showPrize(reward.id,reward.look);renderHeroes()}if(ok&&hasStock()&&(C.empty(board())||(rewards.length||['grab','reset'].includes(r?.kind))&&C.needsPreviewRefresh(board(),data(),HEROES))){init();queueStockReaction(board());}hud();
   }
  }
  // Keep the physical simulation intact; only play the returned-claw tail faster.
