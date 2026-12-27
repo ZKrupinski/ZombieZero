@@ -6,11 +6,12 @@
     "B01",
     "B02",
     "B05",
+    "B06",
     "B09"
   ],
-  "boss_frame_count": 288,
-  "prop_frame_count": 64,
-  "runtime_total_bytes": 4633506,
+  "boss_frame_count": 360,
+  "prop_frame_count": 72,
+  "runtime_total_bytes": 5519512,
   "files": [
     {
       "id": "B01",
@@ -23,6 +24,10 @@
     {
       "id": "B05",
       "manifest": "B05/manifest.json"
+    },
+    {
+      "id": "B06",
+      "manifest": "B06/manifest.json"
     },
     {
       "id": "B09",
