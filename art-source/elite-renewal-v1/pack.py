@@ -1,8 +1,8 @@
 from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 import argparse,json,hashlib,zipfile,shutil
-p=argparse.ArgumentParser();p.add_argument('--input',required=True);p.add_argument('--out',required=True);p.add_argument('--ids',default='all');p.add_argument('--preview-only',action='store_true');p.add_argument('--fx');a=p.parse_args()
-source=Path(a.input);dst=Path(a.out);dst.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--input',required=True);p.add_argument('--out',required=True);p.add_argument('--ids',default='all');p.add_argument('--preview-only',action='store_true');p.add_argument('--fx');p.add_argument('--sockets');a=p.parse_args()
+source=Path(a.input);dst=Path(a.out);dst.mkdir(parents=True,exist_ok=True);sockets=json.loads(Path(a.sockets).read_text()) if a.sockets else {}
 rows=['idle','front','left','right','attack','hit','death'];C=168
 DATA=[
  ('spring-hop','toast fan',.65,.36,.60,5.5,'toast slot / independent slices','two toast objects, fan angle','Strike exposed toaster after pop'),
@@ -36,7 +36,7 @@ def preview(dirs,output,actual=False):
  for j,d in enumerate(dirs):
   x=(j%cols)*W;y=(j//cols)*H;im=frame(d,'idle',0)
   if actual:
-   im=im.resize((int(C*56/128),)*2,Image.Resampling.LANCZOS);paste(sheet,im,(x+(W-im.width)//2,y+2));draw.text((x+5,y+H-15),d.name[:3],font=small,fill='white')
+   im=im.resize((56,)*2,Image.Resampling.LANCZOS);paste(sheet,im,(x+(W-im.width)//2,y+2));draw.text((x+5,y+H-15),d.name[:3],font=small,fill='white')
   else:
    im=im.resize((204,204),Image.Resampling.LANCZOS);paste(sheet,im,(x+17,y));draw.text((x+12,y+H-23),d.name.replace('-',' ',1).upper(),font=font,fill='white')
  sheet.convert('RGB').save(output)
@@ -74,7 +74,12 @@ for d in dirs:
    strip.save(out/'signature-props.png',optimize=True);meta['attack']['effect_asset_status']='separate 4-frame 96px RGBA 3D prop strip; runtime not implemented'
    meta['attack']['effect_strip']={'file':'signature-props.png','cols':4,'cell':96,'event_frame':3,'bounds':bounds}
    meta['sha256']['signature-props.png']=sha(out/'signature-props.png')
- (out/'meta.json').write_text(json.dumps(meta,indent=2));manifest['models'].append({k:meta[k] for k in ['id','name','pivot','attack','qa','sha256']})
+ event=sockets.get(meta['id'])
+ if event:
+  meta['ground_contact_px']=event['neutral_feet_contact_px']
+  meta['attack']['active_pose_sockets']=event['sockets']
+  meta['render_contract']={'source_cell':168,'full_cell_logical_px':56,'scale':1/3,'draw_origin_formula':'target_ground_xy - ground_contact_px * (56/168)','legacy_runtime':'current renderer maps whole 168px cell to 56px; new actor needs metadata ground anchor, not a changed collider','root_pivot_px':meta['pivot']}
+ (out/'meta.json').write_text(json.dumps(meta,indent=2));manifest['models'].append({k:meta[k] for k in ['id','name','pivot','attack','qa','sha256','ground_contact_px','render_contract'] if k in meta})
 complete=[source/(m['id']+'-'+m['name']) for m in manifest['models']]
 if complete:
  preview(complete,dst/'preview.png');preview(complete,dst/'actual-size.png',True)

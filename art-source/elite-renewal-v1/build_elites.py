@@ -181,7 +181,7 @@ def make_toaster():
  cube('Cream side lever',(1.042,.03,1.20),(.27,.40,.18),cream,gimmick,.06)
  make_limbs(.89,-.64,.63,.51)
  body.location.z=.12;body.location.y=.15
- for arm,leg in limbs:leg.location.y=-.67
+ for arm,leg in limbs:leg.location.y=0
 
 def shoe_shell(name,sections,material,parent=None):
  # y axis along shoe length, variable width and z-height real loft sections.
@@ -212,7 +212,7 @@ def make_sneaker():
  for i in range(8):cube('Outsole tread groove',(-.45+.13*i,-.96,.38),(.035,.035,.12),dark,body,.007)
  make_limbs(.64,-.48,.88,.39)
  body.location.z=.19;body.location.y=.25
- for arm,leg in limbs:leg.location.y=-.79;leg.location.x*=1.10
+ for arm,leg in limbs:leg.location.y=0;leg.location.x*=1.10
 
 def make_battery():
  yellow=color('EAB92D');dark=color('362F2D');cream=color('FFF0D0');red=color('D74C42');blue=color('456CB3')
@@ -323,7 +323,7 @@ def make_tin():
   t=j*2*pi/3;xx=.12*cos(t);zz=.51+.12*sin(t);cube('Recycling arrow segment',(xx,-.841,zz),(.15,.024,.054),cream,body,.006,(0,-t-.4,0))
  make_limbs(.79,-.62,.73,.43)
  body.location.z=.12;body.location.y=.15
- for arm,leg in limbs:leg.location.y=-.69
+ for arm,leg in limbs:leg.location.y=0
 
 def make_fan():
  teal=color('66AFA7');iv=color('EBD9B4');red=color('D74A3C');dark=color('3A4A42')
@@ -598,9 +598,9 @@ def pose(i,row,f,baselines):
   elif i==11:
    gimmick.location.z=.27*u;gimmick.rotation_euler.y=.23*sin(f*pi/4)
   elif i==12:
-   body.rotation_euler.y=.38*u;body.rotation_euler.x=.26*u;body.location.y=-.24*u
+   body.rotation_euler.y=.17*u;body.rotation_euler.x=.13*u;body.location.y=-.09*u
    for o in gimmick.children:
-    if 'Peel petal' in o.name:o.rotation_euler.y=.28*u*(1 if '1' in o.name else -1)
+    if 'Peel petal' in o.name:o.rotation_euler.y=.12*u*(1 if '1' in o.name else -1)
   elif i==13:
    body.rotation_euler.y=.16*u;body.location.y=-.22*u
    for o in gimmick.children:
