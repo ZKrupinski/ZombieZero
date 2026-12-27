@@ -31,7 +31,7 @@
   if(active&&phase==='revealing')return active.done.promise.then(()=>cover(instant,style));
   const kind=styles.has(style)?style:'dissolve';
   const s=active={id:++serial,kind,engine:'fallback',covered:deferred(),release:deferred(),done:deferred(),guard:0,holdTimer:0,watchdog:0,transition:null};
-  layer.hidden=false;layer.dataset.style=kind;delete layer.dataset.overlap;mark('covering');
+  layer.hidden=false;layer.dataset.style=kind;delete layer.dataset.overlap;delete layer.dataset.skip;mark('covering');
   if(root?.dataset)root.dataset.zzTransition=kind;
   // Reduced motion and initial black entrance never allocate snapshots.
   if(instant||reduced()||typeof document.startViewTransition!=='function'||document.hidden){
@@ -56,7 +56,7 @@
     return s.release.promise;
    });
    // A skipped transition may reject ready normally. Consume all promises.
-   s.transition.ready.catch(()=>{});s.transition.updateCallbackDone.catch(()=>{});s.transition.finished.catch(()=>{});
+   s.transition.ready.catch(error=>{if(valid(s))layer.dataset.skip=String(error?.message||error).slice(0,240)});s.transition.updateCallbackDone.catch(()=>{});s.transition.finished.catch(()=>{});
    s.guard=setTimeout(()=>{
     if(!valid(s)||phase!=='covering')return;
     s.transition?.skipTransition?.();s.release.resolve();fallback(s,false);

@@ -9,24 +9,37 @@ FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"mechanic":False,"ticket
 def idle(p):p.wait_for_function("window.ZZScreenFX?.phase()==='idle'&&document.getElementById('zz-screen-wipe')?.hidden",timeout=20000)
 def watch(p):
     p.evaluate("""()=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];const el=document.getElementById('zz-screen-wipe');
-      const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden,overlap:el.dataset.overlap})});
-      observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','data-overlap','hidden']});window.__wipeObserver=observer;
+      const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden,overlap:el.dataset.overlap,skip:el.dataset.skip})});
+      observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','data-overlap','data-skip','hidden']});window.__wipeObserver=observer;
       const sample=()=>{if(el.dataset.overlap==='true'){const a=getComputedStyle(document.documentElement,'::view-transition-old(root)'),b=getComputedStyle(document.documentElement,'::view-transition-new(root)');
-         window.__wipeSamples.push({old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,at:performance.now()});}
+         const animations=document.getAnimations().filter(x=>typeof x.animationName==='string'&&x.animationName.startsWith('zz-')).map(x=>({name:x.animationName,progress:x.effect?.getComputedTiming()?.progress,keyframes:x.effect?.getKeyframes()?.map(k=>({offset:k.offset,opacity:k.opacity}))}));
+         window.__wipeSamples.push({old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,at:performance.now(),animations});}
          window.__wipeSample=requestAnimationFrame(sample);};sample();}""")
 def history(p,name):
     h=p.evaluate("window.__wipeHistory");phases=[x["phase"] for x in h]
     samples=p.evaluate("window.__wipeSamples")
     assert "covering" in phases and "covered" in phases and "revealing" in phases and phases[-1]=="idle",(name,h)
-    mixed=[x for x in samples if x["old"]>.4 and .08<x["next"]<.94 and x["oldName"].startswith("zz-") and x["nextName"].startswith("zz-")]
+    # Chromium does not always expose animated opacity via getComputedStyle
+    # for view-transition pseudo-elements; inspect the CSSAnimation itself.
+    def simultaneous(sample):
+        if sample["old"]>.4 and .08<sample["next"]<.94 and sample["oldName"].startswith("zz-") and sample["nextName"].startswith("zz-"):return True
+        old=next((a for a in sample["animations"] if a["name"].endswith("-out")),None)
+        incoming=next((a for a in sample["animations"] if a["name"].endswith("-in")),None)
+        return bool(old and incoming and old["progress"] is not None and incoming["progress"] is not None and .08<incoming["progress"]<.68 and old["progress"]<.7 and str(old["keyframes"][0].get("opacity"))=="1" and str(incoming["keyframes"][0].get("opacity"))=="0")
+    mixed=[x for x in samples if simultaneous(x)]
     assert mixed,(name,"no actual old/new overlap",h,samples[:12])
     print("PASS",name,"overlap",len(mixed),"styles",sorted({x["style"] for x in mixed}),flush=True)
     return {"phases":phases,"mixed":mixed}
 def capture_overlap(p,name,surface=None):
-    p.wait_for_function("""()=>{const e=document.getElementById('zz-screen-wipe');if(e?.dataset.overlap!=='true')return false;
-       const old=getComputedStyle(document.documentElement,'::view-transition-old(root)'),next=getComputedStyle(document.documentElement,'::view-transition-new(root)');
-       return Number(old.opacity)>.4&&Number(next.opacity)>.2&&Number(next.opacity)<.91;}""",timeout=120000)
-    (surface or p).screenshot(path=str(OUT/(name+"-overlap.png")))
+    try:
+        p.wait_for_function("document.getElementById('zz-screen-wipe')?.dataset.overlap==='true'",timeout=45000)
+        p.wait_for_timeout(135)
+        print("MIDFRAME",name,p.evaluate("window.__wipeSamples.slice(-3)"),flush=True)
+        (surface or p).screenshot(path=str(OUT/(name+"-overlap.png")))
+    except Exception:
+        print("CAPTURE FAILED",name,p.evaluate("()=>({h:window.__wipeHistory,samples:window.__wipeSamples?.slice(0,12),native:typeof document.startViewTransition,fullscreen:!!document.fullscreenElement,hidden:document.hidden,phase:ZZScreenFX.phase()})"),flush=True)
+        (surface or p).screenshot(path=str(OUT/(name+"-capture-failed.png")))
+        raise
 def click(p,s):
     p.locator(s).wait_for(state="visible",timeout=90000);p.locator(s).click(timeout=90000)
 with sync_playwright() as pw:
