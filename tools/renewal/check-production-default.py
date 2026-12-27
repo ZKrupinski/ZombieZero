@@ -35,8 +35,9 @@ def setup(browser, fail=False):
         def force_green(route):
             response = route.fetch()
             text = response.text()
-            assert "pair=S.pickClubs(seed,lastClubs)" in text
-            route.fulfill(response=response,body=text.replace("pair=S.pickClubs(seed,lastClubs)","pair=[3,0]",1))
+            selection="const pair=elites.length?S.pickClubs(seed,lastClubs,elites,stage>=2&&stage<=19):S.pickClubs(seed,lastClubs);"
+            assert selection in text
+            route.fulfill(response=response,body=text.replace(selection,"const pair=[3,0];",1))
         page.route("**/zombie-soccer-view.js*",force_green)
     page.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
     assert page.evaluate("ZZRenewalBridge.enabled && ZZRenewalBridge.status().packedCohort && !ZZRenewalBridge.status().active")
@@ -55,8 +56,8 @@ def enter(page, selector, expected, fail=False):
         if state["mode"]=="playing": break
         if state["mode"]=="stageComic":
             page.evaluate("""()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}""")
-        if state["mode"]=="building":
-            page.locator("#fortress-ready").click(force=True,timeout=60000)
+        if state["mode"]=="building" and page.locator("#fortress-ready").is_visible():
+            page.locator("#fortress-ready").click(timeout=10000)
         page.wait_for_timeout(150)
     page.wait_for_function("mode==='playing'",timeout=30000)
     state=page.evaluate(STATE)
