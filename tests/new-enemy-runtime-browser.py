@@ -25,12 +25,14 @@ def enter(p,sel,expected):
     p.locator(sel).click(force=True,timeout=60000)
     p.wait_for_function("['playing','building','stageComic','stageNumber'].includes(mode)",timeout=120000)
     end=time.monotonic()+100
+    defense_clicked=False
     while time.monotonic()<end:
         m=p.evaluate("mode")
         if m=="playing":break
         if m=="stageComic": p.evaluate("()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}")
-        if m=="building" and p.locator("#fortress-ready").is_visible():
-            p.locator("#fortress-ready").click(timeout=10000)
+        if m=="building" and not defense_clicked and p.locator("#fortress-ready").is_visible() and p.locator("#fortress-ready").is_enabled():
+            p.locator("#fortress-ready").click(force=True,timeout=10000)
+            defense_clicked=True
         p.wait_for_timeout(150)
     p.wait_for_function("mode==='playing'",timeout=30000);assert p.evaluate("runMode")==expected
 def stage(p,n):

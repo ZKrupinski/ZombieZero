@@ -51,13 +51,15 @@ def enter(page, selector, expected, fail=False):
     page.locator(selector).click(force=True,timeout=60000)
     page.wait_for_function("['playing','building','stageComic','stageNumber'].includes(mode)",timeout=120000)
     end=time.monotonic()+100
+    defense_clicked=False
     while time.monotonic()<end:
         state=page.evaluate(STATE)
         if state["mode"]=="playing": break
         if state["mode"]=="stageComic":
             page.evaluate("""()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}""")
-        if state["mode"]=="building" and page.locator("#fortress-ready").is_visible():
-            page.locator("#fortress-ready").click(timeout=10000)
+        if state["mode"]=="building" and not defense_clicked and page.locator("#fortress-ready").is_visible() and page.locator("#fortress-ready").is_enabled():
+            page.locator("#fortress-ready").click(force=True,timeout=10000)
+            defense_clicked=True
         page.wait_for_timeout(150)
     page.wait_for_function("mode==='playing'",timeout=30000)
     state=page.evaluate(STATE)
