@@ -280,7 +280,8 @@ def make_vacuum():
  cube('Mascot cube inside vacuum',(0,-.04,1.36),(1.12,.96,.86),color('6BB63C'),body,.145)
  face_make(0,-.555,1.38,1.00,.78)
  pivot=empty('Orange hinged lid',(0,.47,1.74),gimmick)
- cube('Orange vacuum lid',(0,.21,.20),(1.42,.97,.23),orange,pivot,.16,(.70,0,0))
+ lid=profile('Curved orange vacuum hood',[(0,.62),(0,.70),(.055,.74),(.13,.73),(.21,.68),(.27,.55),(.30,.35),(.31,0)],orange,pivot);lid.location=(0,.16,.12);lid.scale=(1,.73,1);lid.rotation_euler.x=-.40
+ underside=cyl('Dark recessed inner flap',(0,.18,.106),.62,.036,color('99512D'),pivot,'z',.020,scale=(1,.73,1));underside.rotation_euler.x=-.40
  for s in [-1,1]:
   cyl('Black wheel',(s,.02,.56),.32,.23,dark,body,'x',.042);cyl('Orange wheel hub',(s*1.135,.02,.56),.208,.09,orange,body,'x',.025)
  cube('Front orange power switch',(0,-1.065,.69),(.42,.12,.34),orange,body,.074)
@@ -627,7 +628,7 @@ def pose(i,row,f,baselines):
   for o in face_hit:visible(o,True)
   power=1.2 if row=='critical' else 1
   u=[0,.16,.36,.52,.70,.85,.98,1.12][f]
-  body.rotation_euler.x=-.18*min(u*3,1);body.location.z+=0 if i==4 else .08
+  body.rotation_euler.x=-.18*min(u*3,1);body.location.z+=(-.09*min(u*3,1) if i==2 else 0 if i==4 else .08)
   # Separate solid housings, animated attachments, and limb groups. Mesh fragments
   # are actual colored parts, not cloned pixels or a rectangle wipe.
   for j,o in enumerate(list(body.children)):

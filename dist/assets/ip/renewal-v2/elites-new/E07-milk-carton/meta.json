@@ -98,7 +98,21 @@
           72
         ]
       ]
-    }
+    },
+    "active_pose_sockets": [
+      {
+        "part": "Rolled carton seam",
+        "cell_px": [
+          113.83,
+          46.51
+        ],
+        "world": [
+          0.6028,
+          0.06,
+          2.1366
+        ]
+      }
+    ]
   },
   "qa": {
     "frame_bounds": [
@@ -606,7 +620,7 @@
         "row": "death",
         "frame": 2,
         "alpha_bounds": [
-          22,
+          26,
           22,
           142,
           157
@@ -681,7 +695,7 @@
         "row": "critical",
         "frame": 2,
         "alpha_bounds": [
-          20,
+          26,
           22,
           142,
           157
@@ -748,8 +762,23 @@
     "transparent_ground": true
   },
   "sha256": {
-    "atlas.png": "08bc5ca5e56551891781866be490e728ddbb4a67acb99c2c251fb6ea8cbcb119",
-    "critical.png": "ac33ce47e5747b9e4651a59294a903f508fd8cc5fe5b8735d04678eb175b4528",
+    "atlas.png": "d7cb44738e1af5f90627e7d48100494984e8363a0658dfe8056a9fd27aad0145",
+    "critical.png": "a334bbedf07bc7fe9d1f7c0e68b72d647be98a3dd8e0c74ea2aeedba43675ef1",
     "signature-props.png": "0658a92eea1fab3b5f5d9e7c3b88d6e6920fa5dee19c06a08053ae40d9f27018"
+  },
+  "ground_contact_px": [
+    84.0,
+    137.93
+  ],
+  "render_contract": {
+    "source_cell": 168,
+    "full_cell_logical_px": 56,
+    "scale": 0.3333333333333333,
+    "draw_origin_formula": "target_ground_xy - ground_contact_px * (56/168)",
+    "legacy_runtime": "current renderer maps whole 168px cell to 56px; new actor needs metadata ground anchor, not a changed collider",
+    "root_pivot_px": [
+      84.0,
+      135.62
+    ]
   }
 }
