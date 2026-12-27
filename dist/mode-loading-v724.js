@@ -44,7 +44,7 @@
    return performance.now();
   };
   const font=warmFont();
-  const commit=()=>gate?Promise.resolve(gate).then(reveal):Promise.resolve(reveal());
+  const commit=()=>!valid()?Promise.resolve(null):gate?Promise.resolve(typeof gate==='function'?gate():gate).then(reveal):Promise.resolve(reveal());
   if(record.status==='ready'&&(!document.fonts?.check||document.fonts.check('400 24px "Press Start 2P"')))return commit();
   return new Promise(resolve=>{
    const timer=setTimeout(resolve,ART_LIMIT);
@@ -82,8 +82,7 @@
   root.dataset.mode=mode;title.textContent=name;root.setAttribute('aria-label',name+' – NOW LOADING');root.setAttribute('aria-busy','true');
   phase(0);
   const screenFX=window.ZZScreenFX;
-  session.cover=screenFX?.cover?.();
-  session.art=show(root,asset,()=>active===session,session.cover).then(async at=>{
+  session.art=show(root,asset,()=>active===session,screenFX?()=>session.cover=screenFX.cover(false,menuModes.has(mode)?'menu':'load'):null).then(async at=>{
    if(at===null||active!==session)return at;
    if(screenFX)await screenFX.reveal(await session.cover);
    if(active===session)session.shown=screenFX?performance.now():at;
@@ -93,7 +92,7 @@
  }
  function close(){
   const keepCovered=arguments[0]===true;
-  active=null;if(root){root.hidden=true;root.setAttribute('aria-busy','false');}
+  active=null;if(root){root.hidden=true;delete root.dataset.atomicPending;root.setAttribute('aria-busy','false');}
   if(!keepCovered)void window.ZZScreenFX?.reveal?.();
  }
  async function finish(){
@@ -104,7 +103,7 @@
   await sleep(2000-(performance.now()-(session.shown??session.opened)));
   if(active!==session)return;
   const screenFX=window.ZZScreenFX;
-  if(screenFX)await screenFX.cover();
+  if(screenFX)await screenFX.cover(false,menuModes.has(session.mode)?'menu':session.mode==='campaign'?'comic':'play');
   if(active===session)close(!!screenFX);
  }
  function beginMenu(mode){if(active||!menuModes.has(mode))return false;return open(mode);}

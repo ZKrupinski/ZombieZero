@@ -8,15 +8,25 @@ BASE="http://127.0.0.1:4173"
 FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"mechanic":False,"tickets":10,"badges":0,"best":{"campaign":3,"mini":3,"fortress":3,"endless":3},"levels":{"grip":0,"wide":0,"cushion":0},"loads":[{"0":"grip"}],"xp":[12],"craneStarterGrant":10,"craneCredits":0,"craneReserved":False}}
 def idle(p):p.wait_for_function("window.ZZScreenFX?.phase()==='idle'&&document.getElementById('zz-screen-wipe')?.hidden",timeout=20000)
 def watch(p):
-    p.evaluate("""()=>{window.__wipeObserver?.disconnect();window.__wipeHistory=[];const el=document.getElementById('zz-screen-wipe');
-      const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,at:performance.now(),
-       hidden:el.hidden,w:el.getBoundingClientRect().width,bg:getComputedStyle(el).backgroundColor})});
-      observer.observe(el,{attributes:true,attributeFilter:['data-phase','hidden']});window.__wipeObserver=observer;}""")
+    p.evaluate("""()=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];const el=document.getElementById('zz-screen-wipe');
+      const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden,overlap:el.dataset.overlap})});
+      observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','data-overlap','hidden']});window.__wipeObserver=observer;
+      const sample=()=>{if(el.dataset.overlap==='true'){const a=getComputedStyle(document.documentElement,'::view-transition-old(root)'),b=getComputedStyle(document.documentElement,'::view-transition-new(root)');
+         window.__wipeSamples.push({old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,at:performance.now()});}
+         window.__wipeSample=requestAnimationFrame(sample);};sample();}""")
 def history(p,name):
     h=p.evaluate("window.__wipeHistory");phases=[x["phase"] for x in h]
+    samples=p.evaluate("window.__wipeSamples")
     assert "covering" in phases and "covered" in phases and "revealing" in phases and phases[-1]=="idle",(name,h)
-    assert any(x["phase"]=="covered" and x["w"]>0 and x["bg"]=="rgb(5, 7, 10)" for x in h),(name,h)
-    print("PASS",name,phases,flush=True);return phases
+    mixed=[x for x in samples if x["old"]>.4 and .08<x["next"]<.94 and x["oldName"].startswith("zz-") and x["nextName"].startswith("zz-")]
+    assert mixed,(name,"no actual old/new overlap",h,samples[:12])
+    print("PASS",name,"overlap",len(mixed),"styles",sorted({x["style"] for x in mixed}),flush=True)
+    return {"phases":phases,"mixed":mixed}
+def capture_overlap(p,name,surface=None):
+    p.wait_for_function("""()=>{const e=document.getElementById('zz-screen-wipe');if(e?.dataset.overlap!=='true')return false;
+       const old=getComputedStyle(document.documentElement,'::view-transition-old(root)'),next=getComputedStyle(document.documentElement,'::view-transition-new(root)');
+       return Number(old.opacity)>.4&&Number(next.opacity)>.2&&Number(next.opacity)<.91;}""",timeout=120000)
+    (surface or p).screenshot(path=str(OUT/(name+"-overlap.png")))
 def click(p,s):
     p.locator(s).wait_for(state="visible",timeout=90000);p.locator(s).click(timeout=90000)
 with sync_playwright() as pw:
@@ -36,10 +46,11 @@ with sync_playwright() as pw:
     p.on("console",lambda m:print("CONSOLE",m.type,m.text[:500],flush=True) if m.type in ("error","warning") else None)
     p.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
     p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=60000);idle(p);watch(p)
-    click(p,"#boot-start");p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(p)
+    click(p,"#boot-start");capture_overlap(p,"title");p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(p)
     reports["title-selection"]=history(p,"title → selection")
     for mode,button in [("garage","garage-open"),("upgrade","upgrade-open"),("radio","radio-open")]:
         watch(p);click(p,"#"+button)
+        if mode=="garage":capture_overlap(p,"garage-loading")
         print("Menu click",mode,p.evaluate("()=>({mode,phase:ZZScreenFX.phase(),loader:document.getElementById('zz-mode-loader')?.dataset.mode,menuBusy:ZZModeLoading.menuBusy(),handler:!!document.getElementById('"+button+"').onclick})"),flush=True)
         try:
             p.wait_for_function("id=>document.getElementById(id).open",arg=mode+"-dialog",timeout=35000)
@@ -56,13 +67,13 @@ with sync_playwright() as pw:
     click(p,"#options-toggle");p.locator("#options-dialog[open]").wait_for(state="visible")
     assert p.locator("#options-dialog").evaluate("e=>getComputedStyle(e).animationName")=="zz-popup-appear"
     click(p,"#options-close");p.wait_for_timeout(250)
-    watch(p);click(p,"#start")
+    watch(p);click(p,"#start");capture_overlap(p,"campaign-loading")
     p.locator("#zz-mode-loader").wait_for(state="visible",timeout=60000)
     p.wait_for_function("mode==='stageComic'&&campaignComicSession?.panel.isConnected&&Number.isFinite(campaignComicSession.readyAt)",timeout=120000);idle(p)
     reports["campaign-entry"]=history(p,"selection → loader → comic")
     p.screenshot(path=str(OUT/"comic.png"));watch(p)
     p.wait_for_function("performance.now()>=campaignComicSession.readyAt",timeout=12000)
-    p.evaluate("()=>campaignComicSession.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))")
+    p.evaluate("()=>campaignComicSession.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))");capture_overlap(p,"comic-play")
     p.wait_for_function("mode==='playing'",timeout=30000);idle(p);reports["comic-game"]=history(p,"comic → play")
     p.screenshot(path=str(OUT/"campaign.png"))
     click(p,"#pause");p.wait_for_function("mode==='paused'");assert p.locator("#overlay").evaluate("e=>getComputedStyle(e).animationName")=="zz-overlay-in"
@@ -88,5 +99,6 @@ with sync_playwright() as pw:
     click(frame,"#pause");watch(p);click(frame,"#pause-main-menu");p.wait_for_function("!window.ZZSoccerFrameActive?.()",timeout=30000);idle(p)
     reports["soccer-back"]=history(p,"soccer → selection")
     assert not errors,errors
-    (OUT/"report.json").write_text(json.dumps(reports,indent=2));print("PASS all screen routes, no stuck covers",flush=True)
+    styles={x["style"] for route in reports.values() for x in route["mixed"]};assert {"menu","return","comic","play","load"}<=styles,styles
+    (OUT/"report.json").write_text(json.dumps(reports,indent=2));print("PASS all screen routes, actual old/new overlap, five distinct styles, no stuck covers",flush=True)
     c.close();b.close()

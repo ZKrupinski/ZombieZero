@@ -1,52 +1,95 @@
-/* ZOMBIE ZERO v736: one race-safe black scene wipe; no canvas copies. */
+/* ZOMBIE ZERO v737: cinematic, compositor-backed scene overlap. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
+ const root=document.documentElement;
  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  const layer=document.createElement('div');
  layer.id='zz-screen-wipe';layer.hidden=true;layer.setAttribute('aria-hidden','true');
- layer.innerHTML='<div class="zz-wipe-blade"><i aria-hidden="true"></i><b aria-hidden="true"></b></div>';
  document.body.appendChild(layer);
- let phase='idle',serial=0,job=Promise.resolve(0),releaseJob=Promise.resolve(),watchdog=0;
+ const styles=new Set(['dissolve','menu','return','comic','play','load']);
+ let phase='idle',serial=0,active=null;
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- function paint(){
-  return new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve()};
-   const timer=setTimeout(finish,40);
-   if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(finish));});
- }
+ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
  function mark(next){phase=next;layer.dataset.phase=next;}
- function cover(instant=false){
-  if(phase==='covering'||phase==='covered')return job;
-  const id=++serial;clearTimeout(watchdog);layer.hidden=false;
-  const duration=instant||reduced()?0:170;
-  mark(duration?'covering':'covered');
-  job=(duration?sleep(duration):Promise.resolve()).then(()=>{
-   if(id===serial){mark('covered');watchdog=setTimeout(()=>{if(id===serial&&phase==='covered')void reveal(id)},12000);}
-   return id;
-  });
-  return job;
+ function valid(s){return active===s;}
+ function commit(s){if(!valid(s))return;mark('covered');s.covered.resolve(s.id);}
+ function end(s){
+  if(!valid(s))return;
+  clearTimeout(s.guard);clearTimeout(s.holdTimer);clearTimeout(s.watchdog);
+  s.release.resolve();layer.hidden=true;delete layer.dataset.overlap;
+  if(root?.dataset)delete root.dataset.zzTransition;
+  mark('idle');active=null;s.done.resolve();
+ }
+ function fallback(s,instant=false){
+  if(!valid(s))return;
+  s.engine='fallback';layer.dataset.engine='fallback';
+  if(instant){commit(s);return;}
+  mark('covering');void sleep(145).then(()=>{if(valid(s)&&phase==='covering')commit(s);});
+ }
+ function cover(instant=false,style='dissolve'){
+  if(active&&(phase==='covering'||phase==='covered'))return active.covered.promise;
+  if(active&&phase==='revealing')return active.done.promise.then(()=>cover(instant,style));
+  const kind=styles.has(style)?style:'dissolve';
+  const s=active={id:++serial,kind,engine:'fallback',covered:deferred(),release:deferred(),done:deferred(),guard:0,holdTimer:0,watchdog:0,transition:null};
+  layer.hidden=false;layer.dataset.style=kind;delete layer.dataset.overlap;mark('covering');
+  if(root?.dataset)root.dataset.zzTransition=kind;
+  // Reduced motion and initial black entrance never allocate snapshots.
+  if(instant||reduced()||typeof document.startViewTransition!=='function'||document.hidden){
+   fallback(s,instant||reduced());s.watchdog=setTimeout(()=>{if(valid(s))void reveal(s.id)},12000);
+   return s.covered.promise;
+  }
+  // The browser takes the actual old DOM/canvas frame. The scene is only
+  // committed inside its snapshot update, and the incoming frame stays
+  // hidden until the caller says its assets are ready.
+  s.engine='native';layer.dataset.engine='native';
+  try{
+   s.transition=document.startViewTransition(()=>{
+    if(!valid(s)||s.engine!=='native')return;
+    clearTimeout(s.guard);commit(s);
+    // A very slow resource must not freeze a view transition indefinitely.
+    // Fall back to a gentle dim hold rather than reveal incomplete artwork.
+    s.holdTimer=setTimeout(()=>{
+     if(!valid(s)||phase!=='covered'||s.engine!=='native')return;
+     s.engine='fallback';layer.dataset.engine='fallback';s.release.resolve();
+     s.transition?.skipTransition?.();
+    },2200);
+    return s.release.promise;
+   });
+   // A skipped transition may reject ready normally. Consume all promises.
+   s.transition.ready.catch(()=>{});s.transition.updateCallbackDone.catch(()=>{});s.transition.finished.catch(()=>{});
+   s.guard=setTimeout(()=>{
+    if(!valid(s)||phase!=='covering')return;
+    s.transition?.skipTransition?.();s.release.resolve();fallback(s,false);
+   },600);
+  }catch{fallback(s,false);}
+  s.watchdog=setTimeout(()=>{if(valid(s))void reveal(s.id)},12000);
+  return s.covered.promise;
  }
  async function reveal(ticket){
-  if(phase==='idle')return;
-  const id=ticket??serial;
-  if(id!==serial)return;
-  if(phase==='covering')await job;
-  if(id!==serial||phase==='idle')return;
-  if(phase==='revealing')return releaseJob;
-  clearTimeout(watchdog);
-  await paint();
-  if(id!==serial||phase==='idle')return;
-  if(phase==='revealing')return releaseJob;
-  const duration=reduced()?0:210;
+  const s=active;if(!s||ticket!=null&&ticket!==s.id)return;
+  if(phase==='covering')await s.covered.promise;
+  if(!valid(s))return;
+  if(phase==='revealing')return s.done.promise;
+  clearTimeout(s.holdTimer);clearTimeout(s.guard);clearTimeout(s.watchdog);
   mark('revealing');
-  releaseJob=(duration?sleep(duration):Promise.resolve()).then(()=>{
-   if(id===serial){mark('idle');layer.hidden=true;}
-  });
-  return releaseJob;
+  if(s.engine==='native'&&s.transition){
+   s.release.resolve();
+   try{
+    await Promise.race([s.transition.ready,sleep(1500).then(()=>{throw Error('View transition ready timeout')})]);
+    if(valid(s))layer.dataset.overlap='true';
+    await Promise.race([s.transition.finished,sleep(1250)]);
+    if(valid(s))s.transition.skipTransition?.();
+   }catch{/* The browser may skip on visibility or viewport changes. */}
+   end(s);return s.done.promise;
+  }
+  s.release.resolve();
+  if(!reduced())await sleep(260);
+  end(s);return s.done.promise;
  }
- async function swap(change){
-  const id=await cover();
-  try{return change();}finally{void reveal(id)}
+ async function swap(change,style='dissolve'){
+  const id=await cover(false,style);
+  try{return change();}finally{void reveal(id);}
  }
- function fromBlack(){return cover(true).then(reveal);}
+ function fromBlack(){return cover(true,'dissolve').then(reveal);}
  window.ZZScreenFX=Object.freeze({cover,reveal,swap,fromBlack,busy:()=>phase!=='idle',phase:()=>phase});
 })();

@@ -1189,7 +1189,7 @@ function launchZombieSoccer(){
   power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
- let query='?v=736&lang='+encodeURIComponent(lang);
+ let query='?v=737&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
  if(window.ZZOpenSoccer?.(query,sound))return;
  window.location.assign('./zombie-soccer.html'+query);
@@ -3102,7 +3102,7 @@ function showCampaignComic(){
    draw();layered?.destroy();panel.remove();void screenFX?.reveal?.();
    session.numberTimer=setTimeout(finish,1000);
   };
-  if(screenFX)void screenFX.cover().then(turn);else turn();
+  if(screenFX)void screenFX.cover(false,'play').then(turn);else turn();
  }
  panel.addEventListener('pointerdown',e=>{e.stopPropagation()});
  panel.addEventListener('click',continueStage);
@@ -3133,7 +3133,7 @@ function showCampaignComic(){
   try{panel.focus({preventScroll:true})}catch{}
   img.src=layered?.art||legacyArt;
  };
- if(screenFX)void screenFX.cover().then(mount);else mount();
+ if(screenFX)void screenFX.cover(false,'comic').then(mount);else mount();
 }
 
 let stageWipePending=false;
@@ -3141,7 +3141,7 @@ function advanceStage(){
  const covered=arguments[0]===true,screenFX=window.ZZScreenFX;
  if(covered!==true&&screenFX&&runMode!=='endless'){
   if(!stageWipePending){stageWipePending=true;const expectedWave=wave,expectedMode=mode;
-   void screenFX.cover().then(()=>{stageWipePending=false;if(wave===expectedWave&&mode===expectedMode)advanceStage(true);if(!campaignComicSession)void screenFX.reveal()});
+   void screenFX.cover(false,runMode==='campaign'?'comic':'play').then(()=>{stageWipePending=false;if(wave===expectedWave&&mode===expectedMode)advanceStage(true);if(!campaignComicSession)void screenFX.reveal()});
   }
   return;
  }
@@ -3193,7 +3193,7 @@ function updateEndlessShift(dt){
   const screenFX=window.ZZScreenFX;
   if(screenFX){
    if(!stageWipePending){stageWipePending=true;const expected=wave;
-    void screenFX.swap(()=>{stageWipePending=false;if(mode==='endlessShift'&&wave===expected&&!endlessShiftSpawned){endlessShiftSpawned=true;refillEndlessWave();}});
+    void screenFX.swap(()=>{stageWipePending=false;if(mode==='endlessShift'&&wave===expected&&!endlessShiftSpawned){endlessShiftSpawned=true;refillEndlessWave();}},'play');
    }
    return;
   }
@@ -3300,7 +3300,7 @@ function backToSelection(){
  const covered=arguments[0]===true;
  if(mode!=='over'&&mode!=='paused')return;
  const screenFX=window.ZZScreenFX;
- if(covered!==true&&screenFX){if(screenFX.busy())return;const expected=mode;void screenFX.swap(()=>{if(mode===expected)backToSelection(true)});return;}
+ if(covered!==true&&screenFX){if(screenFX.busy())return;const expected=mode;void screenFX.swap(()=>{if(mode===expected)backToSelection(true)},'return');return;}
  stageUnlockPending=null;
  // Leaving from pause ends this run; keep previously earned records.
  if(mode==='paused')window.ZZProgression?.finishRun?.(score,endlessSurvival,hero().id);
