@@ -382,12 +382,14 @@ function drawWorldGroundShadows(){
   const arrivalAlpha=Number.isFinite(actor.arrivalTime)
    ?Math.max(0,Math.min(1,actor.arrivalTime/.62)):1;
   if(arrivalAlpha<=0)continue;
+  if(z.newEnemyId&&window.ZZNewEnemySprites?.shadowAt(g,z.newEnemyId,z.x+z.w*.5,z.y+z.h+2*(z.miniScale||1),(z.miniScale||1)*window.ZZNewEnemySprites.scaleFor(z,window.ZZNewEnemySprites.catalog[z.newEnemyId]),arrivalAlpha*.38))continue;
   drawHardGroundShadow(z.x+z.w*.5,zombieGroundShadowFoot(z),
     z.w*(z.boss?.93:.88),z.boss?15:9.5,true,(z.boss?.34:.31)*arrivalAlpha);
  }
  for(const d of enemyDeaths){
   if((d.t||0)>=d.split)continue;
   const z=d.z,fade=Math.max(0,1-d.t/d.split);
+  if(z.newEnemyId&&window.ZZNewEnemySprites?.shadowAt(g,z.newEnemyId,z.x+z.w*.5,z.y+z.h+2*(z.miniScale||1),(z.miniScale||1)*window.ZZNewEnemySprites.scaleFor(z,window.ZZNewEnemySprites.catalog[z.newEnemyId]),fade*.30))continue;
   drawHardGroundShadow(z.x+z.w*.5,zombieGroundShadowFoot(z),z.w*.83,
     z.boss?14:8.5,true,(z.boss?.28:.27)*fade);
  }
@@ -1371,17 +1373,18 @@ function rollEliteKinds(stage,count){
  }
  return picks;
 }
-function insertEliteZombies(regulars,stage,planned){
+function insertEliteZombies(regulars,stage,planned,newIds=[]){
  const atlas=window.ZZEliteSprites;
  if(!atlas)return;
  const available=regulars.filter(z=>!z.boss&&z.form===0);
  const count=Math.min((stage<5?1:stage<9?2:stage<18?3:4)*(typeof isMiniHorde==='function'&&isMiniHorde()?3:1),Math.floor(regulars.length*.15),available.length);
  const picks=(planned||rollEliteKinds(stage,count)).slice(0,count);
  let free=available.slice();
- for(const kind of picks){
+ for(const [i,kind] of picks.entries()){
    if(!free.length)break;
    const [z]=free.splice(Math.floor(Math.random()*free.length),1);
    z.eliteKind=kind;
+   if(window.ZZNewEnemySprites?.ready(newIds[i]))z.newEnemyId=newIds[i];
    // Initial throw delay is set lazily when an elite enters active combat.
    z.hp=z.max=Math.min(runMode==='endless'?24:29,
      zombieHP(0,z.kind,stage)+ELITE_HP_BONUS[kind]+Math.floor(Math.max(0,stage-6)/13));
@@ -1495,7 +1498,9 @@ function prepareStageArt(number,gameMode=runMode){
  const keys=sprites?.normal?[...new Set(forms.map(form=>sprites.normal[form]))]:[];
  if(boss>=0&&boss<2&&sprites?.bosses)keys.push(sprites.bosses[boss]);
  const elites=rollEliteKinds(stage,(stage<5?1:stage<9?2:stage<18?3:4)*(mini?3:1));
- preparedStage={number,gameMode,keys,boss,elites,renewal:window.ZZRenewalBridge?.requestStage(number,gameMode)};
+ const newEnemies=window.ZZNewEnemySprites?.plan(number,gameMode,elites.length);
+ preparedStage={number,gameMode,keys,boss,elites,newEnemies,renewal:window.ZZRenewalBridge?.requestStage(number,gameMode)};
+ if(newEnemies){newEnemies.status='loading';window.ZZNewEnemySprites.request(newEnemies.ids,'battle-next').then(ok=>{newEnemies.status=ok?'ready':'failed';});}
  sprites?.prefetch?.(keys);
  for(const kind of new Set(elites))window.ZZEliteSprites?.request?.(kind);
  if(boss>=0)sprites?.prefetchBossStandby?.(boss);
@@ -1504,7 +1509,7 @@ function prepareStageArt(number,gameMode=runMode){
 }
 function preparedArtLoading(plan){
  if(!plan)return false;
- if(plan.renewal?.status==='loading')return true;
+ if(plan.renewal?.status==='loading'||plan.newEnemies?.status==='loading')return true;
  if(window.ZZObjectSprite?.loading?.(plan.keys))return true;
  for(const i of plan.elites){
   const e=window.ZZEliteSprites?.cache[i];
@@ -1531,6 +1536,7 @@ function rack(){
  resetSwarmMarchRipple();
  standRetreat.length=0;standDangerTime=0;resistFlash=0;
  if(window.ZZProgression){lastStandCount=0;lastStandUsed=false;lastStandLastAt=-1e9;}
+ window.ZZNewEnemySprites?.reset();
  bossTrashShots.length=0;
  eliteTrashSharedReadyAt=clock+4.4;spitSharedNextAt=clock+4.8;
  poison=0;poisonGrace=0;groggyTime=0;poisonFlash=0;poisonGaugeAlpha=0;
@@ -1575,7 +1581,7 @@ function rack(){
      faceRoll<.81?'uneven-jaw':null,seed:Math.random()*20,burn:0,burnTick:0,spreadTick:0});
  }
  setStageForms(foes,stage);
- insertEliteZombies(foes,stage,plan.elites);
+ insertEliteZombies(foes,stage,plan.elites,plan.newEnemies?.elites);
  if(bossStage){
   // Tighter boss/elite HP spread: a threat, not the only target left for minutes.
   const baseHP=Math.round(26+Math.min(stage,12)*1.45+Math.max(0,stage-12)*.48);
@@ -1588,7 +1594,8 @@ function rack(){
    y:74,row:-1,col:isMiniHorde()?9:4,
    w:bossWidth*scale,h:bossHeight*scale,miniScale:scale,
    miniBaseW:bossWidth,miniBaseH:bossHeight,hp,max:hp,kind:4,
-   form:3,bossForm,boss:true,flash:0,seed:0,burn:0,burnTick:0,spreadTick:0});
+   form:3,bossForm,boss:true,flash:0,seed:0,burn:0,burnTick:0,spreadTick:0,
+   newEnemyId:window.ZZNewEnemySprites?.ready(plan.newEnemies?.boss)?plan.newEnemies.boss:null});
   if(!isFortress()){sfx('boss');feedback('bossSpawn');}
  }
  const sprites=window.ZZObjectSprite;
@@ -1598,6 +1605,8 @@ function rack(){
  }
  window.ZZEliteSprites?.retain?.(foes.filter(z=>Number.isInteger(z.eliteKind)).map(z=>z.eliteKind));
  window.ZZLargeBossSprites?.retain?.(plan.boss);
+ window.ZZNewEnemySprites?.retain(foes.map(z=>z.newEnemyId).filter(Boolean),'battle');
+ window.ZZNewEnemySprites?.retain([],'battle-next');
  window.ZZRenewalBridge?.beginStage(wave,runMode,foes);
  $('encounter').textContent=(runMode==='endless'?'ENDLESS '+endlessWaveNumber():isFortress()?'BARRICADE '+wave:isMiniHorde()?'MINI HORDE '+wave:'STAGE '+wave)
   +' · '+(bossStage?'BOSS WAVE':stageRosterLabel(stage))
@@ -1899,6 +1908,7 @@ function endEliteMotion(z,m){
  z.eliteNextMove=clock+(ELITE_COOLDOWN[z.eliteKind]??1.5)+Math.random()*.8;
 }
 function moveElite(z,dt){
+ if(z.newEnemyId)return false;
  // Paper packaging uses the same collision-safe movement only when
  // a reactive dodge is triggered; it does not inherit regular elite AI.
  if(!Number.isInteger(z.eliteKind)&&z.form!==4)return false;
@@ -2035,6 +2045,7 @@ function tryReactiveDodges(dt){
  if(!balls.length)return;
  const radius=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1));
  for(const z of foes){
+  if(z.newEnemyId)continue;
   const profile=dodgeProfile(z);
   if(!profile||z.wormParade||z.hitHold>0||(z.recoil||0)>.02||
      (z.knockTime||0)>0||z.moleHop||Number.isFinite(z.breakoutTime)||
@@ -2852,6 +2863,7 @@ function march(dt){
    // This also prevents regular march from swallowing the staggered ripple.
    done.push(z);continue;
   }
+  if(z.newEnemyId&&window.ZZNewEnemySprites?.stepSignature(z,dt*enemySlowRate(),clock,{foes,canMove:canKnockback,minX:zombieMinX(),maxX:zombieMaxX,bottom:DEFENSE_Y-18,sound:()=>sfx('wall')})){done.push(z);continue;}
   if(z.boss){bossPatrolStep(z,dt);done.push(z);continue;}
   if(moveElite(z,dt*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1))){done.push(z);continue;}
   let extraY=0;
@@ -4050,6 +4062,7 @@ for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&Mat
 // A held serve pauses enemy marching and new attacks. Shots already airborne
 // still reach the hero, citizens or ground while the next ball is held.
 if(!balls[0]?.held)march(dt);
+window.ZZNewEnemySprites?.updateEffects(dt,balls,DEFENSE_Y-10);
 updateBossTrashShots(dt,previousCar);
 if(balls[0]?.held){
  const o=heldBallOffset();
@@ -4433,6 +4446,7 @@ return {lean:clamp(Math.sin(q)*(person===0?.068:.037)*amp+twitch+neighbor*.035*(
 // stationary forever when multiple balls arrive more often than .19 sec.
 const BOSS_STAGGER_REARM=.65;
 function enemyReaction(z,n,impact,ballHit=true){
+ if(z.newEnemyId)window.ZZNewEnemySprites?.cancel(z,clock);
  const length=Math.hypot(impact?.x??0,impact?.y??-1)||1;
  z.impactX=(impact?.x??0)/length;z.impactY=(impact?.y??-1)/length;
  z.recoil=.29;
@@ -4462,6 +4476,7 @@ function rocketDeathFlight(z,blast){
  };
 }
 function enemyDeath(z,critical=false,blast=null){
+ if(z.newEnemyId)window.ZZNewEnemySprites?.cancel(z,clock);
  enemyAnim(z);
  // The green mascot uses its approved 8+10-frame death atlas, rather than
  // the generic 2-key critical/death poses shared by the other 9 object types.
@@ -4470,8 +4485,9 @@ function enemyDeath(z,critical=false,blast=null){
  const largeBossSprite=!!z.boss&&window.ZZLargeBossSprites?.available(z)===true;
  const objectSprite=!isGreen&&!eliteSprite&&!largeBossSprite&&window.ZZObjectSprite?.available(z)===true;
  const greenSprite=isGreen&&(window.ZZRenewalBridge?.eligible(z)||window.ZZGreenDeath?.ready===true);
- const spriteMode=largeBossSprite||eliteSprite||objectSprite||greenSprite;
- const split=largeBossSprite?(critical?.94:.78):eliteSprite?.72:objectSprite?(z.boss?(critical?.94:.78):(critical?.58:.52)):(greenSprite?(critical?.580:.520):(critical?.580:(z.boss?.32:.12)));
+ const newSprite=window.ZZNewEnemySprites?.ready(z.newEnemyId);
+ const spriteMode=newSprite||largeBossSprite||eliteSprite||objectSprite||greenSprite;
+ const split=newSprite?(z.boss?(critical?.94:.78):.72):largeBossSprite?(critical?.94:.78):eliteSprite?.72:objectSprite?(z.boss?(critical?.94:.78):(critical?.58:.52)):(greenSprite?(critical?.580:.520):(critical?.580:(z.boss?.32:.12)));
  const freeze=blast?.034:Math.max(0,(z.hitShakeUntil||0)-clock);
  if(blast){
   const position=typeof knockVisualPosition==='function'?knockVisualPosition(z):z;
@@ -4538,7 +4554,8 @@ function drawEnemyDeaths(){
    // Only Mini Horde uses scaled virtual dimensions. Base modes keep the
    // exact legacy death renderer and its approved atlas timing.
    drawMiniEnemy(d.z,visual=>{
-    if(d.spriteMode&&window.ZZRenewalBridge?.drawDeath(g,visual,d.critical,elapsed)){}
+    if(window.ZZNewEnemySprites?.drawDeath(g,visual,d.critical,elapsed,duration)){}
+    else if(d.spriteMode&&window.ZZRenewalBridge?.drawDeath(g,visual,d.critical,elapsed)){}
     else if(d.spriteMode&&window.ZZLargeBossSprites?.available(visual)===true)
      window.ZZLargeBossSprites.drawDeath(g,visual,elapsed,duration);
     else if(d.spriteMode&&window.ZZEliteSprites?.available(visual)===true)
@@ -4549,7 +4566,8 @@ function drawEnemyDeaths(){
      window.ZZGreenDeath.draw(g,visual,d.critical,elapsed);
    });
   }else{
-   if(d.spriteMode&&window.ZZRenewalBridge?.drawDeath(g,d.z,d.critical,elapsed)){}
+   if(window.ZZNewEnemySprites?.drawDeath(g,d.z,d.critical,elapsed,duration)){}
+   else if(d.spriteMode&&window.ZZRenewalBridge?.drawDeath(g,d.z,d.critical,elapsed)){}
    else if(d.spriteMode&&window.ZZLargeBossSprites?.available(d.z)===true)
     window.ZZLargeBossSprites.drawDeath(g,d.z,elapsed,duration);
    else if(d.spriteMode&&window.ZZEliteSprites?.available(d.z)===true)
@@ -4641,6 +4659,7 @@ function zombie(z){
  try{return drawMiniEnemy(actor,paintOriginalZombie)}finally{g=live}
 }
 function paintOriginalZombie(z){
+ if(window.ZZNewEnemySprites?.draw(g,z,enemyAnimationClock))return;
  if(z.boss&&window.ZZLargeBossSprites?.draw(g,z,enemyAnimationClock))return;
  if(!z.boss&&window.ZZEliteSprites?.draw(g,z,enemyAnimationClock))return;
  const originalObject=window.ZZObjectSprite;
@@ -5784,6 +5803,7 @@ function recordSlowEchoHistory(){
   q.x=pos.x;q.y=pos.y-lift;q.w=z.w;q.h=z.h;
   q.boss=z.boss;q.bossForm=z.bossForm;q.form=z.form;q.kind=z.kind;q.eliteKind=z.eliteKind;
   q.seed=z.seed;q.moveDir=z.moveDir;q.recoil=z.recoil;q.hitHold=z.hitHold;
+  q.newEnemyId=z.newEnemyId;q.newSignature=z.newSignature?{clip:z.newSignature.clip,frame:z.newSignature.frame}:null;
   q.expression=z.expression;q.hairColor=z.hairColor;q.paletteVariant=z.paletteVariant;
   q.miniScale=z.miniScale;q.miniBaseW=z.miniBaseW;q.miniBaseH=z.miniBaseH;
   q.throwWindup=z.throwWindup;q.spitWindup=z.spitWindup;q.breakoutTime=z.breakoutTime;
@@ -5906,6 +5926,7 @@ drawKillCombo();drawBarrelBlasts();
  // inside each spark and flame loop; standalone legacy tests default to false.
  // Skill artwork is invariant across ball counts and measured frame load.
  // Elemental shots own one broad body at every detail level.
+ window.ZZNewEnemySprites?.drawEffects(g,foes);
  const elementalTrail=fxEnabled&&activeTrailRamp();
  for(const b of balls){
   const r=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1));
@@ -6542,7 +6563,7 @@ function projectileFlightCap(){return TRASH_SHOT_CAP+Math.floor(projectilePressu
 function spitCooldown(z){
  return (z.boss?11:13.5)*(1-.47*projectilePressure())+Math.random()*2.2;
 }
-function spitThrower(z){return !!z.boss||Number.isInteger(z.eliteKind)}
+function spitThrower(z){return !z.newEnemyId&&(!!z.boss||Number.isInteger(z.eliteKind))}
 function nextThrowableKind(){
  if(!throwableBag.length){
   for(let i=0;i<THROWABLE_COUNT;i++)throwableBag.push(i);
@@ -6583,8 +6604,8 @@ function defeatCitizenByTrash(p,kind='trash'){
  return true;
 }
 // Black trash bag + white 50L elite share the approved PNG atlas with the giant boss.
-function eliteTrashThrower(z){return !z.boss&&(z.eliteKind===0||z.eliteKind===1)}
-function trashThrower(z){return (z.boss&&z.bossForm===3)||eliteTrashThrower(z)}
+function eliteTrashThrower(z){return !z.newEnemyId&&!z.boss&&(z.eliteKind===0||z.eliteKind===1)}
+function trashThrower(z){return !z.newEnemyId&&((z.boss&&z.bossForm===3)||eliteTrashThrower(z))}
 function trashThrowCooldown(z){
  const base=z.boss?6.5+Math.random()*3:ELITE_THROW_COOLDOWN[z.eliteKind]+Math.random()*3;
  return base*(1-.44*projectilePressure());
