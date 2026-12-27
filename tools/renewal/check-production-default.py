@@ -1,0 +1,83 @@
+"""Default v730 game entry and safe legacy fallback, using disposable browser profiles.
+Never writes production saves. Only the test soccer fixture forces a GRN matchup.
+"""
+import json
+import time
+from playwright.sync_api import sync_playwright
+
+BASE = "http://127.0.0.1:4173"
+FIXTURE = {"version": 1, "legacyUnlockedModes": [], "garage": {"best": {"campaign": 3, "mini": 3, "fortress": 3, "endless": 3}}}
+STATE = """()=>({mode,runMode,wave,green:foes.filter(z=>!z.boss&&z.form===0&&!Number.isInteger(z.eliteKind)).length,bridge:window.ZZRenewalBridge.status()})"""
+
+def setup(browser, fail=False):
+    context = browser.new_context(viewport={"width":450,"height":710}, device_scale_factor=1,
+                                  is_mobile=True, has_touch=True, service_workers="block", locale="en-US")
+    context.add_init_script("if(!localStorage.getItem('zz-growth-v1'))localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(FIXTURE))+");")
+    page = context.new_page()
+    errors, bad = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("response", lambda r: bad.append((r.status,r.url)) if r.status>=400 and "/renewal-v2/" in r.url else None)
+    if fail:
+        page.route("**/renewal-v2/walk/manifest.json*", lambda route: route.abort())
+    else:
+        def force_green(route):
+            response = route.fetch()
+            text = response.text()
+            assert "pair=S.pickClubs(seed,lastClubs)" in text
+            route.fulfill(response=response,body=text.replace("pair=S.pickClubs(seed,lastClubs)","pair=[3,0]",1))
+        page.route("**/zombie-soccer-view.js*",force_green)
+    page.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
+    assert page.evaluate("ZZRenewalBridge.enabled && ZZRenewalBridge.status().packedCohort && !ZZRenewalBridge.status().active")
+    page.locator("#boot-start").click(force=True,timeout=90000)
+    page.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000)
+    return context,page,errors,bad
+
+def enter(page, selector, expected, fail=False):
+    page.locator(selector).wait_for(state="visible",timeout=90000)
+    page.wait_for_function("sel=>!document.querySelector(sel).disabled && getComputedStyle(document.querySelector(sel)).pointerEvents!=='none'",arg=selector,timeout=30000)
+    page.locator(selector).click(force=True,timeout=60000)
+    page.wait_for_function("['playing','building','stageComic','stageNumber'].includes(mode)",timeout=120000)
+    end=time.monotonic()+100
+    while time.monotonic()<end:
+        state=page.evaluate(STATE)
+        if state["mode"]=="playing": break
+        if state["mode"]=="stageComic":
+            page.evaluate("""()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}""")
+        if state["mode"]=="building":
+            page.locator("#fortress-ready").click(force=True,timeout=60000)
+        page.wait_for_timeout(150)
+    page.wait_for_function("mode==='playing'",timeout=30000)
+    state=page.evaluate(STATE)
+    assert state["runMode"]==expected, state
+    if fail:
+        assert state["green"]>0 and not state["bridge"]["active"],state
+    else:
+        assert state["green"]>0 and state["bridge"]["count"]==state["green"] and state["bridge"]["active"],state
+        page.wait_for_function("ZZRenewalBridge.status().walk?.packedHits>0",timeout=15000)
+    print("V730 ACTUAL",expected,"legacy fallback" if fail else "default packed",state["green"],flush=True)
+    if not fail:
+        page.locator("#pause").click(force=True,timeout=60000)
+        page.wait_for_function("mode==='paused'",timeout=15000)
+        page.locator("#pause-main-menu").click(force=True,timeout=60000)
+        page.wait_for_function("mode==='menu'",timeout=30000)
+
+with sync_playwright() as p:
+    browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+    try:
+        ctx,page,errors,bad=setup(browser)
+        for selector,name in [("#start","campaign"),("#mini-horde","mini"),("#fortress-horde","fortress"),("#endless","endless")]:
+            enter(page,selector,name)
+        page.locator("#soccer-entry").click(force=True,timeout=60000)
+        page.frame_locator("#zz-soccer-host iframe").locator("#field").wait_for(state="visible",timeout=90000)
+        frame=next(f for f in page.frames if "zombie-soccer.html" in f.url)
+        frame.wait_for_function("ZZRenewalBridge.status().soccerStatus==='ready'&&ZZRenewalBridge.status().soccerDraws>0",timeout=90000)
+        print("V730 ACTUAL SOCCER GRN",frame.evaluate("ZZRenewalBridge.status().soccerDraws"),flush=True)
+        assert not errors,errors
+        assert not bad,bad
+        ctx.close()
+        ctx,page,errors,bad=setup(browser,True)
+        enter(page,"#start","campaign",True)
+        assert not errors,errors
+        ctx.close()
+    finally:
+        browser.close()

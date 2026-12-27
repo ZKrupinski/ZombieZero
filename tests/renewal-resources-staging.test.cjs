@@ -36,7 +36,10 @@ const motion=adapterSandbox.ZZRenewalStaging.frameOf;
 for(const expression of ['','half-lid','heart-eyes','raised-brow']){assert.equal(motion({recoil:.29,expression},0).kind,'hit');assert.equal(motion({recoil:.29,expression},0).frame,0);assert.equal(motion({recoil:.10,expression},0).frame,1);assert.equal(motion({recoil:0,expression},0).kind,'walk')}
 const bridge=fs.readFileSync(path.join(root,'renewal_stage_bridge.js'),'utf8');
 let fetches=0;const sandbox={URL,URLSearchParams,location:{search:'',href:'https://example.test/'},fetch(){fetches++;throw Error('default must not fetch')}};sandbox.parent=sandbox;vm.createContext(sandbox);vm.runInContext(bridge,sandbox);
-assert.equal(sandbox.ZZRenewalBridge.enabled,false);assert.equal(sandbox.ZZRenewalBridge.requestStage(1,'campaign'),null);assert.equal(fetches,0);
+assert.equal(sandbox.ZZRenewalBridge.enabled,true);assert.equal(sandbox.ZZRenewalBridge.status().packedCohort,true);assert.equal(fetches,0,'title startup must not eagerly decode renewal assets');
+const fallbackSandbox={URL,URLSearchParams,location:{search:'?renewalLegacy=1',href:'https://example.test/?renewalLegacy=1'},fetch(){fetches++;throw Error('legacy must not fetch')}};fallbackSandbox.parent=fallbackSandbox;vm.createContext(fallbackSandbox);vm.runInContext(bridge,fallbackSandbox);
+assert.equal(fallbackSandbox.ZZRenewalBridge.enabled,false);assert.equal(fallbackSandbox.ZZRenewalBridge.requestStage(1,'campaign'),null);assert.equal(fetches,0);
+const embedded={URL,URLSearchParams,location:{search:'?embedded=1',href:'https://example.test/zombie-soccer.html?embedded=1'},parent:fallbackSandbox};vm.createContext(embedded);vm.runInContext(bridge,embedded);assert.equal(embedded.ZZRenewalBridge.enabled,false,'legacy parent policy inherited');
 const bridgeApi=sandbox.ZZRenewalBridge;
 // Exact shelf pack simulation for the actual walk cells. The current 16 MiB
 // cache fits every direction/frame without falling back to layered drawings.
@@ -82,8 +85,12 @@ for(const [mode,start] of [['campaign',1],['mini',1],['fortress',1],['endless',5
 
 const web=fs.readFileSync('dist/game.js','utf8');assert(web.includes('ZZRenewalBridge?.beginStage(wave,runMode,foes)'));assert(web.includes('ZZRenewalBridge?.drawDeath'));assert(web.includes('ZZRenewalBridge?.draw(g,z,enemyAnimationClock)'));
 const soccer=fs.readFileSync('dist/zombie-soccer-view.js','utf8');assert(soccer.includes("S.CLUBS[k]?.code==='GRN'&&window.ZZRenewalBridge?.drawSoccer"));
+const index=fs.readFileSync('dist/index.html','utf8'),soccerHtml=fs.readFileSync('dist/zombie-soccer.html','utf8'),sw=fs.readFileSync('dist/sw.js','utf8');
+for(const name of ['renewal_renderer','renewal_game_adapter','renewal_stage_bridge']){assert(index.includes(name+'.js?v=730'));assert(soccerHtml.includes(name+'.js?v=730'))}
+assert(index.includes('-v730-renewal'));assert(soccerHtml.includes('zombie-soccer-view.js?v=730'));assert(sw.includes("FRESH_VERSION='v730'"));
+assert(!web.includes('SWARM 144/6 · 20초'),'QA-only control excluded from public');
 const workflow=fs.readFileSync('.github/workflows/renewal-qa-android.yml','utf8');assert(workflow.includes('branches: [renewal-resource-staging]'));assert(workflow.includes("com.rebeltree.zombieballs.renewalqa"));assert(!workflow.includes('gh release'));
-console.log({pass:true,atlasFiles:files,atlasBytes:bytes,logicalCells:cells,transparentCells:empty,defaultNoFetch:true,stageRarity:true,qaPackageIsolated:true});
+console.log({pass:true,atlasFiles:files,atlasBytes:bytes,logicalCells:cells,transparentCells:empty,defaultRenewal:true,titleNoFetch:true,stageRarity:true,qaPackageIsolated:true});
 
 async function checkSingleAtlas(){
  const rendererCode=fs.readFileSync(path.join(root,'renewal_renderer.js'),'utf8');

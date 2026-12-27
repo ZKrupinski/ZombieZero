@@ -1,16 +1,16 @@
-/* Local opt-in stage adapter: ?renewal=1. Public release unchanged.
+/* v730 modular green zombie renderer; legacy fallback remains available.
  * Only visual paths of the canonical green mascot. No RNG, HP, score, storage,
  * unlock, combat timing, collision, scene traversal, or input state modifications. */
 (function(global){
 'use strict';
 const params=new URLSearchParams(location.search);
-let parentEnabled=false;
-try{parentEnabled=global.parent!==global&&global.parent.ZZRenewalBridge?.enabled===true;}catch{}
-const enabled=params.get('renewal')==='1'||parentEnabled;
+let parentEnabled=null;
+try{if(global.parent!==global&&typeof global.parent.ZZRenewalBridge?.enabled==='boolean')parentEnabled=global.parent.ZZRenewalBridge.enabled;}catch{}
+const enabled=parentEnabled===null?params.get('renewalLegacy')!=='1':parentEnabled;
 const headStacks=params.get('renewalHeads')==='1';
-const packedCohort=params.get('renewalPacked')==='1';
+const packedCohort=true;
 const base=new URL('assets/ip/renewal-v2/',location.href);
-const src=(kind,name)=>new URL(kind+'/'+name,base).href;
+const src=(kind,name)=>new URL(kind+'/'+name+'?v=730',base).href;
 const plans=new Map();let active=null,loadingManifests=null,soccer=null,lastFailure=null;
 const green=z=>!!z&&!z.boss&&(z.form??0)===0&&!Number.isInteger(z.eliteKind);
 const modeIndex={campaign:0,mini:1,fortress:2,endless:0};

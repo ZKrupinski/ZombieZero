@@ -10,8 +10,8 @@ def replace_exact(s,old,new):
 def web(root):
     p=root/"www/assets/ip/renewal-v2/renewal_stage_bridge.js"
     s=p.read_text()
-    s=replace_exact(s,"const enabled=params.get('renewal')==='1'||parentEnabled;","const enabled=global.parent!==global?parentEnabled:params.get('renewalLegacy')!=='1'; // disposable renewal QA APK only")
-    s=replace_exact(s,"const packedCohort=params.get('renewalPacked')==='1';","const packedCohort=true; // immutable packed research variant in QA only")
+    s=replace_exact(s,"const enabled=parentEnabled===null?params.get('renewalLegacy')!=='1':parentEnabled;","const enabled=parentEnabled===null?params.get('renewalLegacy')!=='1':parentEnabled; // disposable renewal QA APK only")
+    s=replace_exact(s,"const packedCohort=true;","const packedCohort=true; // immutable packed research variant in QA only")
     p.write_text(s)
     # Seed only the separate test app's first-run save; no primary app access.
     html=root/"www/index.html"
