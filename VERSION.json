@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "renewal v736; unified black screen and popup transitions",
+  "status": "renewal v737; cinematic scene overlap and route-specific transitions",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v736",
+  "release_version": "v737",
   "release_date": "2026-12-28"
 }

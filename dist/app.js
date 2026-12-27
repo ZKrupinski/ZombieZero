@@ -186,7 +186,7 @@ function updateLabels(){
    if(undoEntry&&active.history&&window.history.state?.zzSoccer)window.history.back();
    fit();updateLabels();button('soccer-entry')?.focus({preventScroll:true});
   };
-  if(window.ZZScreenFX)void window.ZZScreenFX.swap(commit);else commit();
+  if(window.ZZScreenFX)void window.ZZScreenFX.swap(commit,'return');else commit();
  }
  function revealSoccerHost(active){
   const show=()=>{if(soccerHost!==active||active.closing||active.shown)return;
@@ -197,7 +197,7 @@ function updateLabels(){
  }
  window.ZZOpenSoccer=(query,soundEnabled=true)=>{
   if(soccerHost)return true;
-  const wipe=window.ZZScreenFX?.cover?.();
+  const wipe=window.ZZScreenFX?.cover?.(false,'load');
   const host=document.createElement('div'),frame=document.createElement('iframe');
   if(wipe)host.style.visibility='hidden';
   host.id='zz-soccer-host';frame.title='Zombie Soccer';frame.setAttribute('allow','autoplay');
@@ -438,7 +438,7 @@ function updateLabels(){
      root.classList.add('zz-selection-start-art-ready');
     }
     // Commit the scene swap only when the first play-ready frame is complete.
-    if(window.ZZScreenFX)await window.ZZScreenFX.cover();
+    if(window.ZZScreenFX)await window.ZZScreenFX.cover(false,'menu');
     boot.hidden=true;
     if(bootScene)bootScene.hidden=true;
     root.classList.remove('zz-scene-loading');

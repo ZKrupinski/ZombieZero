@@ -1,38 +1,67 @@
-/* A crisp diagonal arcade shutter. Only one composited rectangle moves. */
-#zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;overflow:hidden;pointer-events:auto;touch-action:none;isolation:isolate;contain:layout paint;display:block}
+/* v737 cinematic overlap. Actual outgoing and incoming viewport snapshots,
+   composited by the browser; no opaque shutter, stripe, or hard-edged mask. */
+#zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate}
 #zz-screen-wipe[hidden]{display:none!important}
-#zz-screen-wipe .zz-wipe-blade{position:absolute;left:-24%;top:0;width:148%;height:100%;background:#05070a;transform:translate3d(-115%,0,0) skewX(-12deg);will-change:transform}
-#zz-screen-wipe .zz-wipe-blade i,#zz-screen-wipe .zz-wipe-blade b{position:absolute;height:100%;width:clamp(3px,1.05vw,7px);background:#a6e56a;box-shadow:0 0 9px #82ca6780;top:0}
-#zz-screen-wipe .zz-wipe-blade i{right:1.2%;border-left:2px solid #65cbbd}
-#zz-screen-wipe .zz-wipe-blade b{left:1.2%;border-right:2px solid #65cbbd}
-#zz-screen-wipe[data-phase="covering"] .zz-wipe-blade{animation:zz-wipe-cover 170ms cubic-bezier(.56,.04,.32,1) both}
-#zz-screen-wipe[data-phase="covered"]{background:#05070a}
-#zz-screen-wipe[data-phase="covered"] .zz-wipe-blade{transform:translate3d(0,0,0) skewX(-12deg)}
-#zz-screen-wipe[data-phase="revealing"] .zz-wipe-blade{animation:zz-wipe-reveal 210ms cubic-bezier(.35,.05,.23,1) both}
-@keyframes zz-wipe-cover{from{transform:translate3d(-115%,0,0) skewX(-12deg)}to{transform:translate3d(0,0,0) skewX(-12deg)}}
-@keyframes zz-wipe-reveal{from{transform:translate3d(0,0,0) skewX(-12deg)}to{transform:translate3d(115%,0,0) skewX(-12deg)}}
+#zz-screen-wipe[data-engine="native"]{background:transparent}
+#zz-screen-wipe[data-engine="fallback"]{background:radial-gradient(ellipse at 52% 45%,#182233 0%,#0b111e 62%,#070b13 100%)}
+#zz-screen-wipe[data-engine="fallback"][data-phase="covering"]{animation:zz-cinema-dim 145ms ease-in-out both}
+#zz-screen-wipe[data-engine="fallback"][data-phase="covered"]{opacity:1}
+#zz-screen-wipe[data-engine="fallback"][data-phase="revealing"]{animation:zz-cinema-undim 260ms cubic-bezier(.25,.68,.25,1) both}
+@keyframes zz-cinema-dim{from{opacity:0}to{opacity:1}}
+@keyframes zz-cinema-undim{from{opacity:1}to{opacity:0}}
 
-/* Native dialogs live in the browser top layer. Animate the dialog itself;
-   do not clone its canvas, touch its controls, or change its modal semantics. */
-dialog[open]{animation:zz-popup-appear 190ms cubic-bezier(.17,.8,.25,1) both;transform-origin:center}
-dialog[open]::backdrop{animation:zz-popup-backdrop 150ms ease-out both}
-#garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open]{
- animation:zz-page-dialog-in 230ms cubic-bezier(.23,.76,.24,1) both
-}
-#overlay[data-screen="pause"]:not([hidden]),#overlay[data-screen="results"]:not([hidden]),#end-card:not([hidden]){
- animation:zz-overlay-in 210ms cubic-bezier(.22,.8,.28,1) both
-}
-@keyframes zz-popup-appear{from{opacity:0;scale:.96;translate:0 8px}to{opacity:1;scale:1;translate:0 0}}
+/* Keep the outgoing shot beneath the incoming shot throughout the dissolve.
+   Both fill the viewport; modest overscan avoids exposed seams. */
+::view-transition{pointer-events:auto}
+::view-transition-group(root){animation-duration:440ms;animation-timing-function:cubic-bezier(.35,.04,.25,1)}
+::view-transition-image-pair(root){isolation:isolate}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:440ms;animation-fill-mode:both;animation-timing-function:cubic-bezier(.35,.04,.25,1);transform-origin:50% 50%}
+::view-transition-old(root){animation-name:zz-shot-out}
+::view-transition-new(root){animation-name:zz-shot-in}
+@keyframes zz-shot-out{0%{opacity:1;transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:scale(1.028)}}
+@keyframes zz-shot-in{0%{opacity:0;transform:scale(1.022)}100%{opacity:1;transform:scale(1)}}
+html[data-zz-transition="menu"]::view-transition-old(root){animation-name:zz-menu-out}
+html[data-zz-transition="menu"]::view-transition-new(root){animation-name:zz-menu-in}
+@keyframes zz-menu-out{0%{opacity:1;transform:scale(1)}76%{opacity:1}100%{opacity:0;transform:translateX(-3.5%) scale(1.08)}}
+@keyframes zz-menu-in{0%{opacity:0;transform:translateX(3.5%) scale(1.08)}100%{opacity:1;transform:translateX(0) scale(1)}}
+html[data-zz-transition="return"]::view-transition-old(root){animation-name:zz-return-out}
+html[data-zz-transition="return"]::view-transition-new(root){animation-name:zz-return-in}
+@keyframes zz-return-out{0%{opacity:1;transform:scale(1)}74%{opacity:1}100%{opacity:0;transform:translateX(3.5%) scale(1.08)}}
+@keyframes zz-return-in{0%{opacity:0;transform:translateX(-3.5%) scale(1.08)}100%{opacity:1;transform:scale(1)}}
+html[data-zz-transition="comic"]::view-transition-group(root),
+html[data-zz-transition="comic"]::view-transition-old(root),html[data-zz-transition="comic"]::view-transition-new(root){animation-duration:500ms}
+html[data-zz-transition="comic"]::view-transition-old(root){animation-name:zz-comic-out}
+html[data-zz-transition="comic"]::view-transition-new(root){animation-name:zz-comic-in}
+@keyframes zz-comic-out{0%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-2.1%) scale(1.06)}}
+@keyframes zz-comic-in{0%{opacity:0;transform:translateY(2.1%) scale(1.06)}100%{opacity:1;transform:scale(1)}}
+html[data-zz-transition="play"]::view-transition-group(root),
+html[data-zz-transition="play"]::view-transition-old(root),html[data-zz-transition="play"]::view-transition-new(root){animation-duration:360ms}
+html[data-zz-transition="play"]::view-transition-old(root){animation-name:zz-play-out}
+html[data-zz-transition="play"]::view-transition-new(root){animation-name:zz-play-in}
+@keyframes zz-play-out{0%{opacity:1;transform:scale(1)}68%{opacity:1}100%{opacity:0;transform:scale(1.06)}}
+@keyframes zz-play-in{0%{opacity:0;transform:scale(1.055)}100%{opacity:1;transform:scale(1)}}
+html[data-zz-transition="load"]::view-transition-old(root){animation-name:zz-load-out}
+html[data-zz-transition="load"]::view-transition-new(root){animation-name:zz-load-in}
+@keyframes zz-load-out{0%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.018)}}
+@keyframes zz-load-in{0%{opacity:0;transform:scale(.992);filter:blur(2px)}100%{opacity:1;transform:scale(1);filter:blur(0px)}}
+
+/* Popups gently settle into place. Full-page dialogs use a distinct
+   layered slide, not a clipping polygon. Existing modal semantics stay. */
+dialog[open]{animation:zz-popup-appear 230ms cubic-bezier(.18,.8,.25,1) both;transform-origin:center}
+dialog[open]::backdrop{animation:zz-popup-backdrop 180ms ease-out both}
+#garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open]{animation:zz-page-dialog-in 320ms cubic-bezier(.22,.76,.24,1) both}
+#overlay[data-screen="pause"]:not([hidden]),#overlay[data-screen="results"]:not([hidden]),#end-card:not([hidden]){animation:zz-overlay-in 260ms cubic-bezier(.20,.78,.25,1) both}
+@keyframes zz-popup-appear{from{opacity:0;scale:.94;translate:0 8px}to{opacity:1;scale:1;translate:0 0}}
 @keyframes zz-popup-backdrop{from{opacity:0}to{opacity:1}}
-@keyframes zz-page-dialog-in{from{clip-path:polygon(0 0,0 0,0 100%,0 100%);opacity:.65}50%{clip-path:polygon(0 0,64% 0,39% 100%,0 100%);opacity:1}to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);opacity:1}}
-@keyframes zz-overlay-in{from{opacity:0;clip-path:inset(7% 3% 7% 3%)}to{opacity:1;clip-path:inset(0)}}
+@keyframes zz-page-dialog-in{from{opacity:0;scale:.975;translate:10px 0}to{opacity:1;scale:1;translate:0 0}}
+@keyframes zz-overlay-in{from{opacity:0;scale:.97;translate:0 5px}to{opacity:1;scale:1;translate:0 0}}
 @supports (transition-behavior:allow-discrete){
- dialog{transition:opacity 160ms ease-in,scale 160ms ease-in,display 160ms allow-discrete,overlay 160ms allow-discrete}
- dialog:not([open]){opacity:0;scale:.97}
- dialog[open]{opacity:1;scale:1}
- #garage-dialog,#upgrade-dialog,#radio-dialog,#career-dialog{transition:clip-path 180ms ease-in,opacity 180ms,display 180ms allow-discrete,overlay 180ms allow-discrete}
- #garage-dialog:not([open]),#upgrade-dialog:not([open]),#radio-dialog:not([open]),#career-dialog:not([open]){clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%);opacity:0}
- #garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open]{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+ dialog{transition:opacity 200ms ease-in,scale 200ms ease-in,translate 200ms ease-in,display 200ms allow-discrete,overlay 200ms allow-discrete}
+ dialog:not([open]){opacity:0;scale:.97;translate:0 5px}
+ dialog[open]{opacity:1;scale:1;translate:0 0}
+ #garage-dialog:not([open]),#upgrade-dialog:not([open]),#radio-dialog:not([open]),#career-dialog:not([open]){translate:10px 0}
 }
-@media(prefers-reduced-motion:reduce){dialog{transition:none!important}}
-@media(prefers-reduced-motion:reduce){#zz-screen-wipe .zz-wipe-blade,dialog[open],dialog[open]::backdrop,#garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open],#overlay[data-screen="pause"]:not([hidden]),#overlay[data-screen="results"]:not([hidden]),#end-card:not([hidden]){animation:none!important}}
+@media(prefers-reduced-motion:reduce){
+ dialog{transition:none!important}
+ ::view-transition-group(root),::view-transition-old(root),::view-transition-new(root),dialog[open],dialog[open]::backdrop,#garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open],#overlay[data-screen="pause"]:not([hidden]),#overlay[data-screen="results"]:not([hidden]),#end-card:not([hidden]){animation:none!important}
+}

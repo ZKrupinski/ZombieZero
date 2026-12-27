@@ -461,7 +461,7 @@ let matchWipeBusy=false;
 function start(retry=false){
  const covered=arguments[1]===true,screenFX=window.ZZScreenFX;
  if(hasMatch&&covered!==true&&screenFX){
-  if(!matchWipeBusy){matchWipeBusy=true;void screenFX.swap(()=>{matchWipeBusy=false;start(retry,true)});}
+  if(!matchWipeBusy){matchWipeBusy=true;void screenFX.swap(()=>{matchWipeBusy=false;start(retry,true)},'load');}
   return;
  }
  nextMatchAt=0;wantsMatch=true;
@@ -484,7 +484,7 @@ function revealMatch(){
  if(!wantsMatch||plan?.status!=='ready'||document.hidden||options.open||Date.now()<matchLoadingUntil)return;
  const screenFX=window.ZZScreenFX;
  if(covered!==true&&screenFX){
-  if(!matchWipeBusy){matchWipeBusy=true;void screenFX.swap(()=>{matchWipeBusy=false;if(prepared===plan)revealMatch(true)});}
+  if(!matchWipeBusy){matchWipeBusy=true;void screenFX.swap(()=>{matchWipeBusy=false;if(prepared===plan)revealMatch(true)},'play');}
   return;
  }
  const {seed,pair,heroes,impact,bossPair}=plan;
@@ -522,7 +522,7 @@ $('play').onclick=()=>{const b=$('play');b.classList.add('zz-mode-activated');se
 $('pause').onclick=()=>pause();$('start').onclick=()=>pause(false);
 $('options-toggle').onclick=$('pause-settings').onclick=showOptions;
 $('options-close').onclick=()=>options.close();
-function returnToMain(){if(host('close')===true)return;const go=()=>location.assign($('back').href);if(window.ZZScreenFX)void window.ZZScreenFX.cover().then(go);else go();}
+function returnToMain(){if(host('close')===true)return;const go=()=>location.assign($('back').href);if(window.ZZScreenFX)void window.ZZScreenFX.cover(false,'return').then(go);else go();}
 $('pause-main-menu').onclick=returnToMain;
 $('soc-loading-back').onclick=returnToMain;
 $('soc-retry').onclick=()=>{void screen();initSound();start(true)};
@@ -1376,6 +1376,7 @@ function trackBallPath(d,b,tick){
 }
 function frame(now){
  if(document.hidden){previous=0;acc=0;requestAnimationFrame(frame);return;}
+ if(window.ZZScreenFX?.snapshotPlaying?.()){previous=now;acc=0;requestAnimationFrame(frame);return;}
  const dt=Math.min(.065,Math.max(0,(now-(previous||now))/1000));previous=now;
  if(resultHold>0&&state.z?.some(z=>z.cheer)&&!options.open){
   acc+=dt;
