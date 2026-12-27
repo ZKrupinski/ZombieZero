@@ -530,7 +530,9 @@
         "death:5": "004656b936cb3464783353fce0c48a357998161b27bc9204108a1830008ff039",
         "death:6": "4d7fc5c14b64066979d629f4a3a22c273f756967d125e4949ed65809457bc61f",
         "death:7": "0910c14348b68944bb02dc61f269f0b09f0e896fc184857b3bf0769a138a2ef7"
-      }
+      },
+      "foreground_rgb_mae": 2.904,
+      "foreground_rgb_psnr_db": 34.22
     },
     "right": {
       "file": "B01/B01_right.webp",
@@ -607,7 +609,9 @@
         "right:5": "a41c0565f12ce4f967ab0b8f4700e436c8f317ceafd07e2a093aaff0b84a3cf7",
         "right:6": "c706e15e137515077c1d46071eeb7f3e8ffac4f7758332e756d242ef5b7f84f0",
         "right:7": "a41c0565f12ce4f967ab0b8f4700e436c8f317ceafd07e2a093aaff0b84a3cf7"
-      }
+      },
+      "foreground_rgb_mae": 2.75,
+      "foreground_rgb_psnr_db": 34.73
     },
     "actions": {
       "file": "B01/B01_actions.webp",
@@ -800,7 +804,9 @@
         "critical:5": "090b785206e178aae241a4d9340c91a1c0d5803f1cf82f301c7cbe1bc9e31fb2",
         "critical:6": "631c0a0c2a473115126967d09703e8b3c3ab44842fbfb0737a73c3ecd036b93c",
         "critical:7": "89bc2687dcb8313e47b6e357148b31f7f36dd17afd6fb8447387e774e365c24d"
-      }
+      },
+      "foreground_rgb_mae": 2.91,
+      "foreground_rgb_psnr_db": 34.22
     },
     "props": {
       "file": "B01/B01_props.webp",
@@ -993,7 +999,9 @@
         "prop2:5": "976931b16dff3d6ffac244d8f6d6f5caa4ea2682ae86d412ef3f45b50b794d6f",
         "prop2:6": "c549eac614b8edb749aa7c03845bce50ac2e805940b4963afbf197369f51a556",
         "prop2:7": "ff6107d447d81717dbb9b75720c08cf295321351fec96c7637179e9153b1e02e"
-      }
+      },
+      "foreground_rgb_mae": 1.86,
+      "foreground_rgb_psnr_db": 38.33
     }
   },
   "proposed_game_height_px": 128,
@@ -1010,5 +1018,59 @@
     128.0,
     207.36
   ],
-  "suggested_cell_scale_at_game_height": 0.7665
+  "suggested_cell_scale_at_game_height": 0.7665,
+  "proposed_event_contract": {
+    "status": "visual_assets_only_gameplay_not_implemented",
+    "phase_ms": {
+      "anticipation": 1050,
+      "active": 850,
+      "recovery": 1200,
+      "cooldown_after_recovery": 7000
+    },
+    "direction": "lock announced world-space direction at anticipation; no tracking during activation",
+    "socket_coordinate_space": "pixel location within 256px sprite cell, apply fixed sprite placement transform and actor world position",
+    "A": {
+      "clip": "attack",
+      "events": [
+        {
+          "frame": 2,
+          "cue": "door fully opens; reveal core",
+          "socket_px": [
+            108.27,
+            182.7
+          ]
+        },
+        {
+          "frame": 3,
+          "cue": "cold container toss",
+          "socket_px": [
+            108.39,
+            175.72
+          ]
+        },
+        {
+          "frame": 6,
+          "cue": "door closes and freeze attack ends",
+          "socket_px": [
+            108.32,
+            182.33
+          ]
+        }
+      ]
+    },
+    "B": {
+      "clip": "special_b",
+      "event_frame": 3,
+      "socket_px": [
+        91.29,
+        185.44
+      ]
+    },
+    "prop_atlas": "B01/B01_props.webp",
+    "prop_suggested_display_px": 31,
+    "prop_variants": 3,
+    "runtime_caution": "Actual projectile release, collision, spawn, wind/pulse effect, invulnerability, and interruption handling remain future tested gameplay logic."
+  },
+  "runtime_preload_note": "Load only the upcoming/current boss. Decode main/right and required prop/action sheets before revealing stage; release previous boss assets when no active reference. Avoid eager loading all 12 bosses.",
+  "decoded_rgba_bytes_all_atlases": 20447232
 }

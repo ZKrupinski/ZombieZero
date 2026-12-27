@@ -3,7 +3,7 @@
 This script never synthesizes or alters animation geometry. Downsamples supersampling,
 packs, verifies cell alpha margins/decoded WebP, records hashes and pivots.
 """
-import argparse,json,hashlib,os,shutil
+import argparse,json,hashlib,os,shutil,math
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 P=argparse.ArgumentParser();P.add_argument('--frames',default='finalframes');P.add_argument('--out',default='deliverable');P.add_argument('--ids',default=','.join('B%02d'%i for i in range(1,13)));P.add_argument('--allow-partial',action='store_true');P.add_argument('--resume',action='store_true');A=P.parse_args()
@@ -45,6 +45,46 @@ def pack(id,kind,rows,cell=256):
  if actual.size!=out.size:raise AssertionError('Bad decoded WebP')
  if actual.getchannel('A').tobytes()!=out.getchannel('A').tobytes():raise AssertionError(f'WebP alpha changed: {web}')
  return {'file':f'{id}/{web.name}','master_png':f'{id}/{png.name}','cell':cell,'width':out.width,'height':out.height,'rows':rows,'sha256':sha(web),'png_sha256':sha(png),'bytes':web.stat().st_size,'alpha_min_margin':min(margins),'frame_bbox':bboxes,'unique_pixel_frames':different,'frame_pixel_hashes':hashes},out
+PROPSIZE={'B01':31,'B02':31,'B03':29,'B04':38,'B05':32,'B06':40,'B07':34,'B08':27,'B09':30,'B10':30,'B11':43,'B12':28}
+def enrich_metadata(md):
+ import numpy as np
+ id=md['id'];t=md['timing_ms'];events=md['special_move_proposal']['events']
+ # Runtime color compression quality over actual visible pixels (RGB under fully
+ # transparent pixels is irrelevant). Reject any alpha-channel changes.
+ for a in md['atlases'].values():
+  if 'foreground_rgb_mae' in a:continue
+  m=np.asarray(Image.open(masters/a['master_png']).convert('RGBA'))
+  w=np.asarray(Image.open(runtime/a['file']).convert('RGBA'))
+  assert np.array_equal(m[:,:,3],w[:,:,3]),(id,a['file'],'alpha mismatch')
+  mask=m[:,:,3]>8;delta=m[:,:,:3][mask].astype('float32')-w[:,:,:3][mask].astype('float32')
+  mae=float(np.abs(delta).mean());mse=float((delta**2).mean());psnr=10*math.log10(255**2/max(mse,1e-9))
+  if mae>7 or psnr<28:raise AssertionError((id,a['file'],'WebP color degradation',mae,psnr))
+  a['foreground_rgb_mae']=round(mae,3);a['foreground_rgb_psnr_db']=round(psnr,2)
+  c=a['cell']
+  for y in range(0,a['height'],c):
+   for x in range(0,a['width'],c):
+    al=w[y:y+c,x:x+c,3]
+    if any(v.any() for v in (al[:2],al[-2:],al[:,:2],al[:,-2:])):raise AssertionError((id,a['file'],'nonzero outer 2px alpha'))
+
+ md['proposed_event_contract']={
+  'status':'visual_assets_only_gameplay_not_implemented',
+  'phase_ms':dict(anticipation=t[0],active=t[1],recovery=t[2],cooldown_after_recovery=t[3]),
+  'direction':'lock announced world-space direction at anticipation; no tracking during activation',
+  'socket_coordinate_space':'pixel location within 256px sprite cell, apply fixed sprite placement transform and actor world position',
+  'A':{'clip':'attack','events':[dict(e,socket_px=md['event_socket_px']['attack'][e['frame']]) for e in events]},
+  'B':{'clip':'special_b','event_frame':md['special_b_proposal']['event_frame'],'socket_px':md['event_socket_px']['special_b'][md['special_b_proposal']['event_frame']]},
+  'prop_atlas':md['atlases']['props']['file'],'prop_suggested_display_px':PROPSIZE[id],
+  'prop_variants':len(md['atlases']['props']['rows']),
+  'runtime_caution':'Actual projectile release, collision, spawn, wind/pulse effect, invulnerability, and interruption handling remain future tested gameplay logic.'}
+ decoded=sum(v['width']*v['height']*4 for v in md['atlases'].values())
+ md['runtime_preload_note']='Load only the upcoming/current boss. Decode main/right and required prop/action sheets before revealing stage; release previous boss assets when no active reference. Avoid eager loading all 12 bosses.'
+ md['decoded_rgba_bytes_all_atlases']=decoded
+ return md
+def write_meta(md):
+ id=md['id'];enrich_metadata(md)
+ p=runtime/id/'manifest.json';p.write_text(json.dumps(md,ensure_ascii=False,indent=2))
+ (masters/id/'manifest.json').write_text(json.dumps(md,ensure_ascii=False,indent=2))
+ return md
 def complete(id):
  return (src/id/'meta.json').is_file() and all((src/id/f'{row}_{f:02}.png').is_file() for row in sum(CLIPS.values(),[]) for f in range(8))
 bosses=[]
@@ -56,7 +96,7 @@ for id in ids:
  if A.resume and old.is_file():
   old_meta=json.loads(old.read_text())
   if old_meta.get('atlases') and all(p.stat().st_mtime<=old.stat().st_mtime for p in (src/id).glob('*.png')) and all((runtime/v['file']).is_file() and sha(runtime/v['file'])==v['sha256'] and (masters/v['master_png']).is_file() and sha(masters/v['master_png'])==v['png_sha256'] for v in old_meta['atlases'].values()):
-   bosses.append(old_meta);print('REUSED VERIFIED',id,flush=True);continue
+   bosses.append(write_meta(old_meta));print('REUSED VERIFIED',id,flush=True);continue
  md=json.loads((src/id/'meta.json').read_text());md['atlases']={}
  for kind,rows in CLIPS.items():
   data,_=pack(id,kind,rows);md['atlases'][kind]=data
@@ -75,12 +115,11 @@ for id in ids:
  for key,coords in md['event_socket_px'].items():
   if len(coords)!=8 or any(not (0<=x<256 and 0<=y<256) for x,y in coords):raise AssertionError(f'Invalid socket {id} {key}')
  if md['motion_projected_bounds'] is None:raise AssertionError('Missing camera preflight')
- p=runtime/id/'manifest.json';p.write_text(json.dumps(md,ensure_ascii=False,indent=2))
- (masters/id/'manifest.json').write_text(json.dumps(md,ensure_ascii=False,indent=2))
+ write_meta(md)
  srcmodel=src/id/(id+'.blend')
  if srcmodel.is_file():shutil.copy2(srcmodel,model/srcmodel.name)
  bosses.append(md);print('VERIFIED',id,'frames',md['rendered_boss_frames'],md['rendered_prop_frames'],'margins',[v['alpha_min_margin'] for v in md['atlases'].values()],flush=True)
-index={'version':'2.1-boss-resource-stage','status':'staged_not_integrated','approved_concept':'canonical README v2.1 chapters 12–16','boss_ids':[m['id'] for m in bosses],'boss_frame_count':sum(m['rendered_boss_frames'] for m in bosses),'prop_frame_count':sum(m['rendered_prop_frames'] for m in bosses),'runtime_total_bytes':sum(v['bytes'] for m in bosses for v in m['atlases'].values()),'files':[{ 'id':m['id'],'manifest':m['id']+'/manifest.json'} for m in bosses]}
+index={'version':'2.1-boss-resource-stage','status':'staged_not_integrated','approved_concept':'canonical README v2.1 chapters 12–16','boss_ids':[m['id'] for m in bosses],'boss_frame_count':sum(m['rendered_boss_frames'] for m in bosses),'prop_frame_count':sum(m['rendered_prop_frames'] for m in bosses),'runtime_total_bytes':sum(v['bytes'] for m in bosses for v in m['atlases'].values()),'decoded_rgba_bytes_all_atlases':sum(m['decoded_rgba_bytes_all_atlases'] for m in bosses),'files':[{ 'id':m['id'],'manifest':m['id']+'/manifest.json'} for m in bosses]}
 (runtime/'manifest.json').write_text(json.dumps(index,indent=2))
 (qa/'aggregate.json').write_text(json.dumps(index,indent=2))
 # Contact sheet on warm studio surface at real source 256 and game test height; actions

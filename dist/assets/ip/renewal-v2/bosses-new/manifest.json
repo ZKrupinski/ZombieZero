@@ -5,13 +5,15 @@
   "boss_ids": [
     "B01",
     "B02",
+    "B03",
     "B05",
     "B06",
     "B09"
   ],
-  "boss_frame_count": 360,
-  "prop_frame_count": 72,
-  "runtime_total_bytes": 5519512,
+  "boss_frame_count": 432,
+  "prop_frame_count": 96,
+  "runtime_total_bytes": 6750402,
+  "decoded_rgba_bytes_all_atlases": 119537664,
   "files": [
     {
       "id": "B01",
@@ -20,6 +22,10 @@
     {
       "id": "B02",
       "manifest": "B02/manifest.json"
+    },
+    {
+      "id": "B03",
+      "manifest": "B03/manifest.json"
     },
     {
       "id": "B05",
