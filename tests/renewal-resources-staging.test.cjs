@@ -45,7 +45,7 @@ function packedPageCount(pool,side=1024){
  for(const d of walk.directions)for(const v of pool)for(let f=0;f<8;f++){
   const body=walk.body['C'+String(v.outfit).padStart(2,'0')].entries[d+'/'+f],
     face=walk.face.entries['A'+String(v.face).padStart(2,'0')+'/'+d],
-    hair=walk.hair.entries['H'+String(v.hair).padStart(2,'0')+'/'+d],
+    hair=walk.hair.entries['H'+String(v.hair>30?v.hair-30:v.hair>18?v.hair-18:v.hair).padStart(2,'0')+'/'+d],
     head=walk.head.entries[d],offset=walk.head_frame_offsets[d][f].map(Math.round),
     all=[[body,[0,0]],[head,offset],[face,offset],[hair,offset]];
   const x=Math.min(...all.map(([e,o])=>e.offset[0]+o[0])),y=Math.min(...all.map(([e,o])=>e.offset[1]+o[1])),
@@ -75,6 +75,7 @@ for(const [mode,start] of [['campaign',1],['mini',1],['fortress',1],['endless',5
   assert.equal(new Set(actors.slice(0,7).map(signature)).size,7,'small formations must contain differing appearances');
   if([0,3,8].includes(i))assert(parts.some(part=>bridgeApi.styleTier(part,pool[1][part])===tier),'new tier spotlight');
   if(i===0)assert(parts.every(part=>new Set(actors.map(v=>v[part])).size>=4),'early variety across every component');
+  assert(actors.some(v=>v.hair>=19&&v.hair<=30)&&actors.some(v=>v.hair>=31&&v.hair<=42),'red and yellow visible every stage');
  }
  assert.equal(seen.size,36);
 }
@@ -89,9 +90,21 @@ async function checkSingleAtlas(){
  let rejectLarge=false;
  const mock={document:{createElement(){return {width:0,height:0,getContext(){return {}}}}},async createImageBitmap(canvas){if(rejectLarge&&canvas.width===2048)throw Error('simulated 2048 bitmap unsupported');return {width:canvas.width,height:canvas.height,close(){}}}};
  vm.createContext(mock);vm.runInContext(rendererCode,mock);
- const Renderer=mock.ZZRenewalCatalog.RenewalRenderer;
+ const Renderer=mock.ZZRenewalCatalog.RenewalRenderer,api=mock.ZZRenewalCatalog;
+ const srcHair=api.expandHairManifest(walk);assert.equal(srcHair.hair_ids.length,42);
+ for(const kind of ['walk','hit','brain','death']){const raw=kind==='walk'?walk:read(kind,kind+'_manifest.json'),expanded=api.expandHairManifest(raw),oldPack=kind==='walk'?raw.hair:raw.packs.hair,pack=kind==='walk'?expanded.hair:expanded.packs.hair;
+  for(const [k,e] of Object.entries(oldPack.entries)){const match=/^H(\d\d)\/(.+)$/.exec(k);if(!match||Number(match[1])>12)continue;const source=Number(match[1]);for(const [delta,tone] of [[18,'red'],[30,'gold']]){const alias=pack.entries['H'+String(source+delta).padStart(2,'0')+'/'+match[2]];assert(alias);assert.deepEqual(Array.from(alias.rect),Array.from(e.rect));assert.deepEqual(Array.from(alias.offset),Array.from(e.offset));assert.equal(alias.empty,e.empty);assert.equal(alias.hairTone,tone);assert.equal(alias.hairSource,source);}}
+ }
+ const seeded=new Uint8ClampedArray([60,50,40,255,100,90,80,127,0,0,0,0]);for(const tone of ['red','gold']){const p=new Uint8ClampedArray(seeded);api.recolorHairPixels(p,1,tone);assert.equal(p[3],255);assert.equal(p[7],127);assert.deepEqual(Array.from(p.slice(8)),[0,0,0,0]);assert(p[0]>p[1]&&p[0]>p[2]);if(tone==='red')assert(p[1]<100);else assert(p[1]>110);}
+ const tie=new Uint8ClampedArray([220,80,90,255]);api.recolorHairPixels(tie,11,'gold');assert.deepEqual(Array.from(tie),[220,80,90,255]);
+ // Check actual layer routing and cache reuse, including on a skin-1 actor.
+ let reads=0,blits=0;mock.document.createElement=()=>({width:0,height:0,getContext(){return {drawImage(){},getImageData(){reads++;return{data:new Uint8ClampedArray([65,65,65,255])}},putImageData(){}}}});
+ const rr=new Renderer(walk,{[walk.hair.file]:{}});rr.warmHair(rr.m.hair,'H19/front');rr.warmHair(rr.m.hair,'H19/front');assert.equal(reads,1);
+ assert(rr.layer({drawImage(){blits++}},rr.m.hair,'H19/front',1,null,0,0,1));assert.equal(reads,1);assert.equal(blits,1);
+ const hairSeen=new Set();
  for(const [mode,start] of [['campaign',1],['mini',1],['fortress',1],['endless',51]])for(let j=0;j<50;j++){
   const stage=start+j,pool=bridgeApi.stageCohort(bridgeApi.wardrobeBank(stage,mode),stage,mode);
+  for(const v of pool)hairSeen.add(v.hair);
   const r=new Renderer(walk,{});r.walkAvailable=()=>true;let painted=0;r.drawLayers=()=>{painted++;return true};
   r.cache.set('mock-crop',{});r.cacheBytes=100;
   assert.equal(await r.warmPackedSprites(pool),504);assert.equal(painted,504);
@@ -101,9 +114,10 @@ async function checkSingleAtlas(){
   for(const d of walk.directions)for(const v of pool)for(let f=0;f<8;f++)assert(r.draw(ctx,v,d,f,100,90,.55));
   assert.equal(draws,504);assert.equal(r.stats.packedHits,504);
  }
+ assert.equal(hairSeen.size,42,'all original and color variant styles appear across the four modes');
  rejectLarge=true;const r=new Renderer(walk,{});r.walkAvailable=()=>true;r.drawLayers=()=>true;
  const pool=bridgeApi.stageCohort(bridgeApi.wardrobeBank(1,'mini'),1,'mini');
  assert.equal(await r.warmPackedSprites(pool),504);assert.equal(r.packedPages.length,4);assert.equal(r.packedBytes,16*1024*1024);
- console.log('V24: exact 200 stage cohort single-page packing, packed draw routing and 4-page fallback verified');
+ console.log('V25: 42 hair styles, alpha-preserving color aliases across walk/hit/brain/death; exact 200 stage single-page packing and 4-page fallback verified');
 }
 checkSingleAtlas().catch(err=>{console.error(err);process.exitCode=1});

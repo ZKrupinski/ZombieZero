@@ -19,7 +19,7 @@ const modeIndex={campaign:0,mini:1,fortress:2,endless:0};
 const STYLE_TIERS=Object.freeze({
  outfit:[[1,2,3,4,5,12,14,17],[6,7,10,11,13,15,16,18,20,24],[8,9,19,21,22,23,25,31,34,35],[26,27,28,29,30,32,33,36]],
  face:[[1,2,3,4,5,6,9,12,15,19,20,32],[7,8,10,11,14,17,18,21,23,24,27,28,30,34,35,36],[13,16,22,25,29,31],[26,33]],
- hair:[[1,13,14,15],[2,4,6,7,10,16,17,18],[3,5,9,11],[8,12]],
+ hair:[[1,13,14,15],[2,4,6,7,10,16,17,18,19,20,22,24,25,28,31,32,34,36,37,40],[3,5,9,11,21,23,27,29,33,35,39,41],[8,12,26,30,38,42]],
  skin:[[1],[2,3,5,6,7],[4],[8]]
 });
 const BASE_STYLE={outfit:1,face:4,hair:1,skin:1};
@@ -61,6 +61,14 @@ function stageCohort(ids,number,mode){
   for(let attempt=0;attempt<64;attempt++){
    v={...BASE_STYLE};const pair=pairs[(i-1)%pairs.length],parts=(i%4===0)?[...pair,['outfit','face','hair','skin'].filter(p=>!pair.includes(p))[i%2]]:pair;
    for(let j=0;j<parts.length;j++){const part=parts[j];v[part]=poolElement(part,tier,n,ids,seed,i+j*77+attempt*251);}
+   // Make both colors visible early, on different hairstyles, not only
+   // on the classic square cap. Preserve the rest of each look and its tier.
+   if([2,3,6,7].includes(i)){
+    const eligible=[1,2,4,6,7,10,...(tier>=2?[3,5,9,11]:[]),...(tier>=3?[8,12]:[])];
+    const offset=Math.floor(randomIndex(seed,0x52ba)*eligible.length);
+    const geometry=eligible[(offset+([2,3,6,7].indexOf(i)))%eligible.length];
+    v.hair=geometry+([2,7].includes(i)?18:30);
+   }
    if(i===1&&[1,4,9].includes(n)){
     const featured=['outfit','hair','skin'][(modeIndex[mode]||0)%3];
     const opts=STYLE_TIERS[featured][tier].filter(x=>featured!=='outfit'||ids.includes(x));
@@ -167,11 +175,12 @@ function requestSoccer(){
   ]);
   const variants=Array.from({length:10},(_,i)=>soccerVariant({id:i}));
   if(!variants.every(v=>state.hit.available(v,'hit')&&wm.directions.every(d=>state.walk.walkAvailable(v,d,0))))throw Error('Incomplete green soccer sprites');
+  state.walk.warmActors(variants.flatMap(v=>wm.directions.map(d=>({v,d}))));state.hit.warmMotion(variants);
   state.status='ready';return true;
  }).catch(err=>{state.status='failed';lastFailure=String(err);return false;});
  return state.promise;
 }
-function soccerVariant(p){const raw=Number.isFinite(p.id)?Math.floor(p.id):0,i=Math.abs(raw);return{outfit:1,face:[4,4,1,2,3,5,6,9,12,15][i%10],hair:[1,1,1,13,14,1,15,1,1,13][i%10],skin:1};}
+function soccerVariant(p){const raw=Number.isFinite(p.id)?Math.floor(p.id):0,i=Math.abs(raw);return{outfit:1,face:[4,4,1,2,3,5,6,9,12,15][i%10],hair:[1,19,31,20,32,1,24,36,15,13][i%10],skin:1};}
 function drawSoccer(ctx,p,pose,step,scale){
  if(!soccer||soccer.status!=='ready')return false;
  const v=soccerVariant(p);scale*=soccer.walk.m.recommended_game_scale/.54455;

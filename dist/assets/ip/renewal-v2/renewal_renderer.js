@@ -8,9 +8,42 @@
   function fitBounds(ctx, canvas, originX, originY, scale, off) {
     ctx.drawImage(canvas, originX + off[0] * scale, originY + off[1] * scale, canvas.width * scale, canvas.height * scale);
   }
+  // H19..H30 = red, H31..H42 = golden yellow, for all H01..H12
+  // silhouette sources. Aliases use identical alpha, bounds and per-motion
+  // offsets. Only the isolated hair pixels change at stage warmup.
+  const HAIR_LUMA=[[46,55,107],[102,109,140],[203,211,224],[59,65,114],[146,158,171],[56,65,113],[61,65,105],[96,107,141],[230,240,250],[77,84,108],[147,158,176],[85,92,128]];
+  const HAIR_RAMP={red:[[113,23,25],[183,44,43],[244,100,83]],gold:[[143,88,22],[233,183,48],[255,237,122]]};
+  function expandHair(pack){
+    if(!pack)return pack;
+    const entries={...pack.entries};
+    for(const [key,e] of Object.entries(pack.entries)){
+      const match=/^H(\d\d)\/(.+)$/.exec(key);if(!match)continue;
+      const source=Number(match[1]);if(source<1||source>12)continue;
+      for(const [delta,tone] of [[18,'red'],[30,'gold']])entries['H'+String(source+delta).padStart(2,'0')+'/'+match[2]]={...e,hairSource:source,hairTone:tone};
+    }
+    return {...pack,entries};
+  }
+  function expandHairManifest(m){
+    if(m.hair)return {...m,...(Array.isArray(m.hair_ids)?{hair_ids:[...m.hair_ids.filter(n=>n<=18),...Array.from({length:24},(_,i)=>i+19)]}:{}),hair:expandHair(m.hair)};
+    if(m.packs?.hair)return {...m,packs:{...m.packs,hair:expandHair(m.packs.hair)}};
+    return m;
+  }
+  function recolorHairPixels(data,source,tone){
+    const [lo,mid,hi]=HAIR_LUMA[source-1],ramp=HAIR_RAMP[tone];
+    for(let i=0;i<data.length;i+=4){
+      if(data[i+3]===0)continue;
+      const r=data[i],g=data[i+1],b=data[i+2];
+      // Preserve H11's existing red hair ties (separate material).
+      if(source===11&&r>g*1.6&&b>g*.7)continue;
+      const l=.2126*r+.7152*g+.0722*b;
+      const dark=l<mid,u=Math.min(1.25,Math.abs(l-mid)/Math.max(dark?mid-lo:hi-mid,12));
+      for(let c=0;c<3;c++)data[i+c]=Math.max(0,Math.min(255,Math.round(ramp[1][c]+u*(ramp[dark?0:2][c]-ramp[1][c]))));
+    }
+    return data;
+  }
   class RenewalRenderer {
     constructor(manifest, imageMap, opts = {}) {
-      this.m = manifest; this.images = imageMap; this.cache = new Map(); this.cacheBytes = 0;
+      this.m = expandHairManifest(manifest); this.images = imageMap; this.cache = new Map(); this.cacheBytes = 0;
       this.maxBytes = opts.maxBytes || 12 * 1024 * 1024; this.maxEntries = opts.maxEntries || 2048;
       this.baseline = rgb(manifest.palette[0]); this.tints = manifest.palette.map(rgb).map(x => x.map((v, i) => v / this.baseline[i]));
       this.stats = { hits: 0, misses: 0, evictions: 0, paints: 0, compositeHits: 0 };
@@ -47,9 +80,19 @@
       }
       cx.putImageData(im,0,0);return this.add(k,cv);
     }
+    tintedHair(meta,key){
+      const e=meta.entries[key],k='hair:'+meta.file+':'+e.rect.join(',')+':'+e.hairSource+':'+e.hairTone;
+      const found=this.cache.get(k);if(found){this.touch(k,found);this.stats.hits++;return found;}
+      this.stats.misses++;
+      const [x,y,w,h]=e.rect,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(this.images[meta.file],x,y,w,h,0,0,w,h);
+      const im=cx.getImageData(0,0,w,h);recolorHairPixels(im.data,e.hairSource,e.hairTone);cx.putImageData(im,0,0);return this.add(k,cv);
+    }
+    warmHair(meta,key){const e=meta?.entries[key];if(e?.hairTone&&!e.empty)this.tintedHair(meta,key);}
     layer(ctx, meta, key, p, skinMode, x, y, scale, dx=0, dy=0) {
       const e = meta.entries[key]; if (!e) return false;if(e.empty)return true;const [sx,sy,sw,sh]=e.rect, [ox,oy]=e.offset;
-      if (skinMode && p!==1) {
+      if(e.hairTone)fitBounds(ctx,this.tintedHair(meta,key),x,y,scale,[ox+dx,oy+dy]);
+      else if (skinMode && p!==1) {
         fitBounds(ctx,this.tinted(meta,key,p,skinMode==='mask'),x,y,scale,[ox+dx,oy+dy]);
       } else ctx.drawImage(this.images[meta.file],sx,sy,sw,sh,x+(ox+dx)*scale,y+(oy+dy)*scale,sw*scale,sh*scale);
       return true;
@@ -83,8 +126,6 @@
         page.items.push({key,v,d,x,y,w,h:hh,sx:page.sx,sy:page.sy});
         page.sx+=w+4;page.row=Math.max(page.row,hh);
       }
-      const expected=variants.length*dirs.length*8;
-      if(side===2048&&groups.reduce((n,g)=>n+g.items.length,0)!==expected)return this.warmPackedSprites(variants,dirs,false);
       for(const group of groups){
         const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;
         const cx=canvas.getContext('2d');this.headPages.push(canvas);this.headPageBytes+=side*side*4;
@@ -177,7 +218,7 @@
     }
     // Scene prewarm: only directions used by actual actors, avoiding warmup of every palette×outfit×direction.
     warmActors(actors) {
-      const seen=new Set();for(const {v,d} of actors){const p=v.skin;if(p===1)continue;const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0');if(!this.m.body[c])continue;
+      const seen=new Set();for(const {v,d} of actors){this.warmHair(this.m.hair,'H'+String(v.hair).padStart(2,'0')+'/'+d);const p=v.skin;if(p===1)continue;const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0');if(!this.m.body[c])continue;
         const bodyKey=c+':'+d+':'+p;if(!seen.has(bodyKey)){seen.add(bodyKey);for(let f=0;f<8;f++)this.tinted(this.m.body[c],d+'/'+f,p,true);}
         const headKey='head:'+d+':'+p;if(!seen.has(headKey)){seen.add(headKey);this.tinted(this.m.head,d,p,false);}
         const faceKey=a+':'+d+':'+p;if([8,28].includes(v.face)&&!seen.has(faceKey)){seen.add(faceKey);this.tinted(this.m.face,a+'/'+d,p,true);}
@@ -197,7 +238,7 @@
     available(v,kind){const m=this.m,c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0');if(!m.kinds.includes(kind))return false;const vk=[c,a,h,v.skin,kind].join(':');if(this.motionReadyCache.has(vk))return this.motionReadyCache.get(vk);const required=[[m.packs[c],c,'mask'],[m.packs.head,'HEAD','full'],[this.facePack(v.face),a,[8,28].includes(v.face)?'mask':null],[m.packs.hair,h,null],...(m.packs.brain?[[m.packs.brain,'BRAIN',null]]:[]),...(m.packs.burst?[[m.packs.burst,'BURST',null]]:[])];let ok=true;for(const [meta,id,mode] of required){if(!this.imageReady(meta,v.skin,mode)){ok=false;break;}for(let f=0;f<m.frames;f++)if(!meta.entries[id+'/'+kind+'/'+f]){ok=false;break;}if(!ok)break;}this.motionReadyCache.set(vk,ok);return ok;}
     drawMotion(ctx,v,kind,f,footX,footY,scale){const m=this.m;if(!this.available(v,kind))return false;f=Math.max(0,Math.min(m.frames-1,Math.floor(f)));const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0'),p=v.skin,x=footX-m.foot_anchor[0]*scale,y=footY-m.foot_anchor[1]*scale;const k=id=>id+'/'+kind+'/'+f;
       if(m.packs.burst)this.layer(ctx,m.packs.burst,k('BURST'),p,null,x,y,scale);this.layer(ctx,m.packs[c],k(c),p,'mask',x,y,scale);this.layer(ctx,m.packs.head,k('HEAD'),p,'full',x,y,scale);this.layer(ctx,this.facePack(v.face),k(a),p,[8,28].includes(v.face)?'mask':null,x,y,scale);if(m.packs.brain)this.layer(ctx,m.packs.brain,k('BRAIN'),p,null,x,y,scale);this.layer(ctx,m.packs.hair,k(h),p,null,x,y,scale);return true;}
-    warmMotion(variants){const seen=new Set();for(const v of variants)for(const kind of this.m.kinds){if(!this.available(v,kind)||v.skin===1)continue;const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0');for(let f=0;f<this.m.frames;f++)for(const [meta,id,mask] of [[this.m.packs[c],c,true],[this.m.packs.head,'HEAD',false],...( [8,28].includes(v.face)?[[this.facePack(v.face),a,true]]:[])]){const k=id+'/'+kind+'/'+f,key=keyFor(meta,k,v.skin);if(seen.has(key)||meta.entries[k]?.empty)continue;seen.add(key);this.tinted(meta,k,v.skin,mask);}}}
+    warmMotion(variants){const seen=new Set();for(const v of variants)for(const kind of this.m.kinds){if(!this.available(v,kind))continue;const h='H'+String(v.hair).padStart(2,'0');for(let f=0;f<this.m.frames;f++)this.warmHair(this.m.packs.hair,h+'/'+kind+'/'+f);if(v.skin===1)continue;const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0');for(let f=0;f<this.m.frames;f++)for(const [meta,id,mask] of [[this.m.packs[c],c,true],[this.m.packs.head,'HEAD',false],...( [8,28].includes(v.face)?[[this.facePack(v.face),a,true]]:[])]){const k=id+'/'+kind+'/'+f,key=keyFor(meta,k,v.skin);if(seen.has(key)||meta.entries[k]?.empty)continue;seen.add(key);this.tinted(meta,k,v.skin,mask);}}}
   }
   async function loadMotion(manifest,src,opts={}){const names=new Set();const filter=opts.outfitIds?new Set(opts.outfitIds.map(i=>'C'+String(i).padStart(2,'0'))):null;for(const [key,p] of Object.entries(manifest.packs)){if(filter&&/^C\d+$/.test(key)&&!filter.has(key))continue;names.add(p.file);if(p.mask_file)names.add(p.mask_file);}const images={};await Promise.all([...names].map(name=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[name]=im;resolve()};im.onerror=()=>reject(new Error('Unable to decode '+name));im.src=src(name)})));return new RenewalMotionRenderer(manifest,images,opts);}
   async function load(manifest, src, opts={}) {
@@ -205,5 +246,5 @@
     const images={};await Promise.all([...names].map(name=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[name]=im;resolve()};im.onerror=()=>reject(new Error('Unable to decode '+name));im.src=src(name)})));
     return new RenewalRenderer(manifest,images,opts);
   }
-  global.ZZRenewalCatalog={RenewalRenderer,RenewalMotionRenderer,load,loadMotion};
+  global.ZZRenewalCatalog={RenewalRenderer,RenewalMotionRenderer,load,loadMotion,expandHairManifest,recolorHairPixels};
 })(typeof window!=='undefined'?window:globalThis);
