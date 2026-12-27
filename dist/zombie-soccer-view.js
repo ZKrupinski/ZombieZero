@@ -1129,7 +1129,7 @@ function drawSuperSupport(){
   }
  }
 }
-// Only keepers, balls and reflected light use the soft bitmap stamps.
+// Balls and reflected light use soft bitmap stamps. All actors have angular contact shadows.
 const pitchSurface=Object.freeze({
  park:[.18,1.00],junkyard:[.54,.95],rooftop:[.42,1.06],
  frost:[.91,.82],desert:[.13,1.13],sewer:[.68,1.0],
@@ -1174,6 +1174,14 @@ function zombieFootprint(x,y,w,d,alpha){
  g.lineTo(x-w,y-d*.10);
  g.closePath();g.fill();
 }
+function keeperFootprint(k,strength){
+ // Keep the wheel contact anchored to the rendered bitmap baseline for both
+ // teams. Width follows the same matched art cap used by actor(), not the
+ // collision radius or swinging racket, so the shadow never pulses with poses.
+ const span=k.widthCap||78;
+ const foot=k.y+(k.team?S.AWAY_ANCHOR:0)*nativeY;
+ zombieFootprint(k.x,foot-7.5*nativeY,span*.46,11.5*span/78,.33*strength);
+}
 function groundShadows(surface,zombiePoses,balls,fading){
  const [,strength]=surface;
  g.save();cropGround();
@@ -1192,12 +1200,10 @@ function groundShadows(surface,zombiePoses,balls,fading){
   const w=(z.boss!=null?(z.boss===2?53:62):z.kind<3?campaignZombie[z.kind]:43)*campaignRatio*.44;
   zombieFootprint(x,y,w,9.5*campaignRatio,.31*strength);
  }
+ // The goalkeepers use the same fixed-light, two-layer polygon footprint;
+ // do not add the old three overlapping radial stamps.
+ for(const k of state.keep)keeperFootprint(k,strength);
  g.restore();
- for(const k of state.keep){
-  const w=k.widthCap||78,y=k.y+(k.team?S.AWAY_ANCHOR:0)*nativeY;
-  groundBlot('#0a0d16',k.x+(k.x<W*.5?4:-4),y+3*nativeY,w*.55,13,.44*strength);
-  for(const side of [-1,1])groundBlot('#0a0d16',k.x+side*w*.24,y,w*.19,6.3,.49*strength);
- }
  for(const b of balls)ballGroundShadow(b,ballStampSize(b),1,strength);
  for(const f of fading)ballGroundShadow(f.b,f.size,f.fade,strength);
  g.restore();

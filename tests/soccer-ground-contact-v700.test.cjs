@@ -13,10 +13,10 @@ const ctx=vm.createContext({g,document,W:480,H:760,nativeY:1,S:{AWAY_ANCHOR:22},
 vm.runInContext(s.slice(s.indexOf('const pitchSurface='),s.indexOf('function render(){')),ctx);
 const run=v=>vm.runInContext(v,ctx);
 run("groundShadows(pitchSurface.park,new Map([[samples.z,{dx:0,dy:0,angle:0}]]),[samples.b,samples.ghost],[])");
-assert.equal(events.filter(e=>e[0]==='stamp').length,8,'three per keeper + two for in-play ball; no net leak');
-assert.equal(events.filter(e=>e[0]==='path').length,2,'hard contact and cast polygons');
+assert.equal(events.filter(e=>e[0]==='stamp').length,2,'only the in-play ball retains two soft stamps; no keeper blur or net leak');
+assert.equal(events.filter(e=>e[0]==='path').length,6,'two hard contact and cast polygons each for one zombie and both keepers');
 assert.deepEqual(events[0],['bounds',44,60,392,640]);
-assert.equal(gradient.length,1,'all contacts reuse a single cached shadow bitmap');
+assert.equal(gradient.length,1,'ball contacts reuse a single cached shadow bitmap');
 events.length=0;
 run("groundBallLight(pitchSurface.park,[samples.b],[])");
 assert.equal(events.filter(e=>e[0]==='ball').length,0,'rough turf has no mirror-image copy');

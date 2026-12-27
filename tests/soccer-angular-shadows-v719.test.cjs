@@ -17,4 +17,19 @@ for(let kind=0;kind<11;kind++)for(const x of [100,240,380])for(const nativeY of 
   const [tx,ty]=paths[i+2][j];assert(Math.abs(px-tx)<1e-6&&Math.abs(py-foot-(ty-foot)*nativeY)<1e-6);
  });
 }
-console.log('PASS angular shadows match campaign for all 11 clubs, both halves, midfield and three display ratios');
+// Assert both keeper shadows use actual straight-sided contact and cast paths,
+// anchored to the identical top/bottom bitmap wheel baseline at all display ratios.
+ctx.S={AWAY_ANCHOR:22};
+for(const team of [0,1])for(const span of [60,74,78,90])for(const x of [100,240,380])for(const nativeY of [.7,1,1.4]){
+ paths.length=0;ctx.nativeY=nativeY;
+ const k={team,widthCap:span,x,y:team?95:665};
+ ctx.state.keep=[k];
+ ctx.groundShadows([.2,1],new Map(),[],[]);
+ assert.deepEqual(paths.map(p=>p.length),[5,6],'keeper casts precisely two angular polygons, no oval stamps');
+ const foot=k.y+((team?22:0)-7.5)*nativeY;
+ ctx.drawHardGroundShadow(x,foot,span*.92,11.5*span/78,true,.33);
+ for(let i=0;i<2;i++)paths[i].forEach(([px,py],j)=>{
+  const [tx,ty]=paths[i+2][j];assert(Math.abs(px-tx)<1e-6&&Math.abs(py-foot-(ty-foot)*nativeY)<1e-6);
+ });
+}
+console.log('PASS angular shadows match campaign for all 11 clubs and both keeper wheel baselines at three display ratios');
