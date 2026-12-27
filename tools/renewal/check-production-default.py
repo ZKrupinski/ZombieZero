@@ -65,6 +65,22 @@ with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
         ctx,page,errors,bad=setup(browser)
+        page.locator("#radio-open").wait_for(state="visible",timeout=90000)
+        page.locator("#radio-open").click(force=True,timeout=60000)
+        page.locator("#claw-canvas").wait_for(state="visible",timeout=90000)
+        page.wait_for_function("document.querySelector('#radio-dialog').open && ZZCrane.shapes(ZZCrane.mascotLookKey(23)).length>0",timeout=90000)
+        result=page.evaluate("""()=>{const C=ZZCrane,keys=Array.from({length:24},(_,i)=>C.visualKey('z_green_zombie','0-mix-'+i));
+          const silhouettes=keys.map(k=>JSON.stringify(C.shapes(k)));
+          const d=ZZProgression.garage(),board=d.crane;
+          return {keys,distinct:new Set(silhouettes).size,allMasks:keys.every(k=>k.startsWith('z_green_zombie@')&&C.shapes(k).length>0),bodies:board.bodies.length,stock:C.ZOMBIES.length,
+             green:board.bodies.filter(v=>v.id==='z_green_zombie').map(v=>C.visualKey(v.id,v.serial)),coins:d.tickets,credits:d.craneCredits};}""")
+        assert result["allMasks"] and len(set(result["keys"]))==24 and result["distinct"]>=8,result
+        assert result["bodies"]>0 and result["stock"]==15 and result["coins"]==10 and result["credits"]==0,result
+        # Verify actual draw loop, not only the manifest: canvas is painted and shows stock.
+        page.wait_for_function("""()=>{const c=document.getElementById('claw-canvas'),d=c.getContext('2d').getImageData(50,200,400,300).data;return d.some((v,i)=>i%4===3&&v>0)}""",timeout=15000)
+        print("V731 ACTUAL CLAW",result,flush=True)
+        page.locator("#radio-close").click(force=True,timeout=60000)
+        page.wait_for_function("!document.querySelector('#radio-dialog').open && mode==='menu'",timeout=30000)
         for selector,name in [("#start","campaign"),("#mini-horde","mini"),("#fortress-horde","fortress"),("#endless","endless")]:
             enter(page,selector,name)
         page.locator("#soccer-entry").click(force=True,timeout=60000)
