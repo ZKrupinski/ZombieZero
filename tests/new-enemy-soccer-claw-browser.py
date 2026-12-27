@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 arg=argparse.ArgumentParser()
 arg.add_argument('--repo',default='.')
 arg.add_argument('--out',default='enemy-mode-qa')
+arg.add_argument('--scenario',choices=['soccer-early-desktop','soccer-late-mobile','soccer-fallback','claw-mobile','claw-desktop','claw-fallback'])
 a=arg.parse_args()
 repo=Path(a.repo).resolve();out=Path(a.out).resolve();out.mkdir(parents=True,exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -94,6 +95,7 @@ def patch_crane(context):
 
 def open_menu(page,mobile,errors):
     page.goto(url+'/?lang=en',wait_until='domcontentloaded',timeout=120000)
+    print('title loaded',mobile,page.url,flush=True)
     if mobile:
       page.locator('#boot-start').tap(timeout=120000)
     else:
@@ -101,9 +103,11 @@ def open_menu(page,mobile,errors):
       with page.expect_popup(timeout=120000) as popup:
        page.locator('#boot-start').click(timeout=120000)
       page=popup.value
+      print('desktop popup',page.url,flush=True)
       page.on('pageerror',lambda exc:errors.append(str(exc)))
     page.wait_for_selector('html.zz-boot-complete',timeout=120000,state='attached')
-    page.locator('#radio-open').wait_for(state='visible',timeout=120000)
+    page.locator('#radio-open').wait_for(state='visible',timeout=90000)
+    print('lobby ready',page.url,flush=True)
     return page
 
 def canvas_has_alpha(page,selector):
@@ -117,7 +121,8 @@ def soccer(browser,stage,mobile,fail_asset=False,embedded=True):
     if fail_asset:ctx.route(re.compile(r'/assets/ip/renewal-v2/(?:elites-new|bosses-new)/'),lambda route:route.abort())
     p=ctx.new_page();errors=[];p.on('pageerror',lambda exc:errors.append(str(exc)))
     if embedded:
-      p=open_menu(p,mobile,errors);p.locator('#soccer-entry').click(timeout=120000)
+      p=open_menu(p,mobile,errors);p.locator('#soccer-entry').click(timeout=90000)
+      print('soccer clicked',flush=True)
       p.wait_for_function("""()=>[...document.querySelectorAll('iframe')].some(f=>f.contentWindow?.__zzSoccerQA?.().hasMatch)""",timeout=120000)
       f=next(f for f in p.frames if 'zombie-soccer.html' in f.url)
     else:
@@ -125,7 +130,7 @@ def soccer(browser,stage,mobile,fail_asset=False,embedded=True):
       f=p.main_frame
       f.wait_for_function('()=>window.__zzSoccerQA?.().hasMatch',timeout=120000)
     f.wait_for_function('()=>window.__zzSoccerQA?.().canvasVisible&&window.__zzSoccerQA?.().phase==="play"',timeout=120000)
-    q=f.evaluate('window.__zzSoccerQA()');new=set(z['id'] for z in q['z'] if z['id'])
+    q=f.evaluate('window.__zzSoccerQA()');print('soccer reveal',q,flush=True);new=set(z['id'] for z in q['z'] if z['id'])
     assert len(q['z'])==10 and q['contrast'] and q['playing'] and q['canvasVisible'],q
     assert q['ready'] and set(q['draw'])>=new and set(q['shadow'])>=new,q
     assert q['keeps'][1]['width']<=q['keeps'][0]['width'] and 0<q['time']<=90,q
@@ -149,8 +154,10 @@ def cabinet(browser,mobile,fail_asset=False):
     install_seed(ctx,save_fixture(True));patch_crane(ctx)
     if fail_asset:ctx.route(re.compile(r'/assets/ip/renewal-v2/(?:elites-new|bosses-new)/'),lambda route:route.abort())
     p=ctx.new_page();errors=[];p.on('pageerror',lambda exc:errors.append(str(exc)))
-    p=open_menu(p,mobile,errors);p.locator('#radio-open').click(timeout=120000)
-    p.locator('#radio-dialog[open]').wait_for(timeout=120000)
+    p=open_menu(p,mobile,errors);p.locator('#radio-open').click(timeout=90000)
+    print('claw clicked',flush=True)
+    p.locator('#radio-dialog[open]').wait_for(timeout=90000)
+    print('claw dialog open',flush=True)
     p.wait_for_function('()=>window.ZZProgression.garage().craneCaughtCounts["z_trash-bag"]===20',timeout=120000)
     g=p.evaluate("""()=>{const d=ZZProgression.garage(),c=ZZCrane;return {
       nuts:d.craneNuts,credits:d.craneCredits,tickets:d.tickets,rewards:d.crane.last?.rewards,
@@ -159,6 +166,7 @@ def cabinet(browser,mobile,fail_asset=False):
       body:d.crane.bodies.map(v=>({id:v.id,serial:v.serial,look:c.visualKey(v.id,v.serial),shape:c.shapes(c.visualKey(v.id,v.serial)).length})),
       prizeIds:c.ZOMBIES.length
     }}""")
+    print('claw reward',g,flush=True)
     assert g['nuts']==15 and g['credits']==0 and g['tickets']==10 and g['remaining']==0 and g['excludedFromRegular'],g
     assert g['prizeIds']==15 and g['count']==20 and len(g['body'])>=2,g
     assert g['rewards'][0]['id']=='z_trash-bag' and g['rewards'][0]['nuts']==3,g
@@ -183,6 +191,9 @@ def cabinet(browser,mobile,fail_asset=False):
       # reload. The init script seeds only once per context.
       p.locator('#radio-close').click()
       p.reload(wait_until='domcontentloaded',timeout=120000)
+      # Mobile intentionally returns to the title after reload. The desktop
+      # zzGameWindow=1 popup auto-enters the lobby.
+      if mobile:p.locator('#boot-start').tap(timeout=120000)
       p.wait_for_selector('html.zz-boot-complete',timeout=120000,state='attached')
       p.locator('#radio-open').click(timeout=120000)
       p.locator('#radio-dialog[open]').wait_for(timeout=120000)
@@ -196,12 +207,29 @@ reports=[]
 try:
  with sync_playwright() as pw:
   browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-  for args in [(1,False,False,True),(8,True,False,True),(8,True,True,False)]:
-   r=soccer(browser,*args);reports.append(r);print(r['label'],r['newIds'],flush=True)
-  for args in [(True,False),(False,False),(True,True)]:
-   r=cabinet(browser,*args);reports.append(r);print(r['label'],r['state']['rewards'],flush=True)
+  cases=[
+   ('soccer-early-desktop',soccer,(1,False,False,True)),
+   ('soccer-late-mobile',soccer,(8,True,False,True)),
+   ('soccer-fallback',soccer,(8,True,True,False)),
+   ('claw-mobile',cabinet,(True,False)),
+   ('claw-desktop',cabinet,(False,False)),
+   ('claw-fallback',cabinet,(True,True)),
+  ]
+  for name,fn,args in cases:
+   if a.scenario and a.scenario!=name:continue
+   print('SCENARIO',name,flush=True)
+   try:
+    r=fn(browser,*args);reports.append(r);print('PASS',r['label'],flush=True)
+   except Exception:
+    for ci,ctx in enumerate(browser.contexts):
+     for pi,page in enumerate(ctx.pages):
+      try:
+       print('FAILURE PAGE',page.url,page.evaluate("()=>({ready:document.readyState,classes:document.documentElement.className,visible:Array.from(document.querySelectorAll('button')).filter(b=>b.offsetWidth&&b.offsetHeight).map(b=>b.id||b.textContent.slice(0,30)).slice(0,24)})"),flush=True)
+       page.screenshot(path=str(out/(f'{name}-failure-{ci}-{pi}.png')),timeout=12000)
+      except Exception as exc:print('failure capture',str(exc),flush=True)
+    raise
   browser.close()
 finally:
  server.shutdown()
  (out/'mode-qa.json').write_text(json.dumps({'fixture_only':True,'physical_device_fps_verified':False,'reports':reports},indent=2),encoding='utf8')
-assert len(reports)==6
+assert len(reports)==(1 if a.scenario else 6)
