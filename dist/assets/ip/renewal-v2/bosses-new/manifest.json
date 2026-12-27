@@ -6,14 +6,20 @@
     "B01",
     "B02",
     "B03",
+    "B04",
     "B05",
     "B06",
-    "B09"
+    "B07",
+    "B08",
+    "B09",
+    "B10",
+    "B11",
+    "B12"
   ],
-  "boss_frame_count": 432,
-  "prop_frame_count": 96,
-  "runtime_total_bytes": 6750402,
-  "decoded_rgba_bytes_all_atlases": 119537664,
+  "boss_frame_count": 864,
+  "prop_frame_count": 160,
+  "runtime_total_bytes": 13151622,
+  "decoded_rgba_bytes_all_atlases": 236978176,
   "files": [
     {
       "id": "B01",
@@ -28,6 +34,10 @@
       "manifest": "B03/manifest.json"
     },
     {
+      "id": "B04",
+      "manifest": "B04/manifest.json"
+    },
+    {
       "id": "B05",
       "manifest": "B05/manifest.json"
     },
@@ -36,8 +46,28 @@
       "manifest": "B06/manifest.json"
     },
     {
+      "id": "B07",
+      "manifest": "B07/manifest.json"
+    },
+    {
+      "id": "B08",
+      "manifest": "B08/manifest.json"
+    },
+    {
       "id": "B09",
       "manifest": "B09/manifest.json"
+    },
+    {
+      "id": "B10",
+      "manifest": "B10/manifest.json"
+    },
+    {
+      "id": "B11",
+      "manifest": "B11/manifest.json"
+    },
+    {
+      "id": "B12",
+      "manifest": "B12/manifest.json"
     }
   ]
 }

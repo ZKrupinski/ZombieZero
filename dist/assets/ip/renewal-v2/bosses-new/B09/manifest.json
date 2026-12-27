@@ -946,5 +946,34 @@
     "runtime_caution": "Actual projectile release, collision, spawn, wind/pulse effect, invulnerability, and interruption handling remain future tested gameplay logic."
   },
   "runtime_preload_note": "Load only the upcoming/current boss. Decode main/right and required prop/action sheets before revealing stage; release previous boss assets when no active reference. Avoid eager loading all 12 bosses.",
-  "decoded_rgba_bytes_all_atlases": 19398656
+  "decoded_rgba_bytes_all_atlases": 19398656,
+  "motion_qa": {
+    "gait": {
+      "idle": {
+        "max_adjacent_bbox_center_delta_px": 1.12,
+        "max_ground_bbox_delta_px": 1,
+        "bbox_area_ratio": 1.011
+      },
+      "front": {
+        "max_adjacent_bbox_center_delta_px": 2.83,
+        "max_ground_bbox_delta_px": 2,
+        "bbox_area_ratio": 1.022
+      },
+      "left": {
+        "max_adjacent_bbox_center_delta_px": 2.55,
+        "max_ground_bbox_delta_px": 5,
+        "bbox_area_ratio": 1.011
+      },
+      "right": {
+        "max_adjacent_bbox_center_delta_px": 3.54,
+        "max_ground_bbox_delta_px": 5,
+        "bbox_area_ratio": 1.017
+      }
+    },
+    "signature_a_vs_b_foreground_changed_fraction": 0.829,
+    "hit_vs_idle_foreground_changed_fraction": 0.934,
+    "normal_death_midframe_connected_fragments": 20,
+    "critical_death_midframe_connected_fragments": 17,
+    "note": "Pixel/bbox continuity check complements human visual review; movement is posed in 3D, no game simulation."
+  }
 }

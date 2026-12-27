@@ -46,6 +46,24 @@ def pack(id,kind,rows,cell=256):
  if actual.getchannel('A').tobytes()!=out.getchannel('A').tobytes():raise AssertionError(f'WebP alpha changed: {web}')
  return {'file':f'{id}/{web.name}','master_png':f'{id}/{png.name}','cell':cell,'width':out.width,'height':out.height,'rows':rows,'sha256':sha(web),'png_sha256':sha(png),'bytes':web.stat().st_size,'alpha_min_margin':min(margins),'frame_bbox':bboxes,'unique_pixel_frames':different,'frame_pixel_hashes':hashes},out
 PROPSIZE={'B01':31,'B02':31,'B03':29,'B04':38,'B05':32,'B06':40,'B07':34,'B08':27,'B09':30,'B10':30,'B11':43,'B12':28}
+def connected_count(mask,min_area=8):
+ # 8-connected alpha fragments. Union-find avoids optional image packages.
+ h,w=mask.shape;parents=[];areas=[];labels=[[-1]*w for _ in range(h)]
+ def root(i):
+  while parents[i]!=i:parents[i]=parents[parents[i]];i=parents[i]
+  return i
+ for y in range(h):
+  for x in range(w):
+   if not mask[y,x]:continue
+   near=[labels[yy][xx] for yy,xx in [(y,x-1),(y-1,x-1),(y-1,x),(y-1,x+1)] if 0<=yy<h and 0<=xx<w and labels[yy][xx]>=0]
+   if not near:
+    j=len(parents);parents.append(j);areas.append(1);labels[y][x]=j
+   else:
+    j=root(near[0]);labels[y][x]=j;areas[j]+=1
+    for n in near[1:]:
+     k=root(n)
+     if k!=j:parents[k]=j;areas[j]+=areas[k];areas[k]=0
+ return sum(areas[i]>=min_area and parents[i]==i for i in range(len(parents)))
 def enrich_metadata(md):
  import numpy as np
  id=md['id'];t=md['timing_ms'];events=md['special_move_proposal']['events']
@@ -66,6 +84,23 @@ def enrich_metadata(md):
     al=w[y:y+c,x:x+c,3]
     if any(v.any() for v in (al[:2],al[-2:],al[:,:2],al[:,-2:])):raise AssertionError((id,a['file'],'nonzero outer 2px alpha'))
 
+ gait={}
+ for clip in ('idle','front','left','right'):
+  a=md['atlases']['right' if clip=='right' else 'main'];boxes=[a['frame_bbox'][f'{clip}:{i}'] for i in range(8)]
+  centers=[((b[0]+b[2])/2,(b[1]+b[3])/2) for b in boxes]
+  jump=max(math.dist(centers[i-1],centers[i]) for i in range(8))
+  ground=max(b[3] for b in boxes)-min(b[3] for b in boxes)
+  sizes=[(b[2]-b[0])*(b[3]-b[1]) for b in boxes];ratio=max(sizes)/min(sizes)
+  if jump>10 or ground>18 or ratio>1.20:raise AssertionError((id,clip,'motion continuity',jump,ground,ratio))
+  gait[clip]={'max_adjacent_bbox_center_delta_px':round(jump,2),'max_ground_bbox_delta_px':ground,'bbox_area_ratio':round(ratio,3)}
+ main=np.asarray(Image.open(runtime/md['atlases']['main']['file']).convert('RGBA'));act=np.asarray(Image.open(runtime/md['atlases']['actions']['file']).convert('RGBA'))
+ def frame(arr,col,row):return arr[row*256:(row+1)*256,col*256:(col+1)*256]
+ def diff(a,b):
+  mask=(a[:,:,3]>8)|(b[:,:,3]>8);return float((np.abs(a.astype('int16')-b.astype('int16'))[mask].max(axis=1)>20).mean())
+ ab=diff(frame(act,3,0),frame(act,4,1));hit=diff(frame(main,0,0),frame(main,1,3))
+ death=connected_count(frame(main,4,4)[:,:,3]>20);critical=connected_count(frame(act,4,2)[:,:,3]>20)
+ if ab<.30 or hit<.20 or death<6 or critical<6:raise AssertionError((id,'motion distinctness',ab,hit,death,critical))
+ md['motion_qa']={'gait':gait,'signature_a_vs_b_foreground_changed_fraction':round(ab,3),'hit_vs_idle_foreground_changed_fraction':round(hit,3),'normal_death_midframe_connected_fragments':death,'critical_death_midframe_connected_fragments':critical,'note':'Pixel/bbox continuity check complements human visual review; movement is posed in 3D, no game simulation.'}
  md['proposed_event_contract']={
   'status':'visual_assets_only_gameplay_not_implemented',
   'phase_ms':dict(anticipation=t[0],active=t[1],recovery=t[2],cooldown_after_recovery=t[3]),
