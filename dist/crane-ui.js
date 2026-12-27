@@ -202,15 +202,16 @@
   newDollPreparation=(async()=>{
    const byModel=new Map();
    for(const s of missing){const a=byModel.get(s.model)||[];a.push(s);byModel.set(s.model,a);}
-   const prepared=[];
+   const prepared=[],deadline=performance.now()+6000;
    // At most one decoded source atlas resident at a time; only tiny actual
    // idle-frame canvases remain when cabinet becomes visible.
    for(const [model,entries] of byModel){
     const spec=api.catalog[model];if(!spec?.files?.main)continue;
+    const remaining=deadline-performance.now();if(remaining<=0)break;
     let img=new Image(),timer=0;
     try{
      img.src=spec.files.main;
-     await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Slow doll atlas '+model)),5000);})]);
+     await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Slow doll atlas '+model)),Math.min(2500,remaining));})]);
      if(img.naturalWidth!==spec.cell*8)throw Error('Wrong doll atlas '+model);
      const tile=document.createElement('canvas');tile.width=tile.height=spec.cell;
      tile.getContext('2d').drawImage(img,0,0,spec.cell,spec.cell,0,0,spec.cell,spec.cell);
