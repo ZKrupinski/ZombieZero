@@ -180,6 +180,9 @@ def make_toaster():
  cube('Lever vertical track',(0.971,.03,1.11),(.035,.15,.72),dark,body,.029)
  cube('Cream side lever',(1.042,.03,1.20),(.27,.40,.18),cream,gimmick,.06)
  make_limbs(.89,-.64,.63,.51)
+ body.location.z=.12;body.location.y=.15
+ for arm,leg in limbs:leg.location.y=-.67
+
 def shoe_shell(name,sections,material,parent=None):
  # y axis along shoe length, variable width and z-height real loft sections.
  n=24;verts=[];faces=[]
@@ -208,6 +211,9 @@ def make_sneaker():
   for i in range(2):cube('White side stripe',(s*.60,.02+i*.24,1.18+i*.04),(.08,.18,.43),cream,body,.025,(.39,0,0))
  for i in range(8):cube('Outsole tread groove',(-.45+.13*i,-.96,.38),(.035,.035,.12),dark,body,.007)
  make_limbs(.64,-.48,.88,.39)
+ body.location.z=.19;body.location.y=.25
+ for arm,leg in limbs:leg.location.y=-.79;leg.location.x*=1.10
+
 def make_battery():
  yellow=color('EAB92D');dark=color('362F2D');cream=color('FFF0D0');red=color('D74C42');blue=color('456CB3')
  cube('Yellow battery case',(0,0,1.09),(1.88,1.16,1.44),yellow,body,.12)
@@ -293,9 +299,12 @@ def make_milk():
  verts=[(-.76,-.44,1.74),(.76,-.44,1.74),(.76,.44,1.74),(-.76,.44,1.74),(-.60,.06,2.19),(.60,.06,2.19)]
  mesh_poly('Folded blue carton top',verts,[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)],sky,gimmick,.045)
  cube('Rolled carton seam',(0,.06,2.22),(1.30,.22,.19),sky,gimmick,.070)
- for z in [.46,1.64]:
-  pts=[(-.62,z),(-.47,z+.08),(-.20,z-.02),(0,z+.11),(.16,z+.04),(.29,z-.08),(.58,z+.03),(.60,z-.09),(-.61,z-.11)]
-  poly('Cream printed milk splash',pts,-.485,.025,cream,body,.014)
+ # Raised milk-print splash on upper panel, clearly above the brows.
+ pts=[(-.64,1.70),(-.57,1.78),(-.42,1.81),(-.28,1.76),(-.10,1.82),(.04,1.83),(.17,1.79),(.18,1.74),(.30,1.76),(.43,1.79),(.58,1.75),(.54,1.68),(.38,1.67),(.24,1.64),(.09,1.65),(-.07,1.67),(-.22,1.61),(-.36,1.65),(-.47,1.68),(-.58,1.62)]
+ poly('Organic cream milk print',pts,-.49,.032,cream,body,.024)
+ uv('Small detached milk drop',(.53,-.49,1.84),(.063,.019,.038),cream,body)
+ pts=[(-.66,.44),(-.48,.51),(-.26,.45),(-.08,.55),(.12,.49),(.29,.45),(.60,.50),(.58,.36),(-.66,.35)]
+ poly('Lower milk print',pts,-.49,.025,cream,body,.022)
  face_make(0,-.50,1.07,1.02,.96,'wink')
  make_limbs(.66,-.48,.69,.42)
 def make_tin():
@@ -313,6 +322,9 @@ def make_tin():
  for j in range(3):
   t=j*2*pi/3;xx=.12*cos(t);zz=.51+.12*sin(t);cube('Recycling arrow segment',(xx,-.841,zz),(.15,.024,.054),cream,body,.006,(0,-t-.4,0))
  make_limbs(.79,-.62,.73,.43)
+ body.location.z=.12;body.location.y=.15
+ for arm,leg in limbs:leg.location.y=-.69
+
 def make_fan():
  teal=color('66AFA7');iv=color('EBD9B4');red=color('D74A3C');dark=color('3A4A42')
  # Vertical circular housing with bezel and real rotor in front of dark core.
@@ -515,7 +527,7 @@ def pose(i,row,f,baselines):
   speed=1 if row!='idle' else .16
   bounce=.045*(1-cos(2*phase))*speed
   if i in (1,2,6):bounce*=1.6
-  body.location.z=bounce
+  body.location.z+=bounce
   body.rotation_euler.y=.05*sin(phase)*speed
   if i==2:body.rotation_euler.x=.15*sin(phase)*speed
   if i==4:body.rotation_euler.y=.12*sin(phase)*speed
@@ -550,11 +562,11 @@ def pose(i,row,f,baselines):
   u=[0,.12,.42,1,.90,.58,.18,0][f]
   prep=[0,.70,1,.15,0,0,0,0][f]
   if i==1:
-   body.location.z=.20*u;body.rotation_euler.x=-.12*prep
+   body.location.z+=.12*u;body.rotation_euler.x=-.12*prep
    for part in gimmick.children:
-    if part.type=='EMPTY':part.location.z+=u*.25;part.rotation_euler.y=u*(-.18 if part.location.x<0 else .18)
+    if part.type=='EMPTY':part.location.z+=u*.18;part.rotation_euler.y=u*(-.18 if part.location.x<0 else .18)
   elif i==2:
-   body.rotation_euler.x=.21*u-.11*prep;body.rotation_euler.y=.08*sin(pi*f/7);body.location.y=-.06*u;body.location.z=.16*u
+   body.rotation_euler.x=.21*u-.11*prep;body.rotation_euler.y=.08*sin(pi*f/7);body.location.y=-.06*u;body.location.z+=.13*u
    for j,(arm,leg) in enumerate(limbs):leg.rotation_euler.x=(.47 if j else -.42)*u;leg.location.y+=(-.10 if j else .10)*u;arm.rotation_euler.x=.29*u
   elif i==3:
    body.rotation_euler.x=.27*u-.10*prep;body.location.y=-.18*u
@@ -574,9 +586,9 @@ def pose(i,row,f,baselines):
   elif i==7:
    body.rotation_euler.y=.18*u-.10*prep;gimmick.rotation_euler.y=.11*u
   elif i==8:
-   body.location.z=.30*u;body.rotation_euler.x=.13*u
+   body.location.z+=.17*u;body.rotation_euler.x=.13*u
    for o in gimmick.children:
-    if 'lid hinge' in o.name:o.rotation_euler.x+=.62*u
+    if 'lid hinge' in o.name:o.rotation_euler.x+=.45*u
   elif i==9:
    body.rotation_euler.z=.20*(-prep+u)
    for o in gimmick.children:
@@ -606,7 +618,7 @@ def pose(i,row,f,baselines):
     if 'button' in o.name.lower():o.location.y+=.035*u*(1 if j%2==f%2 else 0)
   for j,(arm,leg) in enumerate(limbs):arm.rotation_euler.x=-.34*prep+.36*u;leg.location.z+=.09*u
  elif row=='hit':
-  u=[.35,1,.67,.47,.27,.14,.05,0][f];body.rotation_euler.x=-.27*u;body.rotation_euler.y=.13*u;body.location.z=.095*u;gimmick.rotation_euler.x=-.22*u
+  u=[.35,1,.67,.47,.27,.14,.05,0][f];body.rotation_euler.x=-.27*u;body.rotation_euler.y=.13*u;body.location.z+=.095*u;gimmick.rotation_euler.x=-.22*u
   for j,(arm,leg) in enumerate(limbs):arm.rotation_euler.y=(-.38 if j else .38)*u;arm.rotation_euler.x=-.45*u;leg.location.z+=.075*u
   for o in face_normal:visible(o,f>=6)
   for o in face_hit:visible(o,f<6)
@@ -615,7 +627,7 @@ def pose(i,row,f,baselines):
   for o in face_hit:visible(o,True)
   power=1.2 if row=='critical' else 1
   u=[0,.16,.36,.52,.70,.85,.98,1.12][f]
-  body.rotation_euler.x=-.18*min(u*3,1);body.location.z=0 if i==4 else .08
+  body.rotation_euler.x=-.18*min(u*3,1);body.location.z+=0 if i==4 else .08
   # Separate solid housings, animated attachments, and limb groups. Mesh fragments
   # are actual colored parts, not cloned pixels or a rectangle wipe.
   for j,o in enumerate(list(body.children)):
@@ -667,7 +679,7 @@ def main():
   if a.blend:
    pose(i,'idle',0,baseline);bpy.ops.wm.save_as_mainfile(filepath=os.path.join(dest,'model.blend'))
   rows=['idle','front','left','right','attack','hit','death','critical']
-  frames=([('idle',0),('right',2),('attack',3),('hit',1),('death',4)] if a.preview else [(r,f) for r in rows for f in range(8) if not a.rows or r in a.rows.split(',')])
+  frames=([(r,f) for r,f in [('idle',0),('right',2),('attack',3),('hit',1),('death',4)] if not a.rows or r in a.rows.split(',')] if a.preview else [(r,f) for r in rows for f in range(8) if not a.rows or r in a.rows.split(',')])
   for row,f in frames:
    pose(i,row,f,baseline);render(os.path.join(dest,'%s-%02d.png'%(row,f)))
   with open(os.path.join(dest,'meta.json'),'w') as out:json.dump({'id':'E%02d'%i,'name':NAMES[i-1],'cell':a.size,'pivot':pivot,'rows':rows[:7],'critical':'separate','source':'editable Blender parametric geometry','camera':'V26-derived front perspective, elevation 26.5°, 72mm','angle_left_right':[ -27.5,27.5],'no_ground_shadow':True,'preview':a.preview},out,indent=2)
