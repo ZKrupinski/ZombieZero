@@ -1489,6 +1489,7 @@ function bossIndex(){
 let preparedStage=null;
 function prepareStageArt(number,gameMode=runMode){
  if(preparedStage?.number===number&&preparedStage.gameMode===gameMode)return preparedStage;
+ window.ZZCitizenCast18?.ensure?.();
  const endless=gameMode==='endless',ordinal=endless?number-50:number;
  const stage=endless?Math.min(50,6+Math.floor(Math.max(0,number-51)*.9)):number;
  const mini=gameMode==='mini'||gameMode==='fortress';
@@ -6977,11 +6978,16 @@ function updateCrowd(dt){updateBubbles(dt);for(const p of citizens){if(p.dying>0
 // Keep the old procedural artwork only as a non-blocking loading fallback.
 function citizenSpriteFrame(p,cheering){
  const next=window.ZZCitizenCast18;
- if(next?.ready&&next.sheets[p.identity]){
+ if(next?.sheets?.[p.identity]){
   const row=!p.alive&&p.dying>0?2:((p.shooting||0)>0||(p.supportTime||0)>0)?1:0;
   const progress=row===2?1-p.dying/.8:row===1?((p.shooting||0)>0?1-p.shooting/1.15:1-p.supportTime/.62):0;
   const frame=row===0?Math.floor((clock*5.6+p.phase)%8):Math.max(0,Math.min(7,Math.floor(progress*8)));
   return {atlas:next.sheets[p.identity],frame,row,cell:next.cell,individual:true};
+ }
+ // On a transient per-file failure, keep the matching approved face/body
+ // (not the old voxel roster) until its full animation is available.
+ if(next?.preview&&Number.isInteger(p.identity)&&p.identity>=0&&p.identity<18){
+  return {atlas:next.preview,frame:p.identity%6,row:Math.floor(p.identity/6),cell:next.cell,individual:true};
  }
  const cast=window.ZZCitizenCast;
  if(!cast?.ready)return null;

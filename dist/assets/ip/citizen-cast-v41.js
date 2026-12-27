@@ -24,27 +24,50 @@
  load('attack','citizen-sacrifice-v41.png');
 })();
 
-/* v480: 18 approved distinct citizens, 8 frames × 3 rows.
-   128px square cells. Bounded parallel loading; original v41 fallback on failure. */
+/* v734: Preserve every approved citizen independently. A failed request
+   never discards the other 17. Exact lossless idle sheet is an emergency
+   visual for the missing identity while bounded retries restore animation. */
 (function(){
  'use strict';
  if(typeof window==='undefined'||typeof Image==='undefined')return;
- const cast={ready:false,loading:true,cell:128,sheets:new Array(18),count:18};
+ const cast={ready:false,loading:false,cell:128,sheets:new Array(18).fill(null),count:18,preview:null,previewLoading:false};
  window.ZZCitizenCast18=cast;
- let index=0,loaded=0;
- function loadNext(){
-  if(!cast.loading||index>=18)return;
-  const i=index++,img=new Image();img.decoding='async';
-  img.onload=()=>{
-   if(!cast.loading)return;
-   if(img.naturalWidth!==1024||img.naturalHeight!==384){fail();return;}
-   cast.sheets[i]=img;
-   if(++loaded===18){cast.ready=true;cast.loading=false;return;}
-   loadNext();
-  };
-  function fail(){cast.loading=false;cast.ready=false;cast.sheets=[];}
-  img.onerror=fail;
-  img.src='assets/ip/citizens-v480/citizen-'+String(i+1).padStart(2,'0')+'.webp';
+ const root='assets/ip/citizens-v480/';
+ function load(file,width,height,done,attempt=0){
+  const img=new Image();img.decoding='async';let settled=false;
+  const timer=setTimeout(()=>finish(false),4000);
+  function finish(ok){
+   if(settled)return;settled=true;clearTimeout(timer);img.onload=img.onerror=null;
+   if(ok){done(img);return;}
+   if(attempt<2){load(file,width,height,done,attempt+1);return;}
+   done(null);
+  }
+  img.onload=()=>finish(img.naturalWidth===width&&img.naturalHeight===height);
+  img.onerror=()=>finish(false);
+  img.src=root+file+'?v=734-citizen-restore'+(attempt?'&retry='+attempt:'');
  }
- for(let i=0;i<3;i++)loadNext();
+ function ensurePreview(){
+  if(cast.preview||cast.previewLoading)return;
+  cast.previewLoading=true;
+  load('citizen-preview-v734.webp',768,384,img=>{cast.preview=img;cast.previewLoading=false;});
+ }
+ function ensure(){
+  ensurePreview();
+  if(cast.loading||cast.ready)return;
+  const missing=Array.from({length:18},(_,i)=>i).filter(i=>!cast.sheets[i]);
+  if(!missing.length){cast.ready=true;return;}
+  cast.loading=true;let cursor=0,remaining=missing.length;
+  function loadNext(){
+   if(cursor>=missing.length)return;
+   const i=missing[cursor++];
+   load('citizen-'+String(i+1).padStart(2,'0')+'.webp',1024,384,img=>{
+    if(img)cast.sheets[i]=img;
+    if(--remaining===0){cast.ready=cast.sheets.every(Boolean);cast.loading=false;return;}
+    loadNext();
+   });
+  }
+  for(let i=0;i<Math.min(3,missing.length);i++)loadNext();
+ }
+ cast.ensure=ensure;
+ ensure();
 })();
