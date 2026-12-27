@@ -1,7 +1,7 @@
 from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 import argparse,json,hashlib,zipfile,shutil
-p=argparse.ArgumentParser();p.add_argument('--input',required=True);p.add_argument('--out',required=True);p.add_argument('--ids',default='all');p.add_argument('--preview-only',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--input',required=True);p.add_argument('--out',required=True);p.add_argument('--ids',default='all');p.add_argument('--preview-only',action='store_true');p.add_argument('--fx');a=p.parse_args()
 source=Path(a.input);dst=Path(a.out);dst.mkdir(parents=True,exist_ok=True)
 rows=['idle','front','left','right','attack','hit','death'];C=168
 DATA=[
@@ -63,6 +63,17 @@ for d in dirs:
  # Eight pose keys; 0–2 anticipate, 3–4 active, 5–7 recovery. Timings derived
  # from approved chapter 16; gameplay must implement separately.
  meta.update({'frames':8,'attack':{'movement':info[0],'signature':info[1],'telegraph_s':info[2],'active_s':info[3],'recovery_s':info[4],'cooldown_s':info[5],'event_frame':3,'pose_phases':{'telegraph':[0,1,2],'active':[3,4],'recovery':[5,6,7]},'frame_ms':[round(info[2]*1000/3)]*3+[round(info[3]*500)]*2+[round(info[4]*1000/3)]*3,'socket':info[6],'event_proposal':info[7],'counterplay':info[8],'cancel_on_hit_before_event':True,'lock_facing_during_telegraph':True,'apply_once_per_ball':True,'runtime_status':'not implemented','effect_asset_status':'gimmick embedded in 3D pose; separate gameplay FX not yet supplied'},'qa':{'frame_bounds':metrics,'clipping_or_blank_errors':bad,'unique_pose_hashes':unique,'pixel_alpha_mode':'RGBA','transparent_ground':True},'sha256':{'atlas.png':sha(out/'atlas.png'),'critical.png':sha(out/'critical.png')}})
+ if a.fx:
+  fx_dir=Path(a.fx)/d.name;props=[fx_dir/f'fx-{f:02d}.png' for f in range(4)]
+  if all(q.is_file() for q in props):
+   strip=Image.new('RGBA',(96*4,96));bounds=[]
+   for f,q in enumerate(props):
+    im=Image.open(q).convert('RGBA');assert im.size==(96,96);b=im.getchannel('A').getbbox();assert b
+    if min(b[0],b[1],96-b[2],96-b[3])<1:bad.append(('fx',f,b))
+    bounds.append(b);paste(strip,im,(96*f,0))
+   strip.save(out/'signature-props.png',optimize=True);meta['attack']['effect_asset_status']='separate 4-frame 96px RGBA 3D prop strip; runtime not implemented'
+   meta['attack']['effect_strip']={'file':'signature-props.png','cols':4,'cell':96,'event_frame':3,'bounds':bounds}
+   meta['sha256']['signature-props.png']=sha(out/'signature-props.png')
  (out/'meta.json').write_text(json.dumps(meta,indent=2));manifest['models'].append({k:meta[k] for k in ['id','name','pivot','attack','qa','sha256']})
 complete=[source/(m['id']+'-'+m['name']) for m in manifest['models']]
 if complete:
