@@ -1,0 +1,755 @@
+{
+  "id": "E09",
+  "name": "broken-fan",
+  "cell": 168,
+  "pivot": [
+    84.0,
+    135.62
+  ],
+  "rows": [
+    "idle",
+    "front",
+    "left",
+    "right",
+    "attack",
+    "hit",
+    "death"
+  ],
+  "critical": "separate",
+  "source": "editable Blender parametric geometry",
+  "camera": "V26-derived front perspective, elevation 26.5\u00b0, 72mm",
+  "angle_left_right": [
+    -27.5,
+    27.5
+  ],
+  "no_ground_shadow": true,
+  "preview": false,
+  "frames": 8,
+  "attack": {
+    "movement": "oscillating fan",
+    "signature": "wind sweep",
+    "telegraph_s": 0.65,
+    "active_s": 0.75,
+    "recovery_s": 0.8,
+    "cooldown_s": 7.2,
+    "event_frame": 3,
+    "pose_phases": {
+      "telegraph": [
+        0,
+        1,
+        2
+      ],
+      "active": [
+        3,
+        4
+      ],
+      "recovery": [
+        5,
+        6,
+        7
+      ]
+    },
+    "frame_ms": [
+      217,
+      217,
+      217,
+      375,
+      375,
+      267,
+      267,
+      267
+    ],
+    "socket": "rotor",
+    "event_proposal": "one left-right sweep",
+    "counterplay": "Use edge of air arc",
+    "cancel_on_hit_before_event": true,
+    "lock_facing_during_telegraph": true,
+    "apply_once_per_ball": true,
+    "runtime_status": "not implemented",
+    "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+    "effect_strip": {
+      "file": "signature-props.png",
+      "cols": 4,
+      "cell": 96,
+      "event_frame": 3,
+      "bounds": [
+        [
+          24,
+          26,
+          74,
+          59
+        ],
+        [
+          24,
+          26,
+          74,
+          59
+        ],
+        [
+          24,
+          26,
+          74,
+          59
+        ],
+        [
+          24,
+          26,
+          74,
+          59
+        ]
+      ]
+    }
+  },
+  "qa": {
+    "frame_bounds": [
+      {
+        "row": "idle",
+        "frame": 0,
+        "alpha_bounds": [
+          25,
+          25,
+          143,
+          147
+        ]
+      },
+      {
+        "row": "idle",
+        "frame": 1,
+        "alpha_bounds": [
+          25,
+          25,
+          144,
+          147
+        ]
+      },
+      {
+        "row": "idle",
+        "frame": 2,
+        "alpha_bounds": [
+          26,
+          24,
+          144,
+          147
+        ]
+      },
+      {
+        "row": "idle",
+        "frame": 3,
+        "alpha_bounds": [
+          25,
+          25,
+          144,
+          147
+        ]
+      },
+      {
+        "row": "idle",
+        "frame": 4,
+        "alpha_bounds": [
+          25,
+          25,
+          143,
+          147
+        ]
+      },
+      {
+        "row": "idle",
+        "frame": 5,
+        "alpha_bounds": [
+          24,
+          25,
+          143,
+          147
+        ]
+      },
+      {
+        "row": "idle",
+        "frame": 6,
+        "alpha_bounds": [
+          24,
+          24,
+          142,
+          147
+        ]
+      },
+      {
+        "row": "idle",
+        "frame": 7,
+        "alpha_bounds": [
+          24,
+          25,
+          143,
+          147
+        ]
+      },
+      {
+        "row": "front",
+        "frame": 0,
+        "alpha_bounds": [
+          25,
+          25,
+          143,
+          147
+        ]
+      },
+      {
+        "row": "front",
+        "frame": 1,
+        "alpha_bounds": [
+          29,
+          23,
+          148,
+          146
+        ]
+      },
+      {
+        "row": "front",
+        "frame": 2,
+        "alpha_bounds": [
+          31,
+          21,
+          149,
+          146
+        ]
+      },
+      {
+        "row": "front",
+        "frame": 3,
+        "alpha_bounds": [
+          29,
+          23,
+          148,
+          146
+        ]
+      },
+      {
+        "row": "front",
+        "frame": 4,
+        "alpha_bounds": [
+          25,
+          25,
+          143,
+          147
+        ]
+      },
+      {
+        "row": "front",
+        "frame": 5,
+        "alpha_bounds": [
+          20,
+          23,
+          139,
+          146
+        ]
+      },
+      {
+        "row": "front",
+        "frame": 6,
+        "alpha_bounds": [
+          19,
+          21,
+          137,
+          146
+        ]
+      },
+      {
+        "row": "front",
+        "frame": 7,
+        "alpha_bounds": [
+          20,
+          23,
+          139,
+          146
+        ]
+      },
+      {
+        "row": "left",
+        "frame": 0,
+        "alpha_bounds": [
+          17,
+          25,
+          136,
+          154
+        ]
+      },
+      {
+        "row": "left",
+        "frame": 1,
+        "alpha_bounds": [
+          18,
+          23,
+          140,
+          151
+        ]
+      },
+      {
+        "row": "left",
+        "frame": 2,
+        "alpha_bounds": [
+          19,
+          21,
+          141,
+          150
+        ]
+      },
+      {
+        "row": "left",
+        "frame": 3,
+        "alpha_bounds": [
+          18,
+          23,
+          140,
+          151
+        ]
+      },
+      {
+        "row": "left",
+        "frame": 4,
+        "alpha_bounds": [
+          17,
+          25,
+          136,
+          154
+        ]
+      },
+      {
+        "row": "left",
+        "frame": 5,
+        "alpha_bounds": [
+          17,
+          22,
+          133,
+          153
+        ]
+      },
+      {
+        "row": "left",
+        "frame": 6,
+        "alpha_bounds": [
+          17,
+          20,
+          132,
+          153
+        ]
+      },
+      {
+        "row": "left",
+        "frame": 7,
+        "alpha_bounds": [
+          17,
+          22,
+          133,
+          153
+        ]
+      },
+      {
+        "row": "right",
+        "frame": 0,
+        "alpha_bounds": [
+          32,
+          25,
+          150,
+          154
+        ]
+      },
+      {
+        "row": "right",
+        "frame": 1,
+        "alpha_bounds": [
+          35,
+          22,
+          151,
+          153
+        ]
+      },
+      {
+        "row": "right",
+        "frame": 2,
+        "alpha_bounds": [
+          36,
+          20,
+          151,
+          153
+        ]
+      },
+      {
+        "row": "right",
+        "frame": 3,
+        "alpha_bounds": [
+          35,
+          22,
+          151,
+          153
+        ]
+      },
+      {
+        "row": "right",
+        "frame": 4,
+        "alpha_bounds": [
+          32,
+          25,
+          150,
+          154
+        ]
+      },
+      {
+        "row": "right",
+        "frame": 5,
+        "alpha_bounds": [
+          28,
+          23,
+          150,
+          151
+        ]
+      },
+      {
+        "row": "right",
+        "frame": 6,
+        "alpha_bounds": [
+          27,
+          21,
+          149,
+          150
+        ]
+      },
+      {
+        "row": "right",
+        "frame": 7,
+        "alpha_bounds": [
+          28,
+          23,
+          150,
+          151
+        ]
+      },
+      {
+        "row": "attack",
+        "frame": 0,
+        "alpha_bounds": [
+          25,
+          25,
+          143,
+          161
+        ]
+      },
+      {
+        "row": "attack",
+        "frame": 1,
+        "alpha_bounds": [
+          22,
+          25,
+          140,
+          161
+        ]
+      },
+      {
+        "row": "attack",
+        "frame": 2,
+        "alpha_bounds": [
+          22,
+          25,
+          140,
+          160
+        ]
+      },
+      {
+        "row": "attack",
+        "frame": 3,
+        "alpha_bounds": [
+          30,
+          25,
+          148,
+          158
+        ]
+      },
+      {
+        "row": "attack",
+        "frame": 4,
+        "alpha_bounds": [
+          31,
+          25,
+          148,
+          158
+        ]
+      },
+      {
+        "row": "attack",
+        "frame": 5,
+        "alpha_bounds": [
+          29,
+          25,
+          147,
+          159
+        ]
+      },
+      {
+        "row": "attack",
+        "frame": 6,
+        "alpha_bounds": [
+          26,
+          25,
+          144,
+          161
+        ]
+      },
+      {
+        "row": "attack",
+        "frame": 7,
+        "alpha_bounds": [
+          25,
+          25,
+          143,
+          161
+        ]
+      },
+      {
+        "row": "hit",
+        "frame": 0,
+        "alpha_bounds": [
+          26,
+          22,
+          145,
+          160
+        ]
+      },
+      {
+        "row": "hit",
+        "frame": 1,
+        "alpha_bounds": [
+          31,
+          18,
+          148,
+          159
+        ]
+      },
+      {
+        "row": "hit",
+        "frame": 2,
+        "alpha_bounds": [
+          29,
+          20,
+          146,
+          160
+        ]
+      },
+      {
+        "row": "hit",
+        "frame": 3,
+        "alpha_bounds": [
+          27,
+          21,
+          145,
+          160
+        ]
+      },
+      {
+        "row": "hit",
+        "frame": 4,
+        "alpha_bounds": [
+          26,
+          22,
+          144,
+          161
+        ]
+      },
+      {
+        "row": "hit",
+        "frame": 5,
+        "alpha_bounds": [
+          26,
+          24,
+          144,
+          161
+        ]
+      },
+      {
+        "row": "hit",
+        "frame": 6,
+        "alpha_bounds": [
+          25,
+          24,
+          144,
+          161
+        ]
+      },
+      {
+        "row": "hit",
+        "frame": 7,
+        "alpha_bounds": [
+          25,
+          25,
+          143,
+          161
+        ]
+      },
+      {
+        "row": "death",
+        "frame": 0,
+        "alpha_bounds": [
+          24,
+          21,
+          144,
+          161
+        ]
+      },
+      {
+        "row": "death",
+        "frame": 1,
+        "alpha_bounds": [
+          20,
+          11,
+          148,
+          159
+        ]
+      },
+      {
+        "row": "death",
+        "frame": 2,
+        "alpha_bounds": [
+          15,
+          4,
+          153,
+          157
+        ]
+      },
+      {
+        "row": "death",
+        "frame": 3,
+        "alpha_bounds": [
+          12,
+          27,
+          156,
+          156
+        ]
+      },
+      {
+        "row": "death",
+        "frame": 4,
+        "alpha_bounds": [
+          8,
+          27,
+          160,
+          155
+        ]
+      },
+      {
+        "row": "death",
+        "frame": 5,
+        "alpha_bounds": [
+          6,
+          71,
+          162,
+          156
+        ]
+      },
+      {
+        "row": "death",
+        "frame": 6,
+        "alpha_bounds": [
+          4,
+          77,
+          164,
+          156
+        ]
+      },
+      {
+        "row": "death",
+        "frame": 7,
+        "alpha_bounds": null
+      },
+      {
+        "row": "critical",
+        "frame": 0,
+        "alpha_bounds": [
+          24,
+          21,
+          144,
+          161
+        ]
+      },
+      {
+        "row": "critical",
+        "frame": 1,
+        "alpha_bounds": [
+          20,
+          11,
+          148,
+          159
+        ]
+      },
+      {
+        "row": "critical",
+        "frame": 2,
+        "alpha_bounds": [
+          15,
+          4,
+          153,
+          157
+        ]
+      },
+      {
+        "row": "critical",
+        "frame": 3,
+        "alpha_bounds": [
+          12,
+          27,
+          156,
+          156
+        ]
+      },
+      {
+        "row": "critical",
+        "frame": 4,
+        "alpha_bounds": [
+          8,
+          27,
+          160,
+          155
+        ]
+      },
+      {
+        "row": "critical",
+        "frame": 5,
+        "alpha_bounds": [
+          6,
+          67,
+          162,
+          156
+        ]
+      },
+      {
+        "row": "critical",
+        "frame": 6,
+        "alpha_bounds": [
+          4,
+          72,
+          164,
+          156
+        ]
+      },
+      {
+        "row": "critical",
+        "frame": 7,
+        "alpha_bounds": null
+      }
+    ],
+    "clipping_or_blank_errors": [],
+    "unique_pose_hashes": {
+      "idle": 8,
+      "front": 8,
+      "left": 8,
+      "right": 8,
+      "attack": 8,
+      "hit": 8,
+      "death": 8,
+      "critical": 8
+    },
+    "pixel_alpha_mode": "RGBA",
+    "transparent_ground": true
+  },
+  "sha256": {
+    "atlas.png": "b508c146d54b3c4989c70be4bfe1b1aa8fcee717f2504f83d07533b245368740",
+    "critical.png": "dd48835ccf039ccfb787110026e660b42a20e7e6c687edf28649bf292bd1a204",
+    "signature-props.png": "12f58bb422554dd6960103d95947e91f01754ee7397d9153b5837a509a49277d"
+  }
+}

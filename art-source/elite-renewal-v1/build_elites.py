@@ -382,16 +382,16 @@ def make_banana():
  shell=profile('Banana peel crown',[(1.35,.48),(1.58,.60),(1.85,.53),(2.12,.35),(2.33,.14),(2.39,.10)],gold)
  # Keep green face visible: hood crown ends above eye area.
  cyl('Brown banana stem',(0,0,2.40),.16,.32,brown,gimmick,'z',.04).rotation_euler.y=-.21
- for i,t in enumerate([-.50,pi+.50,pi/2,pi/2+.70]):
+ for i,t in enumerate([-.28,pi+.28,pi/2,-pi/3,-2*pi/3]):
   pvt=empty('Peel petal '+str(i),(0,0,.83),gimmick)
   verts=[];faces=[];n=12;m=8
   for j in range(m):
-   u=j/(m-1);r=.43+.82*u;z=.74-.39*u+.16*sin(pi*u);width=.34*sin(pi*(.13+.87*u))+.055
+   u=j/(m-1);r=.43+(1.04 if i<3 else .38)*u;z=(.97 if i<3 else .65)-.36*u+.19*sin(pi*u);width=.44 if i<3 else .27*sin(pi*(.13+.87*u))+.055
    for k in range(n):
     v=(k/(n-1)*2-1)*width;x=r*cos(t)-v*sin(t);y=r*sin(t)+v*cos(t);verts.append((x,y,z-.83+.15*(v/(width+.001))**2*u))
   for j in range(m-1):
    for k in range(n-1):q=j*n+k;faces.append((q,q+1,q+n+1,q+n))
-  o=mesh_poly('Golden peel curved lobe',verts,faces,gold,pvt,smooth=True);o.data.materials.append(inner);sol=o.modifiers.new('cream inner peel','SOLIDIFY');sol.thickness=.058;sol.material_offset=1;sol.material_offset_rim=1;sub=o.modifiers.new('soft peel edges','SUBSURF');sub.levels=1
+  o=mesh_poly('Golden peel curved lobe',verts,[tuple(reversed(f)) for f in faces],gold,pvt,smooth=True);o.data.materials.append(inner);sol=o.modifiers.new('cream inner peel','SOLIDIFY');sol.thickness=.058;sol.material_offset=1;sol.material_offset_rim=1;sub=o.modifiers.new('soft peel edges','SUBSURF');sub.levels=1
  for x,z in [(-.23,2.09),(.23,1.9)]:uv('Brown peel spot',(x,-.34,z),(.048,.018,.075),brown,gimmick)
  make_limbs(.66,-.54,.66,.40)
 def make_tire():
@@ -554,7 +554,7 @@ def pose(i,row,f,baselines):
    for part in gimmick.children:
     if part.type=='EMPTY':part.location.z+=u*.25;part.rotation_euler.y=u*(-.18 if part.location.x<0 else .18)
   elif i==2:
-   body.rotation_euler.x=.21*u-.11*prep;body.rotation_euler.y=.08*sin(pi*f/7);body.location.y=-.06*u
+   body.rotation_euler.x=.21*u-.11*prep;body.rotation_euler.y=.08*sin(pi*f/7);body.location.y=-.06*u;body.location.z=.16*u
    for j,(arm,leg) in enumerate(limbs):leg.rotation_euler.x=(.47 if j else -.42)*u;leg.location.y+=(-.10 if j else .10)*u;arm.rotation_euler.x=.29*u
   elif i==3:
    body.rotation_euler.x=.27*u-.10*prep;body.location.y=-.18*u
@@ -615,7 +615,7 @@ def pose(i,row,f,baselines):
   for o in face_hit:visible(o,True)
   power=1.2 if row=='critical' else 1
   u=[0,.16,.36,.52,.70,.85,.98,1.12][f]
-  body.rotation_euler.x=-.18*min(u*3,1);body.location.z=.08
+  body.rotation_euler.x=-.18*min(u*3,1);body.location.z=0 if i==4 else .08
   # Separate solid housings, animated attachments, and limb groups. Mesh fragments
   # are actual colored parts, not cloned pixels or a rectangle wipe.
   for j,o in enumerate(list(body.children)):
@@ -625,9 +625,9 @@ def pose(i,row,f,baselines):
    o.location.x+=cos(theta)*u*speed*power;o.location.y+=sin(theta)*u*.32*power;o.location.z+=sin(pi*min(u,1))* .32+(u*.03)
    o.rotation_euler.x+=u*(.6 if j%2 else -.6);o.rotation_euler.y+=u*cos(theta)*.9
    if f>=7:o.hide_render=True
-  face.location.z+=.28*u;face.location.y-=.18*u;face.rotation_euler.y=.25*u;gimmick.location.z+=.38*u;gimmick.rotation_euler.x=-.72*u
+  face.location.z+=.28*u;face.location.y-=.18*u;face.rotation_euler.y=.25*u;gimmick.location.z+=(-.28 if i==4 else .38)*u;gimmick.rotation_euler.x=(-.28 if i==4 else -.72)*u
   for j,(arm,leg) in enumerate(limbs):
-   sign=1 if j else -1;arm.location.x+=sign*(.24 if i in [3,5,6,9,13,18] else .42)*u;arm.location.z+=.24*sin(pi*u);arm.rotation_euler.y+=sign*1.2*u;leg.location.x+=sign*(.28 if i in [3,5,6,9,13,18] else .46)*u;leg.location.z+=.13*sin(pi*u);leg.rotation_euler.x+=.85*u
+   sign=1 if j else -1;arm.location.x+=sign*(.24 if i in [3,5,6,13,18] else .42)*u;arm.location.z+=.24*sin(pi*u);arm.rotation_euler.y+=sign*1.2*u;leg.location.x+=sign*(.28 if i in [3,5,6,13,18] else .46)*u;leg.location.z+=.13*sin(pi*u);leg.rotation_euler.x+=.85*u
   # The housing breaks into a ring of 8 separately modelled colored shell
   # shards. Keep signature appendages, feet and the exposed expression
   # until the breakup; suppress the full-size plates after the impact.
