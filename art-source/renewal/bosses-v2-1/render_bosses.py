@@ -387,8 +387,19 @@ def model(id):
    cube('tiny doll head',(x,-.71,z+.30),(.32,.22,.30),GREEN,body,.03);plate('tiny eye',x-.075,-.85,z+.32,.095,.09,IVORY,body,.012);plate('tiny eye',x+.075,-.85,z+.32,.095,.09,IVORY,body,.012);plate('tiny red nose',x,-.87,z+.25,.09,.08,NOSE,body,.014);plate('tiny hair',x,-.75,z+.45,.33,.11,BROW,body,.016)
   g=part('claw trolley',(0,-.77,2.99));rod('cable',(0,0,.18),(0,0,-.12),.024,METAL,g);cube('claw hub',(0,0,-.15),(.25,.20,.12),CREAM,g,.034)
   for s in [-1,1]:
-   rod('claw upper finger',(s*.08,0,-.18),(s*.25,0,-.31),.045,CREAM,g);rod('curved claw lower',(s*.25,0,-.31),(s*.18,0,-.51),.045,CREAM,g)
-  actions.append(('claw',g))
+   finger=empty('claw finger '+str(s),(s*.08,0,-.18),g)
+   rod('claw upper finger',(0,0,0),(s*.17,0,-.13),.045,CREAM,finger);rod('curved claw lower',(s*.17,0,-.13),(s*.10,0,-.33),.045,CREAM,finger)
+   actions.append(('finger',finger))
+  # Real captured green doll under the rising claw; hidden in rest and B empty-grab.
+  doll=empty('grabbed doll',(0,-.01,-.62),g)
+  cube('captured tiny head',(0,0,0),(.37,.30,.34),GREEN,doll,.045)
+  cube('captured tiny hair',(0,0,.16),(.38,.31,.12),BROW,doll,.027)
+  for sx in [-.093,.093]:plate('captured ivory eye',sx,-.17,.015,.125,.138,IVORY,doll,.026);plate('captured red pupil',sx,-.20,.015,.044,.042,PUPIL,doll,.009)
+  plate('captured tiny nose',0,-.20,-.065,.10,.069,NOSE,doll,.017)
+  cube('captured tiny body',(0,0,-.24),(.24,.20,.21),RED,doll,.029)
+  for sx in [-.07,.07]:cube('captured tiny foot',(sx,0,-.38),(.10,.12,.10),GREEN,doll,.018)
+  for child in doll.children_recursive:child.hide_render=True
+  actions.extend([('claw',g),('captured_doll',doll)])
   plate('clear claw window',0,-1.015,2.43,2.03,1.28,glass('claw machine window','EDF6FF'),body,.10,d=.025)
   plate('claw acrylic reflection',-.82,-1.04,2.65,.055,.56,WHITE,body,.019,rot=-.36,d=.012)
   cube('control console',(0,-.77,1.39),(1.35,.51,.36),MAGENTA,body,.08,(.20,0,0))
@@ -542,7 +553,12 @@ def pose(id,rig,base,frags,clip,f):
    elif kind=='bounce':o.location.z+=.13*abs(sin(f*.9+j))*p;o.location.x+=.08*sin(f*.9+j)*p
    elif kind=='key':q=max(0,1-abs(f-(2+j//3))/1.6);o.location.z-=.13*q;o.rotation_euler.x+=.15*q
    elif kind=='brush':o.rotation_euler.z+=(1 if j%2 else -1)*f*(.16+.08*f);o.location.x+=.12*p*(1 if j%2 else -1);body.location.x=.18*sin(f*pi/7)*p
-   elif kind=='claw':o.location.x+=.48*sin(f*pi/7);o.location.z-=.48*max(0,1-abs(f-3)/2.0)
+   elif kind=='claw':o.location.x+=[0,.12,.34,.42,.42,.22,.05,0][f];o.location.z-=[0,0,.10,.48,.28,.05,0,0][f]
+   elif kind=='finger':
+    side=-1 if o.name.endswith('-1') else 1
+    o.rotation_euler.y+=side*[0,0,0,.13,.43,.43,.06,0][f]
+   elif kind=='captured_doll':
+    for child in o.children_recursive:child.hide_render=f not in (4,5)
    elif kind=='case':o.location.z+=.24*p;o.rotation_euler.y+=(-1 if j%2 else 1)*.33*p;o.location.x+=(1 if j%2 else -1)*.18*p
   if id=='B05':body.rotation_euler.y=.13*sin(f*1.5)*p
  elif clip=='special_b':
@@ -565,6 +581,8 @@ def pose(id,rig,base,frags,clip,f):
    elif kind=='key':o.location.z-=.15*p*abs(sin(f*pi/2+j*.7));o.rotation_euler.x+=.16*p
    elif kind=='brush':o.rotation_euler.z+=sign*f*.25;o.rotation_euler.y+=.45*p*(1 if j%2 else -1);o.location.x-=.15*p*(1 if j%2 else -1)
    elif kind=='claw':o.location.x-=.51*p;o.location.z-=.28*max(0,1-abs(f-3)/1.8)
+   elif kind=='finger':
+    side=-1 if o.name.endswith('-1') else 1;o.rotation_euler.y+=side*.40*max(0,1-abs(f-3)/1.8)
    elif kind=='case':o.location.z+=.28*p*(1 if j%2 else .7);o.location.x+=(1 if j%2 else -1)*.28*p;o.rotation_euler.y+=(-1 if j%2 else 1)*.37*p
   if id=='B10':
    for e in face['eyes']:e.scale.z=1-.66*p
@@ -644,6 +662,13 @@ def fit_motion_camera(scene,cam,id,rig,base,frags):
   co=world_to_camera_view(scene,cam,Vector((0,0,0)));cam.data.shift_y=co.y-goal;bpy.context.view_layer.update()
  restore(base);bpy.context.view_layer.update();co=world_to_camera_view(scene,cam,Vector((0,0,0)))
  return [round(co.x*A.size,3),round((1-co.y)*A.size,3)],list(map(lambda v:round(v,4),bounds))
+def complete_png(path,size,percentage=100):
+ try:
+  with open(path,'rb') as f:
+   header=f.read(24);f.seek(-12,2);footer=f.read(12)
+  wh=int(size*percentage/100)
+  return header[:8]==b'\x89PNG\r\n\x1a\n' and int.from_bytes(header[16:20],'big')==wh and int.from_bytes(header[20:24],'big')==wh and footer[4:8]==b'IEND'
+ except (OSError,ValueError):return False
 def draw_frame(s,path):
  s.render.filepath=path;bpy.ops.render.render(write_still=True)
 def run():
@@ -662,7 +687,7 @@ def run():
    for clip in A.clips.split(','):
     for f in range(8):
      path=os.path.join(folder,f'{clip}_{f:02}.png')
-     if os.path.exists(path) and os.path.getsize(path)>128:continue
+     if complete_png(path,A.size,A.render_percent):continue
      pose(id,rig,base,frags,clip,f);draw_frame(scene,path)
   from bpy_extras.object_utils import world_to_camera_view
   sockets={}

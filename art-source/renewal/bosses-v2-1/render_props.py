@@ -50,7 +50,7 @@ for id in m.A.ids.split(','):
   target=Vector((0,0,.06));d=3.8;cam.location=target+Vector((0,-d*math.cos(math.radians(28)),d*math.sin(math.radians(28))));cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
   for i in range(8):
    f=os.path.join(folder,f'prop{variant}_{i:02}.png')
-   if os.path.isfile(f) and os.path.getsize(f)>128:continue
+   if m.complete_png(f,128,m.A.render_percent):continue
    if id=='B07':
     # Gumball ball itself is symmetric; tiny true revolving top decal marks spin.
     if i==0:m.plate('candy shine dot',0,-.505,.22,.09,.085,m.WHITE,root,.03,d=.025)

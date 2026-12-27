@@ -4,16 +4,21 @@
   "approved_concept": "canonical README v2.1 chapters 12\u201316",
   "boss_ids": [
     "B01",
+    "B02",
     "B05",
     "B09"
   ],
-  "boss_frame_count": 216,
-  "prop_frame_count": 40,
-  "runtime_total_bytes": 3506914,
+  "boss_frame_count": 288,
+  "prop_frame_count": 64,
+  "runtime_total_bytes": 4633506,
   "files": [
     {
       "id": "B01",
       "manifest": "B01/manifest.json"
+    },
+    {
+      "id": "B02",
+      "manifest": "B02/manifest.json"
     },
     {
       "id": "B05",
