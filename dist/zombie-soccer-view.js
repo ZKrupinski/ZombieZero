@@ -431,7 +431,9 @@ function prepareMatch(){
   // On decode failure replace the entire match plan with legacy art before
   // reveal, not a mixture of temporary sprites or partially loaded silhouettes.
   if(plan.newIds?.length){
-   attempt.total=1;loadingUI();
+   // Reserve a conservative initial work count; when exact selected images
+   // are known the meter can only advance, never flash 100% and drop.
+   attempt.total=32;loadingUI();
    let ok=false;
    try{ok=await track(api?.request(plan.newIds,'soccer-next'))&&plan.newIds.every(id=>api.ready(id));}catch{}
    if(!ok){
