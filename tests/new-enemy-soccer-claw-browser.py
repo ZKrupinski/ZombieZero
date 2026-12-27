@@ -198,9 +198,15 @@ def cabinet(browser,mobile,fail_asset=False):
       p.locator('#radio-open').click(timeout=120000)
       p.locator('#radio-dialog[open]').wait_for(timeout=120000)
       check=p.evaluate("""()=>{const d=ZZProgression.garage();return {count:d.craneCaughtCounts['z_trash-bag'],nuts:d.craneNuts,
-       looks:d.crane.bodies.map(v=>ZZCrane.visualKey(v.id,v.serial))}}""")
+       looks:d.crane.bodies.map(v=>ZZCrane.visualKey(v.id,v.serial)),serials:d.crane.bodies.map(v=>v.serial)}}""")
       assert check['count']==20 and check['nuts']==15,check
       assert 'z_volume-bag@E02' in check['looks'] and 'z_trash_can@B01' in check['looks'],check
+      assert 'qa-elite~E02' in check['serials'] and 'qa-boss~B01' in check['serials'],check
+      for key,model in [('z_volume-bag@E02','E02'),('z_trash_can@B01','B01')]:
+       pixel_test=p.evaluate('([k,m])=>window.__zzClawQA(k,m)',[key,model])
+       assert pixel_test['ready'] and pixel_test['mismatch']==0 and pixel_test['mask']>20,pixel_test
+      print('claw reload exact same art and saved serials',check,flush=True)
+      p.screenshot(path=str(out/(label+'-reload.png')))
     ctx.close();return dict(label=label,state=g,errors=errors)
 
 reports=[]
