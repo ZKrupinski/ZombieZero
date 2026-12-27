@@ -202,16 +202,19 @@
   newDollPreparation=(async()=>{
    const byModel=new Map();
    for(const s of missing){const a=byModel.get(s.model)||[];a.push(s);byModel.set(s.model,a);}
-   const prepared=[],deadline=performance.now()+6000;
-   // At most one decoded source atlas resident at a time; only tiny actual
+   const prepared=[],deadline=performance.now()+6000,savedDeadline=performance.now()+10000;
+   // Previously saved cabinet silhouettes are loaded first by the engine's
+   // ordered plan, with their own bounded cold-load budget. At most one
+   // decoded source atlas resident at a time; only tiny actual
    // idle-frame canvases remain when cabinet becomes visible.
    for(const [model,entries] of byModel){
     const spec=api.catalog[model];if(!spec?.files?.main)continue;
-    const remaining=deadline-performance.now();if(remaining<=0)break;
+    const saved=entries.some(entry=>entry.saved);
+    const remaining=(saved?savedDeadline:deadline)-performance.now();if(!saved&&remaining<=0)break;
     let img=new Image(),timer=0;
     try{
      img.src=spec.files.main;
-     await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Slow doll atlas '+model)),Math.min(2500,remaining));})]);
+     await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Slow doll atlas '+model)),Math.min(saved?4500:2500,Math.max(saved?1200:0,remaining)));})]);
      if(img.naturalWidth!==spec.cell*8)throw Error('Wrong doll atlas '+model);
      const tile=document.createElement('canvas');tile.width=tile.height=spec.cell;
      tile.getContext('2d').drawImage(img,0,0,spec.cell,spec.cell,0,0,spec.cell,spec.cell);
