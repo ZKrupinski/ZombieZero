@@ -80,7 +80,7 @@ function clubImage(kind){
 // Original campaign boss sheets. Foot baselines are measured per clip.
 const bossSheets=new Map();
 function bossImages(form){
- if(S.bossId(form))return [];
+ if(form>=4)return [];
  if(!bossSheets.has(form)){
   const stem=['big_zombie_hd','trash_can_hd','bosses/water_jug','bosses/large_trash'][form];
   const path='assets/ip/v2/'+stem;
@@ -149,7 +149,7 @@ function recordMatchResult(result){
 function prepareNextClubs(){
  const seed=(Math.random()*4294967295)>>>0||1,stage=winStreak+1,api=window.ZZNewEnemySprites;
  const elites=api?.eligibleElites(stage,'soccer')??[],bosses=api?.eligibleBosses(stage,'soccer')??[];
- const pair=S.pickClubs(seed,lastClubs,elites,stage>=2&&stage<=19);
+ const pair=elites.length?S.pickClubs(seed,lastClubs,elites,stage>=2&&stage<=19):S.pickClubs(seed,lastClubs);
  const bossPair=S.pickBosses(seed,bosses,stage>=4&&stage<=26&&stage%2===0,pair);
  return {seed,pair,bossPair,stage,newIds:[...pair.map(k=>S.clubFor(k)?.newId),...bossPair.map(S.bossId)].filter(Boolean)};
 }
@@ -441,13 +441,13 @@ function prepareMatch(){
    }
   }
   const clubs=plan.pair;
-  if(clubs.some(k=>S.clubFor(k).asset&&!window.ZZSpriteGeometry?.[S.clubFor(k).asset]?.walkUnion))
+  if(clubs.some(k=>{const spec=S.clubFor?.(k)??S.CLUBS[k];return spec.asset&&!window.ZZSpriteGeometry?.[spec.asset]?.walkUnion;}))
    throw new Error('Missing soccer sprite geometry');
-  const images=new Set([plan.pitch.image,ballArt,...goals,atlas?.image,...clubs.map(clubImage).filter(Boolean),...plan.bossPair.flatMap(bossImages),
+  const images=new Set([plan.pitch.image,ballArt,...goals,atlas?.image,...clubs.map(clubImage).filter(Boolean),...(plan.bossPair?.flatMap(bossImages)??plan.bossArt??[]),
      ...plan.heroes.flatMap(h=>keeperSheets(h.id).slice(0,2))]);
   const impacts=matchImage(impactHD,false)
     .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
-  const useRenewal=window.ZZRenewalBridge?.enabled&&clubs.some(k=>S.clubFor(k).code==='GRN');
+  const useRenewal=window.ZZRenewalBridge?.enabled&&clubs.some(k=>(S.clubFor?.(k)??S.CLUBS[k]).code==='GRN');
   attempt.total=attempt.done+images.size+2+(useRenewal?1:0); // selected bitmaps plus impact/font and optional renewal
   loadingUI();
   const [effects]=await Promise.all([track(impacts),track(matchFont()),...Array.from(images,im=>track(matchImage(im))),...(useRenewal?[track(window.ZZRenewalBridge.requestSoccer())]:[])]);
@@ -478,7 +478,8 @@ function revealMatch(){
  commitPitch(plan.pitch);
  match=heroes;lastRival=heroes[1].id;lastClubs=pair;matchImpact=impact;
  prepared=null;wantsMatch=false;hasMatch=true;
- state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak),bossPair);
+ if(bossPair)state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak),bossPair);
+ else state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
  window.ZZNewEnemySprites?.retain(plan.newIds??[],'soccer-active');
  window.ZZNewEnemySprites?.retain([],'soccer-next');
  itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);goalLabels.fill(null);scoredBalls.length=retiredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=impactFX.length=0;
@@ -1178,7 +1179,7 @@ function groundShadows(surface,zombiePoses,balls,fading){
  g.save();g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';
  for(const [z,pose] of zombiePoses){
   const x=z.x+pose.dx-Math.sin(pose.angle)*5,y=z.y+(pose.dy+5*Math.cos(pose.angle))*nativeY;
-  const newId=S.modelId(z),api=window.ZZNewEnemySprites;
+  const newId=(z.kind>=11||z.boss>=4)?S.modelId(z):null,api=newId?window.ZZNewEnemySprites:null;
   if(newId&&api?.ready(newId)){
    // Draw in logical pitch coordinates, exactly once; renderer owns the
    // shape-matched angular footprint and uses the same scale as the bitmap.
@@ -1192,7 +1193,8 @@ function groundShadows(surface,zombiePoses,balls,fading){
  g.restore();
  for(const k of state.keep){
   const w=k.widthCap||78,y=k.y+(k.team?S.AWAY_ANCHOR:0)*nativeY;
-  zombieFootprint(k.x,y+2*nativeY,w*.49,13,.36*strength);
+  groundBlot('#0a0d16',k.x+(k.x<W*.5?4:-4),y+3*nativeY,w*.55,13,.44*strength);
+  for(const side of [-1,1])groundBlot('#0a0d16',k.x+side*w*.24,y,w*.19,6.3,.49*strength);
  }
  for(const b of balls)ballGroundShadow(b,ballStampSize(b),1,strength);
  for(const f of fading)ballGroundShadow(f.b,f.size,f.fade,strength);
