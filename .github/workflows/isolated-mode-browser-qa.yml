@@ -1,0 +1,32 @@
+name: Isolated Soccer and Claw browser QA
+on:
+  push:
+    branches: [enemy-renewal-mode-browser-qa-v732]
+permissions:
+  contents: read
+jobs:
+  real-modes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify pure simulation and saved prize rules
+        run: node tests/new-enemy-soccer-claw.test.cjs
+      - name: Install Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run real entry, selected roster, capture and reload checks
+        run: python tests/new-enemy-soccer-claw-browser.py --repo . --out enemy-mode-qa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: enemy-mode-qa
+          path: enemy-mode-qa
+          if-no-files-found: ignore
