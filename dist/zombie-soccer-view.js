@@ -728,7 +728,7 @@ function drawBossStriker(p,clip,t){
 }
 function drawClubZombie(p,k,id,pose,t){
  const step=Math.floor(t*(p.stun?5:7.2)+p.id*1.73);
- if(S.clubFor(k)?.code==='GRN'&&window.ZZRenewalBridge?.drawSoccer(g,p,pose,step,0.54455*campaignRatio))return;
+ if(S.CLUBS[k]?.code==='GRN'&&window.ZZRenewalBridge?.drawSoccer(g,p,pose,step,0.54455*campaignRatio))return;
  if(id){
   const im=clubImage(k),geom=window.ZZSpriteGeometry?.[id];
   const group=['down','left','right','hurt'][pose];
