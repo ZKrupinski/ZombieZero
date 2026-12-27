@@ -69,7 +69,8 @@ let roster=null,whiteBag=null;
 const clubStandby=null,CLUB_THUMB=80;
 const regularClubs=new Map();
 function clubImage(kind){
- const spec=S.CLUBS[kind];
+ const spec=S.clubFor(kind);
+ if(spec?.newId)return null;
  if(!spec?.asset)return kind===1?(whiteBag??=art('./soccer-white-bag-v660.webp')):(roster??=art('./soccer-roster.webp?v=659'));
  if(!regularClubs.has(kind)){
   regularClubs.set(kind,art('assets/ip/v2/'+spec.asset+'.png'));
@@ -79,6 +80,7 @@ function clubImage(kind){
 // Original campaign boss sheets. Foot baselines are measured per clip.
 const bossSheets=new Map();
 function bossImages(form){
+ if(form>=4)return [];
  if(!bossSheets.has(form)){
   const stem=['big_zombie_hd','trash_can_hd','bosses/water_jug','bosses/large_trash'][form];
   const path='assets/ip/v2/'+stem;
@@ -145,8 +147,11 @@ function recordMatchResult(result){
  winStreak=player>rival?Math.min(Number.MAX_SAFE_INTEGER,winStreak+1):0;
 }
 function prepareNextClubs(){
- const seed=(Math.random()*4294967295)>>>0||1,pair=S.pickClubs(seed,lastClubs);
- return {seed,pair,bossArt:S.pickBosses(seed).flatMap(bossImages)};
+ const seed=(Math.random()*4294967295)>>>0||1,stage=winStreak+1,api=window.ZZNewEnemySprites;
+ const elites=api?.eligibleElites(stage,'soccer')??[],bosses=api?.eligibleBosses(stage,'soccer')??[];
+ const pair=elites.length?S.pickClubs(seed,lastClubs,elites,stage>=2&&stage<=19):S.pickClubs(seed,lastClubs);
+ const bossPair=S.pickBosses(seed,bosses,stage>=4&&stage<=15,pair);
+ return {seed,pair,bossPair,stage,newIds:[...pair.map(k=>S.clubFor(k)?.newId),...bossPair.map(S.bossId)].filter(Boolean)};
 }
 let muted=linked?.sound===false,ac=null;
 let soccerMusic=null,musicEnabled=true;
@@ -420,15 +425,32 @@ function prepareMatch(){
  });
  plan.status='loading';loadingUI();
  (async()=>{
-  const atlas=window.ZZItemIcons,clubs=plan.pair;
-  if(clubs.some(k=>S.CLUBS[k].asset&&!window.ZZSpriteGeometry?.[S.CLUBS[k].asset]?.walkUnion))
+  const atlas=window.ZZItemIcons;
+  const api=window.ZZNewEnemySprites;
+  // Only the selected two family/striker assets, never the entire roster.
+  // On decode failure replace the entire match plan with legacy art before
+  // reveal, not a mixture of temporary sprites or partially loaded silhouettes.
+  if(plan.newIds?.length){
+   // Reserve a conservative initial work count; when exact selected images
+   // are known the meter can only advance, never flash 100% and drop.
+   attempt.total=32;loadingUI();
+   let ok=false;
+   try{ok=await track(api?.request(plan.newIds,'soccer-next'))&&plan.newIds.every(id=>api.ready(id));}catch{}
+   if(!ok){
+    api?.retain([],'soccer-next');plan.pair=S.pickClubs(plan.seed,lastClubs);
+    plan.bossPair=S.pickBosses(plan.seed);plan.newIds=[];
+    console.warn('Soccer extended art unavailable; using existing complete match roster');
+   }
+  }
+  const clubs=plan.pair;
+  if(clubs.some(k=>{const spec=S.clubFor?.(k)??S.CLUBS[k];return spec.asset&&!window.ZZSpriteGeometry?.[spec.asset]?.walkUnion;}))
    throw new Error('Missing soccer sprite geometry');
-  const images=new Set([plan.pitch.image,ballArt,...goals,atlas?.image,...clubs.map(clubImage),...(plan.bossArt||[]),
+  const images=new Set([plan.pitch.image,ballArt,...goals,atlas?.image,...clubs.map(clubImage).filter(Boolean),...(plan.bossPair?.flatMap(bossImages)??plan.bossArt??[]),
      ...plan.heroes.flatMap(h=>keeperSheets(h.id).slice(0,2))]);
   const impacts=matchImage(impactHD,false)
     .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
-  const useRenewal=window.ZZRenewalBridge?.enabled&&clubs.some(k=>S.CLUBS[k].code==='GRN');
-  attempt.total=images.size+2+(useRenewal?1:0); // selected bitmaps plus impact/font and optional renewal
+  const useRenewal=window.ZZRenewalBridge?.enabled&&clubs.some(k=>(S.clubFor?.(k)??S.CLUBS[k]).code==='GRN');
+  attempt.total=attempt.done+images.size+2+(useRenewal?1:0); // selected bitmaps plus impact/font and optional renewal
   loadingUI();
   const [effects]=await Promise.all([track(impacts),track(matchFont()),...Array.from(images,im=>track(matchImage(im))),...(useRenewal?[track(window.ZZRenewalBridge.requestSoccer())]:[])]);
   if(!atlas?.ready||S.SUPERS.some(skill=>!atlas.keys.includes(skill)))throw new Error('Missing soccer item icons');
@@ -454,11 +476,14 @@ function start(retry=false){
 function revealMatch(){
  const plan=prepared;
  if(!wantsMatch||plan?.status!=='ready'||document.hidden||options.open||Date.now()<matchLoadingUntil)return;
- const {seed,pair,heroes,impact}=plan;
+ const {seed,pair,heroes,impact,bossPair}=plan;
  commitPitch(plan.pitch);
  match=heroes;lastRival=heroes[1].id;lastClubs=pair;matchImpact=impact;
  prepared=null;wantsMatch=false;hasMatch=true;
- state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
+ if(bossPair)state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak),bossPair);
+ else state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
+ window.ZZNewEnemySprites?.retain(plan.newIds??[],'soccer-active');
+ window.ZZNewEnemySprites?.retain([],'soccer-next');
  itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);goalLabels.fill(null);scoredBalls.length=retiredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=impactFX.length=0;
  acc=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;
  scoreBoards.fill(null);fitRenderSurface();render();
@@ -664,10 +689,22 @@ function actor(p,keeper,t,pose=null){
   }
   else {g.fillStyle=fills[p.team];g.fillRect(-19,-18,38,24);g.fillStyle=col;g.fillRect(-15,-16,30,5);g.fillStyle='#f6d9b2';g.fillRect(-8,-32,16,14)}
  }else{
-  const vx=p.tx-p.x,k=p.kind??0,id=S.CLUBS[k].asset;
+  const vx=p.tx-p.x,k=p.kind??0,id=S.clubFor(k).asset;
   const clip=(pose.hurt||p.stun||lunge)&&k!==2?3:Math.abs(vx)<10?0:vx<0?1:2;
-  if(p.boss==null)drawClubZombie(p,k,id,clip,t);
-  else drawBossStriker(p,pose.hurt||p.stun?3:clip,t);
+  const newId=S.modelId(p),api=window.ZZNewEnemySprites;
+  if(newId&&api?.ready(newId)){
+   const descriptor=api.catalog[newId],size=S.newSpriteSize(newId);
+   const f=Math.floor(t*(p.cheer?12:7.2)+p.id*1.73)%8;
+   let action=clip===3?'hit':clip===1?'left':clip===2?'right':Math.hypot(p.vx,p.vy)<8?'idle':'front';
+   let frame=f;
+   const sigAge=state.tick-(p.signature?.start??-999),runAge=state.tick-(p.run?.start??-999);
+   if(!pose.hurt&&!p.stun&&(sigAge>=0&&sigAge<30||p.run&&runAge>=0&&runAge<24||lunge)){
+    action=p.signature?.variant==='special_b'&&sigAge<30?'special_b':'attack';
+    frame=Math.min(7,Math.max(0,Math.floor((lunge?20:sigAge>=0&&sigAge<30?sigAge:runAge)*8/30)));
+   }
+   api.drawAt(g,newId,action,frame,0,5,size/descriptor.size);
+  }else if(p.boss==null&&!newId)drawClubZombie(p,k,id,clip,t);
+  else if(p.boss!=null&&!newId)drawBossStriker(p,pose.hurt||p.stun?3:clip,t);
  }
  g.restore();
 }
@@ -1144,6 +1181,14 @@ function groundShadows(surface,zombiePoses,balls,fading){
  g.save();g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';
  for(const [z,pose] of zombiePoses){
   const x=z.x+pose.dx-Math.sin(pose.angle)*5,y=z.y+(pose.dy+5*Math.cos(pose.angle))*nativeY;
+  const newId=(z.kind>=11||z.boss>=4)?S.modelId(z):null,api=newId?window.ZZNewEnemySprites:null;
+  if(newId&&api?.ready(newId)){
+   // Draw in logical pitch coordinates, exactly once; renderer owns the
+   // shape-matched angular footprint and uses the same scale as the bitmap.
+   g.save();g.translate(x,y);g.scale(1,nativeY);
+   api.shadowAt(g,newId,0,0,S.newSpriteSize(newId)/api.catalog[newId].size,.31*strength);
+   g.restore();continue;
+  }
   const w=(z.boss!=null?(z.boss===2?53:62):z.kind<3?campaignZombie[z.kind]:43)*campaignRatio*.44;
   zombieFootprint(x,y,w,9.5*campaignRatio,.31*strength);
  }
