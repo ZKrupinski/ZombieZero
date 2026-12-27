@@ -87,7 +87,7 @@ const web=fs.readFileSync('dist/game.js','utf8');assert(web.includes('ZZRenewalB
 const soccer=fs.readFileSync('dist/zombie-soccer-view.js','utf8');assert(soccer.includes("S.CLUBS[k]?.code==='GRN'&&window.ZZRenewalBridge?.drawSoccer"));
 const index=fs.readFileSync('dist/index.html','utf8'),soccerHtml=fs.readFileSync('dist/zombie-soccer.html','utf8'),sw=fs.readFileSync('dist/sw.js','utf8');
 for(const name of ['renewal_renderer','renewal_game_adapter','renewal_stage_bridge']){assert(index.includes(name+'.js?v=730'));assert(soccerHtml.includes(name+'.js?v=730'))}
-assert(index.includes('-v730-renewal-v732-new-enemies'));assert(index.includes('new-enemy-runtime.js?v=732'));assert(soccerHtml.includes('new-enemy-runtime.js?v=732'));assert(soccerHtml.includes('zombie-soccer-view.js?v=733'));assert(sw.includes("FRESH_VERSION='v735'"));
+assert(index.includes('-v730-renewal-v732-new-enemies'));assert(index.includes('new-enemy-runtime.js?v=732'));assert(soccerHtml.includes('new-enemy-runtime.js?v=732'));assert(soccerHtml.includes('zombie-soccer-view.js?v=733'));assert(sw.includes("FRESH_VERSION='v736'"));
 assert(!web.includes('SWARM 144/6 · 20초'),'QA-only control excluded from public');
 const workflow=fs.readFileSync('.github/workflows/renewal-qa-android.yml','utf8');assert(workflow.includes('branches: [renewal-resource-staging]'));assert(workflow.includes("com.rebeltree.zombieballs.renewalqa"));assert(!workflow.includes('gh release'));
 console.log({pass:true,atlasFiles:files,atlasBytes:bytes,logicalCells:cells,transparentCells:empty,defaultRenewal:true,titleNoFetch:true,stageRarity:true,qaPackageIsolated:true});

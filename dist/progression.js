@@ -448,7 +448,7 @@
    console.warn('Upgrade resources not ready:',error);
    upgradeLaunchState('error'); // retry on next tap, no incomplete modal
   }).finally(()=>{
-   loader?.endMenu?.('upgrade');
+   loader?.endMenu?.('upgrade');void window.ZZScreenFX?.reveal?.();
    upgradeOpenBusy=false;
    if($('upgrade-open')?.dataset.upgradeLoad==='loading')upgradeLaunchState(null);
   });

@@ -29,6 +29,7 @@
   return fontReady;
  }
  function show(cover,key,valid=()=>true){
+  const gate=arguments[3]??null;
   cover.dataset.atomicPending='true';
   const record=prepare(key);record.image.fetchPriority='high';
   const reveal=()=>{
@@ -43,11 +44,12 @@
    return performance.now();
   };
   const font=warmFont();
-  if(record.status==='ready'&&(!document.fonts?.check||document.fonts.check('400 24px "Press Start 2P"')))return Promise.resolve(reveal());
+  const commit=()=>gate?Promise.resolve(gate).then(reveal):Promise.resolve(reveal());
+  if(record.status==='ready'&&(!document.fonts?.check||document.fonts.check('400 24px "Press Start 2P"')))return commit();
   return new Promise(resolve=>{
    const timer=setTimeout(resolve,ART_LIMIT);
    Promise.all([record.ready,font]).then(()=>{clearTimeout(timer);resolve();},()=>{clearTimeout(timer);resolve();});
-  }).then(reveal);
+  }).then(commit);
  }
  function build(){
   if(root)return true;
@@ -79,11 +81,20 @@
   const session=active={mode,opened:performance.now(),progress:0};
   root.dataset.mode=mode;title.textContent=name;root.setAttribute('aria-label',name+' – NOW LOADING');root.setAttribute('aria-busy','true');
   phase(0);
-  session.art=show(root,asset,()=>active===session).then(at=>{session.shown=at;return at;});
+  const screenFX=window.ZZScreenFX;
+  session.cover=screenFX?.cover?.();
+  session.art=show(root,asset,()=>active===session,session.cover).then(async at=>{
+   if(at===null||active!==session)return at;
+   if(screenFX)await screenFX.reveal(await session.cover);
+   if(active===session)session.shown=screenFX?performance.now():at;
+   return session.shown??at;
+  });
   return true;
  }
  function close(){
+  const keepCovered=arguments[0]===true;
   active=null;if(root){root.hidden=true;root.setAttribute('aria-busy','false');}
+  if(!keepCovered)void window.ZZScreenFX?.reveal?.();
  }
  async function finish(){
   const session=active;if(!session)return;
@@ -91,7 +102,10 @@
   await session.art;
   if(active!==session)return;
   await sleep(2000-(performance.now()-(session.shown??session.opened)));
-  if(active===session)close();
+  if(active!==session)return;
+  const screenFX=window.ZZScreenFX;
+  if(screenFX)await screenFX.cover();
+  if(active===session)close(!!screenFX);
  }
  function beginMenu(mode){if(active||!menuModes.has(mode))return false;return open(mode);}
  function menuBusy(){return !!active&&menuModes.has(active.mode);}
