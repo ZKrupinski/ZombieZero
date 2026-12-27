@@ -150,7 +150,7 @@ function prepareNextClubs(){
  const seed=(Math.random()*4294967295)>>>0||1,stage=winStreak+1,api=window.ZZNewEnemySprites;
  const elites=api?.eligibleElites(stage,'soccer')??[],bosses=api?.eligibleBosses(stage,'soccer')??[];
  const pair=elites.length?S.pickClubs(seed,lastClubs,elites,stage>=2&&stage<=19):S.pickClubs(seed,lastClubs);
- const bossPair=S.pickBosses(seed,bosses,stage>=4&&stage<=26&&stage%2===0,pair);
+ const bossPair=S.pickBosses(seed,bosses,stage>=4&&stage<=15,pair);
  return {seed,pair,bossPair,stage,newIds:[...pair.map(k=>S.clubFor(k)?.newId),...bossPair.map(S.bossId)].filter(Boolean)};
 }
 let muted=linked?.sound===false,ac=null;

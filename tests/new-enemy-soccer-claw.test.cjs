@@ -7,15 +7,15 @@ const E=ids('E',18),B=ids('B',12);
 assert.equal(S.CLUBS.length,11);assert.equal(S.EXTRA_CLUBS.length,18);
 const hero=[{id:'ace'},{id:'liam'}],seen=new Set(),bossSeen=new Set();
 const eligE=stage=>E.slice(0,Math.max(0,stage-1));
-const eligB=stage=>B.slice(0,Math.max(0,Math.floor((stage-4)/2)+1));
+const eligB=stage=>B.slice(0,Math.max(0,stage-3));
 for(let stage=1;stage<=31;stage++)for(let seed=1;seed<=40;seed++){
- const elites=eligE(stage),bosses=eligB(stage),pair=S.pickClubs(seed,[],elites,stage>=2&&stage<=19),strikers=S.pickBosses(seed,bosses,stage>=4&&stage<=26&&stage%2===0,pair);
+ const elites=eligE(stage),bosses=eligB(stage),pair=S.pickClubs(seed,[],elites,stage>=2&&stage<=19),strikers=S.pickBosses(seed,bosses,stage>=4&&stage<=15,pair);
  assert.notEqual(pair[0],pair[1]);assert(S.kitsDistinct(pair[0],pair[1]));
  assert.notEqual(strikers[0],strikers[1]);
  for(const kind of pair){const id=S.clubFor(kind).newId;if(id){assert(elites.includes(id));seen.add(id);}}
  for(const form of strikers){const id=S.bossId(form);if(id){assert(bosses.includes(id));bossSeen.add(id);}}
  if(stage>=2&&stage<=19)assert(pair.some(k=>S.clubFor(k).newId===elites.at(-1)));
- if(stage>=4&&stage<=26&&stage%2===0)assert(strikers.some(k=>S.bossId(k)===bosses.at(-1)));
+ if(stage>=4&&stage<=15)assert(strikers.some(k=>S.bossId(k)===bosses.at(-1)));
 }
 assert.equal(seen.size,18);assert.equal(bossSeen.size,12);
 // Force every actual new art form in a fully deterministic nonlethal match.
