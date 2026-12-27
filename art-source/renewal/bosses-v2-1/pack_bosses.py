@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Pack actual rendered boss poses as 256px shadow-free compatible atlas + extras.
+This script never synthesizes or alters animation geometry. Downsamples supersampling,
+packs, verifies cell alpha margins/decoded WebP, records hashes and pivots.
+"""
+import argparse,json,hashlib,os,shutil
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageFont
+P=argparse.ArgumentParser();P.add_argument('--frames',default='finalframes');P.add_argument('--out',default='deliverable');P.add_argument('--ids',default=','.join('B%02d'%i for i in range(1,13)));P.add_argument('--allow-partial',action='store_true');A=P.parse_args()
+src=Path(A.frames);dst=Path(A.out);runtime=dst/'runtime';masters=dst/'masters';qa=dst/'qa';model=dst/'models'
+for p in [runtime,masters,qa,model]:p.mkdir(parents=True,exist_ok=True)
+CLIPS={'main':['idle','front','left','hit','death'],'right':['right'],'actions':['attack','special_b','critical']}
+heights={'B01':128,'B02':136,'B03':132,'B04':143,'B05':134,'B06':149,'B07':137,'B08':139,'B09':149,'B10':148,'B11':133,'B12':132}
+ids=A.ids.split(',')
+def bbox(img,th=8):
+ return img.getchannel('A').point(lambda x:255 if x>th else 0).getbbox()
+def load_cell(path,cell):
+ im=Image.open(path).convert('RGBA')
+ if im.size!=(cell,cell):
+  if im.width<cell or im.height<cell:raise AssertionError(f'Undersized source: {path} {im.size}')
+  # Lanczos handles subpixel silhouette; transparent compositing is premultiplied by Pillow.
+  im=im.resize((cell,cell),Image.Resampling.LANCZOS)
+ b=bbox(im)
+ if not b:raise AssertionError(f'Blank: {path}')
+ margin=min(b[0],b[1],cell-b[2],cell-b[3])
+ if margin<3:raise AssertionError(f'Edge clip risk: {path} margin {margin}, box {b}')
+ return im,b,margin
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def pack(id,kind,rows,cell=256):
+ out=Image.new('RGBA',(cell*8,cell*len(rows)));bboxes={};margins=[];hashes={};different={}
+ for y,clip in enumerate(rows):
+  seen=set()
+  for f in range(8):
+   path=src/id/f'{clip}_{f:02}.png';im,b,margin=load_cell(path,cell)
+   out.paste(im,(f*cell,y*cell))
+   bboxes[f'{clip}:{f}']=list(b);margins.append(margin)
+   pix=hashlib.sha256(im.tobytes()).hexdigest();seen.add(pix);hashes[f'{clip}:{f}']=pix
+  different[clip]=len(seen)
+  if len(seen)<3:raise AssertionError(f'Not animated {id} {clip} unique {len(seen)}')
+ png=masters/id/f'{id}_{kind}.png';web=runtime/id/f'{id}_{kind}.webp'
+ png.parent.mkdir(parents=True,exist_ok=True);web.parent.mkdir(parents=True,exist_ok=True)
+ out.save(png,compress_level=6)
+ out.save(web,format='WEBP',quality=96,method=6,exact=True,alpha_quality=100)
+ actual=Image.open(web).convert('RGBA')
+ if actual.size!=out.size:raise AssertionError('Bad decoded WebP')
+ if actual.getchannel('A').tobytes()!=out.getchannel('A').tobytes():raise AssertionError(f'WebP alpha changed: {web}')
+ return {'file':f'{id}/{web.name}','master_png':f'{id}/{png.name}','cell':cell,'width':out.width,'height':out.height,'rows':rows,'sha256':sha(web),'png_sha256':sha(png),'bytes':web.stat().st_size,'alpha_min_margin':min(margins),'frame_bbox':bboxes,'unique_pixel_frames':different,'frame_pixel_hashes':hashes},out
+def complete(id):
+ return (src/id/'meta.json').is_file() and all((src/id/f'{row}_{f:02}.png').is_file() for row in sum(CLIPS.values(),[]) for f in range(8))
+bosses=[]
+for id in ids:
+ if not complete(id):
+  if A.allow_partial:print(f'PENDING {id}');continue
+  raise AssertionError(f'Incomplete {id}')
+ md=json.loads((src/id/'meta.json').read_text());md['atlases']={}
+ for kind,rows in CLIPS.items():
+  data,_=pack(id,kind,rows);md['atlases'][kind]=data
+ prop_rows=['prop'+str(v) for v in range(3 if id in ['B01','B02','B03','B07'] else 1)]
+ data,_=pack(id,'props',prop_rows,128);md['atlases']['props']=data
+ # Keep timing and proposed mechanic event separate from already-rendered pose data.
+ md['proposed_game_height_px']=heights[id]
+ md['neutral_bbox_px']=md['atlases']['main']['frame_bbox']['idle:0']
+ md['rendered_boss_frames']=72;md['rendered_prop_frames']=len(prop_rows)*8
+ md['stage_only']=True
+ md['clip_layout_contract']='main rows idle/front/left/hit/death; right one row; actions A/B/critical; prop rows color variants'
+ md['foot_pivot_cell_px']=md['pivot']
+ neutral_height=md['neutral_bbox_px'][3]-md['neutral_bbox_px'][1]
+ md['suggested_cell_scale_at_game_height']=round(heights[id]/neutral_height,4)
+ # All proposal attack event sockets must be inside the fixed cell.
+ for key,coords in md['event_socket_px'].items():
+  if len(coords)!=8 or any(not (0<=x<256 and 0<=y<256) for x,y in coords):raise AssertionError(f'Invalid socket {id} {key}')
+ if md['motion_projected_bounds'] is None:raise AssertionError('Missing camera preflight')
+ p=runtime/id/'manifest.json';p.write_text(json.dumps(md,ensure_ascii=False,indent=2))
+ (masters/id/'manifest.json').write_text(json.dumps(md,ensure_ascii=False,indent=2))
+ srcmodel=src/id/(id+'.blend')
+ if srcmodel.is_file():shutil.copy2(srcmodel,model/srcmodel.name)
+ bosses.append(md);print('VERIFIED',id,'frames',md['rendered_boss_frames'],md['rendered_prop_frames'],'margins',[v['alpha_min_margin'] for v in md['atlases'].values()],flush=True)
+index={'version':'2.1-boss-resource-stage','status':'staged_not_integrated','approved_concept':'canonical README v2.1 chapters 12–16','boss_ids':[m['id'] for m in bosses],'boss_frame_count':sum(m['rendered_boss_frames'] for m in bosses),'prop_frame_count':sum(m['rendered_prop_frames'] for m in bosses),'runtime_total_bytes':sum(v['bytes'] for m in bosses for v in m['atlases'].values()),'files':[{ 'id':m['id'],'manifest':m['id']+'/manifest.json'} for m in bosses]}
+(runtime/'manifest.json').write_text(json.dumps(index,indent=2))
+(qa/'aggregate.json').write_text(json.dumps(index,indent=2))
+# Contact sheet on warm studio surface at real source 256 and game test height; actions
+# are from final atlas decode, never from concept art.
+if bosses:
+ cols=4;rows=(len(bosses)+cols-1)//cols;cw=310;ch=370
+ out=Image.new('RGB',(cw*cols,75+ch*rows),'#ebe5d5');d=ImageDraw.Draw(out)
+ title=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',26)
+ label=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',15)
+ d.text((18,15),'ZOMBIE ZERO • NEW BOSSES / VERIFIED GAME BITMAPS',font=title,fill='#302a22')
+ for i,m in enumerate(bosses):
+  id=m['id'];xx=(i%cols)*cw;yy=65+(i//cols)*ch
+  d.text((xx+12,yy+8),id+'  '+m['name'],font=label,fill='#302a22')
+  # Neutral center raw scale; second row displays A/B/hit/death at 68–86px.
+  main=Image.open(runtime/id/f'{id}_main.webp').convert('RGBA');act=Image.open(runtime/id/f'{id}_actions.webp').convert('RGBA');right=Image.open(runtime/id/f'{id}_right.webp').convert('RGBA')
+  def frame(sheet,col,row,size):
+   im=sheet.crop((col*256,row*256,(col+1)*256,(row+1)*256));im.thumbnail((size,size));return im
+  for j,(sheet,col,row,nm) in enumerate([(main,0,0,'FRONT'),(right,3,0,'RIGHT')]):
+   im=frame(sheet,col,row,144);bx=xx+8+j*150;out.paste(im,(bx,yy+38),im);d.text((bx+35,yy+184),nm,font=label,fill='#302a22')
+  for j,(sheet,col,row,nm) in enumerate([(act,3,0,'A'),(act,4,1,'B'),(main,1,3,'HIT'),(main,4,4,'DEATH')]):
+   im=frame(sheet,col,row,75);bx=xx+j*76+3;out.paste(im,(bx,yy+210),im);d.text((bx+16,yy+287),nm,font=label,fill='#302a22')
+  d.text((xx+8,yy+315),f"72 poses • pivot {m['pivot'][0]:.0f},{m['pivot'][1]:.0f} • prop {m['rendered_prop_frames']}",font=label,fill='#302a22')
+ out.save(qa/'Bosses_Render_Contact_Sheet.png')
+print(json.dumps(index,ensure_ascii=False),flush=True)
