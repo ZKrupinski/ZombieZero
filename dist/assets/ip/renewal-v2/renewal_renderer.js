@@ -83,6 +83,8 @@
         page.items.push({key,v,d,x,y,w,h:hh,sx:page.sx,sy:page.sy});
         page.sx+=w+4;page.row=Math.max(page.row,hh);
       }
+      const expected=variants.length*dirs.length*8;
+      if(side===2048&&groups.reduce((n,g)=>n+g.items.length,0)!==expected)return this.warmPackedSprites(variants,dirs,false);
       for(const group of groups){
         const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;
         const cx=canvas.getContext('2d');this.headPages.push(canvas);this.headPageBytes+=side*side*4;
@@ -114,12 +116,14 @@
     // Bake up to a fixed page budget during loading. Front-direction cels first;
     // side frames not fitting the budget fall back to exact layered rendering.
     clearPackedSprites(){this.packedSprites.clear();for(const bitmap of this.packedPages)bitmap.close?.();this.packedPages.length=0;this.packedBytes=0;}
-    async warmPackedSprites(variants,dirs=this.m.directions){
+    async warmPackedSprites(variants,dirs=this.m.directions,preferSingle=true){
       this.clearPackedSprites();
       // Never use mutable page canvases as per-actor sources; some renderers
       // copy the complete source texture on every draw. Immutable images only.
       if(typeof globalThis.createImageBitmap!=='function')return 0;
-      const side=1024,cap=Math.floor(this.maxPackedBytes/(side*side*4)),m=this.m,groups=[];
+      // One immutable 2048 atlas for the bounded 21-look cohort: same 16 MiB
+      // budget, fewer source-texture switches without changing painter order.
+      const side=preferSingle&&this.maxPackedBytes>=2048*2048*4&&variants.length<=21&&dirs.length<=3?2048:1024,cap=Math.floor(this.maxPackedBytes/(side*side*4)),m=this.m,groups=[];
       let page=null;
       outer:for(const d of dirs)for(const v of variants)for(let f=0;f<8;f++){
         const key=this.compositeKey(v,d,f);if(!this.walkAvailable(v,d,f))continue;
@@ -133,15 +137,20 @@
         page.items.push({key,v,d,f,x,y,w,h:hh,sx:page.sx,sy:page.sy});
         page.sx+=w+4;page.row=Math.max(page.row,hh);
       }
+      const expected=variants.length*dirs.length*8;
+      if(side===2048&&groups.reduce((n,g)=>n+g.items.length,0)!==expected)return this.warmPackedSprites(variants,dirs,false);
       for(const group of groups){
         const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;
         const cx=canvas.getContext('2d');
         for(const q of group.items)this.drawLayers(cx,q.v,q.d,q.f,q.sx-q.x,q.sy-q.y,1);
-        let bitmap;try{bitmap=await globalThis.createImageBitmap(canvas);}catch(e){canvas.width=1;canvas.height=1;this.clearPackedSprites();return 0;}
+        let bitmap;try{bitmap=await globalThis.createImageBitmap(canvas);}catch(e){canvas.width=1;canvas.height=1;this.clearPackedSprites();return side===2048?this.warmPackedSprites(variants,dirs,false):0;}
         this.packedPages.push(bitmap);this.packedBytes+=side*side*4;
         for(const q of group.items)this.packedSprites.set(q.key,{canvas:bitmap,sx:q.sx,sy:q.sy,w:q.w,h:q.h,x:q.x,y:q.y});
         canvas.width=1;canvas.height=1;
       }
+      // The fully packed immutable cells supersede the temporary tinted walk
+      // crops. Keep them only for incomplete packs/layered fallback.
+      if(this.packedSprites.size===expected){this.cache.clear();this.cacheBytes=0;}
       return this.packedSprites.size;
     }
     draw(ctx,v,d,f,x,y,scale=1) {

@@ -40,8 +40,8 @@ assert.equal(sandbox.ZZRenewalBridge.enabled,false);assert.equal(sandbox.ZZRenew
 const bridgeApi=sandbox.ZZRenewalBridge;
 // Exact shelf pack simulation for the actual walk cells. The current 16 MiB
 // cache fits every direction/frame without falling back to layered drawings.
-function packedPageCount(pool){
- let pages=1,sx=2,sy=2,row=0;const side=1024;
+function packedPageCount(pool,side=1024){
+ let pages=1,sx=2,sy=2,row=0;
  for(const d of walk.directions)for(const v of pool)for(let f=0;f<8;f++){
   const body=walk.body['C'+String(v.outfit).padStart(2,'0')].entries[d+'/'+f],
     face=walk.face.entries['A'+String(v.face).padStart(2,'0')+'/'+d],
@@ -66,7 +66,8 @@ for(const [mode,start] of [['campaign',1],['mini',1],['fortress',1],['endless',5
   assert(ids.includes(1)&&ids.length===12);for(const id of ids){seen.add(id);assert(bridgeApi.styleTier('outfit',id)<=tier)}
   assert.equal(pool.length,21);assert.equal(new Set(pool.map(signature)).size,21);
   for(const [j,v] of pool.entries()){assert(ids.includes(v.outfit));for(const part of parts)assert(bridgeApi.styleTier(part,v[part])<=tier);if(j>0)assert(parts.filter((p,k)=>v[p]!==base[k]).length>=2)}
-  assert(packedPageCount(pool)<=4,'all 504 walk cells must fit existing 16 MiB packed cache');
+  assert(packedPageCount(pool)<=4,'budget-preserving fallback must fit existing 16 MiB');
+  assert.equal(packedPageCount(pool,2048),1,'all 504 cells must fit one immutable 2048px page');
   const actors=Array.from({length:144},(_,x)=>bridgeApi.appearanceFor(stage,mode,pool,{seed:x*.12345+.02},x));
   const canon=actors.filter(v=>signature(v)===base.join(':')).length;
   assert(canon>=12&&canon<=48,'canonical mascot remains common individually without dominating');
@@ -82,3 +83,27 @@ const web=fs.readFileSync('dist/game.js','utf8');assert(web.includes('ZZRenewalB
 const soccer=fs.readFileSync('dist/zombie-soccer-view.js','utf8');assert(soccer.includes("S.CLUBS[k]?.code==='GRN'&&window.ZZRenewalBridge?.drawSoccer"));
 const workflow=fs.readFileSync('.github/workflows/renewal-qa-android.yml','utf8');assert(workflow.includes('branches: [renewal-resource-staging]'));assert(workflow.includes("com.rebeltree.zombieballs.renewalqa"));assert(!workflow.includes('gh release'));
 console.log({pass:true,atlasFiles:files,atlasBytes:bytes,logicalCells:cells,transparentCells:empty,defaultNoFetch:true,stageRarity:true,qaPackageIsolated:true});
+
+async function checkSingleAtlas(){
+ const rendererCode=fs.readFileSync(path.join(root,'renewal_renderer.js'),'utf8');
+ let rejectLarge=false;
+ const mock={document:{createElement(){return {width:0,height:0,getContext(){return {}}}}},async createImageBitmap(canvas){if(rejectLarge&&canvas.width===2048)throw Error('simulated 2048 bitmap unsupported');return {width:canvas.width,height:canvas.height,close(){}}}};
+ vm.createContext(mock);vm.runInContext(rendererCode,mock);
+ const Renderer=mock.ZZRenewalCatalog.RenewalRenderer;
+ for(const [mode,start] of [['campaign',1],['mini',1],['fortress',1],['endless',51]])for(let j=0;j<50;j++){
+  const stage=start+j,pool=bridgeApi.stageCohort(bridgeApi.wardrobeBank(stage,mode),stage,mode);
+  const r=new Renderer(walk,{});r.walkAvailable=()=>true;let painted=0;r.drawLayers=()=>{painted++;return true};
+  r.cache.set('mock-crop',{});r.cacheBytes=100;
+  assert.equal(await r.warmPackedSprites(pool),504);assert.equal(painted,504);
+  assert.equal(r.packedPages.length,1);assert.equal(r.packedPages[0].width,2048);assert.equal(r.packedBytes,16*1024*1024);
+  assert.equal(r.cache.size,0);assert.equal(r.cacheBytes,0);
+  let draws=0;const ctx={drawImage(bitmap,x,y,w,h,dx,dy,dw,dh){assert.equal(bitmap,r.packedPages[0]);assert(x>=0&&y>=0&&x+w<=2048&&y+h<=2048);assert(dw>0&&dh>0);draws++}};
+  for(const d of walk.directions)for(const v of pool)for(let f=0;f<8;f++)assert(r.draw(ctx,v,d,f,100,90,.55));
+  assert.equal(draws,504);assert.equal(r.stats.packedHits,504);
+ }
+ rejectLarge=true;const r=new Renderer(walk,{});r.walkAvailable=()=>true;r.drawLayers=()=>true;
+ const pool=bridgeApi.stageCohort(bridgeApi.wardrobeBank(1,'mini'),1,'mini');
+ assert.equal(await r.warmPackedSprites(pool),504);assert.equal(r.packedPages.length,4);assert.equal(r.packedBytes,16*1024*1024);
+ console.log('V24: exact 200 stage cohort single-page packing, packed draw routing and 4-page fallback verified');
+}
+checkSingleAtlas().catch(err=>{console.error(err);process.exitCode=1});
