@@ -24,6 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
+          git fetch --no-tags --depth=1 origin 2bfe22a303a5667a2ef51c350150b2e811da1c56
           git show 2bfe22a303a5667a2ef51c350150b2e811da1c56:dist/game.js > "$RUNNER_TEMP/pierce-base.js"
           node tests/pierce-impact-glow-v735.test.cjs
           node tools/rebuild-throwables-atlas-v237.cjs

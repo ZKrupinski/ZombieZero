@@ -22,14 +22,22 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     c=b.new_context(viewport={"width":450,"height":710},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers="block",locale="en-US")
     c.add_init_script("if(!localStorage.getItem('zz-growth-v1'))localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(FIXTURE))+");")
-    p=c.new_page();errors=[];p.on("pageerror",lambda e:errors.append(str(e)));reports={}
+    p=c.new_page();errors=[];p.on("pageerror",lambda e:(errors.append(str(e)),print("PAGEERROR",e,flush=True)));reports={}
+    p.on("console",lambda m:print("CONSOLE",m.type,m.text[:500],flush=True) if m.type in ("error","warning") else None)
     p.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
     p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=60000);idle(p);watch(p)
     click(p,"#boot-start");p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(p)
     reports["title-selection"]=history(p,"title → selection")
     for mode,button in [("garage","garage-open"),("upgrade","upgrade-open"),("radio","radio-open")]:
         watch(p);click(p,"#"+button)
-        p.wait_for_function("id=>document.getElementById(id).open",arg=mode+"-dialog",timeout=120000);idle(p)
+        print("Menu click",mode,p.evaluate("()=>({mode,phase:ZZScreenFX.phase(),loader:document.getElementById('zz-mode-loader')?.dataset.mode,menuBusy:ZZModeLoading.menuBusy(),handler:!!document.getElementById('"+button+"').onclick})"),flush=True)
+        try:
+            p.wait_for_function("id=>document.getElementById(id).open",arg=mode+"-dialog",timeout=35000)
+        except Exception:
+            print("MENU STATE",p.evaluate("()=>({mode,phase:ZZScreenFX.phase(),menuBusy:ZZModeLoading.menuBusy(),loader:document.getElementById('zz-mode-loader')?.outerHTML.slice(0,500),h:window.__wipeHistory})"),flush=True)
+            p.screenshot(path=str(OUT/("failed-"+mode+".png")))
+            raise
+        idle(p)
         reports[mode]=history(p,"selection → "+mode+" loader → page")
         animation=p.locator("#"+mode+"-dialog").evaluate("e=>getComputedStyle(e).animationName")
         assert animation=="zz-page-dialog-in",(mode,animation)

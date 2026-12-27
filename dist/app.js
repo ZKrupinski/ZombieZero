@@ -199,14 +199,14 @@ function updateLabels(){
   if(soccerHost)return true;
   const wipe=window.ZZScreenFX?.cover?.();
   const host=document.createElement('div'),frame=document.createElement('iframe');
-  host.style.visibility='hidden';
+  if(wipe)host.style.visibility='hidden';
   host.id='zz-soccer-host';frame.title='Zombie Soccer';frame.setAttribute('allow','autoplay');
   frame.src='./zombie-soccer.html'+query+'&embedded=1&entryAt='+Date.now();
   host.appendChild(frame);
   const loading=window.ZZLaunchCover?.soccer(()=>closeSoccer(true));
   if(loading){
    loading.dataset.atomicPending='true';
-   host.style.visibility='hidden';
+   if(wipe)host.style.visibility='hidden';
    host.appendChild(loading);
   }
   // Prime on the real mode-button gesture, before the new iframe exists.

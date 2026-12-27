@@ -225,7 +225,7 @@ assert.match(view,/host\('fullscreen-toggle'\)/);
 const vm=require('node:vm'),winEvents={},docEvents={};
 const parentNode=()=>({appendChild(el){el.parentElement=this;},moveBefore(el){el.parentElement=this;}});
 const document={fullscreenElement:parentNode(),body:parentNode(),addEventListener:(k,f)=>docEvents[k]=f,
- createElement(tag){return{tag,appendChild:parentNode().appendChild,contentWindow:{dispatchEvent(){}},setAttribute(){},focus(){},remove(){this.parentElement=null;}}}};
+ createElement(tag){return{tag,style:{},appendChild:parentNode().appendChild,contentWindow:{dispatchEvent(){}},setAttribute(){},focus(){},remove(){this.parentElement=null;}}}};
 let restores=0,syncs=0;
 const main={inert:false},root=document.fullscreenElement;
 const history={state:null,pushState(next){this.state=next},back(){this.state=null;}};
