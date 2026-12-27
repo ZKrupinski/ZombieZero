@@ -4,7 +4,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 OUT=Path("screen-transition-qa");OUT.mkdir(exist_ok=True)
 BASE="http://127.0.0.1:4173"
-FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"best":{"campaign":3,"mini":3,"fortress":3,"endless":3}}}
+# Complete valid save schema; first three part unlocks match the stage-clear reward.
+FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"mechanic":False,"tickets":10,"badges":0,"best":{"campaign":3,"mini":3,"fortress":3,"endless":3},"levels":{"grip":0,"wide":0,"cushion":0},"loads":[{"0":"grip"}],"xp":[12],"craneStarterGrant":10,"craneCredits":0,"craneReserved":False}}
 def idle(p):p.wait_for_function("window.ZZScreenFX?.phase()==='idle'&&document.getElementById('zz-screen-wipe')?.hidden",timeout=20000)
 def watch(p):
     p.evaluate("""()=>{window.__wipeObserver?.disconnect();window.__wipeHistory=[];const el=document.getElementById('zz-screen-wipe');
