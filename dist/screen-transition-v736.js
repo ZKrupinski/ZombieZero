@@ -91,5 +91,5 @@
   try{return change();}finally{void reveal(id);}
  }
  function fromBlack(){return cover(true,'dissolve').then(reveal);}
- window.ZZScreenFX=Object.freeze({cover,reveal,swap,fromBlack,busy:()=>phase!=='idle',phase:()=>phase});
+ window.ZZScreenFX=Object.freeze({cover,reveal,swap,fromBlack,busy:()=>phase!=='idle',phase:()=>phase,snapshotPlaying:()=>active?.engine==='native'&&phase==='revealing'&&layer.dataset.overlap==='true'});
 })();

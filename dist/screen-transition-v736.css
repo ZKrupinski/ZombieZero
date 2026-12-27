@@ -13,9 +13,9 @@
 /* Keep the outgoing shot beneath the incoming shot throughout the dissolve.
    Both fill the viewport; modest overscan avoids exposed seams. */
 ::view-transition{pointer-events:auto}
-::view-transition-group(root){animation-duration:440ms;animation-timing-function:cubic-bezier(.25,.65,.25,1)}
+::view-transition-group(root){animation-duration:440ms;animation-timing-function:cubic-bezier(.35,.04,.25,1)}
 ::view-transition-image-pair(root){isolation:isolate}
-::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:440ms;animation-fill-mode:both;animation-timing-function:cubic-bezier(.25,.65,.25,1);transform-origin:50% 50%}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:440ms;animation-fill-mode:both;animation-timing-function:cubic-bezier(.35,.04,.25,1);transform-origin:50% 50%}
 ::view-transition-old(root){animation-name:zz-shot-out}
 ::view-transition-new(root){animation-name:zz-shot-in}
 @keyframes zz-shot-out{0%{opacity:1;transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:scale(1.028)}}

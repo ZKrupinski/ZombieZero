@@ -1376,6 +1376,7 @@ function trackBallPath(d,b,tick){
 }
 function frame(now){
  if(document.hidden){previous=0;acc=0;requestAnimationFrame(frame);return;}
+ if(window.ZZScreenFX?.snapshotPlaying?.()){previous=now;acc=0;requestAnimationFrame(frame);return;}
  const dt=Math.min(.065,Math.max(0,(now-(previous||now))/1000));previous=now;
  if(resultHold>0&&state.z?.some(z=>z.cheer)&&!options.open){
   acc+=dt;

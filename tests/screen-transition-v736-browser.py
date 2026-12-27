@@ -7,14 +7,27 @@ BASE="http://127.0.0.1:4173"
 # Complete valid save schema; first three part unlocks match the stage-clear reward.
 FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"mechanic":False,"tickets":10,"badges":0,"best":{"campaign":3,"mini":3,"fortress":3,"endless":3},"levels":{"grip":0,"wide":0,"cushion":0},"loads":[{"0":"grip"}],"xp":[12],"craneStarterGrant":10,"craneCredits":0,"craneReserved":False}}
 def idle(p):p.wait_for_function("window.ZZScreenFX?.phase()==='idle'&&document.getElementById('zz-screen-wipe')?.hidden",timeout=20000)
-def watch(p):
-    p.evaluate("""()=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];const el=document.getElementById('zz-screen-wipe');
-      const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden,overlap:el.dataset.overlap,skip:el.dataset.skip})});
+def watch(p,hold=False):
+    # Slow software-rendered CI can miss all intermediate rAF callbacks.
+    # Capture the genuine browser snapshot animation at its 40% keyframe,
+    # then resume the same running animations, never alter the scene itself.
+    p.evaluate("""hold=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];window.__wipeCaptured=false;window.__wipeHold=hold;window.__wipePair=[];const el=document.getElementById('zz-screen-wipe');
+      const release=()=>{for(const a of window.__wipePair)a.play();window.__wipePair=[];};window.__wipeRelease=release;
+      const record=()=>{const a=getComputedStyle(document.documentElement,'::view-transition-old(root)'),b=getComputedStyle(document.documentElement,'::view-transition-new(root)');
+        const animations=document.getAnimations().filter(x=>typeof x.animationName==='string'&&x.animationName.startsWith('zz-')).map(x=>({name:x.animationName,progress:x.effect?.getComputedTiming()?.progress,keyframes:x.effect?.getKeyframes()?.map(k=>({offset:k.offset,opacity:k.opacity}))}));
+        window.__wipeSamples.push({old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,at:performance.now(),animations});};
+      let sampled=false;const sample=()=>{
+        if(el.dataset.overlap==='true'){
+          if(!sampled){const pair=document.getAnimations().filter(a=>/^zz-(shot|menu|return|comic|play|load)-(in|out)$/.test(a.animationName||''));
+            if(pair.length===2){sampled=true;for(const a of pair){a.pause();a.currentTime=Number(a.effect.getTiming().duration)*.40;}window.__wipePair=pair;
+              record();window.__wipeCaptured=true;if(!window.__wipeHold)release();else setTimeout(release,850);}
+          }
+          record();
+        }else sampled=false;
+      };
+      const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden,overlap:el.dataset.overlap,skip:el.dataset.skip});sample();});
       observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','data-overlap','data-skip','hidden']});window.__wipeObserver=observer;
-      const sample=()=>{if(el.dataset.overlap==='true'){const a=getComputedStyle(document.documentElement,'::view-transition-old(root)'),b=getComputedStyle(document.documentElement,'::view-transition-new(root)');
-         const animations=document.getAnimations().filter(x=>typeof x.animationName==='string'&&x.animationName.startsWith('zz-')).map(x=>({name:x.animationName,progress:x.effect?.getComputedTiming()?.progress,keyframes:x.effect?.getKeyframes()?.map(k=>({offset:k.offset,opacity:k.opacity}))}));
-         window.__wipeSamples.push({old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,at:performance.now(),animations});}
-         window.__wipeSample=requestAnimationFrame(sample);};sample();}""")
+      const loop=()=>{sample();window.__wipeSample=requestAnimationFrame(loop)};loop();}""",hold)
 def history(p,name):
     h=p.evaluate("window.__wipeHistory");phases=[x["phase"] for x in h]
     samples=p.evaluate("window.__wipeSamples")
@@ -32,14 +45,15 @@ def history(p,name):
     return {"phases":phases,"mixed":mixed}
 def capture_overlap(p,name,surface=None):
     try:
-        p.wait_for_function("document.getElementById('zz-screen-wipe')?.dataset.overlap==='true'",timeout=45000)
-        p.wait_for_timeout(135)
-        print("MIDFRAME",name,p.evaluate("window.__wipeSamples.slice(-3)"),flush=True)
+        p.wait_for_function("window.__wipeCaptured===true",timeout=45000)
+        print("MIDFRAME",name,p.evaluate("window.__wipeSamples.slice(-2)"),flush=True)
         (surface or p).screenshot(path=str(OUT/(name+"-overlap.png")))
     except Exception:
         print("CAPTURE FAILED",name,p.evaluate("()=>({h:window.__wipeHistory,samples:window.__wipeSamples?.slice(0,12),native:typeof document.startViewTransition,fullscreen:!!document.fullscreenElement,hidden:document.hidden,phase:ZZScreenFX.phase()})"),flush=True)
         (surface or p).screenshot(path=str(OUT/(name+"-capture-failed.png")))
         raise
+    finally:
+        p.evaluate("()=>{window.__wipeHold=false;window.__wipeRelease?.()}")
 def click(p,s):
     p.locator(s).wait_for(state="visible",timeout=90000);p.locator(s).click(timeout=90000)
 with sync_playwright() as pw:
@@ -58,11 +72,11 @@ with sync_playwright() as pw:
     p=c.new_page();errors=[];p.on("pageerror",lambda e:(errors.append(str(e)),print("PAGEERROR",e,flush=True)));reports={}
     p.on("console",lambda m:print("CONSOLE",m.type,m.text[:500],flush=True) if m.type in ("error","warning") else None)
     p.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
-    p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=60000);idle(p);watch(p)
+    p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=60000);idle(p);watch(p,True)
     click(p,"#boot-start");capture_overlap(p,"title");p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(p)
     reports["title-selection"]=history(p,"title → selection")
     for mode,button in [("garage","garage-open"),("upgrade","upgrade-open"),("radio","radio-open")]:
-        watch(p);click(p,"#"+button)
+        watch(p,mode=="garage");click(p,"#"+button)
         if mode=="garage":capture_overlap(p,"garage-loading")
         print("Menu click",mode,p.evaluate("()=>({mode,phase:ZZScreenFX.phase(),loader:document.getElementById('zz-mode-loader')?.dataset.mode,menuBusy:ZZModeLoading.menuBusy(),handler:!!document.getElementById('"+button+"').onclick})"),flush=True)
         try:
@@ -80,11 +94,11 @@ with sync_playwright() as pw:
     click(p,"#options-toggle");p.locator("#options-dialog[open]").wait_for(state="visible")
     assert p.locator("#options-dialog").evaluate("e=>getComputedStyle(e).animationName")=="zz-popup-appear"
     click(p,"#options-close");p.wait_for_timeout(250)
-    watch(p);click(p,"#start");capture_overlap(p,"campaign-loading")
+    watch(p,True);click(p,"#start");capture_overlap(p,"campaign-loading")
     p.locator("#zz-mode-loader").wait_for(state="visible",timeout=60000)
     p.wait_for_function("mode==='stageComic'&&campaignComicSession?.panel.isConnected&&Number.isFinite(campaignComicSession.readyAt)",timeout=120000);idle(p)
     reports["campaign-entry"]=history(p,"selection → loader → comic")
-    p.screenshot(path=str(OUT/"comic.png"));watch(p)
+    p.screenshot(path=str(OUT/"comic.png"));watch(p,True)
     p.wait_for_function("performance.now()>=campaignComicSession.readyAt",timeout=12000)
     p.evaluate("()=>campaignComicSession.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))");capture_overlap(p,"comic-play")
     p.wait_for_function("mode==='playing'",timeout=30000);idle(p);reports["comic-game"]=history(p,"comic → play")
