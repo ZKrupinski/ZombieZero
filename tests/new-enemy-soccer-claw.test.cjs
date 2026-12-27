@@ -65,6 +65,8 @@ const plan1=C.plannedDollLooks(state,roster);assert.equal(plan1.length,9);assert
 state.craneOwned.push('mechanic','luna','bunny');
 assert.equal(C.stockPolicy(state,roster).grade,2);
 const plan=C.plannedDollLooks(state,roster);assert.equal(plan.length,17);
+state.crane={round:2,bodies:[{id:'z_trash_can',serial:'persisted~B01'},{id:'z_volume-bag',serial:'persisted~E02'}]};
+const savedFirst=C.plannedDollLooks(state,roster);assert.equal(savedFirst[0].key,'z_trash_can@B01');assert.equal(savedFirst[1].key,'z_volume-bag@E02');assert(savedFirst[0].saved&&savedFirst[1].saved);delete state.crane;
 for(const {key} of plan)C.registerMask(key,mask);
 const p=C.stockPolicy(state,roster),oldWeights=p.looks;
 assert(oldWeights.some(x=>x.startsWith('E'))&&oldWeights.some(x=>x.startsWith('B')));
