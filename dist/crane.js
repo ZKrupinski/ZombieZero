@@ -42,7 +42,7 @@ window.ZZCrane=(()=>{
   for(let i=0;i<mask.length;i++)if(mask[i])radius=Math.max(radius,Math.hypot(i%N+.5-HALF,Math.floor(i/N)+.5-HALF));
   const geo={field,contour,mask,radius:radius+2};geometry.set(id,geo);return geo;
  }
- const MASCOT_LOOK_COUNT=24,MASCOT_ID='z_green_zombie';
+ const MASCOT_LOOK_COUNT=36,MASCOT_ID='z_green_zombie';
  // Render keys are deliberately outside ZOMBIES/stock IDs. Stable across saves
  // and animation frames, with no game RNG consumption or new prize identities.
  function mascotLook(id,serial){
@@ -53,7 +53,13 @@ window.ZZCrane=(()=>{
   return mascotLookKey(n);
  }
  const mascotLookKey=i=>MASCOT_ID+'@'+i;
- function visualKey(id,serial){const key=mascotLook(id,serial);return geometry.has(key)?key:id;}
+ const mascotKeys=new Map();
+ function visualKey(id,serial){
+  if(id!==MASCOT_ID||serial==null||!geometry.has(mascotLookKey(0)))return id;
+  let key=mascotKeys.get(serial);
+  if(!key){key=mascotLook(id,serial);if(mascotKeys.size>=256)mascotKeys.delete(mascotKeys.keys().next().value);mascotKeys.set(serial,key);}
+  return geometry.has(key)?key:id;
+ }
  const masksReady=roster=>roster.every(h=>geometry.has(h.id));
  const shapes=id=>geometry.get(id)?.contour||[];
  function pose(b){
@@ -513,7 +519,16 @@ window.ZZCrane=(()=>{
   let roll=rng()*total;
   for(let i=0;i<weights.length;i++){
    const group=buckets[i];if(!group.length)continue;
-   if(roll<weights[i])return group[Math.min(group.length-1,Math.floor(rng()*group.length))];
+   if(roll<weights[i]){
+    // The mascot's visual variety now deserves more shelf space within
+    // its existing common-zombie bucket, never changing the tier roll.
+    if(group.includes(MASCOT_ID)){
+     let pos=rng()*(group.length+2);
+     for(const id of group){pos-=id===MASCOT_ID?3:1;if(pos<0)return id;}
+     return group.at(-1);
+    }
+    return group[Math.min(group.length-1,Math.floor(rng()*group.length))];
+   }
    roll-=weights[i];
   }
   return ids.at(-1);
@@ -532,6 +547,16 @@ window.ZZCrane=(()=>{
    const pool=(zombie?zombies:heroes).filter(id=>capacity(left,id)>0),other=(zombie?heroes:zombies).filter(id=>capacity(left,id)>0);
    const id=stockPick(pool,zombie?ZOMBIE_STOCK_WEIGHTS:HERO_STOCK_WEIGHTS,rng)||stockPick(other,zombie?HERO_STOCK_WEIGHTS:ZOMBIE_STOCK_WEIGHTS,rng);
    if(!id)break;ids.push(id);if(left[id]!=null)left[id]--;
+  }
+  // With two eligible common-zombie slots, avoid a visually empty
+  // mascot shelf. Replace only normal same-tier one-NUT stock, never
+  // a hero, preview, rarer zombie, returning item, or exhausted quota.
+  let mascotCount=ids.filter(id=>id===MASCOT_ID).length;
+  if(zombies.includes(MASCOT_ID)&&mascotCount<2){
+   for(let i=ids.length-1;i>=0&&mascotCount<2&&capacity(left,MASCOT_ID)>0;i--){
+    const id=ids[i];if(id===MASCOT_ID||!zombies.includes(id)||stockTier(id)!==stockTier(MASCOT_ID)||zombieNuts(id)!==zombieNuts(MASCOT_ID))continue;
+    ids[i]=MASCOT_ID;mascotCount++;if(left[MASCOT_ID]!=null)left[MASCOT_ID]--;if(left[id]!=null)left[id]++;
+   }
   }
   if(comeback)ids.push(comeback);
   return shuffle(ids,rng);
@@ -569,7 +594,9 @@ window.ZZCrane=(()=>{
    const high=bodies.filter(v=>extrema(v).t.y<PILE_TOP).sort((a,b)=>a.y-b.y);
    if(!high.length)break;
    const duplicate=v=>bodies.some(o=>o!==v&&o.id===v.id);
-   const trim=v=>!v.preview&&v.id!==featured;
+   const trimAny=v=>!v.preview&&v.id!==featured,mascots=bodies.filter(v=>v.id===MASCOT_ID).length;
+   const protectMascots=mascots<=2&&bodies.some(v=>trimAny(v)&&v.id!==MASCOT_ID);
+   const trim=v=>trimAny(v)&&(!protectMascots||v.id!==MASCOT_ID);
    const candidate=high.find(v=>trim(v)&&duplicate(v))||bodies.filter(v=>trim(v)&&duplicate(v)).sort((a,b)=>a.y-b.y)[0]||high.find(v=>trim(v)&&!returnSet.has(v.id))||high.find(trim)||bodies.filter(trim).sort((a,b)=>a.y-b.y)[0];
    if(!candidate)break;
    bodies.splice(bodies.indexOf(candidate),1);settle(bodies,120);
