@@ -92,10 +92,19 @@ def patch_crane(context):
       route.fulfill(response=res,body=before+diag+'})();'+after)
     context.route(re.compile(r'/crane-ui\.js(?:\?.*)?$'),intercept)
 
-def open_menu(page):
-    page.goto(url+'/index.html',wait_until='domcontentloaded',timeout=120000)
-    page.locator('#boot-start').click(timeout=120000)
+def open_menu(page,mobile,errors):
+    page.goto(url+'/?lang=en',wait_until='domcontentloaded',timeout=120000)
+    if mobile:
+      page.locator('#boot-start').tap(timeout=120000)
+    else:
+      # Desktop intentionally launches the actual standalone game popup.
+      with page.expect_popup(timeout=120000) as popup:
+       page.locator('#boot-start').click(timeout=120000)
+      page=popup.value
+      page.on('pageerror',lambda exc:errors.append(str(exc)))
+    page.wait_for_selector('html.zz-boot-complete',timeout=120000,state='attached')
     page.locator('#radio-open').wait_for(state='visible',timeout=120000)
+    return page
 
 def canvas_has_alpha(page,selector):
     return page.locator(selector).evaluate("""c=>{const x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<x.length;i+=4)if(x[i]>90)return true;return false;}""")
@@ -108,7 +117,7 @@ def soccer(browser,stage,mobile,fail_asset=False,embedded=True):
     if fail_asset:ctx.route(re.compile(r'/assets/ip/renewal-v2/(?:elites-new|bosses-new)/'),lambda route:route.abort())
     p=ctx.new_page();errors=[];p.on('pageerror',lambda exc:errors.append(str(exc)))
     if embedded:
-      open_menu(p);p.locator('#soccer-entry').click(timeout=120000)
+      p=open_menu(p,mobile,errors);p.locator('#soccer-entry').click(timeout=120000)
       p.wait_for_function("""()=>[...document.querySelectorAll('iframe')].some(f=>f.contentWindow?.__zzSoccerQA?.().hasMatch)""",timeout=120000)
       f=next(f for f in p.frames if 'zombie-soccer.html' in f.url)
     else:
@@ -140,7 +149,7 @@ def cabinet(browser,mobile,fail_asset=False):
     install_seed(ctx,save_fixture(True));patch_crane(ctx)
     if fail_asset:ctx.route(re.compile(r'/assets/ip/renewal-v2/(?:elites-new|bosses-new)/'),lambda route:route.abort())
     p=ctx.new_page();errors=[];p.on('pageerror',lambda exc:errors.append(str(exc)))
-    open_menu(p);p.locator('#radio-open').click(timeout=120000)
+    p=open_menu(p,mobile,errors);p.locator('#radio-open').click(timeout=120000)
     p.locator('#radio-dialog[open]').wait_for(timeout=120000)
     p.wait_for_function('()=>window.ZZProgression.garage().craneCaughtCounts["z_trash-bag"]===20',timeout=120000)
     g=p.evaluate("""()=>{const d=ZZProgression.garage(),c=ZZCrane;return {
@@ -173,7 +182,9 @@ def cabinet(browser,mobile,fail_asset=False):
       # A real saved capture and the continuing cosmetic identities survive
       # reload. The init script seeds only once per context.
       p.locator('#radio-close').click()
-      open_menu(p);p.locator('#radio-open').click(timeout=120000)
+      p.reload(wait_until='domcontentloaded',timeout=120000)
+      p.wait_for_selector('html.zz-boot-complete',timeout=120000,state='attached')
+      p.locator('#radio-open').click(timeout=120000)
       p.locator('#radio-dialog[open]').wait_for(timeout=120000)
       check=p.evaluate("""()=>{const d=ZZProgression.garage();return {count:d.craneCaughtCounts['z_trash-bag'],nuts:d.craneNuts,
        looks:d.crane.bodies.map(v=>ZZCrane.visualKey(v.id,v.serial))}}""")
