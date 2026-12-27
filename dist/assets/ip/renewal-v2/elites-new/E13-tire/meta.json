@@ -98,7 +98,21 @@
           64
         ]
       ]
-    }
+    },
+    "active_pose_sockets": [
+      {
+        "part": "Thick tire sidewall",
+        "cell_px": [
+          93.56,
+          93.01
+        ],
+        "world": [
+          0.1976,
+          -0.225,
+          1.2242
+        ]
+      }
+    ]
   },
   "qa": {
     "frame_bounds": [
@@ -751,5 +765,20 @@
     "atlas.png": "93d2d4cc8a1cc162bea95190a96efbc6732619b1e31d533b640f7f884b8a7b77",
     "critical.png": "9947393094d2c4f07fb03ceabb30a2c8672220d8e91ce4e44529edf569269aa0",
     "signature-props.png": "08c0522dc8fb916efb0445defaeab00504a01507ad64714cdac41c64fc0b7e72"
+  },
+  "ground_contact_px": [
+    84.0,
+    137.93
+  ],
+  "render_contract": {
+    "source_cell": 168,
+    "full_cell_logical_px": 56,
+    "scale": 0.3333333333333333,
+    "draw_origin_formula": "target_ground_xy - ground_contact_px * (56/168)",
+    "legacy_runtime": "current renderer maps whole 168px cell to 56px; new actor needs metadata ground anchor, not a changed collider",
+    "root_pivot_px": [
+      84.0,
+      135.62
+    ]
   }
 }

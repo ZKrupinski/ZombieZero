@@ -98,7 +98,33 @@
           56
         ]
       ]
-    }
+    },
+    "active_pose_sockets": [
+      {
+        "part": "Wide black bumper slot",
+        "cell_px": [
+          58.91,
+          145.06
+        ],
+        "world": [
+          -0.49,
+          -1.0132,
+          0.4926
+        ]
+      },
+      {
+        "part": "Wide black bumper slot.001",
+        "cell_px": [
+          109.09,
+          145.06
+        ],
+        "world": [
+          0.49,
+          -1.0132,
+          0.4926
+        ]
+      }
+    ]
   },
   "qa": {
     "frame_bounds": [
@@ -107,7 +133,7 @@
         "frame": 0,
         "alpha_bounds": [
           21,
-          22,
+          32,
           147,
           156
         ]
@@ -117,7 +143,7 @@
         "frame": 1,
         "alpha_bounds": [
           22,
-          21,
+          31,
           148,
           156
         ]
@@ -127,7 +153,7 @@
         "frame": 2,
         "alpha_bounds": [
           22,
-          21,
+          31,
           148,
           155
         ]
@@ -137,7 +163,7 @@
         "frame": 3,
         "alpha_bounds": [
           22,
-          21,
+          31,
           148,
           156
         ]
@@ -147,7 +173,7 @@
         "frame": 4,
         "alpha_bounds": [
           21,
-          22,
+          32,
           147,
           156
         ]
@@ -157,7 +183,7 @@
         "frame": 5,
         "alpha_bounds": [
           20,
-          21,
+          31,
           146,
           156
         ]
@@ -167,7 +193,7 @@
         "frame": 6,
         "alpha_bounds": [
           20,
-          21,
+          31,
           146,
           155
         ]
@@ -177,7 +203,7 @@
         "frame": 7,
         "alpha_bounds": [
           20,
-          21,
+          31,
           146,
           156
         ]
@@ -187,7 +213,7 @@
         "frame": 0,
         "alpha_bounds": [
           21,
-          22,
+          32,
           147,
           156
         ]
@@ -197,7 +223,7 @@
         "frame": 1,
         "alpha_bounds": [
           26,
-          18,
+          29,
           152,
           153
         ]
@@ -207,7 +233,7 @@
         "frame": 2,
         "alpha_bounds": [
           28,
-          15,
+          25,
           153,
           150
         ]
@@ -217,7 +243,7 @@
         "frame": 3,
         "alpha_bounds": [
           26,
-          18,
+          29,
           152,
           153
         ]
@@ -227,7 +253,7 @@
         "frame": 4,
         "alpha_bounds": [
           21,
-          22,
+          32,
           147,
           156
         ]
@@ -237,7 +263,7 @@
         "frame": 5,
         "alpha_bounds": [
           16,
-          18,
+          29,
           142,
           153
         ]
@@ -247,7 +273,7 @@
         "frame": 6,
         "alpha_bounds": [
           15,
-          15,
+          25,
           140,
           150
         ]
@@ -257,7 +283,7 @@
         "frame": 7,
         "alpha_bounds": [
           16,
-          18,
+          29,
           142,
           153
         ]
@@ -267,7 +293,7 @@
         "frame": 0,
         "alpha_bounds": [
           13,
-          19,
+          31,
           141,
           157
         ]
@@ -277,7 +303,7 @@
         "frame": 1,
         "alpha_bounds": [
           14,
-          16,
+          28,
           142,
           154
         ]
@@ -287,7 +313,7 @@
         "frame": 2,
         "alpha_bounds": [
           14,
-          13,
+          25,
           143,
           152
         ]
@@ -297,7 +323,7 @@
         "frame": 3,
         "alpha_bounds": [
           14,
-          16,
+          28,
           142,
           154
         ]
@@ -307,7 +333,7 @@
         "frame": 4,
         "alpha_bounds": [
           13,
-          19,
+          31,
           141,
           157
         ]
@@ -317,7 +343,7 @@
         "frame": 5,
         "alpha_bounds": [
           13,
-          17,
+          28,
           139,
           154
         ]
@@ -327,8 +353,8 @@
         "frame": 6,
         "alpha_bounds": [
           12,
-          14,
-          139,
+          25,
+          138,
           154
         ]
       },
@@ -337,7 +363,7 @@
         "frame": 7,
         "alpha_bounds": [
           13,
-          17,
+          28,
           139,
           154
         ]
@@ -347,7 +373,7 @@
         "frame": 0,
         "alpha_bounds": [
           27,
-          19,
+          31,
           155,
           157
         ]
@@ -357,7 +383,7 @@
         "frame": 1,
         "alpha_bounds": [
           29,
-          17,
+          28,
           155,
           154
         ]
@@ -366,8 +392,8 @@
         "row": "right",
         "frame": 2,
         "alpha_bounds": [
-          29,
-          14,
+          30,
+          25,
           156,
           154
         ]
@@ -377,7 +403,7 @@
         "frame": 3,
         "alpha_bounds": [
           29,
-          17,
+          28,
           155,
           154
         ]
@@ -387,7 +413,7 @@
         "frame": 4,
         "alpha_bounds": [
           27,
-          19,
+          31,
           155,
           157
         ]
@@ -397,7 +423,7 @@
         "frame": 5,
         "alpha_bounds": [
           26,
-          16,
+          28,
           154,
           154
         ]
@@ -407,7 +433,7 @@
         "frame": 6,
         "alpha_bounds": [
           25,
-          13,
+          25,
           154,
           152
         ]
@@ -417,7 +443,7 @@
         "frame": 7,
         "alpha_bounds": [
           26,
-          16,
+          28,
           154,
           154
         ]
@@ -427,7 +453,7 @@
         "frame": 0,
         "alpha_bounds": [
           21,
-          22,
+          32,
           147,
           161
         ]
@@ -437,7 +463,7 @@
         "frame": 1,
         "alpha_bounds": [
           20,
-          22,
+          33,
           148,
           161
         ]
@@ -447,7 +473,7 @@
         "frame": 2,
         "alpha_bounds": [
           20,
-          26,
+          33,
           148,
           162
         ]
@@ -457,7 +483,7 @@
         "frame": 3,
         "alpha_bounds": [
           20,
-          38,
+          31,
           148,
           158
         ]
@@ -467,7 +493,7 @@
         "frame": 4,
         "alpha_bounds": [
           20,
-          36,
+          31,
           148,
           158
         ]
@@ -477,7 +503,7 @@
         "frame": 5,
         "alpha_bounds": [
           20,
-          30,
+          31,
           148,
           159
         ]
@@ -487,7 +513,7 @@
         "frame": 6,
         "alpha_bounds": [
           21,
-          24,
+          32,
           147,
           161
         ]
@@ -497,7 +523,7 @@
         "frame": 7,
         "alpha_bounds": [
           21,
-          22,
+          32,
           147,
           161
         ]
@@ -507,7 +533,7 @@
         "frame": 0,
         "alpha_bounds": [
           22,
-          23,
+          30,
           148,
           160
         ]
@@ -517,7 +543,7 @@
         "frame": 1,
         "alpha_bounds": [
           27,
-          32,
+          33,
           151,
           159
         ]
@@ -527,7 +553,7 @@
         "frame": 2,
         "alpha_bounds": [
           24,
-          26,
+          30,
           150,
           160
         ]
@@ -537,7 +563,7 @@
         "frame": 3,
         "alpha_bounds": [
           23,
-          24,
+          30,
           149,
           160
         ]
@@ -547,7 +573,7 @@
         "frame": 4,
         "alpha_bounds": [
           22,
-          22,
+          30,
           148,
           161
         ]
@@ -557,7 +583,7 @@
         "frame": 5,
         "alpha_bounds": [
           22,
-          22,
+          31,
           148,
           161
         ]
@@ -567,7 +593,7 @@
         "frame": 6,
         "alpha_bounds": [
           21,
-          22,
+          32,
           147,
           161
         ]
@@ -577,7 +603,7 @@
         "frame": 7,
         "alpha_bounds": [
           21,
-          22,
+          32,
           147,
           161
         ]
@@ -587,7 +613,7 @@
         "frame": 0,
         "alpha_bounds": [
           20,
-          18,
+          28,
           148,
           161
         ]
@@ -597,7 +623,7 @@
         "frame": 1,
         "alpha_bounds": [
           18,
-          20,
+          25,
           150,
           159
         ]
@@ -607,7 +633,7 @@
         "frame": 2,
         "alpha_bounds": [
           14,
-          27,
+          26,
           154,
           157
         ]
@@ -617,7 +643,7 @@
         "frame": 3,
         "alpha_bounds": [
           12,
-          31,
+          27,
           156,
           156
         ]
@@ -627,7 +653,7 @@
         "frame": 4,
         "alpha_bounds": [
           11,
-          36,
+          30,
           157,
           155
         ]
@@ -662,7 +688,7 @@
         "frame": 0,
         "alpha_bounds": [
           20,
-          18,
+          28,
           148,
           161
         ]
@@ -672,7 +698,7 @@
         "frame": 1,
         "alpha_bounds": [
           18,
-          20,
+          25,
           150,
           159
         ]
@@ -682,7 +708,7 @@
         "frame": 2,
         "alpha_bounds": [
           14,
-          27,
+          26,
           156,
           157
         ]
@@ -692,7 +718,7 @@
         "frame": 3,
         "alpha_bounds": [
           12,
-          31,
+          27,
           156,
           156
         ]
@@ -702,7 +728,7 @@
         "frame": 4,
         "alpha_bounds": [
           11,
-          36,
+          30,
           157,
           155
         ]
@@ -748,8 +774,23 @@
     "transparent_ground": true
   },
   "sha256": {
-    "atlas.png": "579c754025a122f4ef3def0ecba2b986a59e68f1af8fe0c31156a3c7a636ebb6",
-    "critical.png": "7e82ca386416d9f0f6942240de8fb6af57cdb65bc1f57b883140af6f20fd801a",
+    "atlas.png": "c380249603e605ea0f51cc150abf5c6ce7ce3e0fdf47f917bd300a8e9f27e2ed",
+    "critical.png": "a10ce870dc2c8ff45a59fa1551bcaf106490e45af6d06b4d933019d65dc68756",
     "signature-props.png": "840ee574727cda202cfe7510adb711054f9aa3c1e8208676d3d82c1805f5285f"
+  },
+  "ground_contact_px": [
+    84.0,
+    137.93
+  ],
+  "render_contract": {
+    "source_cell": 168,
+    "full_cell_logical_px": 56,
+    "scale": 0.3333333333333333,
+    "draw_origin_formula": "target_ground_xy - ground_contact_px * (56/168)",
+    "legacy_runtime": "current renderer maps whole 168px cell to 56px; new actor needs metadata ground anchor, not a changed collider",
+    "root_pivot_px": [
+      84.0,
+      135.62
+    ]
   }
 }

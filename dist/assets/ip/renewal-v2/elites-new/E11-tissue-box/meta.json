@@ -98,7 +98,21 @@
           70
         ]
       ]
-    }
+    },
+    "active_pose_sockets": [
+      {
+        "part": "Fluttering tissue ribbon",
+        "cell_px": [
+          101.69,
+          32.69
+        ],
+        "world": [
+          0.3485,
+          0.0218,
+          2.4389
+        ]
+      }
+    ]
   },
   "qa": {
     "frame_bounds": [
@@ -751,5 +765,20 @@
     "atlas.png": "d6e13ea8101e9494077ec590993f909bb474bfdfc586a0ec2f1b42bb67c3e8bb",
     "critical.png": "7f1b0494bfc135778673e633582740b6c7d62f2875f53da5e3668914512888a9",
     "signature-props.png": "9330d47d62a0aef268e69d0cd1067c855a29568982a0cc6d7c323d7c62aadcd6"
+  },
+  "ground_contact_px": [
+    84.0,
+    137.93
+  ],
+  "render_contract": {
+    "source_cell": 168,
+    "full_cell_logical_px": 56,
+    "scale": 0.3333333333333333,
+    "draw_origin_formula": "target_ground_xy - ground_contact_px * (56/168)",
+    "legacy_runtime": "current renderer maps whole 168px cell to 56px; new actor needs metadata ground anchor, not a changed collider",
+    "root_pivot_px": [
+      84.0,
+      135.62
+    ]
   }
 }

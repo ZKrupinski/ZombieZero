@@ -98,7 +98,21 @@
           61
         ]
       ]
-    }
+    },
+    "active_pose_sockets": [
+      {
+        "part": "Paint surface",
+        "cell_px": [
+          109.75,
+          68.03
+        ],
+        "world": [
+          0.5315,
+          0.0,
+          1.6883
+        ]
+      }
+    ]
   },
   "qa": {
     "frame_bounds": [
@@ -751,5 +765,20 @@
     "atlas.png": "c96d7ce9a6d34c8af1fd8d0fc612a2815ea4d3fecc4844d99f6f06de9cb0151d",
     "critical.png": "c7bc945e3f175a973da577f04c4f214a6c29d73ef2dff84d81dc37313356726a",
     "signature-props.png": "b8de29ba12f1f9748a9e66959282a405cc1f26c188ba3afd885bd9dd88224271"
+  },
+  "ground_contact_px": [
+    84.0,
+    137.93
+  ],
+  "render_contract": {
+    "source_cell": 168,
+    "full_cell_logical_px": 56,
+    "scale": 0.3333333333333333,
+    "draw_origin_formula": "target_ground_xy - ground_contact_px * (56/168)",
+    "legacy_runtime": "current renderer maps whole 168px cell to 56px; new actor needs metadata ground anchor, not a changed collider",
+    "root_pivot_px": [
+      84.0,
+      135.62
+    ]
   }
 }
