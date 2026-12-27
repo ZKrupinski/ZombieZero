@@ -238,6 +238,49 @@
     available(v,kind){const m=this.m,c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0');if(!m.kinds.includes(kind))return false;const vk=[c,a,h,v.skin,kind].join(':');if(this.motionReadyCache.has(vk))return this.motionReadyCache.get(vk);const required=[[m.packs[c],c,'mask'],[m.packs.head,'HEAD','full'],[this.facePack(v.face),a,[8,28].includes(v.face)?'mask':null],[m.packs.hair,h,null],...(m.packs.brain?[[m.packs.brain,'BRAIN',null]]:[]),...(m.packs.burst?[[m.packs.burst,'BURST',null]]:[])];let ok=true;for(const [meta,id,mode] of required){if(!this.imageReady(meta,v.skin,mode)){ok=false;break;}for(let f=0;f<m.frames;f++)if(!meta.entries[id+'/'+kind+'/'+f]){ok=false;break;}if(!ok)break;}this.motionReadyCache.set(vk,ok);return ok;}
     drawMotion(ctx,v,kind,f,footX,footY,scale){const m=this.m;if(!this.available(v,kind))return false;f=Math.max(0,Math.min(m.frames-1,Math.floor(f)));const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0'),p=v.skin,x=footX-m.foot_anchor[0]*scale,y=footY-m.foot_anchor[1]*scale;const k=id=>id+'/'+kind+'/'+f;
       if(m.packs.burst)this.layer(ctx,m.packs.burst,k('BURST'),p,null,x,y,scale);this.layer(ctx,m.packs[c],k(c),p,'mask',x,y,scale);this.layer(ctx,m.packs.head,k('HEAD'),p,'full',x,y,scale);this.layer(ctx,this.facePack(v.face),k(a),p,[8,28].includes(v.face)?'mask':null,x,y,scale);if(m.packs.brain)this.layer(ctx,m.packs.brain,k('BRAIN'),p,null,x,y,scale);this.layer(ctx,m.packs.hair,k(h),p,null,x,y,scale);return true;}
+    // Stage-entry hit bake: cache exact compositing (including the existing
+    // brightness/saturation flash) for the two reaction poses. No filter or
+    // layered per-actor draw in the hot path when this immutable page is ready.
+    hitKey(v,f,flash){return ['hit',v.outfit,v.face,v.hair,v.skin,f,flash?1:0].join(':');}
+    async warmPackedHitSprites(variants){
+      this.clearPackedSprites();
+      if(this.m.action!=='hit'||typeof globalThis.createImageBitmap!=='function')return 0;
+      const m=this.m,side=1024;if(this.maxBytes<side*side*4)return 0;
+      let sx=2,sy=2,row=0;const items=[],seen=new Set();
+      for(const original of variants)for(let f=0;f<2;f++){
+        const v={...original,face:f===0?29:26};if(!this.available(v,'hit'))return 0;
+        const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0'),key=id=>id+'/hit/'+f;
+        const parts=[[m.packs[c],c],[m.packs.head,'HEAD'],[this.facePack(v.face),a],[m.packs.brain,'BRAIN'],[m.packs.hair,h]].filter(([meta])=>meta).map(([meta,id])=>meta.entries[key(id)]).filter(e=>e&&!e.empty);
+        const x=Math.min(...parts.map(e=>e.offset[0])),y=Math.min(...parts.map(e=>e.offset[1])),right=Math.max(...parts.map(e=>e.offset[0]+e.rect[2])),bottom=Math.max(...parts.map(e=>e.offset[1]+e.rect[3])),w=right-x,hh=bottom-y;
+        for(const flash of [false,true]){
+          const id=this.hitKey(v,f,flash);if(seen.has(id))continue;seen.add(id);
+          if(sx+w+2>side){sx=2;sy+=row+4;row=0;}
+          if(sy+hh+2>side)return 0;
+          items.push({id,v,f,flash,x,y,w,h:hh,sx,sy});sx+=w+4;row=Math.max(row,hh);
+        }
+      }
+      const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;const cx=canvas.getContext('2d');
+      try{
+        for(const q of items){
+          cx.filter=q.flash?'brightness(1.42) saturate(1.08)':'none';
+          if(!this.drawMotion(cx,q.v,'hit',q.f,q.sx-q.x+m.foot_anchor[0],q.sy-q.y+m.foot_anchor[1],1))return 0;
+        }
+        cx.filter='none';const bitmap=await globalThis.createImageBitmap(canvas);
+        this.packedPages.push(bitmap);this.packedBytes=side*side*4;
+        for(const q of items)this.packedSprites.set(q.id,{canvas:bitmap,sx:q.sx,sy:q.sy,w:q.w,h:q.h,x:q.x,y:q.y});
+        // Keep the budget of the old hit tint cache; the complete immutable
+        // page substitutes for the temporary per-part colored crops.
+        this.cache.clear();this.cacheBytes=0;
+        return items.length;
+      }catch(e){this.clearPackedSprites();return 0;}
+      finally{canvas.width=1;canvas.height=1;}
+    }
+    drawPackedHit(ctx,v,f,footX,footY,scale,flash){
+      const q=this.packedSprites.get(this.hitKey(v,f,flash));if(!q)return false;
+      const x=footX-this.m.foot_anchor[0]*scale,y=footY-this.m.foot_anchor[1]*scale;
+      ctx.drawImage(q.canvas,q.sx,q.sy,q.w,q.h,x+q.x*scale,y+q.y*scale,q.w*scale,q.h*scale);
+      this.stats.packedHits++;return true;
+    }
     warmMotion(variants){const seen=new Set();for(const v of variants)for(const kind of this.m.kinds){if(!this.available(v,kind))continue;const h='H'+String(v.hair).padStart(2,'0');for(let f=0;f<this.m.frames;f++)this.warmHair(this.m.packs.hair,h+'/'+kind+'/'+f);if(v.skin===1)continue;const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0');for(let f=0;f<this.m.frames;f++)for(const [meta,id,mask] of [[this.m.packs[c],c,true],[this.m.packs.head,'HEAD',false],...( [8,28].includes(v.face)?[[this.facePack(v.face),a,true]]:[])]){const k=id+'/'+kind+'/'+f,key=keyFor(meta,k,v.skin);if(seen.has(key)||meta.entries[k]?.empty)continue;seen.add(key);this.tinted(meta,k,v.skin,mask);}}}
   }
   async function loadMotion(manifest,src,opts={}){const names=new Set();const filter=opts.outfitIds?new Set(opts.outfitIds.map(i=>'C'+String(i).padStart(2,'0'))):null;for(const [key,p] of Object.entries(manifest.packs)){if(filter&&/^C\d+$/.test(key)&&!filter.has(key))continue;names.add(p.file);if(p.mask_file)names.add(p.mask_file);}const images={};await Promise.all([...names].map(name=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[name]=im;resolve()};im.onerror=()=>reject(new Error('Unable to decode '+name));im.src=src(name)})));return new RenewalMotionRenderer(manifest,images,opts);}

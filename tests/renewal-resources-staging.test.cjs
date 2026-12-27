@@ -87,8 +87,8 @@ console.log({pass:true,atlasFiles:files,atlasBytes:bytes,logicalCells:cells,tran
 
 async function checkSingleAtlas(){
  const rendererCode=fs.readFileSync(path.join(root,'renewal_renderer.js'),'utf8');
- let rejectLarge=false;
- const mock={document:{createElement(){return {width:0,height:0,getContext(){return {}}}}},async createImageBitmap(canvas){if(rejectLarge&&canvas.width===2048)throw Error('simulated 2048 bitmap unsupported');return {width:canvas.width,height:canvas.height,close(){}}}};
+ let rejectLarge=false,rejectAll=false;
+ const mock={document:{createElement(){return {width:0,height:0,getContext(){return {}}}}},async createImageBitmap(canvas){if(rejectAll||(rejectLarge&&canvas.width===2048))throw Error('simulated bitmap unsupported');return {width:canvas.width,height:canvas.height,close(){}}}};
  vm.createContext(mock);vm.runInContext(rendererCode,mock);
  const Renderer=mock.ZZRenewalCatalog.RenewalRenderer,api=mock.ZZRenewalCatalog;
  const srcHair=api.expandHairManifest(walk);assert.equal(srcHair.hair_ids.length,42);
@@ -101,7 +101,7 @@ async function checkSingleAtlas(){
  let reads=0,blits=0;mock.document.createElement=()=>({width:0,height:0,getContext(){return {drawImage(){},getImageData(){reads++;return{data:new Uint8ClampedArray([65,65,65,255])}},putImageData(){}}}});
  const rr=new Renderer(walk,{[walk.hair.file]:{}});rr.warmHair(rr.m.hair,'H19/front');rr.warmHair(rr.m.hair,'H19/front');assert.equal(reads,1);
  assert(rr.layer({drawImage(){blits++}},rr.m.hair,'H19/front',1,null,0,0,1));assert.equal(reads,1);assert.equal(blits,1);
- const hairSeen=new Set();
+ const hairSeen=new Set();let hitCells=0;
  for(const [mode,start] of [['campaign',1],['mini',1],['fortress',1],['endless',51]])for(let j=0;j<50;j++){
   const stage=start+j,pool=bridgeApi.stageCohort(bridgeApi.wardrobeBank(stage,mode),stage,mode);
   for(const v of pool)hairSeen.add(v.hair);
@@ -113,11 +113,27 @@ async function checkSingleAtlas(){
   let draws=0;const ctx={drawImage(bitmap,x,y,w,h,dx,dy,dw,dh){assert.equal(bitmap,r.packedPages[0]);assert(x>=0&&y>=0&&x+w<=2048&&y+h<=2048);assert(dw>0&&dh>0);draws++}};
   for(const d of walk.directions)for(const v of pool)for(let f=0;f<8;f++)assert(r.draw(ctx,v,d,f,100,90,.55));
   assert.equal(draws,504);assert.equal(r.stats.packedHits,504);
+  const hit=new api.RenewalMotionRenderer(hitManifest,{}, {maxBytes:4*1024*1024});
+  hit.available=()=>true;let layers=0;hit.drawMotion=()=>{layers++;return true};hit.cache.set('temp',{});hit.cacheBytes=128;
+  const n=await hit.warmPackedHitSprites(pool);assert(n>=76&&n<=84);assert.equal(layers,n);hitCells+=n;
+  assert.equal(hit.packedPages.length,1);assert.equal(hit.packedBytes,4*1024*1024);assert.equal(hit.cacheBytes,0);
+  let actualDraws=0;const hitCtx={drawImage(bitmap,x,y,w,h,dx,dy,dw,dh){assert.equal(bitmap,hit.packedPages[0]);assert(x>=0&&y>=0&&x+w<=1024&&y+h<=1024);assert(dw>0&&dh>0);actualDraws++}};
+  for(const v0 of pool)for(let f=0;f<2;f++)for(const flash of [false,true])assert(hit.drawPackedHit(hitCtx,{...v0,face:f===0?29:26},f,100,90,.55,flash));
+  assert.equal(actualDraws,84);assert.equal(hit.stats.packedHits,84);
+
  }
  assert.equal(hairSeen.size,42,'all original and color variant styles appear across the four modes');
  rejectLarge=true;const r=new Renderer(walk,{});r.walkAvailable=()=>true;r.drawLayers=()=>true;
  const pool=bridgeApi.stageCohort(bridgeApi.wardrobeBank(1,'mini'),1,'mini');
  assert.equal(await r.warmPackedSprites(pool),504);assert.equal(r.packedPages.length,4);assert.equal(r.packedBytes,16*1024*1024);
- console.log('V25: 42 hair styles, alpha-preserving color aliases across walk/hit/brain/death; exact 200 stage single-page packing and 4-page fallback verified');
+ assert(hitCells>=76*200);
+ rejectAll=true;const failedHit=new api.RenewalMotionRenderer(hitManifest,{}, {maxBytes:4*1024*1024});failedHit.available=()=>true;failedHit.drawMotion=()=>true;failedHit.cache.set('fallback-crop',{});failedHit.cacheBytes=42;
+ assert.equal(await failedHit.warmPackedHitSprites(pool),0);assert.equal(failedHit.packedPages.length,0);assert.equal(failedHit.cacheBytes,42);assert.equal(failedHit.drawPackedHit({}, {...pool[0],face:29},0,0,0,.5,true),false);
+ // The adapter must use the packed hit before a runtime filter or layered draw.
+ const actor={seed:.123,form:0,recoil:.29,flash:.1,x:10,y:20,w:30,h:40},v0={outfit:1,face:4,hair:19,skin:1};let packed=0;
+ const ad=new adapterSandbox.ZZRenewalStaging.Adapter({m:{recommended_game_scale:.5}},{drawPackedHit(ctx,v,f,x,y,scale,flash){assert.equal(v.face,29);assert.equal(f,0);assert.equal(flash,true);packed++;return true;},drawMotion(){throw Error('layered path called')}},null);
+ ad.enabled=true;ad.allowed.add(ad.seedKey(actor));ad.actorVariants.set(ad.seedKey(actor),v0);
+ assert(ad.draw({save(){throw Error('runtime filter reached')}},actor,0));assert.equal(packed,1);
+ console.log('V26: 200 stage cohorts, single-page walk and hit flash; pre-baked hit draws, fallback, and alpha-preserving 42 hairstyles verified');
 }
 checkSingleAtlas().catch(err=>{console.error(err);process.exitCode=1});

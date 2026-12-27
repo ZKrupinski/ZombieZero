@@ -128,7 +128,7 @@ function requestStage(number,mode){
   plan.cohortSize=pool.length;plan.styleTier=tierForStage(number,mode);
   if(packedCohort){
     const start=performance.now();walk.warmActors(pool.flatMap(v=>walk.m.directions.map(d=>({v,d}))));
-    await walk.warmPackedSprites(pool);hit.warmMotion(pool);death.warmMotion(pool);
+    await walk.warmPackedSprites(pool);hit.warmMotion(pool);await hit.warmPackedHitSprites(pool);death.warmMotion(pool);
     plan.packedPrewarmMs=performance.now()-start;
     plan.adapter=new ZZRenewalStaging.Adapter(walk,hit,death,{variantResolver:resolver,skipWarm:true});
    }else plan.adapter=new ZZRenewalStaging.Adapter(walk,hit,death,{variantResolver:resolver});
