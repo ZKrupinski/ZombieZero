@@ -101,8 +101,10 @@ for(const form of [0,1,2,3]){
  assert(draws.every(d=>near(d.scale,1.30)),'boss '+form+' no visual size pop at release');
  assert.equal(g.globalAlpha,1,'boss '+form+' alpha restored after draw');
 }
-assert(game.includes("function spitThrower(z){return !!z.boss||Number.isInteger(z.eliteKind)}"),
- 'all bosses, including old big zombie/trashcan and new bottle/bag, can spit');
+for(let form=0;form<4;form++)assert.equal(calc("spitThrower({boss:true,bossForm:"+form+"})"),true);
+assert.equal(calc("spitThrower({eliteKind:1})"),true);
+assert.equal(calc("spitThrower({boss:true,bossForm:0,newEnemyId:'B01'})"),false);
+assert.equal(calc("spitThrower({eliteKind:1,newEnemyId:'E01'})"),false);
 assert(game.includes("z.spitWindup=z.boss?.55:.44"),'boss prepare time remains .55s');
 assert(html.includes('v252-boss-spit-presentation'),'browser script cache incremented');
 assert(sw.includes('v252-boss-spit-presentation'),'service worker cache incremented');
