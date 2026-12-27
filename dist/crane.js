@@ -42,10 +42,22 @@ window.ZZCrane=(()=>{
   for(let i=0;i<mask.length;i++)if(mask[i])radius=Math.max(radius,Math.hypot(i%N+.5-HALF,Math.floor(i/N)+.5-HALF));
   const geo={field,contour,mask,radius:radius+2};geometry.set(id,geo);return geo;
  }
+ const MASCOT_LOOK_COUNT=24,MASCOT_ID='z_green_zombie';
+ // Render keys are deliberately outside ZOMBIES/stock IDs. Stable across saves
+ // and animation frames, with no game RNG consumption or new prize identities.
+ function mascotLook(id,serial){
+  if(id!==MASCOT_ID||serial==null)return id;
+  const s=String(serial),parts=s.match(/^(\d+)-(?:mix|reset|exp)-(\d+)/);
+  let n=0;if(parts)n=(Number(parts[1])*7+Number(parts[2])*5)%MASCOT_LOOK_COUNT;
+  else{for(const ch of s)n=(Math.imul(n,31)+ch.charCodeAt(0))>>>0;n%=MASCOT_LOOK_COUNT;}
+  return mascotLookKey(n);
+ }
+ const mascotLookKey=i=>MASCOT_ID+'@'+i;
+ function visualKey(id,serial){const key=mascotLook(id,serial);return geometry.has(key)?key:id;}
  const masksReady=roster=>roster.every(h=>geometry.has(h.id));
  const shapes=id=>geometry.get(id)?.contour||[];
  function pose(b){
-  const g=geometry.get(b.id);if(!g)throw Error('Silhouette not loaded: '+b.id);
+  const g=geometry.get(visualKey(b.id,b.serial));if(!g)throw Error('Silhouette not loaded: '+b.id);
   return {b,g,c:Math.cos(b.a),s:Math.sin(b.a),x:b.x,y:b.y};
  }
  function world(p,x,y){return [p.x+p.c*x-p.s*y,p.y+p.s*x+p.c*y]}
@@ -587,12 +599,12 @@ window.ZZCrane=(()=>{
  }
  const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*ease(t);
  function* simulateSteps(board,command,trace=false,onState=null){
-  const b=copy(board),frames=[],caught=[],startX=clamp(Number(command.x)||240,40,MAX_X),depth=clamp(Number(command.depth)||MAX_DEPTH,100,MAX_DEPTH);
-  if(onState)onState(b,frames,caught);
-  const collectLoose=v=>caught.push(v.id);
+  const b=copy(board),frames=[],caught=[],caughtLooks=[],startX=clamp(Number(command.x)||240,40,MAX_X),depth=clamp(Number(command.depth)||MAX_DEPTH,100,MAX_DEPTH);
+  if(onState)onState(b,frames,caught,caughtLooks);
+  const collectLoose=v=>{caught.push(v.id);caughtLooks.push(visualKey(v.id,v.serial));};
   const gripPreview=(c,v)=>c.heldId===v.id?(c.previewWriggle||0):0;
-  const push=(i,c,k=0)=>{if(trace&&i%3===0)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting,preview:!!v.preview,wriggle:gripPreview(c,v)})),claw:{...c},shake:k,prizes:caught.slice()})};
-  if(command.kind==='settle'){yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught};}
+  const push=(i,c,k=0)=>{if(trace&&i%3===0)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting,preview:!!v.preview,wriggle:gripPreview(c,v)})),claw:{...c},shake:k,prizes:caught.slice(),prizeLooks:caughtLooks.slice()})};
+  if(command.kind==='settle'){yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught,caughtLooks};}
   const seed=(b.attempts||0)*17+(b.round||1)*31+(b.stirs||0)*13;
   if(command.kind==='reset'){
    // Deterministic fresh stock: old dolls are replaced, not re-awarded.
@@ -605,7 +617,7 @@ window.ZZCrane=(()=>{
    if(preview)ids.push(preview);
    const claw={x:startX,y:56,rail:startX,gap:CLOSED_GAP};
    // Only newly dropped stock can win; the old pile is discarded without rewards.
-   const collectReset=v=>caught.push(v.id);
+   const collectReset=collectLoose;
    for(let i=0;i<24;i++){push(i,claw);yield;}
    b.round=(b.round||0)+1;b.bodies=[];b.last=null;
    // Reset stock enters from the right half of the glass, away from the left prize chute. A gentle leftward velocity spreads the falling pile.
@@ -617,8 +629,8 @@ window.ZZCrane=(()=>{
     for(let j=0;j<9;j++){step(b.bodies,null,false,0,null,collectReset);push(j,claw);yield;}
    }
    yield* settleSteps(b.bodies,120,i=>push(i,claw),collectReset);
-   if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,preview:!!v.preview})),claw:{...claw},shake:0,prizes:caught.slice()});
-   return {board:b,frames,caught};
+   if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,preview:!!v.preview})),claw:{...claw},shake:0,prizes:caught.slice(),prizeLooks:caughtLooks.slice()});
+   return {board:b,frames,caught,caughtLooks};
   }
   if(command.kind==='wiggle'){
    const list=b.bodies.slice().sort((a,b)=>a.y-b.y).slice(0,Math.max(1,Math.ceil(b.bodies.length*.45))),v=list[Math.abs(seed)%list.length],others=list.filter(d=>d!==v).slice(0,2);
@@ -626,7 +638,7 @@ window.ZZCrane=(()=>{
    for(let i=0;i<150;i++){
     if(i===0||i===22){const dir=seed%2?1:-1;v.vx+=dir*(i===0?230:-115);v.vy-=i===0?315:180;v.w+=dir*5;}
     if(i===12||i===34)for(const [j,o] of others.entries()){o.vx+=(j?1:-1)*95;o.vy-=130;o.w+=(j?1:-1)*2;}v.acting=i<55;for(const o of others)o.acting=i>=12&&i<65;step(b.bodies,null,false,0,null,collectLoose);push(i,{x:startX,y:56,gap:CLOSED_GAP});yield;
-   }delete v.acting;for(const o of others)delete o.acting;yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught};
+   }delete v.acting;for(const o of others)delete o.acting;yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught,caughtLooks};
   }
   if(command.kind==='kick'){
    const sign=command.dir===-1?-1:1;b.kicks--;
@@ -637,7 +649,7 @@ window.ZZCrane=(()=>{
     if(i===36)for(const v of b.bodies){v.vy-=440*(.35+.65*(v.y/FLOOR));v.vx-=sign*160;}
     step(b.bodies,null,false,a,null,collectLoose);push(i,{x:startX,y:57,gap:CLOSED_GAP},i<48?Math.sin(i*.75)*(1-i/48)*14:0);yield;
    }
-   yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught};
+   yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught,caughtLooks};
   }
   const rail=clamp(Number.isFinite(command.rail)?command.rail:startX,40,MAX_X),initialV=clamp(Number(command.swingV)||0,-320,320),initialTilt=clamp(Number(command.tilt)||0,-.58,.58),initialW=clamp(Number(command.swingW)||0,-6,6),initialPivot=Number.isFinite(command.pivotX)?clamp(command.pivotX,40,MAX_X):startX+ROPE_PIVOT*Math.sin(initialTilt);
   // Each player-initiated grab starts with a single synchronized toy shuffle.
@@ -672,7 +684,7 @@ window.ZZCrane=(()=>{
   let emptyReturn=null,liftSlack=0,liftTime=1.10,takeup=0,ropeSlack=0,ropeSupported=false;
   let previewEscaped=false,dropEvent=null,struggleAt=-1,struggleTicks=0,struggled=false,paidY=56,seatTime=0,seatTilt=0,seatX=currentPose.x;
   const advance=p=>{phase=p;phaseT=0};
-  const collect=v=>{caught.push(v.id);if(grip?.serial===v.serial)grip=null;if(heldSerial===v.serial)heldSerial=null;};
+  const collect=v=>{collectLoose(v);if(grip?.serial===v.serial)grip=null;if(heldSerial===v.serial)heldSerial=null;};
   if(trace){const p=suspendedPose(headMotion);frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting,preview:!!v.preview,wriggle:gripPreview(c,v)})),claw:{...c,...p},shake:0});}
   for(let i=0;i<1900;i++){
    if(!grip&&(phase==='lift'||phase==='carry')){
@@ -803,17 +815,17 @@ window.ZZCrane=(()=>{
     step(b.bodies,null,false,0,null,collect);push(k,{...c,settling:true,missRecovery:k>=30&&!caught.length});yield;
    }
   }else yield* settleSteps(b.bodies,120,k=>push(k,{...c,settling:true}),collect);
-  if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,preview:!!v.preview})),claw:{...c},shake:0,prizes:caught.slice()});
+  if(trace)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,preview:!!v.preview})),claw:{...c},shake:0,prizes:caught.slice(),prizeLooks:caughtLooks.slice()});
   for(const v of b.bodies)delete v.acting;
-  return {board:b,frames,caught,gripMode,struggled,dropEvent,previewEscaped};
+  return {board:b,frames,caught,caughtLooks,gripMode,struggled,dropEvent,previewEscaped};
  }
  // One deterministic simulation, advanced in bounded slices by the UI.
  // A private result cache is consumed by the normal garage transaction.
  const prepared=new WeakMap();
  function simulate(board,command,trace=false){const it=simulateSteps(board,command,trace);let r;do{r=it.next()}while(!r.done);return r.value;}
  function startSimulation(board,command){
-  const initial=JSON.stringify(board);let live=null,frames=[],prizes=[],result=null,done=false;
-  const it=simulateSteps(board,command,true,(b,f,caught)=>{live=b;frames=f;prizes=caught});
+  const initial=JSON.stringify(board);let live=null,frames=[],prizes=[],prizeLooks=[],result=null,done=false;
+  const it=simulateSteps(board,command,true,(b,f,caught,looks)=>{live=b;frames=f;prizes=caught;prizeLooks=looks});
   function advance(maxSteps=6,budget=7){
    const until=performance.now()+budget;let n=0;
    while(!done&&n++<maxSteps){const r=it.next();if(r.done){result=r.value;done=true;break;}if(performance.now()>=until)break;}
@@ -822,19 +834,19 @@ window.ZZCrane=(()=>{
   function prepare(interrupt=false){
    if(interrupt&&!done&&(command.kind==='wiggle'||command.kind==='settle')&&live){
     const b=copy(live);for(const v of b.bodies)delete v.acting;
-    result={board:b,caught:prizes.slice(),gripMode:null,struggled:false};done=true;it.return();
+    result={board:b,caught:prizes.slice(),caughtLooks:prizeLooks.slice(),gripMode:null,struggled:false};done=true;it.return();
    }
    if(!done||!result)return false;
    prepared.set(command,{initial,result});return true;
   }
   return {advance,prepare,get frames(){return frames},get done(){return done}};
  }
- function awardCaught(d,caught,roster){
+ function awardCaught(d,caught,roster,looks=[]){
   if(!caught.length)return [];
   // Rarity and lifetime limits govern restocking, not a prize already through
   // the chute. The simulator removes each physical body before recording it.
   const rewards=[],knownHeroes=new Set(roster.map(h=>h.id));
-  for(const id of caught){if(!knownHeroes.has(id)&&!isZombie(id))continue;d.craneCaughtCounts[id]=Math.min(1e9,catchCount(d,id)+1);if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;rewards.push({id,zombie:true,newHero:false,nuts});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
+  for(const [index,id] of caught.entries()){if(!knownHeroes.has(id)&&!isZombie(id))continue;d.craneCaughtCounts[id]=Math.min(1e9,catchCount(d,id)+1);if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;const look=looks[index];rewards.push({id,zombie:true,newHero:false,nuts,...(id===MASCOT_ID&&look!==id&&geometry.has(look)?{look}: {})});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   return rewards;
  }
  function modify(d,action,arg,roster,rng=Math.random){
@@ -867,7 +879,7 @@ window.ZZCrane=(()=>{
    const p=arg&&typeof arg==='object'?prepared.get(arg):null;if(p)prepared.delete(arg);
    const sameRoster=Array.isArray(arg?.roster)&&JSON.stringify(arg.roster)===JSON.stringify(cmd.roster)&&JSON.stringify(arg.zombies)===JSON.stringify(cmd.zombies)&&arg.featured===cmd.featured&&JSON.stringify(arg.remaining)===JSON.stringify(cmd.remaining)&&JSON.stringify(arg.returning)===JSON.stringify(cmd.returning)&&arg.preview===cmd.preview;
    const result=p&&sameRoster&&p.initial===JSON.stringify(d.crane)?p.result:simulate(d.crane,cmd,false);
-   d.crane=result.board;d.craneNuts-=RESET_COST;const rewards=awardCaught(d,result.caught,roster);d.crane.last={kind:'reset',rewards};return 0;
+   d.crane=result.board;d.craneNuts-=RESET_COST;const rewards=awardCaught(d,result.caught,roster,result.caughtLooks);d.crane.last={kind:'reset',rewards};return 0;
   }
   if(!valid(d.crane,roster)||empty(d.crane))return undefined;
   const settleOnly=action==='crane-settle',wiggle=action==='crane-wiggle',kick=action==='crane-kick';if(!settleOnly&&!wiggle&&!kick&&action!=='crane-grab')return undefined;
@@ -877,8 +889,8 @@ window.ZZCrane=(()=>{
   const p=arg&&typeof arg==='object'?prepared.get(arg):null;if(p)prepared.delete(arg);
   const r=p&&p.initial===JSON.stringify(d.crane)?p.result:simulate(d.crane,cmd,false);d.crane=r.board;
   if(!settleOnly&&!kick&&!wiggle){if(d.craneReserved)d.craneReserved=false;else d.craneCredits--;d.crane.attempts=(d.crane.attempts||0)+1}
-  const rewards=awardCaught(d,r.caught,roster);
+  const rewards=awardCaught(d,r.caught,roster,r.caughtLooks);
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent,previewEscaped:!!r.previewEscaped};return 0;
  }
- return {RARE_CAMPAIGN_STAGE,stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {MASCOT_LOOK_COUNT,mascotLookKey,visualKey,RARE_CAMPAIGN_STAGE,stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();
