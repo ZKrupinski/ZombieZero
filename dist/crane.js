@@ -80,11 +80,14 @@ window.ZZCrane=(()=>{
  }
  function plannedDollLooks(d,roster){
   const {grade}=stockPolicy(d,roster),models=plannedLookPool(d,grade),out=new Map();
-  const add=(id,model)=>{if(variantMatches(id,model))out.set(variantKey(id,model),{id,model,key:variantKey(id,model)});};
+  const add=(id,model,saved=false)=>{
+   if(!variantMatches(id,model))return;
+   const key=variantKey(id,model);out.set(key,{id,model,key,saved:saved||out.get(key)?.saved===true});
+  };
+  // Existing visible cabinet masks must receive priority before optional new
+  // stock. This also protects old saved looks on a slow mobile cold reload.
+  for(const b of d?.crane?.bodies??[])add(b.id,variantModel(b.serial),true);
   for(const model of models)for(const z of ZOMBIES)add(z.id,model);
-  // Existing saved cabinet's already assigned looks are also needed even
-  // if the newer cabinet selection would rotate away from them.
-  for(const b of d?.crane?.bodies??[])add(b.id,variantModel(b.serial));
   return [...out.values()];
  }
  function selectVisualSerial(id,serial,pool,counts){
