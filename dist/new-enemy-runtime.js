@@ -7,7 +7,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),hash=n=>{n=Math.imul(n^n>>>16,0x4
 const ordinal=(stage,mode)=>Math.max(1,Math.floor(mode==='endless'&&stage>=51?stage-50:stage));
 function eligibleElites(stage,mode){let n=ordinal(stage,mode);return eliteIds.slice(0,clamp(mode==='soccer'?n-1:1+Math.floor((n-4)/2),0,18));}
 const bossSlots=[1,2,3,4,6,7,8,9,11,12,13,14];
-function eligibleBosses(stage,mode){let n=ordinal(stage,mode);return bossIds.slice(0,mode==='soccer'?clamp(1+Math.floor((n-4)/2),0,12):bossSlots.filter(i=>i*3+3<=n).length);}
+function eligibleBosses(stage,mode){let n=ordinal(stage,mode);return bossIds.slice(0,mode==='soccer'?clamp(n-3,0,12):bossSlots.filter(i=>i*3+3<=n).length);}
 function pickElite(stage,mode,slot=0){const p=eligibleElites(stage,mode),n=ordinal(stage,mode);if(!p.length)return null;if(slot===0&&n<=38&&n%2===0)return p[p.length-1];return p[hash(n*271+slot*97)%p.length];}
 function pickBoss(stage,mode,slot=0){const n=ordinal(stage,mode),p=eligibleBosses(stage,mode);if(mode==='soccer')return p.length?p[hash(n*83+slot*121)%p.length]:null;if(n%3!==0)return null;const k=(n/3-1)%16,index=bossSlots.indexOf(k);return index<0?null:bossIds[index];}
 function plan(stage,mode,count){const n=ordinal(stage,mode);const elites=Array.from({length:count},(_,i)=>null),pool=eligibleElites(stage,mode),selected=[];if(pool.length){for(let i=0;i<count;i++){if((i===0&&n%2===0)||(count>1&&i%3!==1)||(count===1&&n%3!==0)){const id=pickElite(stage,mode,i);if(id&&!selected.includes(id)&&selected.length<3)selected.push(id);elites[i]=selected[i%selected.length]||id;}}}const boss=pickBoss(stage,mode);return {elites,boss,ids:[...new Set([...elites,boss].filter(Boolean))],status:'new'};}
