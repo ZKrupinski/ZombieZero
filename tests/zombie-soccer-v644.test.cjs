@@ -250,7 +250,7 @@ assert.doesNotMatch(view,/g\.drawImage\(pitch,/);
 assert.match(view,/Z_TILE=192,Z_FOOT=158/);
 assert.match(html,/#pitch-tone\{[^}]+pointer-events:none[^}]+mask-composite:intersect/);
 assert.match(html,/\[data-soc-pitch="park"\] #pitch-tone\{background:rgba\(0,0,0,\.14\)\}/);
-assert.match(game,/\?v=705&lang=/);
+assert.match(game,/\?v=732&lang=/);
 assert.match(view,/soccer-white-bag-v660\.webp/);
 assert.match(view,/k===1&&sharpImage\(whiteBag\)\?whiteBag:roster/);
 console.log('PASS v666: existing soccer rules, exact shared board, immersive frame entry and return');
