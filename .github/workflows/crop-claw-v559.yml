@@ -1,0 +1,67 @@
+name: Crop claw backdrop v559 (one-time)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/crop-claw-v559.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  crop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Crop the existing bitmap and update only claw presentation
+        run: |
+          python -m pip install 'Pillow>=10,<12'
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          root=Path('dist')
+          asset=root/'assets/ui/crane-v557/arcade-room.webp'
+          with Image.open(asset) as im:
+              w,h=im.size
+              k=min(w//45,h//71)
+              assert k>0
+              cw,ch=45*k,71*k
+              x,y=(w-cw)//2,(h-ch)//2
+              cropped=im.crop((x,y,x+cw,y+ch))
+              if (w,h)!=(cw,ch):
+                  cropped.save(asset,format='WEBP',lossless=True,method=6)
+          with Image.open(asset) as im:
+              assert im.width*710==im.height*450
+              print('Physical bitmap crop:',w,h,'->',im.size)
+          def change(p,a,b):
+              s=p.read_text()
+              assert s.count(a)==1,(p,a,s.count(a))
+              p.write_text(s.replace(a,b,1))
+          css=root/'crane.css'
+          change(css,"background:#201536 url('assets/ui/crane-v557/arcade-room.webp') center/cover no-repeat!important;","background:transparent!important;")
+          change(css,"justify-content:center;align-items:center;box-shadow:none!important;","justify-content:center;align-items:center;box-shadow:none!important;\n background:#201536 url('assets/ui/crane-v557/arcade-room.webp') center/100% 100% no-repeat!important;")
+          change(css,"min-height:0!important;\n transform:none;flex:none!important;z-index:1;overflow:visible!important;","min-height:0!important;\n transform:none;flex:none!important;z-index:1;overflow:hidden!important;")
+          change(root/'index.html','crane.css?v=558','crane.css?v=559')
+          sw=root/'sw.js'
+          change(sw,"FRESH_VERSION='v558'","FRESH_VERSION='v559'")
+          change(sw,"-v558-seamless-board';","-v558-seamless-board-v559-cropped-claw';")
+          test=Path('tests/crane-backdrop-v557.test.cjs')
+          change(test,"html.includes('crane.css?v=558')&&sw.includes(\"FRESH_VERSION='v558'\")","html.includes('crane.css?v=559')&&sw.includes(\"FRESH_VERSION='v559'\")")
+          change(test,"console.log('PASS v558: seamless arcade background, gameplay board dimensions, cabinet silhouette mask');","assert(css.includes('background:transparent!important;')&&css.includes('center/100% 100% no-repeat!important;'),'bitmap limited to board');console.log('PASS v559: cropped arcade bitmap, gameplay board only');")
+          PY
+          node tests/crane-backdrop-v557.test.cjs
+          git diff --check
+          git diff --stat
+      - name: Commit cropped asset and trigger standard releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist/assets/ui/crane-v557/arcade-room.webp dist/crane.css dist/index.html dist/sw.js tests/crane-backdrop-v557.test.cjs
+          git commit -m 'v559: physically crop claw backdrop to gameplay board ratio'
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main
+          gh workflow run android.yml --ref main

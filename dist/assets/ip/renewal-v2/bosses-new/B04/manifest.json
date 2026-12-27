@@ -1,0 +1,967 @@
+{
+  "motion_projected_bounds": [
+    0.0645,
+    0.0529,
+    0.9556,
+    0.8292
+  ],
+  "render_percent": 125,
+  "event_socket_px": {
+    "attack": [
+      [
+        128.0,
+        201.99
+      ],
+      [
+        128.0,
+        202.4
+      ],
+      [
+        128.0,
+        201.89
+      ],
+      [
+        128.0,
+        195.37
+      ],
+      [
+        128.0,
+        196.84
+      ],
+      [
+        128.0,
+        199.27
+      ],
+      [
+        128.0,
+        201.53
+      ],
+      [
+        128.0,
+        201.99
+      ]
+    ],
+    "special_b": [
+      [
+        128.0,
+        201.99
+      ],
+      [
+        132.89,
+        203.53
+      ],
+      [
+        138.21,
+        206.46
+      ],
+      [
+        140.9,
+        207.84
+      ],
+      [
+        140.36,
+        207.17
+      ],
+      [
+        136.97,
+        204.98
+      ],
+      [
+        132.49,
+        203.07
+      ],
+      [
+        128.0,
+        201.99
+      ]
+    ]
+  },
+  "special_b_proposal": {
+    "name": "Low Jaw Sweep",
+    "event_frame": 3,
+    "cue": "low chassis slides and jaw closes once"
+  },
+  "timing_ms": [
+    1150,
+    750,
+    1350,
+    8200
+  ],
+  "id": "B04",
+  "name": "Scrap Crusher",
+  "cell": 256,
+  "pivot": [
+    128.0,
+    207.36
+  ],
+  "camera": {
+    "lens_mm": 72,
+    "elevation_deg": 28,
+    "actual_3d_facings_deg": [
+      0,
+      -32.1,
+      32.1
+    ]
+  },
+  "clips": {
+    "idle": {
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "front": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "left": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "right": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "hit": {
+      "frames": 8,
+      "fps": 20,
+      "loop": false
+    },
+    "death": {
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "critical": {
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "attack": {
+      "frames": 8,
+      "frame_ms": [
+        383,
+        383,
+        384,
+        250,
+        250,
+        250,
+        675,
+        675
+      ],
+      "phase": [
+        "anticipation",
+        "anticipation",
+        "anticipation",
+        "active",
+        "active",
+        "active",
+        "recovery",
+        "recovery"
+      ],
+      "loop": false
+    },
+    "special_b": {
+      "frames": 8,
+      "frame_ms": [
+        383,
+        383,
+        384,
+        250,
+        250,
+        250,
+        675,
+        675
+      ],
+      "phase": [
+        "anticipation",
+        "anticipation",
+        "anticipation",
+        "active",
+        "active",
+        "active",
+        "recovery",
+        "recovery"
+      ],
+      "loop": false
+    }
+  },
+  "special_move_proposal": {
+    "name": "Crush and Toss",
+    "events": [
+      {
+        "frame": 2,
+        "cue": "jaw clamps"
+      },
+      {
+        "frame": 3,
+        "cue": "compressed trash expelled"
+      }
+    ],
+    "telegraph": "jaw rises, hopper jolts, headlights blink",
+    "active": "jaw compresses then ejects waste cube",
+    "recovery": "jaw opens and holds",
+    "counterplay": "wait outside chute lane; hit during open jaw",
+    "prop": "compressed mixed trash"
+  },
+  "stage_only": true,
+  "notes": "Pure rendered asset, not integrated AI. Effects and mechanics proposal. No separate cast shadow baked. All directions real 3D.",
+  "atlases": {
+    "main": {
+      "file": "B04/B04_main.webp",
+      "master_png": "B04/B04_main.png",
+      "cell": 256,
+      "width": 2048,
+      "height": 1280,
+      "rows": [
+        "idle",
+        "front",
+        "left",
+        "hit",
+        "death"
+      ],
+      "sha256": "5f51a5bf4426b07f1b8e865c145c9328ac769e81e65a616b3f7e88a1a231b58f",
+      "png_sha256": "b65870fee10842c74a22f02138fa8f64fed4c3e999fc238d2235bab1067b72be",
+      "bytes": 582672,
+      "alpha_min_margin": 16,
+      "frame_bbox": {
+        "idle:0": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "idle:1": [
+          35,
+          53,
+          222,
+          222
+        ],
+        "idle:2": [
+          36,
+          52,
+          222,
+          222
+        ],
+        "idle:3": [
+          35,
+          52,
+          222,
+          222
+        ],
+        "idle:4": [
+          35,
+          51,
+          221,
+          222
+        ],
+        "idle:5": [
+          34,
+          51,
+          221,
+          222
+        ],
+        "idle:6": [
+          34,
+          52,
+          220,
+          222
+        ],
+        "idle:7": [
+          34,
+          52,
+          221,
+          222
+        ],
+        "front:0": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "front:1": [
+          36,
+          52,
+          223,
+          224
+        ],
+        "front:2": [
+          37,
+          50,
+          223,
+          225
+        ],
+        "front:3": [
+          36,
+          52,
+          223,
+          224
+        ],
+        "front:4": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "front:5": [
+          33,
+          50,
+          220,
+          224
+        ],
+        "front:6": [
+          33,
+          48,
+          219,
+          225
+        ],
+        "front:7": [
+          33,
+          50,
+          220,
+          224
+        ],
+        "left:0": [
+          36,
+          59,
+          202,
+          237
+        ],
+        "left:1": [
+          37,
+          59,
+          204,
+          232
+        ],
+        "left:2": [
+          38,
+          58,
+          205,
+          229
+        ],
+        "left:3": [
+          37,
+          59,
+          204,
+          232
+        ],
+        "left:4": [
+          36,
+          59,
+          202,
+          237
+        ],
+        "left:5": [
+          36,
+          56,
+          201,
+          239
+        ],
+        "left:6": [
+          35,
+          53,
+          200,
+          240
+        ],
+        "left:7": [
+          36,
+          56,
+          201,
+          239
+        ],
+        "hit:0": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "hit:1": [
+          41,
+          52,
+          224,
+          222
+        ],
+        "hit:2": [
+          31,
+          48,
+          214,
+          222
+        ],
+        "hit:3": [
+          39,
+          52,
+          223,
+          222
+        ],
+        "hit:4": [
+          35,
+          52,
+          220,
+          222
+        ],
+        "hit:5": [
+          34,
+          52,
+          221,
+          222
+        ],
+        "hit:6": [
+          35,
+          53,
+          222,
+          222
+        ],
+        "hit:7": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "death:0": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "death:1": [
+          40,
+          54,
+          225,
+          222
+        ],
+        "death:2": [
+          30,
+          53,
+          227,
+          216
+        ],
+        "death:3": [
+          27,
+          56,
+          232,
+          212
+        ],
+        "death:4": [
+          26,
+          64,
+          233,
+          212
+        ],
+        "death:5": [
+          29,
+          76,
+          230,
+          213
+        ],
+        "death:6": [
+          36,
+          86,
+          224,
+          215
+        ],
+        "death:7": [
+          46,
+          95,
+          213,
+          217
+        ]
+      },
+      "unique_pixel_frames": {
+        "idle": 8,
+        "front": 5,
+        "left": 5,
+        "hit": 7,
+        "death": 8
+      },
+      "frame_pixel_hashes": {
+        "idle:0": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "idle:1": "9e02022639c3774e13a2c683f261d118fffcb00802e93247c5d8dfe23cb4e140",
+        "idle:2": "fdda9a6752c9f00cfbbd85dd368f92909da43222b6f9666856366ecff0c208fd",
+        "idle:3": "c4bb8a832bcb576a5437b825055ad43b317141caa11f633a1796eabebe026559",
+        "idle:4": "8293dd10dc16bf271c46cc587591d28f5dc141e4aab02468715e7c7007f9559d",
+        "idle:5": "b7d83a8af96c526d7022d7911804d10904f1aa5373f493befe0bcf7952ef52cb",
+        "idle:6": "50576ba602313ea78eb9114f6658ed6643e4f208c5864651ac79395b472fb9b1",
+        "idle:7": "882e00ad67c5da2b264056f482566ff3ea4a7629fd6231fa869dcb702f44b1db",
+        "front:0": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "front:1": "3c1bc5139041870f5d5990c882037464561a561d39fb0946ba13892558d8c50d",
+        "front:2": "cf639c667102a01c3519e3c33a6be03d4fc26eecc396c7222673e4b8b035b057",
+        "front:3": "3c1bc5139041870f5d5990c882037464561a561d39fb0946ba13892558d8c50d",
+        "front:4": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "front:5": "c6c5680d819ba696abcce060896699566425fba2e51b35ec64ad870de5f88c5e",
+        "front:6": "1834be288f5a082b26b3ba41a40140353b207d620ddd4f740575caf68b0bb13f",
+        "front:7": "c6c5680d819ba696abcce060896699566425fba2e51b35ec64ad870de5f88c5e",
+        "left:0": "0cd29173049122f3c7ee971dad3096e6cbfb9c384abd2c4b59b2dc47b49516a6",
+        "left:1": "6bdae5cbf34a037113d35e96fdb737736d1d3b3e4fa1e8f84ddef2d632c355cc",
+        "left:2": "5f94fbcf52faeeefd722edbe9b9eb5468a522be016ad1073551f1a1793b8336b",
+        "left:3": "6bdae5cbf34a037113d35e96fdb737736d1d3b3e4fa1e8f84ddef2d632c355cc",
+        "left:4": "0cd29173049122f3c7ee971dad3096e6cbfb9c384abd2c4b59b2dc47b49516a6",
+        "left:5": "a600eb5b50a1a52ad6e5bfd1e617e11e13500376823787d779383f221024b335",
+        "left:6": "9a2e2c2b8eacbaa00f7f7ae0d6fee8b36b1e154de7a7308549b19bfb4daebe8c",
+        "left:7": "a600eb5b50a1a52ad6e5bfd1e617e11e13500376823787d779383f221024b335",
+        "hit:0": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "hit:1": "1df347cac4725835c83e26bed48439d61a61c8c3a90a99acc4575da70a8fa338",
+        "hit:2": "e5ce801777301641a6beb7c44bafa4c2f7ccb6e71d0619a4e9d265a09af56ad3",
+        "hit:3": "d6cc6d13a0da0768b7838003d275f0c4e43dfaba4b95a9d4a99b1d3b1d54a529",
+        "hit:4": "2713451136c068a76824d345ebec140629d984c1daf2e7776d23d3e8809831ef",
+        "hit:5": "1418ef677d1eec9170d958bd921277ba1867d536a1263c7a2d1f7a19f86d55cc",
+        "hit:6": "74fb8c0ad2720cf4c9d2d9f96e948387a2cdf8435404e17414e79884722e9e2e",
+        "hit:7": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "death:0": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "death:1": "649875a884519a41077469f40b919174f9c28a54532dd9981a227120922612c4",
+        "death:2": "2e2546265a55c08a50458563580d931c7053fcd6eccbc203b91e1f684794786b",
+        "death:3": "21692edf59f170ebbe60317cab88595114136596108be37e3a8afa7a8723dd35",
+        "death:4": "b19ead6b5ef0cb0a3e9d3d921d3f832d1de14950c66295e1dd1a996e50f848ec",
+        "death:5": "8354c6a1707664c3cbd9146ca174161b88b1f6e5604c834f61ef27b4e045372c",
+        "death:6": "470f51c86d8bc1c608b12dc87f74887794714045213f3286c485ac7859bc45db",
+        "death:7": "4dc9bf40eb64e7b1e707a9c01bbea1ab6c7ba96b655460bf51a429fa31cb1c2c"
+      },
+      "foreground_rgb_mae": 3.399,
+      "foreground_rgb_psnr_db": 32.56
+    },
+    "right": {
+      "file": "B04/B04_right.webp",
+      "master_png": "B04/B04_right.png",
+      "cell": 256,
+      "width": 2048,
+      "height": 256,
+      "rows": [
+        "right"
+      ],
+      "sha256": "638a5a06ee24ea50638f2cd095628f2b53c3f11855c3cf7376b0577ae973dc0f",
+      "png_sha256": "217a8e068b18cde8aa6cf91fdb45bb6d5c0904de2d6ece872d27c2df3149b12c",
+      "bytes": 115214,
+      "alpha_min_margin": 16,
+      "frame_bbox": {
+        "right:0": [
+          54,
+          49,
+          220,
+          237
+        ],
+        "right:1": [
+          55,
+          48,
+          220,
+          239
+        ],
+        "right:2": [
+          56,
+          46,
+          221,
+          240
+        ],
+        "right:3": [
+          55,
+          48,
+          220,
+          239
+        ],
+        "right:4": [
+          54,
+          49,
+          220,
+          237
+        ],
+        "right:5": [
+          52,
+          47,
+          219,
+          232
+        ],
+        "right:6": [
+          51,
+          45,
+          218,
+          229
+        ],
+        "right:7": [
+          52,
+          47,
+          219,
+          232
+        ]
+      },
+      "unique_pixel_frames": {
+        "right": 5
+      },
+      "frame_pixel_hashes": {
+        "right:0": "4756e5cc709458a6436256899b9a8c6066984e9957953ab036e479cfb1b68020",
+        "right:1": "431161e6b103b1c49635568dfc6a4b7ea13d912fd7d140281cc96f40db4bf114",
+        "right:2": "48c8e6179528ef35c27b3baee419c5e7a9dc241eb061236a9cc9f2968a7a412b",
+        "right:3": "431161e6b103b1c49635568dfc6a4b7ea13d912fd7d140281cc96f40db4bf114",
+        "right:4": "4756e5cc709458a6436256899b9a8c6066984e9957953ab036e479cfb1b68020",
+        "right:5": "b043857f4c9bef4fc62d1e1b77c743c7e55bb443e4b0ee04af53ecf6e6773da9",
+        "right:6": "ec09b676b86d4c2f489d96d6cddb7246c8519c401817bc61c3ec7f9fb313001d",
+        "right:7": "b043857f4c9bef4fc62d1e1b77c743c7e55bb443e4b0ee04af53ecf6e6773da9"
+      },
+      "foreground_rgb_mae": 3.203,
+      "foreground_rgb_psnr_db": 33.22
+    },
+    "actions": {
+      "file": "B04/B04_actions.webp",
+      "master_png": "B04/B04_actions.png",
+      "cell": 256,
+      "width": 2048,
+      "height": 768,
+      "rows": [
+        "attack",
+        "special_b",
+        "critical"
+      ],
+      "sha256": "35a92495fa8af74f4d6755e5aedfa5f51e932acfb8f41e52ccf2252d136e1431",
+      "png_sha256": "258c6048696806e72a59941553c17942e4bb27cf8f84e5727a269c8aaf17a916",
+      "bytes": 353830,
+      "alpha_min_margin": 13,
+      "frame_bbox": {
+        "attack:0": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "attack:1": [
+          35,
+          52,
+          221,
+          222
+        ],
+        "attack:2": [
+          35,
+          49,
+          221,
+          222
+        ],
+        "attack:3": [
+          35,
+          47,
+          221,
+          222
+        ],
+        "attack:4": [
+          35,
+          51,
+          221,
+          222
+        ],
+        "attack:5": [
+          35,
+          51,
+          221,
+          222
+        ],
+        "attack:6": [
+          35,
+          51,
+          221,
+          222
+        ],
+        "attack:7": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "special_b:0": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "special_b:1": [
+          40,
+          56,
+          226,
+          222
+        ],
+        "special_b:2": [
+          48,
+          61,
+          232,
+          222
+        ],
+        "special_b:3": [
+          51,
+          64,
+          234,
+          225
+        ],
+        "special_b:4": [
+          50,
+          62,
+          234,
+          224
+        ],
+        "special_b:5": [
+          45,
+          58,
+          230,
+          222
+        ],
+        "special_b:6": [
+          40,
+          55,
+          226,
+          222
+        ],
+        "special_b:7": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "critical:0": [
+          35,
+          53,
+          221,
+          222
+        ],
+        "critical:1": [
+          40,
+          54,
+          225,
+          222
+        ],
+        "critical:2": [
+          26,
+          50,
+          231,
+          216
+        ],
+        "critical:3": [
+          20,
+          52,
+          239,
+          212
+        ],
+        "critical:4": [
+          17,
+          60,
+          243,
+          212
+        ],
+        "critical:5": [
+          20,
+          73,
+          241,
+          214
+        ],
+        "critical:6": [
+          27,
+          82,
+          234,
+          217
+        ],
+        "critical:7": [
+          39,
+          92,
+          221,
+          221
+        ]
+      },
+      "unique_pixel_frames": {
+        "attack": 7,
+        "special_b": 7,
+        "critical": 8
+      },
+      "frame_pixel_hashes": {
+        "attack:0": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "attack:1": "253ec3f3bbad217e23d3228843df00d64293ba7ab8f037ce3e8b2893dcc3bc01",
+        "attack:2": "42b8d639279268e881944e347808b7dd09b0aaa7de4797c58b28a72b3d12edb0",
+        "attack:3": "8bcbf18de8011583fb161e4a4a9420ce299e26d79a07f75c5e05a729f45d7f1d",
+        "attack:4": "fda7a6db128e26f551f7b9f08427f1c24ce532531e26f3c7605486355215d289",
+        "attack:5": "fe2211d9ac3cc00c527df25fa5849e9f255d5a020260c0223a62af9b91cfc662",
+        "attack:6": "310dc868d425f46a994b195bb8b5860e49b2558d782f801dacbc24952f8029b6",
+        "attack:7": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "special_b:0": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "special_b:1": "8d051656d4aad51b2ece912d3eb707cd60ed4714c978b595ca0d675733666564",
+        "special_b:2": "e05a5953320193a1e82e0ad55f861d14c8cb2699d74e012d430fc2b52d90cca7",
+        "special_b:3": "5640f4adef9ddfcfe0d3b39fc79f12bb645ed483f9659fbe891c563c4932575b",
+        "special_b:4": "b1d88720f82127aa39ab5448bb85b6f61857ff26424690ec13a452b132ee923b",
+        "special_b:5": "d297fe327882495274d8991de4e79020ed6afb6b8c79fbca2d022b3cf151d7ac",
+        "special_b:6": "8318934ffe49078382e1417b3292a99b8d3bbe61b0ad381737b287c7d81b8584",
+        "special_b:7": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "critical:0": "c6369ed4c2e627ef39d631cdbff9891207a0e4a9e4fe064bdc91ef2948c6782a",
+        "critical:1": "649875a884519a41077469f40b919174f9c28a54532dd9981a227120922612c4",
+        "critical:2": "9036c10b5fa018a58ac3094b52db1e9cbce4949e3e644a66914044a71c2ef533",
+        "critical:3": "d3cb617edf11b7975d36e2c6ef75ab4f4864fc58536f7b8e616a2df5dfdec5f1",
+        "critical:4": "a63dadddd753e98e591ae2b623594a9855e73bdc4c303830dadf68cd6ad3e12c",
+        "critical:5": "9b84dc4d0e0da3db6e717be8acd265e3c0f9ac113e5100f9895f9290ceb774d4",
+        "critical:6": "18c87ec5809cf12c61c7d9d60bf454e66ead208da5578111ab7dc6bd3a19f72d",
+        "critical:7": "b5c27b2ee2e41333e5b63db73c01a4531692663e26e10cafe6d427fe9f71d998"
+      },
+      "foreground_rgb_mae": 3.459,
+      "foreground_rgb_psnr_db": 32.43
+    },
+    "props": {
+      "file": "B04/B04_props.webp",
+      "master_png": "B04/B04_props.png",
+      "cell": 128,
+      "width": 1024,
+      "height": 128,
+      "rows": [
+        "prop0"
+      ],
+      "sha256": "6ef2c4dba33c240f6f46d8e7fc6954ceaaa55cab2d0574e7d775b4c9de32a54b",
+      "png_sha256": "82346c3323ab22c4b0b45f94f83b4618be3fd80a6a133953e25c02abf4030023",
+      "bytes": 21052,
+      "alpha_min_margin": 20,
+      "frame_bbox": {
+        "prop0:0": [
+          34,
+          34,
+          95,
+          104
+        ],
+        "prop0:1": [
+          27,
+          27,
+          103,
+          108
+        ],
+        "prop0:2": [
+          34,
+          34,
+          97,
+          107
+        ],
+        "prop0:3": [
+          30,
+          31,
+          100,
+          100
+        ],
+        "prop0:4": [
+          32,
+          32,
+          100,
+          103
+        ],
+        "prop0:5": [
+          25,
+          28,
+          105,
+          106
+        ],
+        "prop0:6": [
+          31,
+          34,
+          95,
+          103
+        ],
+        "prop0:7": [
+          24,
+          28,
+          104,
+          105
+        ]
+      },
+      "unique_pixel_frames": {
+        "prop0": 8
+      },
+      "frame_pixel_hashes": {
+        "prop0:0": "376e13e5d78c9562170c28b8833525ab83e37ac8ccafcd8c2bb5b2c417c6ebed",
+        "prop0:1": "3eedbf1aa3ebb5c446269e350282f157dbe860421d72509fd256c3056662fb1c",
+        "prop0:2": "d2b2e9ad6d2c6c01fd7aeaf448fc1866b820b338211a4d72248ab83f85497b20",
+        "prop0:3": "da296c2220d1e896da5d022344709dcd1dbc52180a2edc535fc9cbd666ea743e",
+        "prop0:4": "6e0cacac017193aa846d40d81f97179e9950a4e781d9da63e820f06b53052bbd",
+        "prop0:5": "5f8d664652c88456926a9aa4b7ce6c1dddc74c44c55fa3767669ace0aa9353d0",
+        "prop0:6": "528ceace469a546d65ecf61564727c53ac72faf371a6e447133c8a5fcbd8712d",
+        "prop0:7": "95a3bfccd552e5beb5d66697ac33db5d7509a824ea9e25602d7089b6268bc5c7"
+      },
+      "foreground_rgb_mae": 1.863,
+      "foreground_rgb_psnr_db": 37.85
+    }
+  },
+  "proposed_game_height_px": 143,
+  "neutral_bbox_px": [
+    35,
+    53,
+    221,
+    222
+  ],
+  "rendered_boss_frames": 72,
+  "rendered_prop_frames": 8,
+  "clip_layout_contract": "main rows idle/front/left/hit/death; right one row; actions A/B/critical; prop rows color variants",
+  "foot_pivot_cell_px": [
+    128.0,
+    207.36
+  ],
+  "suggested_cell_scale_at_game_height": 0.8462,
+  "motion_qa": {
+    "gait": {
+      "idle": {
+        "max_adjacent_bbox_center_delta_px": 0.71,
+        "max_ground_bbox_delta_px": 0,
+        "bbox_area_ratio": 1.017
+      },
+      "front": {
+        "max_adjacent_bbox_center_delta_px": 1.58,
+        "max_ground_bbox_delta_px": 3,
+        "bbox_area_ratio": 1.047
+      },
+      "left": {
+        "max_adjacent_bbox_center_delta_px": 2.92,
+        "max_ground_bbox_delta_px": 11,
+        "bbox_area_ratio": 1.08
+      },
+      "right": {
+        "max_adjacent_bbox_center_delta_px": 3.81,
+        "max_ground_bbox_delta_px": 11,
+        "bbox_area_ratio": 1.042
+      }
+    },
+    "signature_a_vs_b_foreground_changed_fraction": 0.909,
+    "hit_vs_idle_foreground_changed_fraction": 0.869,
+    "normal_death_midframe_connected_fragments": 11,
+    "critical_death_midframe_connected_fragments": 13,
+    "note": "Pixel/bbox continuity check complements human visual review; movement is posed in 3D, no game simulation."
+  },
+  "proposed_event_contract": {
+    "status": "visual_assets_only_gameplay_not_implemented",
+    "phase_ms": {
+      "anticipation": 1150,
+      "active": 750,
+      "recovery": 1350,
+      "cooldown_after_recovery": 8200
+    },
+    "direction": "lock announced world-space direction at anticipation; no tracking during activation",
+    "socket_coordinate_space": "pixel location within 256px sprite cell, apply fixed sprite placement transform and actor world position",
+    "A": {
+      "clip": "attack",
+      "events": [
+        {
+          "frame": 2,
+          "cue": "jaw clamps",
+          "socket_px": [
+            128.0,
+            201.89
+          ]
+        },
+        {
+          "frame": 3,
+          "cue": "compressed trash expelled",
+          "socket_px": [
+            128.0,
+            195.37
+          ]
+        }
+      ]
+    },
+    "B": {
+      "clip": "special_b",
+      "event_frame": 3,
+      "socket_px": [
+        140.9,
+        207.84
+      ]
+    },
+    "prop_atlas": "B04/B04_props.webp",
+    "prop_suggested_display_px": 38,
+    "prop_variants": 1,
+    "runtime_caution": "Actual projectile release, collision, spawn, wind/pulse effect, invulnerability, and interruption handling remain future tested gameplay logic."
+  },
+  "runtime_preload_note": "Load only the upcoming/current boss. Decode main/right and required prop/action sheets before revealing stage; release previous boss assets when no active reference. Avoid eager loading all 12 bosses.",
+  "decoded_rgba_bytes_all_atlases": 19398656
+}

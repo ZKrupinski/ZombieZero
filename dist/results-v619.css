@@ -1,0 +1,227 @@
+/* Run report. Keep the frozen board visible and scope the layout to results. */
+#overlay > #result-options { display:none }
+html .stage #overlay[data-screen="results"][data-outcome] {
+ --report-accent:#ff9887;
+ --report-text:#f7f6ed;
+ --report-muted:#adb9b2;
+ --report-line:#ffffff21;
+ --report-gutter:clamp(16px,7%,32px);
+}
+html .stage #overlay[data-screen="results"][data-outcome="VICTORY"] {
+ --report-accent:#d8efa8;
+}
+html .stage #overlay[data-screen="results"][data-outcome]:not([hidden]) {
+ container-type:inline-size;
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ align-content:safe center!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:0 8px!important;
+ padding:16px var(--report-gutter) 28px!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain!important;
+ touch-action:pan-y;
+ scrollbar-width:thin;
+ text-align:left;
+ background:linear-gradient(180deg,#0d191a38,#0b1719a9 30%,#091416be 72%,#0a161958)!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome]:not([hidden]):has(> #result-options[aria-expanded="true"]) {
+ align-content:safe start!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > :is(.overlay-logo,#hint,.selection-copyright) {
+ display:none!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > :is(#label,#title,#message,#results,#result-options,#heroes,#main-dock) {
+ grid-column:1/-1;
+ min-width:0;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #label {
+ display:flex!important;
+ align-items:center;
+ gap:7px;
+ margin:0 0 8px!important;
+ color:var(--report-accent)!important;
+ font:800 10px/1.2 Arial,sans-serif!important;
+ letter-spacing:.18em!important;
+ text-shadow:none!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #label::before {
+ content:"";
+ width:16px;
+ height:2px;
+ background:currentColor;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #title {
+ width:auto!important;
+ max-width:none!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+ background:none!important;
+ color:var(--report-text)!important;
+ font:700 clamp(16px,7.4cqi,30px)/1.35 "Press Start 2P",Arial,sans-serif!important;
+ letter-spacing:-.035em!important;
+ white-space:normal!important;
+ text-align:left!important;
+ text-shadow:0 2px 2px #091112!important;
+ -webkit-text-stroke:0!important;
+ animation:none!important;
+ filter:none!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #title::before {
+ content:none!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #message {
+ width:auto!important;
+ max-width:none!important;
+ min-height:0!important;
+ margin:5px 0 18px!important;
+ padding:0!important;
+ border:0!important;
+ background:none!important;
+ color:#d8e1da!important;
+ text-align:left!important;
+ text-shadow:0 1px 2px #091112!important;
+ font:500 clamp(11px,4.4cqi,15px)/1.35 Arial,sans-serif!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results:not([hidden]) {
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ width:100%!important;
+ max-width:none!important;
+ padding:0!important;
+ margin:0 0 10px!important;
+ gap:0!important;
+ border:1px solid var(--report-line)!important;
+ border-radius:12px!important;
+ background:#152223f5!important;
+ box-shadow:0 12px 24px #03090a45!important;
+ overflow:hidden;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results > div {
+ display:grid!important;
+ grid-template-rows:auto auto 1fr;
+ align-content:start;
+ gap:4px;
+ grid-column:auto!important;
+ min-width:0!important;
+ min-height:62px;
+ margin:0!important;
+ padding:10px clamp(5px,3cqi,14px)!important;
+ border:0!important;
+ border-radius:0!important;
+ background:none!important;
+ text-align:left;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results > div + div:not(.result-progress) {
+ border-left:1px solid var(--report-line)!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results > .result-feature {
+ grid-column:1/-1!important;
+ grid-template-rows:auto auto;
+ min-height:0;
+ padding:12px clamp(9px,4cqi,18px)!important;
+ border-bottom:1px solid var(--report-line)!important;
+ background:linear-gradient(110deg,#ffffff09,transparent 66%)!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results small {
+ color:var(--report-muted)!important;
+ font:800 clamp(8px,3.1cqi,11px)/1.25 Arial,sans-serif!important;
+ letter-spacing:.09em;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results strong {
+ margin:0!important;
+ color:var(--report-text)!important;
+ font:750 clamp(13px,6cqi,25px)/1.02 Arial,sans-serif!important;
+ font-variant-numeric:tabular-nums!important;
+ letter-spacing:-.04em;
+ text-shadow:none!important;
+ overflow-wrap:anywhere;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results #result-score {
+ font-size:clamp(26px,14cqi,58px)!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results #result-earned-chip {
+ color:var(--report-accent)!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #results #result-cleared {
+ color:var(--report-muted)!important;
+ font:700 clamp(8px,2.9cqi,10px)/1.22 Arial,sans-serif!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #result-options {
+ display:flex;
+ justify-self:start;
+ align-items:center;
+ padding:0 3px!important;
+ height:34px;
+ margin:0 0 8px!important;
+ border:0!important;
+ border-radius:4px;
+ background:none!important;
+ box-shadow:none!important;
+ color:#d3ddd3;
+ font:800 10px/1.2 Arial,sans-serif!important;
+ letter-spacing:.1em;
+ cursor:pointer;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #result-options::after {
+ content:"+";
+ margin-left:8px;
+ color:var(--report-accent);
+ font-size:15px;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #result-options[aria-expanded="true"]::after {
+ content:"−";
+}
+html .stage #overlay[data-screen="results"][data-outcome]:has(> #result-options[aria-expanded="false"]) > :is(#heroes,#main-dock) {
+ display:none!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #heroes:not([hidden]) {
+ margin:0 0 10px!important;
+ width:100%!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #main-dock {
+ margin:12px auto 0!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > :is(#start,#endless):not([hidden]) {
+ display:flex!important;
+ position:static!important;
+ inset:auto!important;
+ width:100%!important;
+ min-height:44px!important;
+ max-width:none!important;
+ margin:0!important;
+ padding:6px 3px!important;
+ border:1px solid transparent!important;
+ border-radius:7px!important;
+ background:#d9e9ba!important;
+ color:#1b271b!important;
+ box-shadow:none!important;
+ text-shadow:none!important;
+ font:800 clamp(10px,4cqi,14px)/1.1 Arial,sans-serif!important;
+ -webkit-text-stroke:0!important;
+ letter-spacing:.065em!important;
+ animation:none!important;
+ transform:none!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #start > span {
+ display:none!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > #endless:not([hidden]) {
+ border-color:#aabbb06e!important;
+ background:#152223ec!important;
+ color:var(--report-text)!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > :is(#start,#endless,#result-options):focus-visible {
+ outline:2px solid #eef3dd!important;
+ outline-offset:2px!important;
+}
+html .stage #overlay[data-screen="results"][data-outcome] > :is(#start,#endless):active {
+ filter:brightness(.85)!important;
+}
+@media (max-height:460px) {
+ html .stage #overlay[data-screen="results"][data-outcome] > #message { margin-bottom:10px!important }
+ html .stage #overlay[data-screen="results"][data-outcome] > #result-options { margin-bottom:3px!important }
+}

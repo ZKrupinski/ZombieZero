@@ -1,0 +1,402 @@
+{
+  "status": "PASS all final resource checks",
+  "counts": {
+    "models": 18,
+    "cell_frames": 1152,
+    "expected_blank_frames": 36,
+    "prop_frames": 72,
+    "hash_checks": 54,
+    "distinct_pose_clips": 144,
+    "ground_anchor_checks": 18,
+    "event_socket_centers": 37
+  },
+  "max_walk_centroid_step_at_56px": 2.027,
+  "max_same_phase_facing_centroid_delta_at_56px": 1.698,
+  "models": [
+    {
+      "id": "E01",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 3,
+      "max_walk_centroid_step_at_56px": 1.296,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.71,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 2
+    },
+    {
+      "id": "E02",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 8,
+      "max_walk_centroid_step_at_56px": 1.755,
+      "max_same_phase_facing_centroid_delta_at_56px": 1.698,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E03",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 2,
+      "max_walk_centroid_step_at_56px": 0.913,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.863,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 2
+    },
+    {
+      "id": "E04",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 1,
+      "max_walk_centroid_step_at_56px": 2.027,
+      "max_same_phase_facing_centroid_delta_at_56px": 1.221,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 8
+    },
+    {
+      "id": "E05",
+      "unique_poses": {
+        "0": 8,
+        "1": 8,
+        "2": 8,
+        "3": 8,
+        "4": 8,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 6,
+      "max_walk_centroid_step_at_56px": 0.862,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.302,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 2
+    },
+    {
+      "id": "E06",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 6,
+      "max_walk_centroid_step_at_56px": 1.31,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.351,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 2
+    },
+    {
+      "id": "E07",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 7,
+      "max_walk_centroid_step_at_56px": 1.502,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.996,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E08",
+      "unique_poses": {
+        "0": 8,
+        "1": 8,
+        "2": 8,
+        "3": 8,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 2,
+      "max_walk_centroid_step_at_56px": 1.214,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.604,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E09",
+      "unique_poses": {
+        "0": 8,
+        "1": 8,
+        "2": 8,
+        "3": 8,
+        "4": 8,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 4,
+      "max_walk_centroid_step_at_56px": 1.084,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.65,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E10",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 7,
+      "max_walk_centroid_step_at_56px": 1.251,
+      "max_same_phase_facing_centroid_delta_at_56px": 1.182,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E11",
+      "unique_poses": {
+        "0": 7,
+        "1": 7,
+        "2": 7,
+        "3": 7,
+        "4": 8,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 2,
+      "max_walk_centroid_step_at_56px": 1.696,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.567,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E12",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 5,
+      "max_walk_centroid_step_at_56px": 1.833,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.961,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 5
+    },
+    {
+      "id": "E13",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 8,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 7,
+      "max_walk_centroid_step_at_56px": 0.933,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.734,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E14",
+      "unique_poses": {
+        "0": 8,
+        "1": 8,
+        "2": 8,
+        "3": 8,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 7,
+      "max_walk_centroid_step_at_56px": 1.199,
+      "max_same_phase_facing_centroid_delta_at_56px": 1.305,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E15",
+      "unique_poses": {
+        "0": 7,
+        "1": 7,
+        "2": 7,
+        "3": 7,
+        "4": 8,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 5,
+      "max_walk_centroid_step_at_56px": 1.182,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.707,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 2
+    },
+    {
+      "id": "E16",
+      "unique_poses": {
+        "0": 5,
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 7,
+      "max_walk_centroid_step_at_56px": 1.278,
+      "max_same_phase_facing_centroid_delta_at_56px": 1.568,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E17",
+      "unique_poses": {
+        "0": 8,
+        "1": 8,
+        "2": 8,
+        "3": 8,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 6,
+      "max_walk_centroid_step_at_56px": 1.226,
+      "max_same_phase_facing_centroid_delta_at_56px": 1.009,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 1
+    },
+    {
+      "id": "E18",
+      "unique_poses": {
+        "0": 7,
+        "1": 7,
+        "2": 7,
+        "3": 7,
+        "4": 7,
+        "5": 8,
+        "6": 8,
+        "7": 8
+      },
+      "min_alpha_guard_px": 7,
+      "max_walk_centroid_step_at_56px": 1.51,
+      "max_same_phase_facing_centroid_delta_at_56px": 0.569,
+      "ground_anchor_px": [
+        84.0,
+        137.93
+      ],
+      "socket_count": 4
+    }
+  ],
+  "issues": [],
+  "not_verified": [
+    "actual gameplay integration",
+    "physical Android FPS",
+    "attack damage and balance",
+    "release and legacy fallback in live game"
+  ]
+}

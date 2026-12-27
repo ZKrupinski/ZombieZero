@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const read=p=>require('node:fs').readFileSync('dist/'+p,'utf8');
+const html=read('index.html'), css=read('pause-v620.css'), sw=read('sw.js');
+assert.match(html,/results-v619\.css\?v=619[^\n]+pause-v620\.css\?v=620/);
+assert.match(sw,/'\.\/pause-v620\.css'/);
+assert.match(sw,/v620-pause-panel/);
+const rules=[...css.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{([^}]*)\}/g)];
+assert(rules.every(r=>r[1].includes('#overlay[data-screen="pause"]')),'CSS cannot affect selection or results');
+assert.match(css,/#overlay\[data-screen="pause"\]:not\(\[hidden\]\)\s*\{/);
+assert.match(css,/#start\s*\{grid-area:2\/2\/3\/4\}/);
+assert.match(css,/#pause-settings\s*\{grid-area:3\/2\/4\/3\}/);
+assert.match(css,/#pause-main-menu\s*\{grid-area:3\/3\/4\/4\}/);
+assert.match(css,/min-height:44px/);
+assert.match(css,/#title[\s\S]*?animation:none/);
+console.log('PASS v620: pause-only layout, hidden overlay, retained touch targets, stable title, asset version');

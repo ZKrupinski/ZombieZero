@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const view=fs.readFileSync('dist/zombie-soccer-view.js','utf8');
+const section=(a,b)=>view.slice(view.indexOf(a),view.indexOf(b,view.indexOf(a)));
+const render=section('function render()','function drawImpactFX()'),event=section('function event(e)','function ring(');
+assert.doesNotMatch(view,/\bbanners\b|superName|우당탕!|ONE-TWO!/);
+assert.doesNotMatch(render,/fillText|measureText|strokeText/);
+assert.match(render,/drawImpactFX\(\)/);
+assert.match(render,/scoreboard\(\)/);
+assert.match(event,/cue\(e.type===/);
+assert.match(event,/buzzGoal\(e.team\)/);
+assert.match(view,/GOAL_VISUAL=\.73/);
+assert.match(view,/RETIRE_SECONDS=\.55/);
+const finale=section('function paintRetiredBall','function paintGoals');
+assert.match(finale,/fillRect/);
+assert.match(finale,/reducedMotion\?\.matches/);
+console.log('PASS no on-field callout text; score, impact art and audio remain; stronger localized goal light and extra-ball dissolve');

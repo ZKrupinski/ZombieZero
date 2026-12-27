@@ -1,0 +1,45 @@
+name: Career gameplay checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/**'
+      - 'tools/check-career.py'
+      - 'tools/simulate-career.cjs'
+      - 'tests/career-v701.test.cjs'
+      - 'tests/season-v702.test.cjs'
+      - '.github/workflows/career.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  career:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check save data and prepare browser assets
+        run: |
+          node tests/career-v701.test.cjs
+          node tests/season-v702.test.cjs
+          node tools/simulate-career.cjs
+          node tools/rebuild-throwables-atlas-v237.cjs
+          node tools/polish-throwables-atlas-v238.cjs
+          python -m pip install 'Pillow>=10,<12' 'playwright>=1.50,<2'
+          python tools/pack-contact-atlas-v457.py
+          python -m playwright install --with-deps chromium
+      - name: Verify play, claims, upgrades, crane and reload
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 --directory dist >"$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4173/ -o /dev/null
+          python tools/check-career.py --touch
+          python tools/check-career.py --touch --lang ja --width 320 --height 568
+          python tools/check-career.py --lang en --width 1280 --height 800

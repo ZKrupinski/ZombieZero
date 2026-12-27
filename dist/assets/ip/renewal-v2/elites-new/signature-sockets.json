@@ -1,0 +1,1274 @@
+{
+  "E01": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.51,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          61.48,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.51,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          106.52,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Brown crust",
+        "cell_px": [
+          61.67,
+          25.56
+        ],
+        "world": [
+          -0.4419,
+          0.1117,
+          2.5564
+        ]
+      },
+      {
+        "part": "Brown crust.001",
+        "cell_px": [
+          106.33,
+          25.56
+        ],
+        "world": [
+          0.4419,
+          0.1117,
+          2.5564
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E02": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.429,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          65.05,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.429,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          102.95,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Cream rubber toe cap",
+        "cell_px": [
+          86.63,
+          123.52
+        ],
+        "world": [
+          0.0501,
+          -0.9655,
+          0.9609
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E03": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.54,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          60.15,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.54,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          107.85,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Colored terminal",
+        "cell_px": [
+          57.28,
+          64.06
+        ],
+        "world": [
+          -0.49,
+          -0.6773,
+          2.0664
+        ]
+      },
+      {
+        "part": "Colored terminal.001",
+        "cell_px": [
+          110.72,
+          64.06
+        ],
+        "world": [
+          0.49,
+          -0.6773,
+          2.0664
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E04": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.39,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          66.78,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.39,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          101.22,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Raised canopy seam",
+        "cell_px": [
+          117.74,
+          83.71
+        ],
+        "world": [
+          0.6525,
+          -0.5359,
+          1.5934
+        ]
+      },
+      {
+        "part": "Raised canopy seam.001",
+        "cell_px": [
+          106.87,
+          71.69
+        ],
+        "world": [
+          0.4607,
+          -0.1851,
+          1.6895
+        ]
+      },
+      {
+        "part": "Raised canopy seam.002",
+        "cell_px": [
+          84.0,
+          66.93
+        ],
+        "world": [
+          0.0,
+          -0.0383,
+          1.7299
+        ]
+      },
+      {
+        "part": "Raised canopy seam.003",
+        "cell_px": [
+          61.13,
+          71.69
+        ],
+        "world": [
+          -0.4607,
+          -0.1851,
+          1.6895
+        ]
+      },
+      {
+        "part": "Raised canopy seam.004",
+        "cell_px": [
+          49.75,
+          75.13
+        ],
+        "world": [
+          -0.6476,
+          -0.5933,
+          1.8033
+        ]
+      },
+      {
+        "part": "Raised canopy seam.005",
+        "cell_px": [
+          58.67,
+          88.09
+        ],
+        "world": [
+          -0.4587,
+          -0.943,
+          1.7075
+        ]
+      },
+      {
+        "part": "Raised canopy seam.006",
+        "cell_px": [
+          84.0,
+          93.73
+        ],
+        "world": [
+          0.0,
+          -1.0859,
+          1.6683
+        ]
+      },
+      {
+        "part": "Raised canopy seam.007",
+        "cell_px": [
+          109.33,
+          88.09
+        ],
+        "world": [
+          0.4587,
+          -0.943,
+          1.7075
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E05": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.62,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          56.62,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.62,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          111.38,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Speaker dark cone",
+        "cell_px": [
+          33.94,
+          109.91
+        ],
+        "world": [
+          -0.9901,
+          -0.635,
+          1.064
+        ]
+      },
+      {
+        "part": "Speaker dark cone.001",
+        "cell_px": [
+          116.46,
+          99.07
+        ],
+        "world": [
+          0.6315,
+          -0.635,
+          1.3091
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E06": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.51,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          61.48,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.51,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          106.52,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Wide black bumper slot",
+        "cell_px": [
+          58.91,
+          145.06
+        ],
+        "world": [
+          -0.49,
+          -1.0132,
+          0.4926
+        ]
+      },
+      {
+        "part": "Wide black bumper slot.001",
+        "cell_px": [
+          109.09,
+          145.06
+        ],
+        "world": [
+          0.49,
+          -1.0132,
+          0.4926
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E07": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.42,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          65.45,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.42,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          102.55,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Rolled carton seam",
+        "cell_px": [
+          113.83,
+          46.51
+        ],
+        "world": [
+          0.6028,
+          0.06,
+          2.1366
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E08": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          65.01,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          102.99,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Bent lid disc",
+        "cell_px": [
+          84.0,
+          38.49
+        ],
+        "world": [
+          0.0,
+          0.2538,
+          2.2402
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E09": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          65.01,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          102.99,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Central green hub",
+        "cell_px": [
+          87.58,
+          87.0
+        ],
+        "world": [
+          0.0711,
+          -0.4139,
+          1.46
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E10": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.46,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          63.69,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.46,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          104.31,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Paint surface",
+        "cell_px": [
+          109.75,
+          68.03
+        ],
+        "world": [
+          0.5315,
+          0.0,
+          1.6883
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E11": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.5,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          61.92,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.5,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          106.08,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Fluttering tissue ribbon",
+        "cell_px": [
+          101.69,
+          32.69
+        ],
+        "world": [
+          0.3485,
+          0.0218,
+          2.4389
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E12": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.4,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          66.34,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.4,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          101.66,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Golden peel curved lobe",
+        "cell_px": [
+          134.46,
+          120.1
+        ],
+        "world": [
+          1.0423,
+          -0.4749,
+          0.7236
+        ]
+      },
+      {
+        "part": "Golden peel curved lobe.001",
+        "cell_px": [
+          47.39,
+          107.29
+        ],
+        "world": [
+          -0.7414,
+          -0.4749,
+          1.0297
+        ]
+      },
+      {
+        "part": "Golden peel curved lobe.002",
+        "cell_px": [
+          90.76,
+          85.0
+        ],
+        "world": [
+          0.1596,
+          0.7399,
+          0.9247
+        ]
+      },
+      {
+        "part": "Golden peel curved lobe.003",
+        "cell_px": [
+          103.78,
+          138.62
+        ],
+        "world": [
+          0.4058,
+          -0.6852,
+          0.4096
+        ]
+      },
+      {
+        "part": "Golden peel curved lobe.004",
+        "cell_px": [
+          75.13,
+          137.15
+        ],
+        "world": [
+          -0.1818,
+          -0.6761,
+          0.4396
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E13": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.44,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          64.57,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.44,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          103.43,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Thick tire sidewall",
+        "cell_px": [
+          93.56,
+          93.01
+        ],
+        "world": [
+          0.1976,
+          -0.225,
+          1.2242
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E14": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          65.01,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          102.99,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Serrated folded top flap",
+        "cell_px": [
+          83.76,
+          113.18
+        ],
+        "world": [
+          -0.0041,
+          -1.3831,
+          1.4463
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E15": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.48,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          62.8,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.48,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          105.2,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Yellow alarm bell",
+        "cell_px": [
+          24.73,
+          68.16
+        ],
+        "world": [
+          -1.1325,
+          -0.4734,
+          1.8943
+        ]
+      },
+      {
+        "part": "Yellow alarm bell.001",
+        "cell_px": [
+          87.12,
+          55.24
+        ],
+        "world": [
+          0.0578,
+          -0.5486,
+          2.1887
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E16": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          65.01,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          102.99,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Striped straw segment.004",
+        "cell_px": [
+          151.42,
+          43.29
+        ],
+        "world": [
+          1.3435,
+          -0.0,
+          2.2265
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E17": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          65.01,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.43,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          102.99,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Dark nozzle hole",
+        "cell_px": [
+          148.18,
+          52.95
+        ],
+        "world": [
+          1.4036,
+          0.5254,
+          1.8169
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  },
+  "E18": {
+    "frame": 3,
+    "clip": "attack",
+    "cell": 168,
+    "pivot": [
+      84.0,
+      135.62
+    ],
+    "neutral_feet_contact_px": [
+      84.0,
+      137.93
+    ],
+    "individual_feet_contacts": [
+      {
+        "world": [
+          -0.57,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          58.83,
+          137.93
+        ]
+      },
+      {
+        "world": [
+          0.57,
+          -0.09,
+          0.0002
+        ],
+        "cell_px": [
+          109.17,
+          137.93
+        ]
+      }
+    ],
+    "direction_world": [
+      0,
+      -1,
+      0
+    ],
+    "projection": "V26-derived fixed front elevated perspective",
+    "sockets": [
+      {
+        "part": "Colored face button",
+        "cell_px": [
+          124.1,
+          94.45
+        ],
+        "world": [
+          0.77,
+          -0.67,
+          1.43
+        ]
+      },
+      {
+        "part": "Colored face button.001",
+        "cell_px": [
+          131.68,
+          100.82
+        ],
+        "world": [
+          0.93,
+          -0.635,
+          1.27
+        ]
+      },
+      {
+        "part": "Colored face button.002",
+        "cell_px": [
+          123.23,
+          108.81
+        ],
+        "world": [
+          0.77,
+          -0.67,
+          1.11
+        ]
+      },
+      {
+        "part": "Colored face button.003",
+        "cell_px": [
+          115.27,
+          100.82
+        ],
+        "world": [
+          0.61,
+          -0.635,
+          1.27
+        ]
+      }
+    ],
+    "runtime_status": "not implemented; actual modeled part centers to calibrate when integrating; transform by actor direction"
+  }
+}

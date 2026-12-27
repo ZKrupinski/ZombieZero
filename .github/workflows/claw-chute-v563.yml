@@ -1,0 +1,91 @@
+name: Collect displaced claw prizes v563
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/claw-chute-v563.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Award every doll actually reaching the prize chute during a grab
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          def change(p,a,b):
+              s=p.read_text()
+              assert s.count(a)==1,(str(p),a,s.count(a))
+              p.write_text(s.replace(a,b,1))
+          p=Path('dist/crane.js')
+          change(p,'function seatHead(c,bodies,nextY){','function seatHead(c,bodies,nextY,collect=null){')
+          change(p,'descentTravel:Math.max(0,c.y-priorY)});','descentTravel:Math.max(0,c.y-priorY)},false,0,null,collect);')
+          change(p,'function step(bodies,c=null,chute=false,shake=0,grip=null){','function step(bodies,c=null,chute=false,shake=0,grip=null,collect=null){')
+          change(p,'if(!prize&&b.x<LEFT&&b.y>FLOOR+50){','if(!collect&&!prize&&b.x<LEFT&&b.y>FLOOR+50){')
+          change(p,'  return touch;','''  // Remove only after crossing the real chute exit; never award merely for jaw contact.
+            if(collect)for(let i=0;i<bodies.length;){
+             const v=bodies[i];
+             if((v.x<77&&v.y>FLOOR+35)||(v.x<LEFT&&v.y>FLOOR+50)){
+              bodies.splice(i,1);collect(v);
+             }else i++;
+            }
+            return touch;''')
+          change(p,'function* settleSteps(bodies,n=180,emit=null){','function* settleSteps(bodies,n=180,emit=null,collect=null){')
+          change(p,'let quiet=0,prior=bodies.map(b=>[b.x,b.y,b.a]);','let quiet=0,prior=new Map(bodies.map(b=>[b.serial,[b.x,b.y,b.a]]));')
+          change(p,'step(bodies);if(emit)emit(i);yield;','step(bodies,null,false,0,null,collect);if(emit)emit(i);yield;if(!bodies.length)break;')
+          change(p,'motion=Math.max(0,...bodies.map((b,j)=>Math.hypot(b.x-prior[j][0],b.y-prior[j][1])+20*Math.abs(b.a-prior[j][2])));','motion=Math.max(0,...bodies.map(b=>{const q=prior.get(b.serial)||[b.x,b.y,b.a];return Math.hypot(b.x-q[0],b.y-q[1])+20*Math.abs(b.a-q[2]);}));')
+          change(p,'prior=bodies.map(b=>[b.x,b.y,b.a]);','prior=new Map(bodies.map(b=>[b.serial,[b.x,b.y,b.a]]));')
+          change(p,'const advance=p=>{phase=p;phaseT=0};','''const advance=p=>{phase=p;phaseT=0};
+            const collect=v=>{caught.push(v.id);if(grip?.serial===v.serial)grip=null;if(heldSerial===v.serial)heldSerial=null;};''')
+          change(p,'Math.min(suspended.y,c.y+(c.pileBrake?80:205)*DT));','Math.min(suspended.y,c.y+(c.pileBrake?80:205)*DT),collect);')
+          change(p,"step(b.bodies,c,phase==='release'||phase==='fall',0,grip);","step(b.bodies,c,phase==='release'||phase==='fall',0,grip,collect);")
+          a="if(phase==='fall'||phase==='release'||c.dropped){"
+          s=p.read_text()
+          i=s.rfind('\n',0,s.index(a))+1;j=s.rfind('\n',0,s.index('push(i,c);yield;',i))+1
+          p.write_text(s[:i]+s[j:])
+          s=p.read_text()
+          i=s.rfind('\n',0,s.index('// Continue free fall through the actual divider'))+1;j=s.index('if(trace)frames.push',i)
+          p.write_text(s[:i]+"   // Collect any displaced doll that reaches the chute during final settling as well.\n   yield* settleSteps(b.bodies,120,k=>push(k,c),collect);"+s[j:])
+          p=Path('dist/index.html')
+          for a in ['crane.css?v=562','crane.js?v=562','crane-ui.js?v=562']:
+              change(p,a,a.split('=')[0]+'=563')
+          p=Path('dist/sw.js')
+          change(p,"FRESH_VERSION='v562'","FRESH_VERSION='v563'")
+          change(p,"-v562-contact-ready';","-v562-contact-ready-v563-chute-prizes';")
+          p=Path('tests/crane-backdrop-v557.test.cjs')
+          change(p,"html.includes('crane.css?v=562')&&sw.includes(\"FRESH_VERSION='v562'\")","html.includes('crane.css?v=563')&&sw.includes(\"FRESH_VERSION='v563'\")")
+          p=Path('tests/crane-v518.test.cjs')
+          # A second prize is now allowed only if the non-target reaches the exit; ordinary blocked/miss fixtures remain unchanged.
+          s=p.read_text()
+          s += '''
+          // A loose doll physically falling into the chute is a prize, even without a grip.
+          const displaced=[{...common.bodies[0],id:'z_green_zombie',serial:'loose',x:43,y:C.FLOOR+34,vx:0,vy:400,w:0}];
+          const loosePrizes=[];for(let i=0;i<12;i++)C.step(displaced,null,false,0,null,v=>loosePrizes.push(v.id));
+          assert.deepEqual(loosePrizes,['z_green_zombie']);assert.equal(displaced.length,0);
+          const looseBoard={...common,bodies:[{...common.bodies[0],id:'z_green_zombie',serial:'loose',x:43,y:C.FLOOR+34,vx:0,vy:400,w:0}]};
+          const looseSave=G.blank();looseSave.crane=looseBoard;
+          assert.equal(G.modify(looseSave,'crane-grab',{kind:'grab',x:400,depth:520},0,0),0);
+          assert.equal(looseSave.craneNuts,1);assert.equal(looseSave.crane.last.rewards.length,1);assert.equal(looseSave.crane.bodies.length,0);
+          '''
+          p.write_text(s)
+          PY
+          node --check dist/crane.js
+          node tests/crane-backdrop-v557.test.cjs
+          git diff --check
+      - name: Commit and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist/crane.js dist/index.html dist/sw.js tests/crane-backdrop-v557.test.cjs tests/crane-v518.test.cjs
+          git commit -m 'v563: reward all dolls physically delivered to chute during grab'
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main
+          gh workflow run android.yml --ref main

@@ -1,0 +1,23 @@
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay:not([data-screen="selection"])>#soccer-entry,
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#soccer-entry[hidden]{display:none!important}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>:is(#endless,#mini-horde,#fortress-horde,#soccer-entry)[data-mode-name]{
+ grid-area:5/2/6/5!important;position:relative!important;inset:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ display:block!important;box-sizing:border-box!important;justify-self:center!important;align-self:center!important;
+ width:min(23%,calc(84px * var(--ui-scale,1)))!important;height:auto!important;aspect-ratio:1!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:9%!important;
+ transform:translateX(calc(var(--zz-icon-slot,0) * 109%))!important;
+ background:transparent url("assets/ui/mode-icons-v654.webp") var(--zz-icon-x,0%) 50%/400% 100% no-repeat!important;
+ box-shadow:none!important;text-shadow:none!important;color:transparent!important;font-size:0!important;line-height:0!important;container-type:inline-size;
+ filter:drop-shadow(0 3px 3px #07111ace)!important;touch-action:manipulation;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>:is(#endless,#mini-horde,#fortress-horde,#soccer-entry)[hidden][data-mode-name]{display:none!important}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>[data-mode-name][data-mode-locked="true"]{filter:saturate(.41) brightness(.69) drop-shadow(0 2px 2px #07111ace)!important}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>[data-mode-name]:not(:disabled):active{filter:brightness(1.23)!important}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>[data-mode-name]:focus-visible{outline:2px solid #f6ffb5!important;outline-offset:1px}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>[data-mode-name][data-mode-name]::after{
+ inset:auto 6% 5%!important;height:26%!important;font-size:clamp(6px,14cqi,13px)!important;border-radius:3px!important;
+}
+#overlay>#endless{--zz-icon-slot:-1.5;--zz-icon-x:0%}
+#overlay>#mini-horde{--zz-icon-slot:-.5;--zz-icon-x:33.333333%}
+#overlay>#fortress-horde{--zz-icon-slot:.5;--zz-icon-x:66.666667%}
+#overlay>#soccer-entry{--zz-icon-slot:1.5;--zz-icon-x:100%;--zz-badge-rim:#88d888;--zz-badge-top:#2a685e;--zz-badge-bottom:#0d3838;--zz-badge-text:#f2ffe0}

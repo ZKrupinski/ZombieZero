@@ -1,0 +1,77 @@
+{
+  "version": "v712-approved-pitches",
+  "source": "2026-12-22 generated original PNGs recovered from Library; no regeneration, crop, recolor, or redraw",
+  "conversion": "Pillow Lanczos 960x1520, WebP quality 92, method 6; original PNGs retained in Library",
+  "assets": {
+    "park": {
+      "source_name": "봄빛 가득한 공원 축구장.png",
+      "source_sha256": "e626bd276aef54471c264caee4e3a4990ff1b6904e95c1371610ad4a1e74c004",
+      "game_sha256": "d0fb0b4376975218b679a1419e07b9e42888d84cf16805641f676bed6385fefa",
+      "game_git_blob": "98bf65500e25bcc9a4b3fe7c3282b6c1ff96caa5",
+      "bytes": 744468
+    },
+    "frost": {
+      "source_name": "빙결 픽셀 축구 아레나.png",
+      "source_sha256": "19b98e37f5477bb48d9664236a5ea3b93477a80c0dc2cbe3ddd28e555d3eac32",
+      "game_sha256": "6e06e435a7af63402a297bd8f533759fe36898583b8a6ea0ea8bbb51e5935ea7",
+      "game_git_blob": "040192d35a74c6f86ddd5fd4e815be64ffdf3f54",
+      "bytes": 650048
+    },
+    "temple": {
+      "source_name": "산중 신전의 옥빛 축구장.png",
+      "source_sha256": "1a7f13d3fdf4fce4a826ddc5921e1c408e7552ecd58a2c0c7719bd456718b9f5",
+      "game_sha256": "32726b7eaed48041b1b0ed56fbc83a4f691b169c5e84595e0fa623b212558a26",
+      "game_git_blob": "a2eb72e64a341a9e36c5a38879418e6fec5db7a5",
+      "bytes": 692784
+    },
+    "neon": {
+      "source_name": "루미너스 네온 아케이드 축구장.png",
+      "source_sha256": "714bc7e5dea24aa2fcd420a817e6bf89ec5ba06dd2d6719bb38e09eb9f7f0f93",
+      "game_sha256": "363031a7f8ef4aca3cc66034ba667840ee5c1c5fe698c7a03ba4d4873c34523e",
+      "game_git_blob": "74cabeca3db1face2cdc3bd9d33436017caec737",
+      "bytes": 498744
+    },
+    "desert": {
+      "source_name": "사막 오아시스 레트로 아케이드 경기장.png",
+      "source_sha256": "fa01ab324576cd34cba318461164ba6a745a397a109d270e3548ec416c3574f2",
+      "game_sha256": "8204d7aeca583567ecb3587e76bc85e1833e5492044ecd023f8f43c87799b495",
+      "game_git_blob": "51a00971c3a1e25c9964b57d8940250a5a4e3b33",
+      "bytes": 645874
+    },
+    "junkyard": {
+      "source_name": "햇살 가득한 폐차장 아케이드 축구장.png",
+      "source_sha256": "bcce75e7057cdaade122563324249fb4d502f7bc2a3202b7ce063cdfb21d7b3d",
+      "game_sha256": "6fc6f2f3440de9165ea78ff589a931db950a3de463babd702eef00fdf4e1ee65",
+      "game_git_blob": "ca55dccdd40885d8148011360089c69b5f59578c",
+      "bytes": 651028
+    },
+    "moon": {
+      "source_name": "달 기지의 레트로 픽셀 축구장.png",
+      "source_sha256": "2fa5788209595c89569d3ae7d8a6401116f1537dbb0a37303d429580a63e675f",
+      "game_sha256": "daafb94c5e9d13e3cb9533447e1ead5cf4fb550fd9dabc5d6f8ef8f6cfed93ce",
+      "game_git_blob": "0e740b30d3676da1934000ad9e3e21a3f1efc37e",
+      "bytes": 678538
+    },
+    "sewer": {
+      "source_name": "수로의 32비트 픽셀 축구장.png",
+      "source_sha256": "de0b07051c2f113c9ab1bad1e07beb5dfdfd9bda48ba563fa05ec0c1e0e9f3d4",
+      "game_sha256": "03f05ac2989f6e0fc59e3886fbf38fcac00a8e8f40636ad5cbf253600936a324",
+      "game_git_blob": "27de849c9f987acbce3e3b34d43039a6d914342e",
+      "bytes": 638832
+    },
+    "harbor": {
+      "source_name": "햇살 가득한 컨테이너 항구 축구장.png",
+      "source_sha256": "33f0193a8851440ee49ee4ed1262ef3f8524ca36624cbaa3ed53e1a791b25bb5",
+      "game_sha256": "dbc9986e88c53351d63a8d85040e05e5849e86a009f139b2616cb549dc60aa7e",
+      "game_git_blob": "91b1253f422bb933cb5e94be6ffc0a217dce84a2",
+      "bytes": 553062
+    },
+    "rooftop": {
+      "source_name": "도시 옥상 픽셀 축구장.png",
+      "source_sha256": "6aeffd591ac52fc7c4de23cfb2c58876e900bf3d345e009611379fe595b87187",
+      "game_sha256": "739534ab26b0b29619f5f981fd4798b6edf7ffb488eb11df7fd696b6d9ada78e",
+      "game_git_blob": "16d58b11f6dd0941a7b253da4987b8e9dc94938d",
+      "bytes": 665702
+    }
+  }
+}

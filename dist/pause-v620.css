@@ -1,0 +1,101 @@
+/* Pause matches the matte results report without touching its layout or game state. */
+html .stage #overlay[data-screen="pause"]:not([hidden]) {
+ container-type:inline-size;
+ isolation:isolate;
+ display:grid!important;
+ grid-template-columns:12px repeat(2,minmax(0,1fr)) 12px;
+ grid-template-rows:auto auto auto 8px auto;
+ gap:8px!important;
+ align-items:stretch!important;
+ align-content:safe center!important;
+ padding:16px clamp(11px,7%,32px)!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ text-align:left;
+ background:linear-gradient(180deg,#0d191a38,#0b171987 35%,#0914169c 70%,#0a161958)!important;
+}
+html .stage #overlay[data-screen="pause"]:not([hidden])::before {
+ grid-area:1/1/5/-1;
+ position:relative;
+ inset:auto;
+ z-index:0;
+ border:1px solid #ffffff21;
+ border-radius:12px;
+ background:#152223f5;
+ box-shadow:0 12px 24px #03090a45;
+}
+html .stage #overlay[data-screen="pause"] > :is(.overlay-logo,#label,#message,#hint,.selection-copyright) {
+ display:none!important;
+}
+html .stage #overlay[data-screen="pause"] > #title {
+ grid-area:1/2/2/4;
+ z-index:1;
+ position:relative!important;
+ min-width:0;
+ width:auto!important;
+ margin:0!important;
+ padding:20px 0 7px!important;
+ color:#f7f6ed!important;
+ font:700 clamp(17px,7.4cqi,30px)/1.35 "Press Start 2P",Arial,sans-serif!important;
+ letter-spacing:-.035em!important;
+ text-align:left!important;
+ text-shadow:none!important;
+ -webkit-text-stroke:0!important;
+ animation:none!important;
+ opacity:1!important;
+ filter:none!important;
+}
+html .stage #overlay[data-screen="pause"] > #title::before {
+ content:"";
+ display:block;
+ width:16px;
+ height:2px;
+ margin:0 0 9px;
+ background:#d8efa8;
+}
+html .stage #overlay[data-screen="pause"] > #start {grid-area:2/2/3/4}
+html .stage #overlay[data-screen="pause"] > #pause-settings {grid-area:3/2/4/3}
+html .stage #overlay[data-screen="pause"] > #pause-main-menu {grid-area:3/3/4/4}
+html .stage #overlay[data-screen="pause"] > :is(#start,#pause-settings,#pause-main-menu):not([hidden]) {
+ z-index:1;
+ display:flex!important;
+ align-items:center;
+ justify-content:center;
+ position:relative!important;
+ inset:auto!important;
+ width:100%!important;
+ max-width:none!important;
+ height:auto!important;
+ min-height:44px!important;
+ margin:0!important;
+ padding:6px 3px!important;
+ border:1px solid #aabbb06e!important;
+ border-radius:7px!important;
+ background:#152223!important;
+ color:#f7f6ed!important;
+ box-shadow:none!important;
+ font:800 clamp(9px,4cqi,14px)/1.2 Arial,sans-serif!important;
+ letter-spacing:.065em!important;
+ text-shadow:none!important;
+ -webkit-text-stroke:0!important;
+ animation:none!important;
+ transform:none!important;
+}
+html .stage #overlay[data-screen="pause"] > #start:not([hidden]) {
+ min-height:48px!important;
+ border-color:transparent!important;
+ background:#d9e9ba!important;
+ color:#1b271b!important;
+}
+html .stage #overlay[data-screen="pause"] > .overlay-fullscreen:not([hidden]) {
+ grid-area:5/2/6/4;
+ justify-self:center;
+ min-height:44px!important;
+}
+html .stage #overlay[data-screen="pause"] > :is(#start,#pause-settings,#pause-main-menu,.overlay-fullscreen):focus-visible {
+ outline:2px solid #eef3dd!important;
+ outline-offset:2px!important;
+}
+html .stage #overlay[data-screen="pause"] > :is(#start,#pause-settings,#pause-main-menu):active {
+ filter:brightness(.85)!important;
+}

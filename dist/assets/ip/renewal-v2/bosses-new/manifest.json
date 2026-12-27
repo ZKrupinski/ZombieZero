@@ -1,0 +1,73 @@
+{
+  "version": "2.1-boss-resource-stage",
+  "status": "staged_not_integrated",
+  "approved_concept": "canonical README v2.1 chapters 12\u201316",
+  "boss_ids": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B08",
+    "B09",
+    "B10",
+    "B11",
+    "B12"
+  ],
+  "boss_frame_count": 864,
+  "prop_frame_count": 160,
+  "runtime_total_bytes": 13151622,
+  "decoded_rgba_bytes_all_atlases": 236978176,
+  "files": [
+    {
+      "id": "B01",
+      "manifest": "B01/manifest.json"
+    },
+    {
+      "id": "B02",
+      "manifest": "B02/manifest.json"
+    },
+    {
+      "id": "B03",
+      "manifest": "B03/manifest.json"
+    },
+    {
+      "id": "B04",
+      "manifest": "B04/manifest.json"
+    },
+    {
+      "id": "B05",
+      "manifest": "B05/manifest.json"
+    },
+    {
+      "id": "B06",
+      "manifest": "B06/manifest.json"
+    },
+    {
+      "id": "B07",
+      "manifest": "B07/manifest.json"
+    },
+    {
+      "id": "B08",
+      "manifest": "B08/manifest.json"
+    },
+    {
+      "id": "B09",
+      "manifest": "B09/manifest.json"
+    },
+    {
+      "id": "B10",
+      "manifest": "B10/manifest.json"
+    },
+    {
+      "id": "B11",
+      "manifest": "B11/manifest.json"
+    },
+    {
+      "id": "B12",
+      "manifest": "B12/manifest.json"
+    }
+  ]
+}

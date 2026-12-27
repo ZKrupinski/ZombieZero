@@ -1,0 +1,36 @@
+/* Equipped is a permanent mint surface + status label. Inspection is an
+   independent narrow amber frame, including when the same card is equipped. */
+@layer garage-board-v621 {
+#garage-dialog .garage-part-grid .garage-slot button[data-part][data-equipped="true"]{
+ border-color:#77e8bb!important;
+ background:linear-gradient(160deg,#115c48d4,#07392ec4 70%),#173f37 url('assets/ui/garage-v621/steel.webp') center / 100% 100% no-repeat!important;
+ box-shadow:inset 0 0 0 1px #285a49!important;
+}
+#garage-dialog .garage-part-grid .garage-slot button[data-part][aria-pressed="true"]{
+ border-color:#ffd25c!important;
+ box-shadow:inset 0 0 0 1px #9e743e,0 0 4px #ffbd4155!important;
+}
+#garage-dialog .garage-part-grid .garage-slot button[data-part][data-equipped="true"][aria-pressed="true"]{
+ border-color:#ffd25c!important;
+ box-shadow:inset 0 0 0 1px #77e8bb,0 0 4px #ffbd4155!important;
+}
+#garage-dialog .garage-part-grid .garage-slot button[data-part] .garage-equipped-line{
+ display:flex!important;justify-content:center!important;align-items:center!important;
+ gap:3px!important;color:#d5f9e7!important;white-space:nowrap!important;
+}
+#garage-dialog .garage-part-grid .garage-slot button[data-part] .garage-equip-badge{
+ position:static!important;display:inline-flex!important;align-items:center!important;
+ padding:1px 4px!important;margin:0!important;border:0!important;border-radius:3px!important;
+ background:#a3f5ce!important;color:#072b20!important;box-shadow:none!important;
+ font:900 10px/1.1 Arial,'Noto Sans KR',sans-serif!important;white-space:nowrap!important;
+}
+#garage-dialog .garage-part-grid .garage-slot button[data-part] .garage-equip-badge::after{content:none!important}
+#garage-dialog .garage-part-grid .garage-slot button[data-part] .garage-equipped-level{font:800 9px/1 Arial,sans-serif!important}
+@container (max-height:580px){
+ #garage-dialog .garage-part-grid .garage-slot button[data-part] .garage-equipped-line{justify-content:flex-start!important}
+ #garage-dialog .garage-part-grid .garage-slot button[data-part] .garage-equip-badge{padding-inline:2px!important}
+}
+@media(orientation:landscape) and (min-height:361px) and (max-height:710px){
+ #garage-dialog .garage-part-grid .garage-slot button[data-part] .garage-equipped-line{justify-content:center!important}
+}
+}

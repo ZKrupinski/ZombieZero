@@ -1,0 +1,28 @@
+name: New elite staged sprite QA
+on:
+  pull_request:
+    paths:
+      - "dist/assets/ip/renewal-v2/elites-new/**"
+      - "art-source/elite-renewal-v1/**"
+      - ".github/workflows/elite-staging-qa.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sprite-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install 'Pillow>=10,<12' playwright
+          python -m playwright install --with-deps chromium
+      - run: python art-source/elite-renewal-v1/check_preview.py
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: elite-staging-proof
+          path: elite-staging-proof.png

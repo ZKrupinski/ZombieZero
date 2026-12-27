@@ -1,0 +1,197 @@
+{
+  "defaultNoFetch": true,
+  "bankRotationAll36": true,
+  "incompleteStageFallback": true,
+  "actors": 144,
+  "actualDraws": 4608,
+  "deathDraws": 2304,
+  "prewarmMs": 13.360196000000542,
+  "drawP50": 10.166573999999855,
+  "drawP95": 19.444558000000143,
+  "stagedAssetDecode": [
+    {
+      "action": "walk",
+      "ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "files": 28,
+      "decodedMiB": 6.84326171875
+    },
+    {
+      "action": "hit",
+      "ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "files": 28,
+      "decodedMiB": 1.70556640625
+    },
+    {
+      "action": "death",
+      "ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "files": 29,
+      "decodedMiB": 36.15283203125
+    },
+    {
+      "action": "hit",
+      "ids": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "files": 28,
+      "decodedMiB": 1.70361328125
+    },
+    {
+      "action": "walk",
+      "ids": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "files": 28,
+      "decodedMiB": 6.8330078125
+    },
+    {
+      "action": "death",
+      "ids": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "files": 29,
+      "decodedMiB": 36.13818359375
+    },
+    {
+      "action": "hit",
+      "ids": [
+        1
+      ],
+      "files": 6,
+      "decodedMiB": 1.19873046875
+    },
+    {
+      "action": "walk",
+      "ids": [
+        1
+      ],
+      "files": 6,
+      "decodedMiB": 2.49853515625
+    }
+  ],
+  "stageStatus": {
+    "enabled": true,
+    "headStacks": false,
+    "packedCohort": true,
+    "active": "campaign:1",
+    "count": 144,
+    "bank": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "lastFailure": null,
+    "plans": [
+      {
+        "key": "campaign:1",
+        "status": "ready",
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
+    ],
+    "walk": {
+      "cacheMiB": 2.5922698974609375,
+      "headStackMiB": 0,
+      "packedMiB": 16,
+      "packedHits": 3884,
+      "cohort": 26,
+      "packedPrewarmMs": 2110.2745480000003,
+      "paints": 4896
+    }
+  },
+  "soccerActualDraws": 40,
+  "actorMutation": false,
+  "notLiveGame": true
+}
