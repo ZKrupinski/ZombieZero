@@ -1495,7 +1495,7 @@ function prepareStageArt(number,gameMode=runMode){
  const keys=sprites?.normal?[...new Set(forms.map(form=>sprites.normal[form]))]:[];
  if(boss>=0&&boss<2&&sprites?.bosses)keys.push(sprites.bosses[boss]);
  const elites=rollEliteKinds(stage,(stage<5?1:stage<9?2:stage<18?3:4)*(mini?3:1));
- preparedStage={number,gameMode,keys,boss,elites};
+ preparedStage={number,gameMode,keys,boss,elites,renewal:window.ZZRenewalBridge?.requestStage(number,gameMode)};
  sprites?.prefetch?.(keys);
  for(const kind of new Set(elites))window.ZZEliteSprites?.request?.(kind);
  if(boss>=0)sprites?.prefetchBossStandby?.(boss);
@@ -1504,6 +1504,7 @@ function prepareStageArt(number,gameMode=runMode){
 }
 function preparedArtLoading(plan){
  if(!plan)return false;
+ if(plan.renewal?.status==='loading')return true;
  if(window.ZZObjectSprite?.loading?.(plan.keys))return true;
  for(const i of plan.elites){
   const e=window.ZZEliteSprites?.cache[i];
@@ -1597,6 +1598,7 @@ function rack(){
  }
  window.ZZEliteSprites?.retain?.(foes.filter(z=>Number.isInteger(z.eliteKind)).map(z=>z.eliteKind));
  window.ZZLargeBossSprites?.retain?.(plan.boss);
+ window.ZZRenewalBridge?.beginStage(wave,runMode,foes);
  $('encounter').textContent=(runMode==='endless'?'ENDLESS '+endlessWaveNumber():isFortress()?'BARRICADE '+wave:isMiniHorde()?'MINI HORDE '+wave:'STAGE '+wave)
   +' · '+(bossStage?'BOSS WAVE':stageRosterLabel(stage))
   +' / '+zzGameText('진군 속도')+' '+(marchBase()*enemyDisplacementScale()).toFixed(1);
@@ -4467,7 +4469,7 @@ function enemyDeath(z,critical=false,blast=null){
  const isGreen=!z.boss&&(z.form??0)===0&&!eliteSprite;
  const largeBossSprite=!!z.boss&&window.ZZLargeBossSprites?.available(z)===true;
  const objectSprite=!isGreen&&!eliteSprite&&!largeBossSprite&&window.ZZObjectSprite?.available(z)===true;
- const greenSprite=isGreen&&window.ZZGreenDeath?.ready===true;
+ const greenSprite=isGreen&&(window.ZZRenewalBridge?.eligible(z)||window.ZZGreenDeath?.ready===true);
  const spriteMode=largeBossSprite||eliteSprite||objectSprite||greenSprite;
  const split=largeBossSprite?(critical?.94:.78):eliteSprite?.72:objectSprite?(z.boss?(critical?.94:.78):(critical?.58:.52)):(greenSprite?(critical?.580:.520):(critical?.580:(z.boss?.32:.12)));
  const freeze=blast?.034:Math.max(0,(z.hitShakeUntil||0)-clock);
@@ -4536,7 +4538,8 @@ function drawEnemyDeaths(){
    // Only Mini Horde uses scaled virtual dimensions. Base modes keep the
    // exact legacy death renderer and its approved atlas timing.
    drawMiniEnemy(d.z,visual=>{
-    if(d.spriteMode&&window.ZZLargeBossSprites?.available(visual)===true)
+    if(d.spriteMode&&window.ZZRenewalBridge?.drawDeath(g,visual,d.critical,elapsed)){}
+    else if(d.spriteMode&&window.ZZLargeBossSprites?.available(visual)===true)
      window.ZZLargeBossSprites.drawDeath(g,visual,elapsed,duration);
     else if(d.spriteMode&&window.ZZEliteSprites?.available(visual)===true)
      window.ZZEliteSprites.drawDeath(g,visual,elapsed,duration);
@@ -4546,7 +4549,8 @@ function drawEnemyDeaths(){
      window.ZZGreenDeath.draw(g,visual,d.critical,elapsed);
    });
   }else{
-   if(d.spriteMode&&window.ZZLargeBossSprites?.available(d.z)===true)
+   if(d.spriteMode&&window.ZZRenewalBridge?.drawDeath(g,d.z,d.critical,elapsed)){}
+   else if(d.spriteMode&&window.ZZLargeBossSprites?.available(d.z)===true)
     window.ZZLargeBossSprites.drawDeath(g,d.z,elapsed,duration);
    else if(d.spriteMode&&window.ZZEliteSprites?.available(d.z)===true)
     window.ZZEliteSprites.drawDeath(g,d.z,elapsed,duration);
@@ -4640,7 +4644,7 @@ function paintOriginalZombie(z){
  if(z.boss&&window.ZZLargeBossSprites?.draw(g,z,enemyAnimationClock))return;
  if(!z.boss&&window.ZZEliteSprites?.draw(g,z,enemyAnimationClock))return;
  const originalObject=window.ZZObjectSprite;
- if(originalObject?.draw(g,z,enemyAnimationClock)){
+ if(window.ZZRenewalBridge?.draw(g,z,enemyAnimationClock)||originalObject?.draw(g,z,enemyAnimationClock)){
   if(z.burn>0){
    g.save();g.globalAlpha=.8;g.fillStyle='#ffb066';
    for(let i=0;i<3;i++)g.fillRect(z.x+6+i*11,z.y-9+Math.sin(clock*13+i)*4,3,9);

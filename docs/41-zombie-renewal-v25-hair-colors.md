@@ -1,0 +1,10 @@
+# V25 hair color extension — QA staging only
+
+User request 2026-12-27: add red and yellow hair to the different hairstyles, not just the square lid.
+
+- Preserves original H01–H12 geometry and H13–H18 muted square lid options. Adds H19–H30 (red) and H31–H42 (golden yellow), one color pair for each H01–H12. 42 logical appearance choices in total.
+- Isolated source hair bitmap crop is recolored via shaded RGB ramps with per-source measured luminance reference, preserving alpha, crop rect, placement, AO and curvature details. H11 red hair ties are preserved where distinguishable. No whole-character hue change. The original source art and checksums remain untouched; no added texture download. Changes work on walking (all 3 directions), hit, hair cap/brain and normal/critical death frames. Tint cache is warmed at stage entry and existing masks/immutable packed walk path are retained. No additional packed pages or texture budget.
+- Both red and yellow appear from stage 1, on different hairstyles. The stage's 21-look cohort and mascot base weight are unchanged. Very distinctive shapes still unlock at 4 and 9. Across 4 modes × 50 stages every one of the 42 hair choices is represented; every stage has both new colors. Fixed stress fixture stage 1 SWARM: 19 red and 12 golden-yellow actors of 144. Soccer green team retains uniform and skin identity while receiving selected hair color variations.
+- [Actual isolated hair sprite preview](renewal-qa-v25/hair-colors-preview.png) shows each of the 12 frontal original bitmap crops beside the exact runtime red and gold palette outputs (not regenerated art).
+- Locally verified real geometry (200 stage cohorts, all 504 walk cells in single 2048px atlas; 4×1024 fallback also fits) and exact alias source offsets/alpha for all motion groups. No gameplay RNG, stats, storage, collider or unlock changes. Real Android FPS/visual review pending; V24 physical result was not supplied.
+- Keep isolated QA branch/draft PR, not public web or existing APK.

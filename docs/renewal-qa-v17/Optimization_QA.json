@@ -1,0 +1,1468 @@
+{
+  "exact_every_cell": true,
+  "groups": {
+    "walk": {
+      "head": {
+        "cells": 3,
+        "unique": 3,
+        "old_bytes": 16349,
+        "new_bytes": 12780,
+        "old_decode": 64512,
+        "new_decode": 64512,
+        "webp": 1
+      },
+      "face": {
+        "cells": 108,
+        "unique": 108,
+        "old_bytes": 288434,
+        "new_bytes": 145328,
+        "old_decode": 1785856,
+        "new_decode": 1679360,
+        "webp": 2
+      },
+      "hair": {
+        "cells": 36,
+        "unique": 36,
+        "old_bytes": 134986,
+        "new_bytes": 97402,
+        "old_decode": 602112,
+        "new_decode": 462848,
+        "webp": 1
+      },
+      "C01": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 113709,
+        "new_bytes": 71806,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C02": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 118284,
+        "new_bytes": 74370,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C03": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 117859,
+        "new_bytes": 73698,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C04": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 121299,
+        "new_bytes": 75512,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C05": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 119315,
+        "new_bytes": 71510,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C06": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 119415,
+        "new_bytes": 74956,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C07": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 118762,
+        "new_bytes": 74850,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C08": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 122205,
+        "new_bytes": 76120,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C09": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 120682,
+        "new_bytes": 72784,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C10": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 118519,
+        "new_bytes": 76434,
+        "old_decode": 688128,
+        "new_decode": 423936,
+        "webp": 2
+      },
+      "C11": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 119130,
+        "new_bytes": 76422,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C12": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 119247,
+        "new_bytes": 70656,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C13": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 120876,
+        "new_bytes": 74534,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C14": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 121809,
+        "new_bytes": 77516,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C15": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 118354,
+        "new_bytes": 72972,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C16": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 120767,
+        "new_bytes": 77556,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C17": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 117678,
+        "new_bytes": 71724,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C18": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 117994,
+        "new_bytes": 72112,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C19": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 121290,
+        "new_bytes": 76158,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C20": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 119832,
+        "new_bytes": 76394,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C21": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 117474,
+        "new_bytes": 74074,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C22": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 119097,
+        "new_bytes": 76792,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C23": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 120780,
+        "new_bytes": 76556,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C24": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 118884,
+        "new_bytes": 74002,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C25": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 121476,
+        "new_bytes": 77216,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C26": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 120026,
+        "new_bytes": 75782,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C27": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 108586,
+        "new_bytes": 74298,
+        "old_decode": 663552,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C28": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 119863,
+        "new_bytes": 75450,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C29": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 117977,
+        "new_bytes": 73592,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C30": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 116549,
+        "new_bytes": 73014,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C31": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 118619,
+        "new_bytes": 73812,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C32": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 122541,
+        "new_bytes": 77722,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C33": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 121043,
+        "new_bytes": 76984,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C34": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 121454,
+        "new_bytes": 76868,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C35": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 122104,
+        "new_bytes": 76704,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      },
+      "C36": {
+        "cells": 24,
+        "unique": 15,
+        "old_bytes": 122836,
+        "new_bytes": 77552,
+        "old_decode": 675840,
+        "new_decode": 413184,
+        "webp": 2
+      }
+    },
+    "hit": {
+      "C02": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 12854,
+        "new_bytes": 8982,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C03": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13072,
+        "new_bytes": 9166,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C04": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13390,
+        "new_bytes": 9324,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C05": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13410,
+        "new_bytes": 8976,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C06": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13226,
+        "new_bytes": 9374,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C07": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13231,
+        "new_bytes": 9280,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C08": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13499,
+        "new_bytes": 9348,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C09": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13264,
+        "new_bytes": 9050,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C10": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13388,
+        "new_bytes": 9436,
+        "old_decode": 200704,
+        "new_decode": 50176,
+        "webp": 2
+      },
+      "C11": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13199,
+        "new_bytes": 9528,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C12": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13342,
+        "new_bytes": 8926,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C13": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13497,
+        "new_bytes": 9218,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C14": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13520,
+        "new_bytes": 9520,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C15": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13231,
+        "new_bytes": 9146,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C16": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13391,
+        "new_bytes": 9540,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C17": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13163,
+        "new_bytes": 8832,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C18": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13096,
+        "new_bytes": 8848,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C19": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13532,
+        "new_bytes": 9298,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C20": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13310,
+        "new_bytes": 9452,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C21": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 12907,
+        "new_bytes": 9060,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C22": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13020,
+        "new_bytes": 9238,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C23": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13543,
+        "new_bytes": 9504,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C24": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13188,
+        "new_bytes": 9070,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C25": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13552,
+        "new_bytes": 9494,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C26": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13404,
+        "new_bytes": 9370,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C27": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13451,
+        "new_bytes": 9072,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C28": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13133,
+        "new_bytes": 9262,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C29": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 12836,
+        "new_bytes": 9020,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C30": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 12991,
+        "new_bytes": 8976,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C31": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13252,
+        "new_bytes": 9160,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C32": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13615,
+        "new_bytes": 9452,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C33": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13512,
+        "new_bytes": 9522,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C34": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13526,
+        "new_bytes": 9580,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C35": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13538,
+        "new_bytes": 9344,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C36": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 13681,
+        "new_bytes": 9610,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "C01": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 12677,
+        "new_bytes": 8690,
+        "old_decode": 192512,
+        "new_decode": 48128,
+        "webp": 2
+      },
+      "face": {
+        "cells": 72,
+        "unique": 72,
+        "old_bytes": 171468,
+        "new_bytes": 95316,
+        "old_decode": 1048576,
+        "new_decode": 926208,
+        "webp": 2
+      },
+      "hair": {
+        "cells": 24,
+        "unique": 24,
+        "old_bytes": 72407,
+        "new_bytes": 54100,
+        "old_decode": 274432,
+        "new_decode": 239616,
+        "webp": 1
+      },
+      "head": {
+        "cells": 2,
+        "unique": 2,
+        "old_bytes": 10526,
+        "new_bytes": 7640,
+        "old_decode": 114688,
+        "new_decode": 43008,
+        "webp": 1
+      }
+    },
+    "brain": {
+      "C02": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9826,
+        "new_bytes": 6288,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C03": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9794,
+        "new_bytes": 6182,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C04": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9967,
+        "new_bytes": 6376,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C05": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9822,
+        "new_bytes": 6002,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C06": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9969,
+        "new_bytes": 6350,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C07": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9833,
+        "new_bytes": 6180,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C08": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 10099,
+        "new_bytes": 6272,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C09": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9798,
+        "new_bytes": 6142,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C10": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9824,
+        "new_bytes": 6312,
+        "old_decode": 221184,
+        "new_decode": 55296,
+        "webp": 2
+      },
+      "C11": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9759,
+        "new_bytes": 6286,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C12": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9752,
+        "new_bytes": 5992,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C13": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9984,
+        "new_bytes": 6226,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C14": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9945,
+        "new_bytes": 6418,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C15": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9708,
+        "new_bytes": 6158,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C16": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9913,
+        "new_bytes": 6338,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C17": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9733,
+        "new_bytes": 5920,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C18": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9782,
+        "new_bytes": 6038,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C19": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 10122,
+        "new_bytes": 6434,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C20": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9883,
+        "new_bytes": 6306,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C21": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9699,
+        "new_bytes": 6122,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C22": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9847,
+        "new_bytes": 6372,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C23": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9801,
+        "new_bytes": 6244,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C24": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9868,
+        "new_bytes": 6108,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C25": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9946,
+        "new_bytes": 6292,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C26": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9917,
+        "new_bytes": 6238,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C27": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 10124,
+        "new_bytes": 6266,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C28": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9834,
+        "new_bytes": 6362,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C29": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9821,
+        "new_bytes": 6098,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C30": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9724,
+        "new_bytes": 6166,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C31": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9707,
+        "new_bytes": 6106,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C32": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 10067,
+        "new_bytes": 6334,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C33": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9923,
+        "new_bytes": 6320,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C34": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9901,
+        "new_bytes": 6420,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C35": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9973,
+        "new_bytes": 6292,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C36": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9986,
+        "new_bytes": 6330,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "C01": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 9493,
+        "new_bytes": 5994,
+        "old_decode": 217088,
+        "new_decode": 54272,
+        "webp": 2
+      },
+      "brain": {
+        "cells": 6,
+        "unique": 5,
+        "old_bytes": 1828,
+        "new_bytes": 1306,
+        "old_decode": 30720,
+        "new_decode": 7680,
+        "webp": 1
+      },
+      "face": {
+        "cells": 288,
+        "unique": 36,
+        "old_bytes": 167062,
+        "new_bytes": 46824,
+        "old_decode": 3727360,
+        "new_decode": 474112,
+        "webp": 2
+      },
+      "hair": {
+        "cells": 96,
+        "unique": 84,
+        "old_bytes": 421583,
+        "new_bytes": 280082,
+        "old_decode": 1441792,
+        "new_decode": 1150976,
+        "webp": 1
+      },
+      "head": {
+        "cells": 8,
+        "unique": 1,
+        "old_bytes": 15145,
+        "new_bytes": 4994,
+        "old_decode": 266240,
+        "new_decode": 33280,
+        "webp": 1
+      }
+    },
+    "death": {
+      "C02": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 240055,
+        "new_bytes": 147342,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C03": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 237756,
+        "new_bytes": 143616,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C04": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 243126,
+        "new_bytes": 145898,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C05": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 243382,
+        "new_bytes": 150752,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C06": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 246067,
+        "new_bytes": 160156,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C07": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 239593,
+        "new_bytes": 156118,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C08": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 245230,
+        "new_bytes": 158702,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C09": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 242937,
+        "new_bytes": 152742,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C10": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 241537,
+        "new_bytes": 159574,
+        "old_decode": 1359872,
+        "new_decode": 973824,
+        "webp": 2
+      },
+      "C11": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 243370,
+        "new_bytes": 159708,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C12": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 242168,
+        "new_bytes": 150686,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C13": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 243889,
+        "new_bytes": 157330,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C14": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 247917,
+        "new_bytes": 162494,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C15": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 239586,
+        "new_bytes": 152430,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C16": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 245170,
+        "new_bytes": 161206,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C17": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 238889,
+        "new_bytes": 151004,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C18": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 236629,
+        "new_bytes": 152090,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C19": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 244439,
+        "new_bytes": 158550,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C20": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 242721,
+        "new_bytes": 161128,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C21": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 240792,
+        "new_bytes": 157986,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C22": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 243143,
+        "new_bytes": 161864,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C23": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 245026,
+        "new_bytes": 160506,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C24": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 242343,
+        "new_bytes": 156594,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C25": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 247954,
+        "new_bytes": 162602,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C26": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 243381,
+        "new_bytes": 158918,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C27": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 248328,
+        "new_bytes": 155702,
+        "old_decode": 1376256,
+        "new_decode": 966656,
+        "webp": 2
+      },
+      "C28": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 243628,
+        "new_bytes": 158112,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C29": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 238638,
+        "new_bytes": 155480,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C30": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 237471,
+        "new_bytes": 154908,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C31": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 240308,
+        "new_bytes": 154896,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C32": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 246746,
+        "new_bytes": 161704,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C33": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 245913,
+        "new_bytes": 160818,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C34": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 247530,
+        "new_bytes": 163452,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C35": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 246948,
+        "new_bytes": 159788,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C36": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 248254,
+        "new_bytes": 163916,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "C01": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 229740,
+        "new_bytes": 149362,
+        "old_decode": 1359872,
+        "new_decode": 958464,
+        "webp": 2
+      },
+      "brain": {
+        "cells": 10,
+        "unique": 10,
+        "old_bytes": 5287,
+        "new_bytes": 4806,
+        "old_decode": 73728,
+        "new_decode": 13824,
+        "webp": 1
+      },
+      "face": {
+        "cells": 576,
+        "unique": 396,
+        "old_bytes": 3034467,
+        "new_bytes": 1164800,
+        "old_decode": 30539776,
+        "new_decode": 22560768,
+        "webp": 2
+      },
+      "hair": {
+        "cells": 192,
+        "unique": 168,
+        "old_bytes": 1136450,
+        "new_bytes": 861776,
+        "old_decode": 4096000,
+        "new_decode": 3133440,
+        "webp": 1
+      },
+      "head": {
+        "cells": 16,
+        "unique": 11,
+        "old_bytes": 185722,
+        "new_bytes": 121374,
+        "old_decode": 1044480,
+        "new_decode": 684032,
+        "webp": 1
+      }
+    }
+  },
+  "totals": {
+    "cells": 3237,
+    "unique": 2000,
+    "old_bytes": 19532238,
+    "new_bytes": 11792116,
+    "old_decode": 133170176,
+    "new_decode": 84576768,
+    "webp": 306
+  },
+  "stage_bank_decode_bytes_not_cache": [
+    {
+      "1": {
+        "walk": 7175680,
+        "hit": 1788416,
+        "death": 37908992
+      }
+    },
+    {
+      "13": {
+        "walk": 7164928,
+        "hit": 1786368,
+        "death": 37893632
+      }
+    },
+    {
+      "25": {
+        "walk": 7164928,
+        "hit": 1786368,
+        "death": 37901824
+      }
+    }
+  ],
+  "original_preserved": true
+}

@@ -427,9 +427,10 @@ function prepareMatch(){
      ...plan.heroes.flatMap(h=>keeperSheets(h.id).slice(0,2))]);
   const impacts=matchImage(impactHD,false)
     .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
-  attempt.total=images.size+2; // selected bitmap sheets plus impact atlas and scoreboard font
+  const useRenewal=window.ZZRenewalBridge?.enabled&&clubs.some(k=>S.CLUBS[k].code==='GRN');
+  attempt.total=images.size+2+(useRenewal?1:0); // selected bitmaps plus impact/font and optional renewal
   loadingUI();
-  const [effects]=await Promise.all([track(impacts),track(matchFont()),...Array.from(images,im=>track(matchImage(im)))]);
+  const [effects]=await Promise.all([track(impacts),track(matchFont()),...Array.from(images,im=>track(matchImage(im))),...(useRenewal?[track(window.ZZRenewalBridge.requestSoccer())]:[])]);
   if(!atlas?.ready||S.SUPERS.some(skill=>!atlas.keys.includes(skill)))throw new Error('Missing soccer item icons');
   plan.impact=effects;plan.status='ready';loadingUI();
  })().catch(error=>{plan.status='failed';console.warn('Soccer match assets:',error);loadingUI();});
@@ -690,6 +691,7 @@ function drawBossStriker(p,clip,t){
 }
 function drawClubZombie(p,k,id,pose,t){
  const step=Math.floor(t*(p.stun?5:7.2)+p.id*1.73);
+ if(S.CLUBS[k]?.code==='GRN'&&window.ZZRenewalBridge?.drawSoccer(g,p,pose,step,0.54455*campaignRatio))return;
  if(id){
   const im=clubImage(k),geom=window.ZZSpriteGeometry?.[id];
   const group=['down','left','right','hurt'][pose];
