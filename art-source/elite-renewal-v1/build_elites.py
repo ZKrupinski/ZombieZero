@@ -6,7 +6,7 @@ import bpy, math, sys, os, argparse, random, json
 from mathutils import Vector
 from math import sin,cos,pi
 p=argparse.ArgumentParser()
-p.add_argument('--out',required=True);p.add_argument('--ids',default='1,2,3,4,5,6');p.add_argument('--preview',action='store_true');p.add_argument('--samples',type=int,default=16);p.add_argument('--size',type=int,default=168);p.add_argument('--threads',type=int,default=3);p.add_argument('--blend',action='store_true');p.add_argument('--engine',default='CYCLES');a=p.parse_args(sys.argv[sys.argv.index('--')+1:])
+p.add_argument('--out',required=True);p.add_argument('--ids',default='1,2,3,4,5,6');p.add_argument('--preview',action='store_true');p.add_argument('--samples',type=int,default=16);p.add_argument('--size',type=int,default=168);p.add_argument('--threads',type=int,default=3);p.add_argument('--blend',action='store_true');p.add_argument('--engine',default='CYCLES');p.add_argument('--rows',default='');p.add_argument('--force',action='store_true');a=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 OUT=os.path.abspath(a.out);os.makedirs(OUT,exist_ok=True)
 NAMES=['toaster','sneaker','battery','umbrella','radio','vacuum','milk-carton','tin-can','broken-fan','paint-bucket','tissue-box','banana-peel','tire','paper-bag','broken-clock','soda-cup','leaky-hose','gamepad']
 M={}
@@ -554,8 +554,8 @@ def pose(i,row,f,baselines):
    for part in gimmick.children:
     if part.type=='EMPTY':part.location.z+=u*.25;part.rotation_euler.y=u*(-.18 if part.location.x<0 else .18)
   elif i==2:
-   body.rotation_euler.x=.30*u-.11*prep;body.rotation_euler.y=.11*sin(pi*f/7);body.location.y=-.18*u
-   for j,(arm,leg) in enumerate(limbs):leg.rotation_euler.x=(.70 if j else -.60)*u;leg.location.y+=(-.18 if j else .19)*u;arm.rotation_euler.x=.29*u
+   body.rotation_euler.x=.21*u-.11*prep;body.rotation_euler.y=.08*sin(pi*f/7);body.location.y=-.06*u
+   for j,(arm,leg) in enumerate(limbs):leg.rotation_euler.x=(.47 if j else -.42)*u;leg.location.y+=(-.10 if j else .10)*u;arm.rotation_euler.x=.29*u
   elif i==3:
    body.rotation_euler.x=.27*u-.10*prep;body.location.y=-.18*u
    for part in gimmick.children:
@@ -572,7 +572,7 @@ def pose(i,row,f,baselines):
    for part in gimmick.children:
     if part.type=='EMPTY':part.rotation_euler.x=-.58*u
   elif i==7:
-   body.rotation_euler.y=.34*u-.13*prep;gimmick.rotation_euler.y=.18*u
+   body.rotation_euler.y=.18*u-.10*prep;gimmick.rotation_euler.y=.11*u
   elif i==8:
    body.location.z=.30*u;body.rotation_euler.x=.13*u
    for o in gimmick.children:
@@ -627,7 +627,7 @@ def pose(i,row,f,baselines):
    if f>=7:o.hide_render=True
   face.location.z+=.28*u;face.location.y-=.18*u;face.rotation_euler.y=.25*u;gimmick.location.z+=.38*u;gimmick.rotation_euler.x=-.72*u
   for j,(arm,leg) in enumerate(limbs):
-   sign=1 if j else -1;arm.location.x+=sign*.42*u;arm.location.z+=.24*sin(pi*u);arm.rotation_euler.y+=sign*1.2*u;leg.location.x+=sign*.46*u;leg.location.z+=.13*sin(pi*u);leg.rotation_euler.x+=.85*u
+   sign=1 if j else -1;arm.location.x+=sign*(.24 if i in [3,5,6,9,13,18] else .42)*u;arm.location.z+=.24*sin(pi*u);arm.rotation_euler.y+=sign*1.2*u;leg.location.x+=sign*(.28 if i in [3,5,6,9,13,18] else .46)*u;leg.location.z+=.13*sin(pi*u);leg.rotation_euler.x+=.85*u
   # The housing breaks into a ring of 8 separately modelled colored shell
   # shards. Keep signature appendages, feet and the exposed expression
   # until the breakup; suppress the full-size plates after the impact.
@@ -647,7 +647,7 @@ def pose(i,row,f,baselines):
    for child in root.children_recursive:child.hide_render=True
  bpy.context.view_layer.update()
 def render(file):
- if os.path.exists(file) and os.path.getsize(file)>500:return
+ if not a.force and os.path.exists(file) and os.path.getsize(file)>500:return
  scene.render.filepath=file+'.partial.png';bpy.ops.render.render(write_still=True)
  import subprocess
  subprocess.run(['python','-c','from PIL import Image;import sys;im=Image.open(sys.argv[1]).convert("RGBA");im.resize((int(sys.argv[3]),int(sys.argv[3])),Image.Resampling.LANCZOS).save(sys.argv[2])',file+'.partial.png',file,str(a.size)],check=True)
@@ -667,7 +667,7 @@ def main():
   if a.blend:
    pose(i,'idle',0,baseline);bpy.ops.wm.save_as_mainfile(filepath=os.path.join(dest,'model.blend'))
   rows=['idle','front','left','right','attack','hit','death','critical']
-  frames=([('idle',0),('right',2),('attack',3),('hit',1),('death',4)] if a.preview else [(r,f) for r in rows for f in range(8)])
+  frames=([('idle',0),('right',2),('attack',3),('hit',1),('death',4)] if a.preview else [(r,f) for r in rows for f in range(8) if not a.rows or r in a.rows.split(',')])
   for row,f in frames:
    pose(i,row,f,baseline);render(os.path.join(dest,'%s-%02d.png'%(row,f)))
   with open(os.path.join(dest,'meta.json'),'w') as out:json.dump({'id':'E%02d'%i,'name':NAMES[i-1],'cell':a.size,'pivot':pivot,'rows':rows[:7],'critical':'separate','source':'editable Blender parametric geometry','camera':'V26-derived front perspective, elevation 26.5°, 72mm','angle_left_right':[ -27.5,27.5],'no_ground_shadow':True,'preview':a.preview},out,indent=2)
