@@ -56,8 +56,9 @@ function simulate(clears){
    console.log([clears,day+1,spent+p.chips(),levels,attempts,owned(),g.mastery(p.garage().xp[0])].join('\t'));
   }
  }
- if(clears<10)assert.equal(owned(),3);
+ if(clears<5)assert.equal(owned(),3);
  else assert.equal(owned(),roster.length);
+ if(clears===5)assert(allOwnedDay>=20&&allOwnedDay<=30,'steady players gain a gradual route, not instant collection');
  if(allOwnedDay)console.log('Full roster on day '+allOwnedDay);
 }
 console.log('Stages\tDay\tChips\tLevels\tPlays\tDrivers\tMastery');

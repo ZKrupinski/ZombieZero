@@ -45,6 +45,8 @@ def check(browser, args):
     click("#career-open")
     click('nav [data-i="1"]')
     capture("collection")
+    collection = page.locator("#career-dialog section").inner_text()
+    assert "Campaign 10" not in collection and "캠페인 10 클리어" not in collection and "ステージ10クリア" not in collection
     click('[data-act=close]')
     click("#start")
     comic()
@@ -113,6 +115,19 @@ def check(browser, args):
     click('button[data-id$="-grab"]')
     assert page.evaluate("ZZProgression.chips()") == chips + 5
     click('[data-act=close]')
+    # Use a disposable game profile, restore progression before reload.
+    page.evaluate("""() => {const d=ZZProgression.garage();window.__qaBest={...d.best};Object.assign(d.best,{campaign:3,mini:3,fortress:3,endless:2});}""")
+    click("#career-report")
+    click('nav [data-i="0"]')
+    assert "ENDLESS 2 / 3" in page.locator("#career-dialog section h3").first.inner_text()
+    assert "SOCCER" in page.locator("#career-dialog section h3").first.inner_text()
+    click('[data-act=close]')
+    page.evaluate("ZZProgression.garage().best.endless=3")
+    click("#career-report")
+    click('nav [data-i="0"]')
+    assert "SOCCER" not in page.locator("#career-dialog section h3").first.inner_text()
+    click('[data-act=close]')
+    page.evaluate("ZZProgression.garage().best=window.__qaBest")
     page.reload(wait_until="domcontentloaded")
     page.wait_for_function("!!window.ZZCareer")
     assert page.evaluate("""ZZProgression.garage().tickets===12 &&

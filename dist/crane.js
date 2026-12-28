@@ -1,6 +1,18 @@
 'use strict';
 window.ZZCrane=(()=>{
  const RESET_COST=5, RARE_CAMPAIGN_STAGE=10;
+ // Preserve the original skill-based stage 10 shortcut. Persistent campaign
+ // clears open the same rarities progressively for players stuck before it.
+ const CAMPAIGN_MIN_STAGE=5, CAMPAIGN_RARITY_CLEARS=[30,60,100];
+ const safeClearCount=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,1e9):0;
+ const campaignClearCount=d=>Math.max(safeClearCount(d?.campaignClears),safeClearCount(d?.best?.campaign));
+ function rarityCap(d){
+  const best=safeClearCount(d?.best?.campaign);
+  if(best>=RARE_CAMPAIGN_STAGE)return 3;
+  if(best<CAMPAIGN_MIN_STAGE)return 0;
+  const clears=campaignClearCount(d);
+  return CAMPAIGN_RARITY_CLEARS.filter(n=>clears>=n).length;
+ }
  const FREE_PLAY=false; // inserted coin credit required
  const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=7,PILE_TOP=190,DIVIDER_TOP=FLOOR-82,CHUTE_RIGHT=LEFT-4;
  const starters=['ace'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
@@ -74,7 +86,7 @@ window.ZZCrane=(()=>{
  // rarity eligibility still controls whether *any* elite/boss stock appears.
  function plannedLookPool(d,grade){
   const api=window.ZZNewEnemySprites,stage=Math.floor(Number(d?.best?.campaign)||0),round=(Number(d?.crane?.round)||0)+1;
-  if(!api||stage<RARE_CAMPAIGN_STAGE||grade<1)return [];
+  if(!api||grade<1)return [];
   const choose=(ids,count)=>ids.length?Array.from({length:Math.min(ids.length,count)},(_,i)=>ids[(round+i)%ids.length]):[];
   return [...choose(api.eligibleElites(stage,'campaign'),3),...(grade>=2?choose(api.eligibleBosses(stage,'campaign'),2):[])];
  }
@@ -516,10 +528,10 @@ window.ZZCrane=(()=>{
  // Only actual normal-campaign clears count; other modes never unlock rarity.
  function stockPolicy(d,roster){
   const ids=roster.map(h=>h.id),common=ids.filter(id=>tier(id)===0);
-  const cleared=Number(d?.best?.campaign)>=RARE_CAMPAIGN_STAGE,commonComplete=common.every(id=>owned(d,id));
+  const cap=rarityCap(d),commonComplete=common.every(id=>owned(d,id));
   let grade=0,featured=null;
-  if(cleared&&commonComplete){
-   for(let n=1;n<=3;n++){
+  if(cap&&commonComplete){
+   for(let n=1;n<=cap;n++){
     const group=ids.filter(id=>tier(id)===n),next=group.find(id=>!owned(d,id));
     grade=n;if(next){featured=next;break;}
    }
@@ -532,7 +544,7 @@ window.ZZCrane=(()=>{
   const remaining=Object.fromEntries([...heroes,...zombies].filter(id=>Number.isFinite(catchLimit(id))).map(id=>[id,remainingStock(d,id)]));
   const preview=ids.find(id=>tier(id)===grade+1&&!owned(d,id))||null;
   const api=window.ZZNewEnemySprites,stage=Math.floor(Number(d?.best?.campaign)||0);
-  const eligible=api&&stage>=RARE_CAMPAIGN_STAGE&&grade>=1?[...api.eligibleElites(stage,'campaign'),...(grade>=2?api.eligibleBosses(stage,'campaign'):[])]:[];
+  const eligible=api&&grade>=1?[...api.eligibleElites(stage,'campaign'),...(grade>=2?api.eligibleBosses(stage,'campaign'):[])]:[];
   const looks=[...new Set([...geometry.keys()].map(k=>k.match(/@([EB][0-9]{2})$/)?.[1]).filter(m=>eligible.includes(m)))];
   return {grade,featured,heroes,zombies,remaining,returning,preview,...(looks.length?{looks}:{})};
  }
@@ -968,5 +980,5 @@ window.ZZCrane=(()=>{
   const rewards=awardCaught(d,r.caught,roster,r.caughtLooks);
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent,previewEscaped:!!r.previewEscaped};return 0;
  }
- return {MASCOT_LOOK_COUNT,mascotLookKey,visualKey,plannedDollLooks,dropVariantMask,RARE_CAMPAIGN_STAGE,stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {MASCOT_LOOK_COUNT,mascotLookKey,visualKey,plannedDollLooks,dropVariantMask,RARE_CAMPAIGN_STAGE,campaignClearCount,rarityCap,stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();
