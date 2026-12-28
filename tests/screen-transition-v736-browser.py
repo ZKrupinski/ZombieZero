@@ -107,8 +107,8 @@ with sync_playwright() as pw:
     p.wait_for_function("mode==='playing'",timeout=30000);idle(p);reports["comic-game"]=history(p,"comic → play")
     p.screenshot(path=str(OUT/"campaign.png"))
     click(p,"#pause");p.wait_for_function("mode==='paused'");assert p.locator("#overlay").evaluate("e=>getComputedStyle(e).animationName")=="zz-overlay-in"
-    watch(p);click(p,"#pause-main-menu");p.wait_for_function("mode==='menu'",timeout=30000);idle(p);reports["back-selection"]=history(p,"pause → selection")
-    watch(p);click(p,"#soccer-entry");p.wait_for_function("window.ZZSoccerFrameActive?.()",timeout=60000)
+    watch(p,True);click(p,"#pause-main-menu");capture_overlap(p,"return-selection");p.wait_for_function("mode==='menu'",timeout=30000);idle(p);reports["back-selection"]=history(p,"pause → selection")
+    watch(p,True);click(p,"#soccer-entry");capture_overlap(p,"soccer-entry");p.wait_for_function("window.ZZSoccerFrameActive?.()",timeout=60000)
     p.wait_for_function("document.getElementById('zz-soccer-host')?.style.visibility==='visible'",timeout=90000);idle(p)
     reports["soccer-entry"]=history(p,"selection → soccer loader")
     end=time.monotonic()+60;frame=None
