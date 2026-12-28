@@ -4,7 +4,7 @@
  const api=factory(typeof module==='object'&&module.exports?require('./hero-play-profiles.js'):root.ZZHeroPlay,typeof module==='object'&&module.exports?require('./ball-pair-physics.js'):root.ZZBallPairs);if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
 })(globalThis,function(HeroPlay,BallPairs){
 'use strict';
-const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=12,MAX_BALLS=6;
+const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=14,MAX_BALLS=6;
 // Each club keeps two backs, two wide midfielders and one striker.
 const FORMATION=[[136,167],[344,167],[106,286],[374,348],[195,409]];
 const COUNT=10,KICKOFF_HOLD=.90,MATCH_SECONDS=90;

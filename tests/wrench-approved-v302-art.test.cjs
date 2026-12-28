@@ -27,5 +27,5 @@ assert.match(sw,/v302-approved-wrench-art/,'service worker cache reloaded');
 assert(game.includes("const sheet=$(swinging?'wrench-swing':'wrench-idle')"),'gameplay uses both new animation sheets');
 assert(game.includes('(frame%4)*192,Math.floor(frame/4)*192,192,192'),'8 frames packed in 4x2 grid');
 assert(game.includes("const size=124"),'hero gameplay size and wheel anchoring unchanged');
-assert(game.includes("if(selectedHero===3 && $('wrench-ball-art')"),'steel ball identity untouched');
+assert(game.includes("['wrench-ball-art',96,96"),'steel ball identity untouched');
 console.log('PASS v302: original approved Wrench assets kept intact; game now uses the hand-cleaned v306 attack sheet with the same pose count');

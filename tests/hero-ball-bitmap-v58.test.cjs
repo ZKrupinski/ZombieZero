@@ -31,7 +31,7 @@ assert(/balls\[0\]\.x=car\+o\.x;\s*balls\[0\]\.y=PY\+o\.y;\s*return/.test(game))
 assert(game.includes("ballImpact(b,'x'")&&game.includes("ballImpact(b,'y'"));
 assert(game.includes('drawHeroBallSprite(b,r,col)'));
 assert(game.includes('const index=0,spin=b.spinAngle||0'));
-assert(game.includes('g.drawImage(img,0,0,frameW,frameH'));
+assert(game.includes('g.drawImage(img,sx,sy,frameW,frameH'));
 assert(game.includes('Math.abs(contactX-batX)<racketReach(radius)'),'bitmap still uses the real swept racket');
 assert(html.indexOf('hero-balls-v58.js')<html.indexOf('game.js?v=93-multiball-light-cache'));
 for(const n of [...names,'hero-balls-v58.js'])assert(sw.includes("'./assets/ip/"+n+"'"));
