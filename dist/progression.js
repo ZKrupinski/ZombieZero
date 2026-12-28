@@ -480,7 +480,7 @@
  if(typeof document!=='undefined')initUI();
  window.ZZProgression={
   goals,missions,claimGoal,records,finishRun,
-  version:1,garage,garageAction,modeUnlocked,MODE_UNLOCK_STAGE,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
+  version:1,garage,garageAction,modeUnlocked,MODE_UNLOCK_STAGE,MODE_UNLOCK_FROM,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
   duration,fireProfile,rescueKills,rescueAbsent,citizenGuardChance,citizenCriticalChance,citizenDamage,
   bazookaDamage,bazookaRadiusBonus,bazookaInterval,lastStandDistance,lastStandUses,
   poisonFactor,detoxRate,poisonGrace,groggySeconds,comboSeconds,pickupWidth,paddleBonus,

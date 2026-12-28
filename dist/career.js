@@ -68,9 +68,10 @@
     'data-id="'+g.id+'" aria-label="'+labels()[g.type]+' '+(g.done?done:reward+(g.ready?' '+verb:''))+'" '+(g.ready?'':'disabled'))+'</article>';
  }
  function goals(d){
-  const next=Object.keys(modes).find(m=>!P.modeUnlocked(m));
-  const prev={mini:'campaign',fortress:'mini',endless:'fortress'}[next];
-  const hint=next?modes[prev]+' '+(d.best[prev]||0)+' / '+P.MODE_UNLOCK_STAGE[next]+' <em>›</em> '+modes[next]+' '+t('해금','unlock','解放'):t('모든 모드 해금','All modes open','全モード解放');
+  const unlockModes={...modes,soccer:'SOCCER'};
+  const next=Object.keys(unlockModes).find(m=>!P.modeUnlocked(m));
+  const prev=P.MODE_UNLOCK_FROM[next];
+  const hint=next?unlockModes[prev]+' '+(d.best[prev]||0)+' / '+P.MODE_UNLOCK_STAGE[next]+' <em>›</em> '+unlockModes[next]+' '+t('해금','unlock','解放'):t('모든 모드 해금','All modes open','全モード解放');
   const lv=G.mastery(d.xp[selectedHero]),h=HEROES[selectedHero];
   const xp=lv>=G.masteryCap?'MAX':d.xp[selectedHero]%G.masteryStep+'/'+G.masteryStep+' XP';
   return '<h3>'+art('medal')+hint+'</h3>'+P.goals().map(goalRow).join('')+
@@ -117,7 +118,7 @@
   shell.append(notice);setTimeout(()=>notice.remove(),3800);
  }
  function collection(d){
-  const stage=C.RARE_CAMPAIGN_STAGE,stamps=S.board(d).stamps||[];
+  const stamps=S.board(d).stamps||[];
   const owned=HEROES.filter((_,i)=>G.isOwned(i,d)).length;
   return '<h3>'+art('chest')+owned+' / '+HEROES.length+'<small>'+recruitHint(d)+'</small></h3><div class="career-grid">'+HEROES.map((h,i)=>{
    const has=G.isOwned(i,d);
@@ -125,7 +126,7 @@
    return button('pick',stamp+portraitOf(h.id)+'<b>'+h.name+'</b><small>'+(has?'Lv.'+G.mastery(d.xp[i]):t('미보유','Locked','未所持'))+'</small>',
     'data-i="'+i+'" data-tier="'+C.tier(h.id)+'" aria-pressed="'+(i===selectedHero)+'" '+(has?'':'disabled'));
   }).join('')+'</div>'+(stamps.length?'<div class="arc-legend">'+art('medal')+t('이번 달 클리어','Cleared this month','今月クリア')+'　'+stamps.length+' / '+HEROES.length+'</div>':'')+'<p>'+t('중복 시 XP +1, 제작 너트 +1, 칩 +5 (최고 숙련 시 +10).','Duplicates give 1 XP, 1 crafting nut and 5 chips (10 at max mastery).','重複でXP +1、製作ナット +1、チップ +5（熟練MAXで +10）。')+
-  (owned===HEROES.length?'':' '+t('기본 3명 수집과 캠페인 '+stage+' 클리어 후 희귀 캐릭터가 등장합니다.','Collect 3 common drivers and clear Campaign '+stage+' to unlock rares.','基本3人の獲得とステージ'+stage+'クリアでレア解放。'))+'</p>';
+  (owned===HEROES.length?'':' '+t('캠페인을 진행하면 새로운 캐릭터를 만날 수 있어요.','Play Campaign to discover new drivers.','キャンペーンを進めて新しいキャラに出会おう。'))+'</p>';
  }
  const driver=r=>HEROES.find(h=>h.id===r.hero)?.name||'—';
  const rowsFor=d=>monthly?(S.board(d).rows[recordMode]||[]):P.records(recordMode);

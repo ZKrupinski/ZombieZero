@@ -100,7 +100,12 @@ window.ZZGarage = (() => {
   // In the active crane economy, every completed stage pays one coin,
   // even when replaying an earlier stage in a new run. Legacy radio tests
   // retain their original first-clear economy when crane mode is absent.
-  if(craneOwnership)data.tickets=Math.min(1e9,(data.tickets||0)+1);
+  if(craneOwnership){
+   data.tickets=Math.min(1e9,(data.tickets||0)+1);
+   // Only awarded normal-mode clears count; never infer historical replays
+   // from currency, XP or crane activity. A legacy best is a proven floor.
+   if(mode==='campaign'&&craneMode)data.campaignClears=Math.min(1e9,window.ZZCrane.campaignClearCount(data)+1);
+  }
   if(stage<=(data.best[mode]||0))return;
   data.best[mode]=stage;
   if(!craneOwnership)data.tickets++;
