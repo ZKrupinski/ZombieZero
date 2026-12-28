@@ -143,6 +143,9 @@ with sync_playwright() as pw:
     reports["soccer-back"]=history(p,"soccer → selection")
     # Confirm the true board rather than viewport on both tall mobile and
     # landscape/desktop-style letterboxing, without altering source scene geometry.
+    p.evaluate("async()=>{if(document.fullscreenElement)await document.exitFullscreen();}")
+    p.wait_for_function("!document.fullscreenElement")
+    p.wait_for_timeout(750) # Chromium requires a normal window before viewport resize.
     for width,height in [(390,844),(1280,720)]:
         p.set_viewport_size({"width":width,"height":height});p.wait_for_timeout(500)
         watch(p,True);click(p,"#garage-open");capture_overlap(p,f"garage-{width}x{height}")
