@@ -4,7 +4,7 @@ const src=fs.readFileSync('dist/game.js','utf8');
 const defs=src.slice(src.indexOf('let slowEchoHistory='),src.indexOf('\n',src.indexOf('const SLOW_ECHO_DELAY=')));
 const code=src.slice(src.indexOf('function resetSlowEchoHistory(){'),src.indexOf('function draw(){recordSlowEchoHistory()'));
 const h=new Function(`
- let clock=0,mode='playing',resumeMode='playing',enemyAnimationClock=0,slow=false,foes=[],bossTrashShots=[];
+ let clock=0,mode='playing',resumeMode='playing',enemyAnimationClock=0,slow=false,foes=[],bossTrashShots=[],slowTintEchoPass=false;
  const draws=[],g={globalAlpha:1,stack:[],save(){this.stack.push(this.globalAlpha)},restore(){this.globalAlpha=this.stack.pop()}};
  const has=k=>k==='slow'&&slow,knockVisualPosition=z=>z,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),knockMotionProgress=()=>.5;
  const bossTrashProjectilePosition=p=>({x:p.x,y:p.y,t:p.t});

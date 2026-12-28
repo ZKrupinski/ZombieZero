@@ -1,0 +1,40 @@
+name: Skill trail and pickup browser QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/game.js'
+      - 'tests/skill-trail-width-v739-browser.py'
+      - '.github/workflows/skill-trail-width-v739.yml'
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 4173 --directory dist >/tmp/zz-http.log 2>&1 &
+          python tests/skill-trail-width-v739-browser.py
+      - name: Native-profile Slow pickup baseline and candidate
+        env:
+          SLOW_BASE_REF: 1dd30d599bc924fc2999d7692fe294b74e259c9f
+          SLOW_REPORT: skill-trail-proof/slow-pickup-profile.json
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
+          node tools/qa_slow_pickup_native_v739.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skill-trail-proof
+          path: skill-trail-proof
