@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "renewal v739; proportional elemental trail width and bounded slow-skill tint work",
+  "status": "renewal v740; randomized front-facing zombie mascot mosaic transitions",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v739",
+  "release_version": "v740",
   "release_date": "2026-12-28"
 }

@@ -1,4 +1,4 @@
-/* ZOMBIE ZERO v738: cinematic overlap with separate cube-texture veil. */
+/* ZOMBIE ZERO v740: cinematic overlap with randomized mascot-face veil. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
@@ -6,6 +6,32 @@
  const layer=document.createElement('div');
  layer.id='zz-screen-wipe';layer.hidden=true;layer.setAttribute('aria-hidden','true');
  document.body.appendChild(layer);
+
+ // Pre-decode the three immutable face grids in the background. No per-cell
+ // DOM, no texture generation during the reveal, and no loader dependency.
+ const mosaics=[0,1,2],decodedMosaics=new Set(),mosaicImages=[];
+ let lastMosaic=-1,mosaicSeed=(Date.now()^0x740e7a5)>>>0;
+ function mosaicRandom(limit){
+  // Isolate cosmetic randomization from the gameplay RNG.
+  mosaicSeed=(Math.imul(mosaicSeed,1664525)+1013904223)>>>0;
+  return Math.floor(mosaicSeed/4294967296*limit);
+ }
+ if(typeof Image==='function')for(const n of mosaics){
+  const img=new Image();mosaicImages.push(img);img.decoding='async';
+  img.onload=()=>{const markReady=()=>{decodedMosaics.add(n);if(layer.dataset.mosaic===String(n))layer.dataset.mosaicReady='true';};
+   if(typeof img.decode==='function')img.decode().then(markReady,markReady);else markReady();
+  };
+  img.src='assets/ip/renewal-v2/transition/face-mosaic-'+n+'.webp?v=740';
+ }
+ function chooseMosaic(){
+  const ready=mosaics.filter(n=>decodedMosaics.has(n)),pool=ready.length?ready:mosaics;
+  const different=pool.filter(n=>n!==lastMosaic),choices=different.length?different:pool;
+  const n=choices[mosaicRandom(choices.length)];lastMosaic=n;
+  layer.dataset.mosaic=String(n);layer.dataset.mosaicReady=String(decodedMosaics.has(n));
+  const x=-mosaicRandom(8),y=-mosaicRandom(8);
+  layer.dataset.mosaicOffset=x+','+y;
+  layer.style?.setProperty('--zz-face-x',String(x));layer.style?.setProperty('--zz-face-y',String(y));
+ }
  const styles=new Set(['dissolve','menu','return','comic','play','load']);
  let phase='idle',serial=0,active=null;
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -31,6 +57,7 @@
   if(active&&phase==='revealing')return active.done.promise.then(()=>cover(instant,style));
   const kind=styles.has(style)?style:'dissolve';
   const s=active={id:++serial,kind,engine:'fallback',covered:deferred(),release:deferred(),done:deferred(),guard:0,holdTimer:0,watchdog:0,transition:null};
+  if(!reduced())chooseMosaic();
   layer.hidden=false;layer.dataset.style=kind;delete layer.dataset.overlap;delete layer.dataset.skip;mark('covering');
   if(root?.dataset)root.dataset.zzTransition=kind;
   // Reduced motion and initial black entrance never allocate snapshots.
