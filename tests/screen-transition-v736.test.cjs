@@ -13,7 +13,7 @@ vm.runInNewContext(source,ctx);
  const old=await fx.cover();await fx.reveal(old);const current=await fx.cover();await fx.reveal(old);
  assert.equal(fx.phase(),'covered','stale reveal cannot uncover the next screen');await fx.reveal(current);
  assert.equal(fx.phase(),'idle');assert(layer.hidden);
- assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(css.includes('::view-transition-old(root)'));assert(css.includes('zz-menu-in'));assert(css.includes('zz-comic-in'));assert(css.includes('zz-play-in'));assert(!css.includes('zz-wipe-cover'));
+ assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(css.includes('::view-transition-old(root)'));assert(css.includes('zz-menu-in'));assert(css.includes('zz-comic-in'));assert(css.includes('zz-play-in'));assert(!css.includes('zz-wipe-cover'));assert(css.includes('view-transition-name:zz-block-veil'));assert(css.includes('::view-transition-new(zz-block-veil)'));for(const name of ['zz-block-forward','zz-block-back','zz-block-comic','zz-block-impact','zz-block-loader'])assert(css.includes('@keyframes '+name));
  const fallbackLayer={hidden:false,dataset:{},setAttribute(){}},fallbackWin={matchMedia:()=>({matches:false})};
  vm.runInNewContext(source,{window:fallbackWin,document:{body:{appendChild(){}},documentElement:{dataset:{}},createElement:()=>fallbackLayer},setTimeout,clearTimeout});
  const legacy=fallbackWin.ZZScreenFX;

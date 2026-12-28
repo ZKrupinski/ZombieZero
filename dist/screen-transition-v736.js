@@ -1,4 +1,4 @@
-/* ZOMBIE ZERO v737: cinematic, compositor-backed scene overlap. */
+/* ZOMBIE ZERO v738: cinematic overlap with separate cube-texture veil. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
