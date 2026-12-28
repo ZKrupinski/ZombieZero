@@ -1,4 +1,4 @@
-/* v740: native scene overlap with a separately composited mascot-face mosaic sweep. */
+/* v741: board-framed native scene overlap with a separately composited mascot-face mosaic sweep. */
 #zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate}
 #zz-screen-wipe[hidden]{display:none!important}
 #zz-screen-wipe[data-engine="native"]{background-color:transparent;background-image:none;view-transition-name:zz-block-veil}
@@ -7,9 +7,10 @@
     The same single composited bitmap layer replaces the old generic cubes. */
  --zz-face-cell:clamp(44px,10.5vw,70px);
  --zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-0.webp?v=740");
- background-size:calc(var(--zz-face-cell)*8) calc(var(--zz-face-cell)*8);
+ --zz-cell-x:var(--zz-face-cell);--zz-cell-y:var(--zz-face-cell);
+ background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*8);
  background-repeat:repeat;
- background-position:calc(var(--zz-face-cell)*var(--zz-face-x,0)) calc(var(--zz-face-cell)*var(--zz-face-y,0));
+ background-position:calc(var(--zz-cell-x)*var(--zz-face-x,0)) calc(var(--zz-cell-y)*var(--zz-face-y,0));
 }
 #zz-screen-wipe[data-mosaic="1"]{--zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-1.webp?v=740")}
 #zz-screen-wipe[data-mosaic="2"]{--zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-2.webp?v=740")}
@@ -17,6 +18,12 @@
 #zz-screen-wipe[data-style="comic"]{--zz-face-cell:clamp(50px,12.5vw,82px)}
 #zz-screen-wipe[data-style="play"]{--zz-face-cell:clamp(43px,10vw,65px)}
 #zz-screen-wipe[data-style="load"]{--zz-face-cell:clamp(38px,9vw,60px)}
+/* Exactly 7 by 11 whole face cells. The 450:710 board makes these cells
+   within 0.41% of square, with no partial face at any of the four edges. */
+#zz-screen-wipe[data-scope="board"]{
+ inset:auto;left:var(--zz-frame-left);top:var(--zz-frame-top);width:var(--zz-frame-width);height:var(--zz-frame-height);
+ --zz-cell-x:var(--zz-frame-cell-x);--zz-cell-y:var(--zz-frame-cell-y);overflow:hidden;
+}
 #zz-screen-wipe[data-engine="native"][data-phase="revealing"]{background-image:var(--zz-block-art)}
 #zz-screen-wipe[data-engine="fallback"]{background-image:radial-gradient(ellipse at 52% 45%,#182233 0%,#0b111e 62%,#070b13 100%);background-size:100% 100%;background-position:center}
 #zz-screen-wipe[data-engine="fallback"][data-phase="covering"]{animation:zz-cinema-dim 145ms ease-in-out both}
@@ -24,8 +31,8 @@
 #zz-screen-wipe[data-engine="fallback"][data-phase="revealing"]{animation:zz-cinema-undim 260ms cubic-bezier(.25,.68,.25,1) both}
 #zz-screen-wipe[data-engine="fallback"][data-phase="revealing"]::after{
  content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--zz-block-art);
- background-size:calc(var(--zz-face-cell)*8) calc(var(--zz-face-cell)*8);background-repeat:repeat;
- background-position:calc(var(--zz-face-cell)*var(--zz-face-x,0)) calc(var(--zz-face-cell)*var(--zz-face-y,0));
+ background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*8);background-repeat:repeat;
+ background-position:calc(var(--zz-cell-x)*var(--zz-face-x,0)) calc(var(--zz-cell-y)*var(--zz-face-y,0));
  mask-image:linear-gradient(135deg,transparent 40%,#000 47%,#000 53%,transparent 60%);mask-size:260% 260%;mask-repeat:no-repeat;
  animation:zz-block-forward 260ms linear both;
 }
@@ -73,7 +80,7 @@ html[data-zz-transition="load"]::view-transition-new(root){animation-name:zz-loa
    actual scene images. A feathered travelling mask lets both scenes show
    through at once; the moving mascot faces briefly accent the blend.
    No DOM tile per cell, no draw loop or transition-time image requests. */
-::view-transition-group(zz-block-veil){z-index:2;animation:none}
+::view-transition-group(zz-block-veil){z-index:2;animation:none;overflow:hidden;clip-path:inset(0)}
 ::view-transition-image-pair(zz-block-veil){isolation:isolate}
 ::view-transition-old(zz-block-veil){animation:none;opacity:0}
 ::view-transition-new(zz-block-veil){
@@ -81,6 +88,10 @@ html[data-zz-transition="load"]::view-transition-new(root){animation-name:zz-loa
  mask-image:linear-gradient(135deg,transparent 40%,#000 47%,#000 53%,transparent 60%);
  mask-size:260% 260%;mask-repeat:no-repeat;mask-position:100% 100%;
 }
+/* Keep the grid flush with the board at every keyframe. Only the mask
+   travels; the old title viewport keeps its previous zoom/slide accent. */
+html[data-zz-frame-scope="board"]::view-transition-new(zz-block-veil),
+#zz-screen-wipe[data-scope="board"][data-engine="fallback"]::after{transform:none!important}
 @keyframes zz-block-forward{
  0%{opacity:0;mask-position:100% 100%;transform:scale(1.025)}
  28%{opacity:.87}

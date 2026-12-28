@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "renewal v740; randomized front-facing zombie mascot mosaic transitions",
+  "status": "renewal v741; 450:710 board-framed mascot mosaic transitions, full-viewport title preserved",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v740",
+  "release_version": "v741",
   "release_date": "2026-12-28"
 }
