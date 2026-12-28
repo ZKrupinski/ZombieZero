@@ -23,7 +23,10 @@ let enemyAnimationClock=0;
 // V424: bounded, reusable 10 Hz pose history; no raster copies or extra assets.
 let slowEchoHistory=new WeakMap(),slowEchoNextSample=-Infinity;
 const SLOW_ECHO_DELAY=3,SLOW_ECHO_INTERVAL=.1,SLOW_ECHO_CAPACITY=32,SLOW_ECHO_ALPHA=.28;
-let slowTintCache=new WeakMap(),slowTintQueue=[],slowTintPixels=0,slowTintContexts=new WeakMap();
+let slowTintCache=new WeakMap(),slowTintQueue=[],slowTintPixels=0,slowTintContexts=new WeakMap(),slowTintWarmContexts=new WeakMap();
+// Limit new raster work per rendered frame, and start warming during the falling pickup.
+let slowTintFrameRemaining=Infinity,slowTintFrameMs=0,slowTintPrewarming=false,slowTintEchoPass=false,slowTintDeferredEcho=null;
+const SLOW_TINT_FRAME_LIMIT=4,SLOW_TINT_FRAME_MS=1.25;
 const SLOW_TINT_PIXEL_LIMIT=3500000,SLOW_TINT_COLOR='rgba(65,166,246,0.44)';
 const SKILLS={bazooka:{name:'시민 바주카',duration:12,color:'#ffd16c',desc:'시민이 3초마다 희귀 광역 로켓 · 피해 8',icon:'<path d="m5 21 15-15 7 7-15 15zM18 8l6 6M6 22l-2 6 6-2M19 3l2-2M28 10l3-1M26 3l3-3"/>'},dual:{name:'더블볼',duration:16,color:'#aee8ff',desc:'공 2개',icon:'<circle cx="9" cy="12" r="5"/><circle cx="23" cy="20" r="5"/>'},triple:{name:'트리플볼',duration:16,color:'#c0a5ff',desc:'공 3개',icon:'<circle cx="16" cy="7" r="4"/><circle cx="7" cy="23" r="4"/><circle cx="25" cy="23" r="4"/>'},power:{name:'파워볼',duration:14,color:'#f5d470',desc:'크기·공격력 ×2',icon:'<circle cx="16" cy="16" r="12"/><path d="m17 6-7 12h6l-1 8 8-13h-6z"/>'},fire:{name:'화염볼',duration:10,color:'#ff9763',desc:'강화할수록 점화·전염 범위 및 연소 대상 증가',icon:'<path d="M17 3c4 9-4 9 2 14l5-6c9 12 1 19-8 18S3 21 8 13l3 5c4-4 0-8 6-15Z"/>'},slow:{name:'슬로우',duration:14,color:'#86f2e0',desc:'좀비와 적 투사체는 질질~ 공은 쌩쌩!',icon:'<circle cx="16" cy="17" r="11"/><path d="M16 10v8l6 3M12 2h8M16 2v4"/>'},pierce:{name:'관통샷',duration:10,color:'#ffe88a',desc:'10초간 적을 관통 · 충돌당 크리티컬 피해 ×2',icon:'<circle cx="7" cy="16" r="4"/><path d="M12 16h17M22 8l7 8-7 8M17 11h7"/>'},shield:{name:'보호막',duration:18,color:'#b9f684',desc:'바닥에서 공 반사',icon:'<path d="m16 3 11 4v10c0 6-11 12-11 12S5 23 5 17V7Z"/><path d="m10 16 4 4 8-9"/>'}};
 let mode='menu',score=0,wave=1,lives=3,best=0,car=225,target=225,balls=[],foes=[],items=[],particles=[],keys={},swing=0,combo=0,ballVanish=[],criticalPopups=[],itemPickupFX=[],clock=0,last=0,active={},sound=true,toastTimer,stageDelay=0,audio,master,musicBus,nextBeat=0,beat=0,lastSkillMarkup='';
@@ -4639,13 +4642,31 @@ function drawMiniEnemy(z,paint){
 // actual source cel (not an entire actor or atlas), and share it across foes.
 function resetSlowTintCache(){
  slowTintCache=new WeakMap();slowTintQueue=[];slowTintPixels=0;
+ slowTintFrameRemaining=Infinity;slowTintFrameMs=0;slowTintPrewarming=false;slowTintEchoPass=false;slowTintDeferredEcho=null;
 }
+function slowTintBeginFrame(){
+ slowTintFrameRemaining=SLOW_TINT_FRAME_LIMIT;slowTintFrameMs=0;slowTintEchoPass=false;slowTintDeferredEcho=null;
+ slowTintPrewarming=mode==='playing'&&!has('slow')&&items.some(i=>i.k==='slow');
+}
+function slowTintFinishFrame(){
+ const pending=slowTintDeferredEcho;slowTintDeferredEcho=null;
+ if(pending&&slowTintFrameRemaining>0&&slowTintFrameMs<SLOW_TINT_FRAME_MS)slowTintBitmap(...pending);
+}
+function slowTintNow(){return typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():0;}
 function slowTintBitmap(image,sx=0,sy=0,sw=image?.naturalWidth||image?.width,sh=image?.naturalHeight||image?.height){
  if(!image||!(sw>0&&sh>0)||typeof document.createElement!=='function')return image;
  let entries=slowTintCache.get(image);
  if(!entries){entries=new Map();slowTintCache.set(image,entries)}
  const key=sx+','+sy+','+sw+','+sh;
  const prior=entries.get(key);if(prior)return prior;
+ // A 144-zombie acquisition can expose hundreds of cold cells at once. Never
+ // synchronously rasterize all of them in the pickup frame (or an echo pass).
+ // Echoes use cached cels when available; reserve all new raster work for the
+ // live actors. A missing cel always falls back to its original bitmap.
+ if(slowTintEchoPass){if(!slowTintDeferredEcho)slowTintDeferredEcho=[image,sx,sy,sw,sh];return image;}
+ if(slowTintFrameRemaining<=0||slowTintFrameMs>=SLOW_TINT_FRAME_MS)return image;
+ slowTintFrameRemaining--;
+ const started=slowTintNow();
  const scale=Math.min(1,256/Math.max(sw,sh)),w=Math.max(1,Math.ceil(sw*scale)),h=Math.max(1,Math.ceil(sh*scale));
  try{
   const tile=document.createElement('canvas');tile.width=w;tile.height=h;
@@ -4658,20 +4679,21 @@ function slowTintBitmap(image,sx=0,sy=0,sw=image?.naturalWidth||image?.width,sh=
   }
   entries.set(key,tile);slowTintQueue.push({entries,key,pixels:w*h});slowTintPixels+=w*h;
   return tile;
- }catch{return image}
+ }catch{return image}finally{slowTintFrameMs+=Math.max(0,slowTintNow()-started)}
 }
 // Forward native Canvas methods with their real receiver. Only drawImage
 // substitutes the shared blue cel. Hit flash, transform and opacity survive.
-function slowTintContext(ctx){
- let proxy=slowTintContexts.get(ctx);if(proxy)return proxy;
+function slowTintContext(ctx,warmOnly=false){
+ const proxies=warmOnly?slowTintWarmContexts:slowTintContexts;
+ let proxy=proxies.get(ctx);if(proxy)return proxy;
  const bound=new Map();
  const draw=(image,...a)=>{
   if(a.length===8){
    const tile=slowTintBitmap(image,a[0],a[1],a[2],a[3]);
-   if(tile!==image)return ctx.drawImage(tile,0,0,tile.width,tile.height,a[4],a[5],a[6],a[7]);
+   if(!warmOnly&&tile!==image)return ctx.drawImage(tile,0,0,tile.width,tile.height,a[4],a[5],a[6],a[7]);
   }else if(a.length===2||a.length===4){
    const tile=slowTintBitmap(image);
-   if(tile!==image){
+   if(!warmOnly&&tile!==image){
     if(a.length===2)return ctx.drawImage(tile,a[0],a[1],image.naturalWidth||image.width,image.naturalHeight||image.height);
     return ctx.drawImage(tile,...a);
    }
@@ -4685,7 +4707,7 @@ function slowTintContext(ctx){
   if(!bound.has(key))bound.set(key,value.bind(target));
   return bound.get(key);
  },set(target,key,value){return Reflect.set(target,key,value,target)}});
- slowTintContexts.set(ctx,proxy);return proxy;
+ proxies.set(ctx,proxy);return proxy;
 }
 function slowTintOn(){return typeof slowEchoVisible==='function'&&slowEchoVisible()}
 function zombie(z){
@@ -4695,8 +4717,9 @@ function zombie(z){
  if(z.moleLaunch&&z.knockTime>0)lift=12*Math.sin(Math.PI*knockMotionProgress(z));
  else if(z.moleHop)lift=10*Math.sin(Math.PI*clamp(z.moleHop.travel/Math.max(1,z.moleHop.total),0,1));
  const actor=lift>0?{...z,y:z.y-lift}:z;
- if(typeof slowTintOn!=='function'||!slowTintOn()||z.fortressFrozenUntil>clock)return drawMiniEnemy(actor,paintOriginalZombie);
- const live=g;g=slowTintContext(live);
+ const tint=typeof slowTintOn==='function'&&slowTintOn();
+ if((!tint&&(!slowTintPrewarming||slowTintFrameRemaining<=0||slowTintFrameMs>=SLOW_TINT_FRAME_MS))||z.fortressFrozenUntil>clock)return drawMiniEnemy(actor,paintOriginalZombie);
+ const live=g;g=slowTintContext(live,!tint);
  try{return drawMiniEnemy(actor,paintOriginalZombie)}finally{g=live}
 }
 function paintOriginalZombie(z){
@@ -5891,7 +5914,8 @@ function slowEchoVisible(){
 }
 function drawSlowZombieEchoes(){
  if(!slowEchoVisible())return;
- const liveCel=enemyAnimationClock;
+ const liveCel=enemyAnimationClock,previousEchoPass=slowTintEchoPass;
+ slowTintEchoPass=true;
  g.save();g.globalAlpha*=SLOW_ECHO_ALPHA;
  try{
   for(const z of foes){
@@ -5900,10 +5924,11 @@ function drawSlowZombieEchoes(){
    g.save();g.globalAlpha*=q.alpha;
    try{zombie(q.z)}finally{g.restore()}
   }
- }finally{enemyAnimationClock=liveCel;g.restore()}
+ }finally{enemyAnimationClock=liveCel;slowTintEchoPass=previousEchoPass;g.restore()}
 }
 function drawSlowProjectileEchoes(){
  if(!slowEchoVisible())return;
+ const previousEchoPass=slowTintEchoPass;slowTintEchoPass=true;
  g.save();g.globalAlpha*=SLOW_ECHO_ALPHA;
  try{
   for(const p of bossTrashShots){
@@ -5918,7 +5943,7 @@ function drawSlowProjectileEchoes(){
     drawThrowable(q.kind,q.x,q.y,size*q.enemyScale,q.angle,true);
    }
   }
- }finally{g.restore()}
+ }finally{slowTintEchoPass=previousEchoPass;g.restore()}
 }
 // V494: use the rendered feet, not the top of a tall sprite or its airborne lift.
 function structureDepthFoot(z){
@@ -5946,7 +5971,7 @@ function rallyParticlePaintCount(count,shared){
 function useSharedParticleGlow(){
  return fxEnabled&&balls.length>=6&&(particles.length>=32||hitFlashes.length>=4||fx.length>=5);
 }
-function draw(){recordSlowEchoHistory();trailRenderFrame++;
+function draw(){recordSlowEchoHistory();slowTintBeginFrame();trailRenderFrame++;
  sharedParticleGlow=useSharedParticleGlow();
  if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
  const buildingStructures=mode==='building'||mode==='paused'&&resumeMode==='building';
@@ -6024,7 +6049,8 @@ drawKillCombo();drawBarrelBlasts();
 drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true));if(trashContactFX.length)captureBloom(()=>drawContactFX(.26,trashContactFX,null,true));if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());drawEffectLightSpills();// Badges are above Bloom and shield, but citizen dialogue must be the front layer.
 drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();g.restore();drawDanger();drawOutcome();
  drawStageIntro();
- if(runMode!=='endless'&&(mode==='clearing'||mode==='paused'&&resumeMode==='clearing'))drawClear();}
+ if(runMode!=='endless'&&(mode==='clearing'||mode==='paused'&&resumeMode==='clearing'))drawClear();
+ slowTintFinishFrame();}
 // V349: measure real RAF and CPU work. Adapt secondary effects only.
 let perfTier=0,perfSlow=0,perfFast=0,perfWorkEMA=0,perfRafEMA=16.7,perfTag=null,perfDebugAt=0;
 const PERF_DEBUG=typeof location!=='undefined'&&typeof URLSearchParams!=='undefined'&&new URLSearchParams(location.search).get('perfDebug')==='1';
@@ -6639,7 +6665,8 @@ function drawThrowable(kind,x,y,size,turn=0,hostile=false){
  size*=THROWABLE_SIZE_SCALE;
  const sheet=window.ZZThrowablesV159;
  const tinted=hostile&&typeof slowTintOn==='function'&&slowTintOn();
- if(sheet?.draw?.(tinted?slowTintContext(g):g,kind,x,y,size,turn))return;
+ const warming=hostile&&!tinted&&typeof slowTintPrewarming!=='undefined'&&slowTintPrewarming&&slowTintFrameRemaining>0&&slowTintFrameMs<SLOW_TINT_FRAME_MS;
+ if(sheet?.draw?.(tinted||warming?slowTintContext(g,warming):g,kind,x,y,size,turn))return;
  // Loading fallback is a small solid package, never an old zombie/vector.
  g.save();g.translate(x,y);g.rotate(turn);
  rect(-size*.32,-size*.20,size*.64,size*.40,tinted?'#617e9a':'#7a5741');
@@ -6975,6 +7002,7 @@ function drawNeonSpit(x,y,t,angle=0,alpha=1,scale=1){
  if(alpha<=0)return; // no one-frame flash before the visible reveal
  const base=spitSprite(Math.round(11+3*Math.sin(Math.PI*t)));
  const sprite=typeof slowTintOn==='function'&&slowTintOn()?slowTintBitmap(base):base;
+ if(typeof slowTintPrewarming!=='undefined'&&slowTintPrewarming)slowTintBitmap(base);
  paintSpit(sprite,x,y,angle,alpha,scale);
  // The ADD/bloom pass must use the very same reveal alpha and pickup scale,
  // otherwise full-strength bloom flashes while the toxin is still invisible.
