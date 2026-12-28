@@ -600,6 +600,7 @@ function buzzGoal(team){
 }
 function event(e){
  if(e.type==='ballRetire'){rememberRetiredBall(e);return;}
+ if(e.type==='ballPair'){cue('wall',e.id,e);if(pulses.length<14)pulses.push({x:e.x,y:e.y,color:'#f2f4cc',r:9,life:.13});return;}
  if(e.type==='superSupply')itemBirths?.add(e.x,e.y,40,superArt[e.skill][1],e.tick*DT);
  if(e.type==='bonk'){
   impactFX.push({x:e.x,y:e.y,t:0,id:e.id,kind:'bonk'});

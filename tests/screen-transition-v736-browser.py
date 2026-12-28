@@ -119,6 +119,16 @@ with sync_playwright() as pw:
     p.evaluate("()=>campaignComicSession.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))");capture_overlap(p,"comic-play")
     p.wait_for_function("mode==='playing'",timeout=30000);idle(p);reports["comic-game"]=history(p,"comic → play")
     p.screenshot(path=str(OUT/"campaign.png"))
+    # Drive the real campaign update loop with two already-independent balls.
+    # No changes to the collision engine, power-up state or update function.
+    p.evaluate("""()=>{active.dual=8; const a=newBall(175,500,760,0,false),b=newBall(225,500,-760,0,false);
+        a.pairGrace=b.pairGrace=0;balls=[a,b];window.__qaPair={a,b};}""")
+    p.wait_for_function("window.__qaPair.a.vx<0&&window.__qaPair.b.vx>0",timeout=8000)
+    assert p.evaluate("window.__qaPair.a.x<window.__qaPair.b.x")
+    assert p.evaluate("balls.length===2&&!!window.ZZBallPairs")
+    p.screenshot(path=str(OUT/"ball-pair-campaign.png"))
+    p.evaluate("()=>{delete active.dual;resetBalls();}")
+    print("PASS live campaign two fast balls rebound with skills intact",flush=True)
     click(p,"#pause");p.wait_for_function("mode==='paused'");assert p.locator("#overlay").evaluate("e=>getComputedStyle(e).animationName")=="zz-overlay-in"
     watch(p,True);click(p,"#pause-main-menu");capture_overlap(p,"return-selection");p.wait_for_function("mode==='menu'",timeout=30000);idle(p);reports["back-selection"]=history(p,"pause → selection")
     watch(p,True);click(p,"#soccer-entry");capture_overlap(p,"soccer-entry");p.wait_for_function("window.ZZSoccerFrameActive?.()",timeout=60000)
