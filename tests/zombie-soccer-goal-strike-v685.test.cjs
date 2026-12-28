@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const S=require('../dist/zombie-soccer-sim.js');
 const view=fs.readFileSync(path.join(__dirname,'../dist/zombie-soccer-view.js'),'utf8');
 const extract=(from,to)=>view.slice(view.indexOf(from),view.indexOf(to));
-const goalEvent=(end,x,own=false,golden=false,depth=6)=>{
+const goalEvent=(end,x,own=false,golden=false,depth=S.BALL_R-6)=>{
  const state=S.make(23,90,undefined,[1,0]);
  state.phase='play';state.overtime=golden;
  const y=end===0?S.Y0:S.Y1,dir=end===0?-1:1;

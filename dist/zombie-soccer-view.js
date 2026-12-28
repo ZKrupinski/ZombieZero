@@ -891,7 +891,7 @@ function traceTrailRibbon(ctx,edge,width,vertical=1){
 }
 function ballStampSize(b){
  const scale=b?.visualScale;
- return 27*(Number.isFinite(scale)&&scale>0?scale:1);
+ return 31*(Number.isFinite(scale)&&scale>0?scale:1);
 }
 function trailHalfWidth(size){
  // All twelve 64 px ball frames have a 58 px opaque silhouette.
@@ -962,7 +962,7 @@ function paintGoals(){
     9*(1-Math.exp(-7*recoil));
    const x=goalImpactX(b);
    g.save();g.globalAlpha=Math.min(1,(GOAL_VISUAL-b.age)/.16);
-   ballStamp(x,y+side*inward,b.spin+2.1*(1-Math.exp(-21*b.age)),b.angle,27);
+   ballStamp(x,y+side*inward,b.spin+2.1*(1-Math.exp(-21*b.age)),b.angle);
    g.restore();
   }
   const age=hit?hit.age-GOAL_STRIKE:-1;

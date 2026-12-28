@@ -40,8 +40,8 @@ assert(game.includes("id:'scarlet',name:'스칼렛',role:'DIVA'"),'Scarlett has 
 assert(game.includes('selectedHero===4?{x:-35,y:-27}'),'gem begins lower beside handbag, clear of the face (v306)');
 assert(game.includes('if(selectedHero===4){\n  // Same elevated front/side presentation'),'hero uses authored 192px bitmap');
 assert(game.includes("sheet=$(attacking?'scarlet-attack':'scarlet-idle')"),'idle and swinging animation sheets switch');
-assert(game.includes("const frame=Math.floor(clock*12)%8;"),'gem animates internal light independently');
-assert(game.includes("if(selectedHero===4){\n  // Fixed round silhouette"),'gem draw skips bitmap rotation');
+assert(game.includes("const frame=gem?Math.floor(clock*12)%8:0;"),'gem animates internal light independently');
+assert(game.includes("if(!gem)g.rotate(pose.spin-pose.rotation)"),'gem draw skips bitmap rotation');
 assert(game.includes("if(selectedHero===4){b.spinVelocity=0;b.spinAngle=0;return}"),'no orb rotation');
 assert(game.includes("if(impact?.sparkle)burst("),'prism finisher has a small nonverbal flash');
 assert(!game.includes("'PRISM!'")&&!game.includes("'SCARLET!'"),'no new floating hit text');

@@ -18,6 +18,34 @@ with sync_playwright() as pw:
     p.evaluate("()=>campaignComicSession.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))")
     p.wait_for_function("mode==='playing'&&ZZScreenFX.phase()==='idle'",timeout=60000)
     p.wait_for_function("window.ZZHeroBallsV58?.ready?.[0]",timeout=30000)
+    # Verify the actual decoded bitmap pixels at the game render scale, not
+    # the transparent atlas cell sizes. Scarlet has eight glint frames.
+    p.wait_for_function("""()=>ZZHeroBallsV58.ready.every(Boolean)&&HERO_BALL_BITMAP_GEOMETRY.every(spec=>!spec.key||document.getElementById(spec.key)?.naturalWidth>0)""",timeout=45000)
+    proof=p.evaluate("""()=>{
+      const previous={g,selectedHero,clock,active},buf=document.createElement('canvas');
+      buf.width=11*192;buf.height=3*192;const out=buf.getContext('2d',{willReadFrequently:true});
+      const report=[];const oldClock=clock;
+      try{
+        g=out;active={};out.setTransform(4,0,0,4,0,0);
+        for(let h=0;h<11;h++)for(let row=0;row<3;row++){
+          selectedHero=h;clock=row/12;const r=[8,12,4.8][row],x=h*48+24,y=row*48+24;
+          // Held neutral pose, no lift in this measurement; actual live sprite renderer.
+          drawHeroBallSprite({x,y,held:false,spinAngle:0,vx:0,vy:0},r,'#fff');
+          const data=out.getImageData(h*192,row*192,192,192).data;
+          let l=192,t=192,rr=-1,b=-1;
+          for(let yy=0;yy<192;yy++)for(let xx=0;xx<192;xx++)if(data[4*(yy*192+xx)+3]>=100){l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);b=Math.max(b,yy);}
+          report.push({hero:h,r,width:(rr-l+1)/4,height:(b-t+1)/4,cx:(l+rr+1)/8,cy:(t+b+1)/8});
+        }
+        return {report,image:buf.toDataURL('image/png').split(',')[1]};
+      }finally{g=previous.g;selectedHero=previous.selectedHero;clock=previous.clock;active=previous.active;}
+    }""")
+    for q in proof["report"]:
+        target=27.324125*q["r"]/8
+        assert abs(max(q["width"],q["height"])-target)<.65,q
+        assert abs(q["cx"]-24)<.5 and abs(q["cy"]-24)<.5,q
+    (OUT/'hero-ball-silhouettes.png').write_bytes(base64.b64decode(proof.pop('image')))
+    (OUT/'hero-ball-silhouettes.json').write_text(json.dumps(proof["report"],indent=2))
+    print("PASS all 11 actual decoded ball bitmaps at ordinary, powered and mini size",flush=True)
     results=[]
     for skills in (['fire'],['fire','power'],['fire','pierce','power']):
         sample=p.evaluate("""skills=>{

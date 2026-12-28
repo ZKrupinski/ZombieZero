@@ -5761,56 +5761,50 @@ function heldBallLift(b,now,scale=1){
 function heldBallRenderView(b,now,scale=1){
  return b.held?{...b,y:b.y-heldBallLift(b,now,scale)}:b;
 }
+// Measured alpha>=100 bounds of the approved base frame (Scarlet: all 8
+// cells share these bounds). Keep the longest visible axis at Peach's old
+// 27.32px diameter; center the visible silhouette instead of the padding.
+// Each entry is [key, logical frame width, height, xmin,ymin,xmax,ymax].
+// Same shared gameplay radius as the previous Peach ball: this is an
+// art-size standardization, not a damage or hitbox rebalance. No runtime
+// pixel reads, extra textures, stretching or changes to source art.
+const HERO_BALL_BITMAP_GEOMETRY=[
+ [null,443.5,443.5,81,76,365,367], // Ace
+ [null,443.5,443.5,68,71,376,381], // Ruby
+ [null,443.5,443.5,66,62,378,377], // Liam
+ ['wrench-ball-art',96,96,7,2,88,90],
+ ['scarlet-ball-art',96,96,7,7,89,89],
+ ['luna-ball-art',128,128,4,5,122,124],
+ ['bunny-ball-art',256,256,38,8,217,248],
+ ['zero-ball-art',256,256,54,47,212,200],
+ ['riot-ball-art',256,256,27,26,228,230],
+ ['yuki-ball-art',256,256,11,23,245,232],
+ ['peach-ball-art',256,256,10,9,245,248]
+].map(([key,w,h,l,t,r,b])=>{
+ const span=Math.max((r-l)/w,(b-t)/h);
+ return {key,w,h,scale:(3.1*1.18*239/256)/span,cx:(l+r)/(2*w),cy:(t+b)/(2*h),aspect:Math.min((r-l)/w,(b-t)/h)/span};
+});
 function drawHeroBallSprite(b,r,col){
  if(b.held&&typeof heldBallRenderView==='function')b=heldBallRenderView(b,clock,typeof miniBallScale==='function'?miniBallScale():1);
- if(selectedHero===10){const img=$('peach-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.18;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#ffc13b';g.beginPath();g.arc(0,0,r*1.18,0,Math.PI*2);g.fill()}g.restore();return;}
- if(selectedHero===9){const img=$('yuki-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.18;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#32c9ff';g.beginPath();g.arc(0,0,r*1.18,0,Math.PI*2);g.fill()}g.restore();return;}
- if(selectedHero===8){const img=$('riot-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.12;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#a84bfa';g.beginPath();g.arc(0,0,r*1.12,0,Math.PI*2);g.fill()}g.restore();return;}
- if(selectedHero===7){const img=$('zero-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.22;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#9e2945';g.beginPath();g.arc(0,0,r*1.22,0,Math.PI*2);g.fill()}g.restore();return;}
- if(selectedHero===6){const img=$('bunny-ball-art'),pose=ballSpritePose(b,r),size=r*3.1*1.18;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#ff70bf';g.beginPath();g.arc(0,0,r*1.18,0,Math.PI*2);g.fill()}g.restore();return;}
- if(selectedHero===5){const img=$('luna-ball-art'),pose=ballSpritePose(b,r),size=r*3.1;g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);g.rotate(pose.spin-pose.rotation);if(img?.naturalWidth){if(!drawSkillTintedFrame(img,0,0,img.naturalWidth,img.naturalHeight,-size/2,-size/2,size,size))g.drawImage(img,-size/2,-size/2,size,size)}else{g.fillStyle='#bb75ff';g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill()}g.restore();return;}
- if(selectedHero===4){
-  // Fixed round silhouette; only the eight internal refraction/glint frames animate.
-  const gem=$('scarlet-ball-art');
-  const frame=Math.floor(clock*12)%8;
-  const pose=ballSpritePose(b,r);
-  g.save();g.shadowColor='transparent';g.shadowBlur=0;
-  g.translate(b.x,b.y);
-  g.scale(pose.sx,pose.sy); // elastic hit response without rotating the facet art
-  const size=r*3.25;
-  if(gem?.naturalWidth===384&&gem.naturalHeight===192){
-   if(!drawSkillTintedFrame(gem,(frame%4)*96,Math.floor(frame/4)*96,96,96,-size/2,-size/2,size,size))g.drawImage(gem,(frame%4)*96,Math.floor(frame/4)*96,96,96,-size/2,-size/2,size,size);
-  }else{
-   g.fillStyle='#b3e7ff';g.beginPath();g.arc(0,0,r*1.18,0,Math.PI*2);g.fill();
-   g.fillStyle='#ffffff';g.fillRect(-r*.3,-r*.6,r*.6,r*.6);
-  }
-  g.restore();return;
- }
+ const spec=HERO_BALL_BITMAP_GEOMETRY[selectedHero]||HERO_BALL_BITMAP_GEOMETRY[0];
  const sprites=window.ZZHeroBallsV58;
- const img=sprites?.images?.[selectedHero];
- const ready=!!sprites?.ready?.[selectedHero]&&img&&img.naturalWidth===1774&&img.naturalHeight===887;
- const pose=ballSpritePose(b,r);
- g.save();g.shadowColor='transparent';g.shadowBlur=0;
- // Orient anisotropic squash/stretch in world space, but let the bitmap
- // independently rotate by spinAngle. No angle snap when a ball hits a wall.
- g.translate(b.x,b.y);g.rotate(pose.rotation);g.scale(pose.sx,pose.sy);
- g.rotate(pose.spin-pose.rotation);
- // Wrench uses a separate steel-ball bitmap drawn at 2r before scaling.
- // The old 1.38x rendered it at 2.76r, about 81% of Ace's 3.40r tennis
- // sprite. 1.85x renders it at 3.70r (about 9% larger than Ace), as intended.
- // Keep the shared collision radius, wall reflection, trail and ball velocity.
- // This visual correction applies equally to held and airborne steel balls.
- if(selectedHero===3)g.scale(1.85,1.85);
- else if(selectedHero===1)g.scale(1.08,1.08);
- if(selectedHero===3 && $('wrench-ball-art')?.naturalWidth){const steel=$('wrench-ball-art');if(!drawSkillTintedFrame(steel,0,0,steel.naturalWidth,steel.naturalHeight,-r,-r,r*2,r*2))g.drawImage($('wrench-ball-art'),-r,-r,r*2,r*2)}else if(ready){
-  const frameW=img.naturalWidth/4,frameH=img.naturalHeight/2;
-  const size=r*3.40;
-  if(!drawSkillTintedFrame(img,0,0,frameW,frameH,-size/2,-size/2,size,size))g.drawImage(img,0,0,frameW,frameH,-size/2,-size/2,size,size);
+ const img=spec.key?$(spec.key):sprites?.images?.[selectedHero];
+ const gem=selectedHero===4,pose=ballSpritePose(b,r);
+ const ready=spec.key?(gem?img?.naturalWidth===384&&img.naturalHeight===192:!!img?.naturalWidth&&!!img?.naturalHeight):
+  !!sprites?.ready?.[selectedHero]&&img?.naturalWidth===1774&&img.naturalHeight===887;
+ g.save();g.shadowColor='transparent';g.shadowBlur=0;g.translate(b.x,b.y);
+ if(!gem)g.rotate(pose.rotation);
+ g.scale(pose.sx,pose.sy);
+ if(!gem)g.rotate(pose.spin-pose.rotation);
+ if(ready){
+  const frame=gem?Math.floor(clock*12)%8:0;
+  const frameW=gem?96:spec.key?img.naturalWidth:img.naturalWidth/4;
+  const frameH=gem?96:spec.key?img.naturalHeight:img.naturalHeight/2;
+  const sx=(frame%4)*frameW,sy=Math.floor(frame/4)*frameH;
+  const size=r*spec.scale,dx=-spec.cx*size,dy=-spec.cy*size;
+  if(!drawSkillTintedFrame(img,sx,sy,frameW,frameH,dx,dy,size,size))g.drawImage(img,sx,sy,frameW,frameH,dx,dy,size,size);
  }else{
-  g.fillStyle=col;g.beginPath();g.arc(0,0,r*1.11,0,Math.PI*2);g.fill();
-  g.strokeStyle='#ffffcf';g.lineWidth=1.5;
-  g.beginPath();g.arc(-r*.7,0,r*.85,-1.1,1.1);g.stroke();
-  g.beginPath();g.arc(r*.7,0,r*.85,2,4.3);g.stroke();
+  g.fillStyle=col;g.beginPath();g.arc(0,0,r*(3.1*1.18*239/256)*.5,0,Math.PI*2);g.fill();
  }
  g.restore();
 }

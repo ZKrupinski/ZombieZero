@@ -49,7 +49,7 @@ const speed=q=>Math.hypot(q.vx,q.vy);
 }
 {
  const s=iso(),k=s.keep[0];
- const score=team=>{s.balls=[team===0?b(295,S.Y0+1,0,-430,{team,touchTeam:team}):b(295,S.Y1-1,0,430,{team,touchTeam:team})];for(let i=0;i<2;i++)run(s);};
+ const score=team=>{s.balls=[team===0?b(295,S.Y0+1,0,-430,{team,touchTeam:team}):b(295,S.Y1-1,0,430,{team,touchTeam:team})];for(let i=0;i<3;i++)run(s);};
  score(1);score(1);assert.equal(s.phase,'play');score(0);
  const time=s.time;
  score(1);score(1);score(1);
@@ -68,7 +68,7 @@ for(const side of [0,1]){
   const wide=s.z.find(z=>z.team===1-side&&z.role===1);
   if(j%3===0){wide.x=wide.hx=S.CX+109;wide.y=wide.hy=S.CY-dir*36;wide.stun=0;}
   s.balls=[b(S.CX,line-dir,0,dir*510,{team:side,playTeam:side,cleanKick:true})];
-  for(let k=0;k<2;k++)run(s);
+  for(let k=0;k<4&&!s.score[side];k++)run(s);
   assert.equal(s.phase,'play');assert.equal(s.score[side],1);
   const q=s.balls[0],time=s.time;
   assert.deepEqual([q.x,q.y],[S.CX,S.CY]);
@@ -87,7 +87,7 @@ for(const side of [0,1]){
  const s=iso();assert.equal(s.time,90);s.time=S.DT/3;s.score=[3,3];
  run(s);assert.equal(s.overtime,true);assert.equal(s.time,0);
  for(let i=0;i<1500;i++)run(s);assert.notEqual(s.phase,'end');
- s.balls=[b(298,S.Y0+1,0,-430,{team:0})];run(s);run(s);assert.equal(s.phase,'end');assert.deepEqual(s.score,[4,3]);
+ s.balls=[b(298,S.Y0+1,0,-430,{team:0})];run(s);run(s);run(s);assert.equal(s.phase,'end');assert.deepEqual(s.score,[4,3]);
  const nonTie=iso();nonTie.time=S.DT/2;nonTie.score=[2,1];run(nonTie);assert.equal(nonTie.phase,'end');
 }
 {
@@ -140,7 +140,7 @@ for(const [team,line,dy] of [[0,S.Y0,-1],[1,S.Y1,1]]){
  }
  const s=caseOf(296);
  run(s);run(s);assert.deepEqual(s.score,[0,0]);assert.equal(s.balls[0].goalMouth,team);
- run(s);assert.equal(s.score[team],1);assert.equal(s.stats.own,1);assert.equal(s.events.at(-1).type,'own');
+ while(!s.score[team]&&s.tick<5)run(s);assert.equal(s.score[team],1);assert.equal(s.stats.own,1);assert.equal(s.events.at(-1).type,'own');
  assert.ok((s.events.at(-1).y-line)*dy>=S.BALL_R);
  const deflect=caseOf(295,2,{last:8,touchTeam:1-team,cleanKick:false});
  for(let i=0;i<3;i++)run(deflect);

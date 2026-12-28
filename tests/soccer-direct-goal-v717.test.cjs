@@ -16,7 +16,7 @@ function hit(s,team,b=s.balls[0]){
 }
 function finish(s,b=s.balls[0],team=0){
  const dir=team?1:-1,line=team?S.Y1:S.Y0;
- Object.assign(b,{x:S.CX,y:line+dir*6,vx:0,vy:dir*420,goalMouth:team,owner:null});
+ Object.assign(b,{x:S.CX,y:line+dir*(S.BALL_R-6),vx:0,vy:dir*420,goalMouth:team,owner:null});
  tick(s);
  return s.events.filter(e=>['goal','own'].includes(e.type)).at(-1);
 }
