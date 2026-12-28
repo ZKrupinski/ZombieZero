@@ -1,4 +1,4 @@
-/* ZOMBIE ZERO v740: cinematic overlap with randomized mascot-face veil. */
+/* ZOMBIE ZERO v741: board-framed cinematic overlap with randomized mascot-face veil. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
@@ -32,6 +32,35 @@
   layer.dataset.mosaicOffset=x+','+y;
   layer.style?.setProperty('--zz-face-x',String(x));layer.style?.setProperty('--zz-face-y',String(y));
  }
+ // Match the same 450:710 board used by gameplay, not the often much
+ // wider/taller phone, foldable or desktop viewport. Title is the sole
+ // exception: its artwork intentionally fills the entire launcher.
+ function titleFrame(){
+  return root?.classList?.contains('zz-launching')||root?.classList?.contains('zz-scene-title')||
+   document.getElementById?.('boot-screen')?.hidden===false;
+ }
+ function frameBoard(s){
+  layer.dataset.scope=s.titleFrame?'title':'board';
+  if(root?.dataset)root.dataset.zzFrameScope=layer.dataset.scope;
+  if(s.titleFrame)return;
+  const viewportWidth=window.visualViewport?.width||window.innerWidth||450;
+  const viewportHeight=window.visualViewport?.height||window.innerHeight||710;
+  const finiteRect=r=>r&&[r.left,r.top,r.width,r.height].every(Number.isFinite)&&r.width>0&&r.height>0&&Math.abs(r.width*710/r.height-450)<2;
+  // Parent fit() writes the exact fixed/fullscreen board geometry.
+  // Soccer also runs standalone and inside a board-sized iframe.
+  const val=name=>parseFloat(root?.style?.getPropertyValue(name)||'');
+  let box={left:val('--board-offset-x'),top:val('--board-offset-y'),width:val('--board-width'),height:val('--board-height')};
+  const measured=document.querySelector?.('#field')?.closest?.('.board')?.getBoundingClientRect?.()||
+   document.getElementById?.('game')?.getBoundingClientRect?.();
+  if(finiteRect(measured))box=measured;
+  if(!finiteRect(box)){
+   const k=Math.min(viewportWidth/450,viewportHeight/710),width=450*k,height=710*k;
+   box={left:(viewportWidth-width)/2,top:(viewportHeight-height)/2,width,height};
+  }
+  for(const [key,value] of Object.entries({left:box.left,top:box.top,width:box.width,height:box.height,'cell-x':box.width/7,'cell-y':box.height/11})){
+   layer.style?.setProperty('--zz-frame-'+key,value+'px');
+  }
+ }
  const styles=new Set(['dissolve','menu','return','comic','play','load']);
  let phase='idle',serial=0,active=null;
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -43,7 +72,7 @@
   if(!valid(s))return;
   clearTimeout(s.guard);clearTimeout(s.holdTimer);clearTimeout(s.watchdog);
   s.release.resolve();layer.hidden=true;delete layer.dataset.overlap;
-  if(root?.dataset)delete root.dataset.zzTransition;
+  if(root?.dataset){delete root.dataset.zzTransition;delete root.dataset.zzFrameScope;}
   mark('idle');active=null;s.done.resolve();
  }
  function fallback(s,instant=false){
@@ -56,7 +85,8 @@
   if(active&&(phase==='covering'||phase==='covered'))return active.covered.promise;
   if(active&&phase==='revealing')return active.done.promise.then(()=>cover(instant,style));
   const kind=styles.has(style)?style:'dissolve';
-  const s=active={id:++serial,kind,engine:'fallback',covered:deferred(),release:deferred(),done:deferred(),guard:0,holdTimer:0,watchdog:0,transition:null};
+  const s=active={id:++serial,kind,titleFrame:titleFrame(),engine:'fallback',covered:deferred(),release:deferred(),done:deferred(),guard:0,holdTimer:0,watchdog:0,transition:null};
+  frameBoard(s);
   if(!reduced())chooseMosaic();
   layer.hidden=false;layer.dataset.style=kind;delete layer.dataset.overlap;delete layer.dataset.skip;mark('covering');
   if(root?.dataset)root.dataset.zzTransition=kind;
@@ -98,6 +128,7 @@
   if(!valid(s))return;
   if(phase==='revealing')return s.done.promise;
   clearTimeout(s.holdTimer);clearTimeout(s.guard);clearTimeout(s.watchdog);
+  frameBoard(s);
   mark('revealing');
   if(s.engine==='native'&&s.transition){
    s.release.resolve();
@@ -117,6 +148,9 @@
   const id=await cover(false,style);
   try{return change();}finally{void reveal(id);}
  }
+ // A mobile fullscreen/orientation change may occur during a fallback.
+ window.addEventListener?.('resize',()=>{if(active&&!active.titleFrame&&active.engine==='fallback')frameBoard(active);});
+ window.visualViewport?.addEventListener?.('resize',()=>{if(active&&!active.titleFrame&&active.engine==='fallback')frameBoard(active);});
  function fromBlack(){return cover(true,'dissolve').then(reveal);}
  window.ZZScreenFX=Object.freeze({cover,reveal,swap,fromBlack,busy:()=>phase!=='idle',phase:()=>phase,snapshotPlaying:()=>active?.engine==='native'&&phase==='revealing'&&layer.dataset.overlap==='true'});
 })();

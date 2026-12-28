@@ -15,7 +15,10 @@ def watch(p,hold=False):
       const release=()=>{for(const a of window.__wipePair)a.play();window.__wipePair=[];};window.__wipeRelease=release;
       const record=()=>{const a=getComputedStyle(document.documentElement,'::view-transition-old(root)'),b=getComputedStyle(document.documentElement,'::view-transition-new(root)');
         const animations=document.getAnimations().filter(x=>typeof x.animationName==='string'&&x.animationName.startsWith('zz-')).map(x=>({name:x.animationName,progress:x.effect?.getComputedTiming()?.progress,keyframes:x.effect?.getKeyframes()?.map(k=>({offset:k.offset,opacity:k.opacity}))}));
-        window.__wipeSamples.push({old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:getComputedStyle(el).backgroundImage,at:performance.now(),animations});};
+        const rect=target=>{const r=target?.getBoundingClientRect();return r?{left:r.left,top:r.top,width:r.width,height:r.height}:null;};
+        const board=document.querySelector('#field')?.closest('.board')||document.getElementById('game');
+        const g=getComputedStyle(document.documentElement,'::view-transition-group(zz-block-veil)');
+        window.__wipeSamples.push({scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(getComputedStyle(el).getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(getComputedStyle(el).getPropertyValue('--zz-frame-cell-y')),clip:g.clipPath,old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:getComputedStyle(el).backgroundImage,at:performance.now(),animations});};
       let sampled=false;const sample=()=>{
         if(el.dataset.overlap==='true'){
           if(!sampled){const pair=document.getAnimations().filter(a=>/^zz-(shot|menu|return|comic|play|load)-(in|out)$/.test(a.animationName||'')||/^zz-block-(forward|back|comic|impact|loader)$/.test(a.animationName||''));
@@ -45,6 +48,15 @@ def history(p,name):
     veils=[a for sample in mixed for a in sample["animations"] if a["name"].startswith("zz-block-") and a["progress"] is not None and .08<a["progress"]<.92]
     assert veils,(name,"no active cube-texture sweep",mixed[:3])
     assert any(x.get("mosaicReady")=="true" and "face-mosaic-"+str(x.get("mosaic"))+".webp?v=740" in x.get("background","") for x in mixed),(name,"face mosaic not decoded",mixed[:3])
+    if name=="title → selection":
+        assert all(s["scope"]=="title" and abs(s["box"]["width"]-s["viewport"]["width"])<2 and abs(s["box"]["height"]-s["viewport"]["height"])<2 for s in mixed),(name,mixed[:2])
+    else:
+        for s in mixed:
+            assert s["scope"]=="board" and s["board"],(name,s)
+            assert all(abs(s["box"][k]-s["board"][k])<2 for k in ["left","top","width","height"]),(name,s)
+            assert abs(s["box"]["width"]*710/s["box"]["height"]-450)<2,(name,s)
+            assert abs(s["cellX"]*7-s["box"]["width"])<1 and abs(s["cellY"]*11-s["box"]["height"])<1,(name,s)
+            assert s["clip"]!="none",(name,"veil overscan must be clipped",s)
     print("PASS",name,"overlap",len(mixed),"styles",sorted({x["style"] for x in mixed}),"veils",sorted({a["name"] for a in veils}),flush=True)
     return {"phases":phases,"mixed":mixed}
 def capture_overlap(p,name,surface=None):
@@ -62,7 +74,7 @@ def click(p,s):
     p.locator(s).wait_for(state="visible",timeout=90000);p.locator(s).click(timeout=90000)
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-    c=b.new_context(viewport={"width":450,"height":710},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers="block",locale="en-US")
+    c=b.new_context(viewport={"width":749,"height":832},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers="block",locale="en-US")
     c.add_init_script("if(!localStorage.getItem('zz-growth-v1'))localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(FIXTURE))+");")
     # Test-only control of the match clock, not of the DOM or transition engine.
     # The actual simulator tick, win result and next-match UI run unchanged.
@@ -129,6 +141,17 @@ with sync_playwright() as pw:
     reports["soccer-rematch"]=history(frame,"soccer result → loader → match")
     click(frame,"#pause");watch(p);click(frame,"#pause-main-menu");p.wait_for_function("!window.ZZSoccerFrameActive?.()",timeout=30000);idle(p)
     reports["soccer-back"]=history(p,"soccer → selection")
+    # Confirm the true board rather than viewport on both tall mobile and
+    # landscape/desktop-style letterboxing, without altering source scene geometry.
+    p.evaluate("async()=>{if(document.fullscreenElement)await document.exitFullscreen();}")
+    p.wait_for_function("!document.fullscreenElement")
+    p.wait_for_timeout(750) # Chromium requires a normal window before viewport resize.
+    for width,height in [(390,844),(1280,720)]:
+        p.set_viewport_size({"width":width,"height":height});p.wait_for_timeout(500)
+        watch(p,True);click(p,"#garage-open");capture_overlap(p,f"garage-{width}x{height}")
+        p.locator("#garage-dialog[open]").wait_for(state="visible",timeout=60000);idle(p)
+        reports[f"garage-{width}x{height}"]=history(p,f"garage {width}x{height}")
+        click(p,"#garage-close");p.wait_for_function("!document.getElementById('garage-dialog').open",timeout=30000);p.wait_for_timeout(300)
     assert not errors,errors
     styles={x["style"] for route in reports.values() for x in route["mixed"]};assert {"menu","return","comic","play","load"}<=styles,styles
     veils={a["name"] for route in reports.values() for sample in route["mixed"] for a in sample["animations"] if a["name"].startswith("zz-block-")}
