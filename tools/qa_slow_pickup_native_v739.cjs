@@ -64,14 +64,15 @@ async function main(){
    current=run;
    const ctx=await browser.newContext({viewport:{width:450,height:710},deviceScaleFactor:2.625,isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'en-US',userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel Fold) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36'});
    try{
-    await ctx.addInitScript(()=>{localStorage.setItem('zz-growth-v1',JSON.stringify({version:1,legacyUnlockedModes:[],garage:{best:{campaign:3,mini:3,fortress:3,endless:3}}}));localStorage.setItem('zz-language-v1','en');window.Capacitor={isNativePlatform:()=>true};Math.random=(()=>{let x=12345;return()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296)})()});
-    const pg=await ctx.newPage(),errors=[];pg.on('pageerror',e=>errors.push(String(e)));
+    await ctx.addInitScript(()=>{localStorage.setItem('zz-growth-v1',JSON.stringify({version:1,legacyUnlockedModes:[],garage:{best:{campaign:3,mini:3,fortress:3,endless:3}}}));localStorage.setItem('zz-language-v1','en');window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{}};Math.random=(()=>{let x=12345;return()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296)})()});
+    const pg=await ctx.newPage(),errors=[];pg.on('pageerror',e=>{errors.push(String(e));console.error('PAGEERROR',String(e))});
     await pg.goto(url+'/?lang=en&renewal=1',{waitUntil:'domcontentloaded',timeout:90000});
-    await pg.locator('#boot-start').click({force:true,timeout:90000});
-    await pg.waitForFunction(()=>document.getElementById('boot-screen')?.hidden,{},{timeout:120000});
+    await pg.waitForFunction(()=>!document.documentElement.classList.contains('zz-launching'),{},{timeout:90000});
+    await pg.locator('#boot-start').click({timeout:90000});
+    await pg.waitForFunction(()=>document.getElementById('boot-screen')?.hidden&&window.ZZScreenFX?.phase()==='idle',{},{timeout:90000});
     await pg.locator('#mini-horde').waitFor({state:'visible',timeout:60000});
     await pg.waitForFunction(()=>!document.querySelector('#mini-horde')?.disabled&&getComputedStyle(document.querySelector('#mini-horde')).pointerEvents!=='none',{},{timeout:60000});
-    await pg.locator('#mini-horde').click({force:true,timeout:90000});
+    await pg.locator('#mini-horde').click({timeout:90000});
     await pg.waitForFunction(()=>window.__SLOWQA?.state().mode==='playing',{},{timeout:120000});
     const entry=await pg.evaluate(()=>window.__SLOWQA.state());
     assert.equal(entry.runMode,'mini');assert(entry.renewal?.active,'renewal stage ready');
