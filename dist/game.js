@@ -3219,7 +3219,7 @@ function bunnyReturnSpeed(ball,normalSpeed){
 function unboostedSplitSpeed(ball,speed){
  return Number.isFinite(ball.bunnyBaseSpeed)?ball.bunnyBaseSpeed:speed;
 }
-function newBall(x=car+heldBallOffset().x,y=PY+heldBallOffset().y,vx=0,vy=0,held=true){return{x,y,vx,vy,held,trail:[],lastHit:null,hitLock:0,pierceContacts:new Set(),bounceTime:0,bounceDuration:.19,bounceAxis:'y',bounceDir:1,impactKind:'wall',impactStrength:.5,spinAngle:0,spinVelocity:0,spinDirection:vx<0?-1:1}}
+function newBall(x=car+heldBallOffset().x,y=PY+heldBallOffset().y,vx=0,vy=0,held=true){return{x,y,vx,vy,held,pairGrace:held?0:.18,trail:[],lastHit:null,hitLock:0,pierceContacts:new Set(),bounceTime:0,bounceDuration:.19,bounceAxis:'y',bounceDir:1,impactKind:'wall',impactStrength:.5,spinAngle:0,spinVelocity:0,spinDirection:vx<0?-1:1}}
 // The first serve establishes the unskilled ball's minimum cruise speed.
 // Keep its direction when restoring speed; never slow down a fast rally.
 const BASE_BALL_CRUISE_SPEED=Math.hypot(125,365);
@@ -4133,6 +4133,7 @@ for(const z of [...foes]){if(z.burn>0){
 tryReactiveDodges(dt);
 let ballGrid=foes.length>=32&&typeof makeFoeGrid==='function'?makeFoeGrid(foes):null;
 const racketY=heroRacketY();
+const pairPhysics=window.ZZBallPairs,pairStarts=pairPhysics?.capture(balls,dt);
 for(const b of [...balls]){updateBallSpin(b,dt);const cruise=ensureBallCruiseSpeed(b);b.bounceTime=Math.max(0,(b.bounceTime||0)-dt);const radius=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1)),steps=Math.max(1,Math.ceil(Math.max(cruise*dt,Math.abs(car-previousCar))/4)),d=dt/steps;
 for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b.x+=b.vx*d;b.y+=b.vy*d;if(b.x<ROAD_LEFT+radius){b.x=ROAD_LEFT+radius;b.vx=Math.abs(b.vx);ballImpact(b,'x',1,'wall');spawnContact(b,b.x,b.y,1,0,'wall');sfx('wall');feedback('wall')}if(b.x>ROAD_RIGHT-radius){b.x=ROAD_RIGHT-radius;b.vx=-Math.abs(b.vx);ballImpact(b,'x',-1,'wall');spawnContact(b,b.x,b.y,-1,0,'wall');sfx('wall');feedback('wall')}if(b.y<16+radius){b.y=16+radius;b.vy=Math.abs(b.vy);ballImpact(b,'y',1,'ceiling');spawnContact(b,b.x,b.y,0,1,'ceiling');sfx('wall');feedback('wall')}
  // Barricades reflect ALL balls, even pierce shots; only zombie bites
@@ -4193,6 +4194,20 @@ if(!has('shield'))citizenCollision(b,radius);
 if(b.y>H+20){lastLostBall={x:clamp(b.x,28,422),y:H-11};retireBall(b,'lost');balls.splice(balls.indexOf(b),1);hud();break}
   recordBallTrail(b,b.x,b.y,!!b._trailCorner);b._trailCorner=false;
  }
+}
+if(pairStarts&&balls.length>1){
+ const pairRadius=(has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1);
+ let pairFx=0;
+ pairPhysics.resolve(balls,pairStarts,dt,()=>pairRadius,{left:ROAD_LEFT,right:ROAD_RIGHT,top:16},(a,b,p)=>{
+  const axis=Math.abs(p.nx)>=Math.abs(p.ny)?'x':'y';
+  for(const [ball,x,y,previous] of [[a,p.ax,p.ay,p.startA],[b,p.bx,p.by,p.startB]]){
+   ballImpact(ball,axis,axis==='x'?ball.vx:ball.vy,'ball');
+   if(p.swept&&previous?.trailFirst){const old=ball.trail.indexOf(previous.trailFirst);if(old>0)ball.trail.splice(0,old);}
+   recordBallTrail(ball,x,y,true);recordBallTrail(ball,ball.x,ball.y);ball._trailCorner=false;
+  }
+  if(pairFx++<2&&fxEnabled)queueContact(ballContactFX,p.x,p.y,p.nx,p.ny,'wall',null,.32*(typeof miniBallScale==='function'?miniBallScale():1));
+  if(pairFx===1)sfx('wall');
+ });
 }
 if(!balls.length){lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end(()=>zzTranslate('lostLives','No hearts remaining.'),{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
 updateStandDanger(dt);

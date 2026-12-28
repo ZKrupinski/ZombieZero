@@ -30,6 +30,9 @@ jobs:
           SLOW_BASE_REF: 1dd30d599bc924fc2999d7692fe294b74e259c9f
           SLOW_REPORT: skill-trail-proof/slow-pickup-profile.json
         run: |
+          # The A/B baseline is a historical commit outside depth-2 checkout.
+          git cat-file -e "$SLOW_BASE_REF:dist/game.js" 2>/dev/null || git fetch --no-tags --depth=1 origin "$SLOW_BASE_REF"
+          git cat-file -e "$SLOW_BASE_REF:dist/game.js"
           npm install --no-save --no-package-lock playwright
           npx playwright install chromium
           node tools/qa_slow_pickup_native_v739.cjs

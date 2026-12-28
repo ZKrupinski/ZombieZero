@@ -1,8 +1,8 @@
 /* Zombie Soccer arcade. No DOM or wall clock: seed + fixed tick +
    two independent keeper commands reproduce the same match. */
 (function(root,factory){
- const api=factory(typeof module==='object'&&module.exports?require('./hero-play-profiles.js'):root.ZZHeroPlay);if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
-})(globalThis,function(HeroPlay){
+ const api=factory(typeof module==='object'&&module.exports?require('./hero-play-profiles.js'):root.ZZHeroPlay,typeof module==='object'&&module.exports?require('./ball-pair-physics.js'):root.ZZBallPairs);if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
+})(globalThis,function(HeroPlay,BallPairs){
 'use strict';
 const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=12,MAX_BALLS=6;
 // Each club keeps two backs, two wide midfielders and one striker.
@@ -149,7 +149,7 @@ function emit(s,type,p=null){
  if(s.events.length>36)s.events.shift();
 }
 function ball(s,x,y,vx,vy,team=-1){
- return {id:++s.ballId,x,y,vx,vy,team,owner:null,carry:0,lock:0,inv:0,loose:0,last:-1,pass:null,links:0,touchTeam:team,playTeam:team,cleanKick:team>=0,directPlayerShot:false,goalMouth:null,special:null};
+ return {id:++s.ballId,x,y,vx,vy,pairGrace:.18,team,owner:null,carry:0,lock:0,inv:0,loose:0,last:-1,pass:null,links:0,touchTeam:team,playTeam:team,cleanKick:team>=0,directPlayerShot:false,goalMouth:null,special:null};
 }
 function kickoff(s,team){
  const striker=s.z.find(z=>z.team===team&&z.role===2);
@@ -1030,11 +1030,19 @@ function tick(s,commands=[]){
  moveKeeper(s,s.keep[1],commands[1]??keeperAI(s),s.cpuRival?s.difficulty.keeper.speed:1);
  stepZombies(s);
  keeperBodyContacts(s);
+ const pairStarts=BallPairs?.capture(s.balls,DT);
  // Snapshot the balls that began this tick: no double movement of a
  // replacement, and the first completed golden goal is the final result.
  for(const b of s.balls.slice()){
   if(s.phase==='end')break;
   stepBall(s,b);
+ }
+ if(s.phase==='play'&&pairStarts&&s.balls.length>1){
+  BallPairs.resolve(s.balls,pairStarts,DT,()=>BALL_R,{left:X0,right:X1,top:Y0,bottom:Y1},(a,b,p)=>{
+   // A neutral ricochet changes direction, never the owning skill or scoring team.
+   for(const q of [a,b]){q.pass=null;q.links=0;q.cleanKick=false;q.directPlayerShot=false;}
+   emit(s,'ballPair',{x:p.x,y:p.y});
+  });
  }
  if(s.phase==='play')for(const team of [0,1])stepSupport(s,team);
  return s;
