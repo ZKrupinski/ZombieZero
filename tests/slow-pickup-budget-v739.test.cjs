@@ -14,7 +14,7 @@ const harness=new Function(`
  ${helper}
  const image={width:2048,height:2048},target={drawImage(...a){calls.push(a)}};
  const live=slowTintContext(target),warm=slowTintContext(target,true);
- function paint(proxy,index){proxy.drawImage(image,index%16*80,Math.floor(index/16)*80,80,80,10,20,40,40);return calls.at(-1)[0]!==image;}
+ function paint(proxy,index,cell=80,dest=40){proxy.drawImage(image,index%16*cell,Math.floor(index/16)*cell,cell,cell,10,20,dest,dest);return calls.at(-1)[0]!==image;}
  return {begin:slowTintBeginFrame,finish:slowTintFinishFrame,reset:resetSlowTintCache,paint,live,warm,image,
   alloc:()=>allocations,pixels:()=>slowTintPixels,cost:v=>{tileCost=v},item:v=>{items=v?[{k:'slow'}]:[]},active:v=>{slow=v},isWarm:()=>slowTintPrewarming,
   echo:v=>{slowTintEchoPass=v},pending:()=>slowTintDeferredEcho,clear:()=>{calls.length=0},calls};
@@ -46,6 +46,27 @@ harness.finish();assert.equal(harness.alloc()-beforeEcho,4);assert.equal(harness
 harness.begin();harness.cost(1.5);
 const beforeMs=harness.alloc();for(let i=50;i<60;i++)harness.paint(harness.live,i);
 assert.equal(harness.alloc()-beforeMs,1,'slow hardware stops after crossing wall-time budget');
+// Worst-case legacy cells: live+echo demand exceeds the cache, so protect live
+// slots and do not thrash when 144 distinct historical poses also draw.
+harness.reset();harness.cost(.25);
+for(let f=0;f<36;f++){
+ harness.begin();for(let i=0;i<144;i++)harness.paint(harness.live,i,256);harness.finish();
+}
+harness.begin();for(let i=0;i<144;i++)assert(harness.paint(harness.live,i,256));
+assert.equal(harness.pixels(),144*128*128,'small actor crops cap at 128; all live cells fit');
+for(let f=0;f<150;f++){
+ harness.begin();harness.echo(true);for(let i=144;i<288;i++)harness.paint(harness.live,i,256);
+ harness.echo(false);for(let i=0;i<144;i++)assert(harness.paint(harness.live,i,256),'live cells survive crowded historical cache');
+ harness.finish();
+}
+assert(harness.pixels()<=3500000);
+const stable=harness.alloc();
+for(let f=0;f<10;f++){
+ harness.begin();harness.echo(true);for(let i=144;i<288;i++)harness.paint(harness.live,i,256);
+ harness.echo(false);for(let i=0;i<144;i++)assert(harness.paint(harness.live,i,256));harness.finish();
+}
+assert.equal(harness.alloc(),stable,'full cache does not churn on the first repeated historical miss');
+harness.reset();harness.begin();assert(harness.paint(harness.live,1,256,120));assert.equal(harness.pixels(),256*256,'large boss cels retain original 256 cap');
 assert(src.includes('const SLOW_ENEMY_SPEED_RATE=.10,SLOW_HOSTILE_SHOT_RATE=.10;'));
 assert(src.includes('const SLOW_ECHO_DELAY=3,SLOW_ECHO_INTERVAL=.1,SLOW_ECHO_CAPACITY=32,SLOW_ECHO_ALPHA=.28;'));
 assert(src.includes('function draw(){recordSlowEchoHistory();slowTintBeginFrame();'));
