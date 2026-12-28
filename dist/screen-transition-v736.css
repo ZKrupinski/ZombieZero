@@ -1,49 +1,131 @@
-/* v737 cinematic overlap. Actual outgoing and incoming viewport snapshots,
-   composited by the browser; no opaque shutter, stripe, or hard-edged mask. */
+/* v738: native scene overlap with a separately composited, faceted block-texture sweep. */
 #zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate}
 #zz-screen-wipe[hidden]{display:none!important}
-#zz-screen-wipe[data-engine="native"]{background:transparent}
-#zz-screen-wipe[data-engine="fallback"]{background:radial-gradient(ellipse at 52% 45%,#182233 0%,#0b111e 62%,#070b13 100%)}
+#zz-screen-wipe[data-engine="native"]{background-color:transparent;background-image:none;view-transition-name:zz-block-veil}
+#zz-screen-wipe{
+ background-size:clamp(72px,17vw,128px) clamp(72px,17vw,128px);
+ background-repeat:repeat;background-position:center;
+ --zz-block-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22%23102332%22%20fill-opacity%3D%22.35%22%2F%3E%3Cg%20transform%3D%22translate(0%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%2321534f%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23eaffae%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23b9efc4%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%23102332%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%2338766b%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23b9efc4%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23eaffae%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%2321534f%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23eaffae%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23b9efc4%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%23102332%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23388e84%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23b9efc4%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23eaffae%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(0%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%2321534f%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23eaffae%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23b9efc4%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%23102332%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23388e84%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23b9efc4%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23eaffae%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%2321534f%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23eaffae%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23b9efc4%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%23102332%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%2338766b%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23b9efc4%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23eaffae%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+}
+#zz-screen-wipe[data-style="return"]{--zz-block-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22%2317172d%22%20fill-opacity%3D%22.35%22%2F%3E%3Cg%20transform%3D%22translate(0%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23303d69%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23a4b7ff%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23a9cdfd%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2317172d%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23414766%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23a9cdfd%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23a4b7ff%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23303d69%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23a4b7ff%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23a9cdfd%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2317172d%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23515b86%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23a9cdfd%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23a4b7ff%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(0%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23303d69%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23a4b7ff%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23a9cdfd%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2317172d%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23515b86%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23a9cdfd%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23a4b7ff%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23303d69%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23a4b7ff%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23a9cdfd%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2317172d%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23414766%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23a9cdfd%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23a4b7ff%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:clamp(62px,15vw,112px) clamp(62px,15vw,112px)}
+#zz-screen-wipe[data-style="comic"]{--zz-block-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.35%22%2F%3E%3Cg%20transform%3D%22translate(0%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23694d2b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ffe6a8%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23a7683d%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ffe6a8%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23694d2b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ffe6a8%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23c37f37%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ffe6a8%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(0%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23694d2b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ffe6a8%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23c37f37%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ffe6a8%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23694d2b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ffe6a8%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23a7683d%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ffe6a8%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:clamp(98px,24vw,160px) clamp(98px,24vw,160px)}
+#zz-screen-wipe[data-style="play"]{--zz-block-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.35%22%2F%3E%3Cg%20transform%3D%22translate(0%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23694d2b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ffe6a8%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23a7683d%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ffe6a8%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23694d2b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ffe6a8%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23c37f37%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ffe6a8%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(0%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23694d2b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ffe6a8%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23c37f37%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ffe6a8%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%23694d2b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ffe6a8%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%2330251b%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23a7683d%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ffe6a8%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc78%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:clamp(62px,15vw,106px) clamp(62px,15vw,106px)}
+#zz-screen-wipe[data-style="load"]{--zz-block-art:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22%23102336%22%20fill-opacity%3D%22.35%22%2F%3E%3Cg%20transform%3D%22translate(0%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%2337617b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23a0eeff%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ddf6ff%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%23102336%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%233c809b%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ddf6ff%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23a0eeff%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%200)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%2337617b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23a0eeff%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ddf6ff%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%23102336%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23598eab%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ddf6ff%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23a0eeff%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(0%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%2337617b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23a0eeff%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ddf6ff%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%23102336%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%23598eab%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ddf6ff%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23a0eeff%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(48%2048)%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2246%22%20height%3D%2246%22%20rx%3D%224%22%20fill%3D%22%2337617b%22%20fill-opacity%3D%22.94%22%20stroke%3D%22%23a0eeff%22%20stroke-opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M3%205L9%202H44L39%2010H9Z%22%20fill%3D%22%23ddf6ff%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M39%2010L44%203V41L39%2045Z%22%20fill%3D%22%23102336%22%20fill-opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M5%2011L10%2010H38V39L5%2041Z%22%20fill%3D%22%233c809b%22%20fill-opacity%3D%22.94%22%2F%3E%3Cpath%20d%3D%22M7%2012H37M7%2013V38%22%20fill%3D%22none%22%20stroke%3D%22%23ddf6ff%22%20stroke-width%3D%221%22%20stroke-opacity%3D%22.62%22%2F%3E%3Cpath%20d%3D%22M9%2043H38%22%20fill%3D%22none%22%20stroke%3D%22%23a0eeff%22%20stroke-opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:clamp(54px,12vw,88px) clamp(54px,12vw,88px)}
+#zz-screen-wipe[data-engine="native"][data-phase="revealing"]{background-image:var(--zz-block-art)}
+#zz-screen-wipe[data-engine="fallback"]{background-image:radial-gradient(ellipse at 52% 45%,#182233 0%,#0b111e 62%,#070b13 100%)}
 #zz-screen-wipe[data-engine="fallback"][data-phase="covering"]{animation:zz-cinema-dim 145ms ease-in-out both}
 #zz-screen-wipe[data-engine="fallback"][data-phase="covered"]{opacity:1}
 #zz-screen-wipe[data-engine="fallback"][data-phase="revealing"]{animation:zz-cinema-undim 260ms cubic-bezier(.25,.68,.25,1) both}
+#zz-screen-wipe[data-engine="fallback"][data-phase="revealing"]::after{
+ content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--zz-block-art);
+ background-size:inherit;background-repeat:repeat;background-position:center;
+ mask-image:linear-gradient(135deg,transparent 40%,#000 47%,#000 53%,transparent 60%);mask-size:260% 260%;mask-repeat:no-repeat;
+ animation:zz-block-forward 260ms linear both;
+}
+@media(prefers-reduced-motion:reduce){#zz-screen-wipe[data-engine="fallback"]::after{display:none!important}}
 @keyframes zz-cinema-dim{from{opacity:0}to{opacity:1}}
 @keyframes zz-cinema-undim{from{opacity:1}to{opacity:0}}
 
 /* Keep the outgoing shot beneath the incoming shot throughout the dissolve.
    Both fill the viewport; modest overscan avoids exposed seams. */
 ::view-transition{pointer-events:auto}
-::view-transition-group(root){animation-duration:440ms;animation-timing-function:cubic-bezier(.35,.04,.25,1)}
+::view-transition-group(root){animation-duration:580ms;animation-timing-function:cubic-bezier(.35,.04,.25,1)}
 ::view-transition-image-pair(root){isolation:isolate}
-::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:440ms;animation-fill-mode:both;animation-timing-function:cubic-bezier(.35,.04,.25,1);transform-origin:50% 50%}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:580ms;animation-fill-mode:both;animation-timing-function:cubic-bezier(.35,.04,.25,1);transform-origin:50% 50%}
 ::view-transition-old(root){animation-name:zz-shot-out}
 ::view-transition-new(root){animation-name:zz-shot-in}
 @keyframes zz-shot-out{0%{opacity:1;transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:scale(1.028)}}
 @keyframes zz-shot-in{0%{opacity:0;transform:scale(1.022)}100%{opacity:1;transform:scale(1)}}
 html[data-zz-transition="menu"]::view-transition-old(root){animation-name:zz-menu-out}
 html[data-zz-transition="menu"]::view-transition-new(root){animation-name:zz-menu-in}
-@keyframes zz-menu-out{0%{opacity:1;transform:scale(1)}76%{opacity:1}100%{opacity:0;transform:translateX(-3.5%) scale(1.08)}}
-@keyframes zz-menu-in{0%{opacity:0;transform:translateX(3.5%) scale(1.08)}100%{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes zz-menu-out{0%{opacity:1;transform:scale(1)}76%{opacity:1}100%{opacity:0;transform:translateX(-6%) scale(1.14)}}
+@keyframes zz-menu-in{0%{opacity:0;transform:translateX(6%) scale(1.14)}100%{opacity:1;transform:translateX(0) scale(1)}}
 html[data-zz-transition="return"]::view-transition-old(root){animation-name:zz-return-out}
 html[data-zz-transition="return"]::view-transition-new(root){animation-name:zz-return-in}
-@keyframes zz-return-out{0%{opacity:1;transform:scale(1)}74%{opacity:1}100%{opacity:0;transform:translateX(3.5%) scale(1.08)}}
-@keyframes zz-return-in{0%{opacity:0;transform:translateX(-3.5%) scale(1.08)}100%{opacity:1;transform:scale(1)}}
+@keyframes zz-return-out{0%{opacity:1;transform:scale(1)}74%{opacity:1}100%{opacity:0;transform:translateX(6%) scale(1.14)}}
+@keyframes zz-return-in{0%{opacity:0;transform:translateX(-6%) scale(1.14)}100%{opacity:1;transform:scale(1)}}
 html[data-zz-transition="comic"]::view-transition-group(root),
-html[data-zz-transition="comic"]::view-transition-old(root),html[data-zz-transition="comic"]::view-transition-new(root){animation-duration:500ms}
+html[data-zz-transition="comic"]::view-transition-old(root),html[data-zz-transition="comic"]::view-transition-new(root){animation-duration:590ms}
 html[data-zz-transition="comic"]::view-transition-old(root){animation-name:zz-comic-out}
 html[data-zz-transition="comic"]::view-transition-new(root){animation-name:zz-comic-in}
-@keyframes zz-comic-out{0%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-2.1%) scale(1.06)}}
-@keyframes zz-comic-in{0%{opacity:0;transform:translateY(2.1%) scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes zz-comic-out{0%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-4%) scale(1.10)}}
+@keyframes zz-comic-in{0%{opacity:0;transform:translateY(4%) scale(1.10)}100%{opacity:1;transform:scale(1)}}
 html[data-zz-transition="play"]::view-transition-group(root),
-html[data-zz-transition="play"]::view-transition-old(root),html[data-zz-transition="play"]::view-transition-new(root){animation-duration:360ms}
+html[data-zz-transition="play"]::view-transition-old(root),html[data-zz-transition="play"]::view-transition-new(root){animation-duration:520ms}
 html[data-zz-transition="play"]::view-transition-old(root){animation-name:zz-play-out}
 html[data-zz-transition="play"]::view-transition-new(root){animation-name:zz-play-in}
 @keyframes zz-play-out{0%{opacity:1;transform:scale(1)}68%{opacity:1}100%{opacity:0;transform:scale(1.06)}}
-@keyframes zz-play-in{0%{opacity:0;transform:scale(1.055)}100%{opacity:1;transform:scale(1)}}
+@keyframes zz-play-in{0%{opacity:0;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
 html[data-zz-transition="load"]::view-transition-old(root){animation-name:zz-load-out}
 html[data-zz-transition="load"]::view-transition-new(root){animation-name:zz-load-in}
 @keyframes zz-load-out{0%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.018)}}
 @keyframes zz-load-in{0%{opacity:0;transform:scale(.992);filter:blur(2px)}100%{opacity:1;transform:scale(1);filter:blur(0px)}}
+
+
+/* Independent snapshot: the texture is NOT baked into either of the two
+   actual scene images. A feathered travelling mask lets both scenes show
+   through at once; the moving faceted tiles briefly accent the blend.
+   No DOM tile per cell, no draw loop or new image downloads. */
+::view-transition-group(zz-block-veil){z-index:2;animation:none}
+::view-transition-image-pair(zz-block-veil){isolation:isolate}
+::view-transition-old(zz-block-veil){animation:none;opacity:0}
+::view-transition-new(zz-block-veil){
+ mix-blend-mode:normal;transform-origin:center;animation:zz-block-forward 580ms linear both;
+ mask-image:linear-gradient(135deg,transparent 40%,#000 47%,#000 53%,transparent 60%);
+ mask-size:260% 260%;mask-repeat:no-repeat;mask-position:100% 100%;
+}
+@keyframes zz-block-forward{
+ 0%{opacity:0;mask-position:100% 100%;transform:scale(1.025)}
+ 28%{opacity:.87}
+ 48%{opacity:.92}
+ 74%{opacity:.72}
+ 100%{opacity:0;mask-position:0% 0%;transform:scale(1.025)}
+}
+html[data-zz-transition="return"]::view-transition-new(zz-block-veil){
+ animation-name:zz-block-back;mask-image:linear-gradient(135deg,transparent 40%,#000 47%,#000 53%,transparent 60%);
+}
+@keyframes zz-block-back{
+ 0%{opacity:0;mask-position:0% 0%;transform:scale(1.025)}
+ 29%{opacity:.84}
+ 48%{opacity:.9}
+ 74%{opacity:.7}
+ 100%{opacity:0;mask-position:100% 100%;transform:scale(1.025)}
+}
+html[data-zz-transition="comic"]::view-transition-new(zz-block-veil){
+ animation:zz-block-comic 590ms linear both;
+ mask-image:linear-gradient(163deg,transparent 36%,#000 45%,#000 55%,transparent 64%);
+}
+@keyframes zz-block-comic{
+ 0%{opacity:0;mask-position:52% 100%;transform:translateY(-2%) scale(1.08)}
+ 30%{opacity:.79}
+ 51%{opacity:.87}
+ 76%{opacity:.64}
+ 100%{opacity:0;mask-position:48% 0%;transform:translateY(2%) scale(1.08)}
+}
+html[data-zz-transition="play"]::view-transition-new(zz-block-veil){
+ animation:zz-block-impact 520ms linear both;
+ mask-image:radial-gradient(ellipse,transparent 19%,#000 36%,#000 57%,transparent 73%);
+ mask-size:20% 20%;mask-position:center;mask-repeat:no-repeat;
+}
+@keyframes zz-block-impact{
+ 0%{opacity:0;mask-size:20% 20%;transform:scale(1.01)}
+ 25%{opacity:.9;mask-size:77% 77%}
+ 52%{opacity:.9;mask-size:153% 153%}
+ 76%{opacity:.65;mask-size:240% 240%}
+ 100%{opacity:0;mask-size:330% 330%;transform:scale(1.04)}
+}
+html[data-zz-transition="load"]::view-transition-new(zz-block-veil){
+ animation:zz-block-loader 580ms linear both;
+ mask-image:linear-gradient(45deg,transparent 41%,#000 47%,#000 53%,transparent 59%);
+}
+@keyframes zz-block-loader{
+ 0%{opacity:0;mask-position:0% 100%;transform:scale(1.015)}
+ 29%{opacity:.74}
+ 49%{opacity:.85}
+ 75%{opacity:.65}
+ 100%{opacity:0;mask-position:100% 0%;transform:scale(1.015)}
+}
+@media(prefers-reduced-motion:reduce){::view-transition-new(zz-block-veil),::view-transition-old(zz-block-veil){animation:none!important;opacity:0!important}}
 
 /* Popups gently settle into place. Full-page dialogs use a distinct
    layered slide, not a clipping polygon. Existing modal semantics stay. */
