@@ -15,7 +15,7 @@ def watch(p,hold=False):
       const release=()=>{for(const a of window.__wipePair)a.play();window.__wipePair=[];};window.__wipeRelease=release;
       const record=()=>{const a=getComputedStyle(document.documentElement,'::view-transition-old(root)'),b=getComputedStyle(document.documentElement,'::view-transition-new(root)');
         const animations=document.getAnimations().filter(x=>typeof x.animationName==='string'&&x.animationName.startsWith('zz-')).map(x=>({name:x.animationName,progress:x.effect?.getComputedTiming()?.progress,keyframes:x.effect?.getKeyframes()?.map(k=>({offset:k.offset,opacity:k.opacity}))}));
-        window.__wipeSamples.push({old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,at:performance.now(),animations});};
+        window.__wipeSamples.push({old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:getComputedStyle(el).backgroundImage,at:performance.now(),animations});};
       let sampled=false;const sample=()=>{
         if(el.dataset.overlap==='true'){
           if(!sampled){const pair=document.getAnimations().filter(a=>/^zz-(shot|menu|return|comic|play|load)-(in|out)$/.test(a.animationName||'')||/^zz-block-(forward|back|comic|impact|loader)$/.test(a.animationName||''));
@@ -44,6 +44,7 @@ def history(p,name):
     # Require an actual independent named block-veil animation at the overlap midpoint.
     veils=[a for sample in mixed for a in sample["animations"] if a["name"].startswith("zz-block-") and a["progress"] is not None and .08<a["progress"]<.92]
     assert veils,(name,"no active cube-texture sweep",mixed[:3])
+    assert any(x.get("mosaicReady")=="true" and "face-mosaic-"+str(x.get("mosaic"))+".webp?v=740" in x.get("background","") for x in mixed),(name,"face mosaic not decoded",mixed[:3])
     print("PASS",name,"overlap",len(mixed),"styles",sorted({x["style"] for x in mixed}),"veils",sorted({a["name"] for a in veils}),flush=True)
     return {"phases":phases,"mixed":mixed}
 def capture_overlap(p,name,surface=None):
@@ -132,5 +133,6 @@ with sync_playwright() as pw:
     styles={x["style"] for route in reports.values() for x in route["mixed"]};assert {"menu","return","comic","play","load"}<=styles,styles
     veils={a["name"] for route in reports.values() for sample in route["mixed"] for a in sample["animations"] if a["name"].startswith("zz-block-")}
     assert {"zz-block-forward","zz-block-back","zz-block-comic","zz-block-impact","zz-block-loader"}<=veils,veils
+    arrangements={(x.get("mosaic"),x.get("mosaicOffset")) for route in reports.values() for x in route["mixed"]};assert len(arrangements)>=4,arrangements
     (OUT/"report.json").write_text(json.dumps(reports,indent=2));print("PASS all screen routes, actual old/new overlap, five distinct styles, no stuck covers",flush=True)
     c.close();b.close()
