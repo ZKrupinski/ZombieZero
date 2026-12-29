@@ -2,7 +2,7 @@
 // Browser/WebView-profile renderer QA. No user saves, no physical device claim.
 // Run from repo root after installing Playwright Chromium:
 //   node tools/qa_slow_pickup_native_v739.cjs
-// Optional historical baseline: SLOW_BASE_REF=1dd30d5... (fetch that ref).
+// v749 A/B: previous release with history versus current live-only rendering.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
 const dist=path.resolve('dist'),native=fs.readFileSync('native/android-shell/native-performance.js','utf8');
 const nativeEdits=[
@@ -22,19 +22,26 @@ const qaRawTint=slowTintBitmap;
 slowTintBitmap=function(...a){
  const result=qaRawTint(...a);if(result&&result!==a[0]&&typeof result==='object'&&!qaSlowSeen.has(result)){qaSlowSeen.add(result);qaSlowBakes++}return result;
 };
+let qaSlowActorDraws=0,qaSlowEchoBodies=0,qaSlowInEcho=false;
+const qaRawZombie=zombie;
+zombie=function(...a){qaSlowActorDraws++;if(qaSlowInEcho)qaSlowEchoBodies++;return qaRawZombie(...a)};
+if(typeof drawSlowZombieEchoes==='function'){
+ const qaRawEcho=drawSlowZombieEchoes;
+ drawSlowZombieEchoes=function(){qaSlowInEcho=true;try{return qaRawEcho()}finally{qaSlowInEcho=false}};
+}
 const qaRawDraw=draw;
 draw=function(){
- const before=qaSlowBakes,start=performance.now();qaRawDraw();const end=performance.now();
- if(qaSlowStart){qaSlowSamples.push({active:has('slow'),clock,drawMs:end-start,rafMs:qaSlowPrev?start-qaSlowPrev:0,bakes:qaSlowBakes-before,pixels:slowTintPixels,n:foes.length,tier:window.ZZNativePerf.tier});qaSlowPrev=start;}
+ qaSlowActorDraws=0;qaSlowEchoBodies=0;const before=qaSlowBakes,start=performance.now();qaRawDraw();const end=performance.now();
+ if(qaSlowStart){qaSlowSamples.push({active:has('slow'),clock,drawMs:end-start,rafMs:qaSlowPrev?start-qaSlowPrev:0,bakes:qaSlowBakes-before,pixels:slowTintPixels,actorDraws:qaSlowActorDraws,echoBodies:qaSlowEchoBodies,n:foes.length,tier:window.ZZNativePerf.tier});qaSlowPrev=start;}
 };
 window.__SLOWQA={
- state:()=>({mode,runMode,wave,n:foes.length,renewal:window.ZZRenewalBridge?.status(),active:has('slow'),width:c.width,height:c.height}),
+ state:()=>({mode,runMode,wave,clock,n:foes.length,renewal:window.ZZRenewalBridge?.status(),active:has('slow'),width:c.width,height:c.height}),
  stress:()=>{
   if(mode!=='playing'||runMode!=='mini'||!foes.length)throw Error('actual SWARM entry required');
   // Use real stage actors/appearance seed identities, not mock rectangles.
   // Keep a held serve to isolate the renderer and avoid unrelated game-over.
   const base=foes.slice();foes=Array.from({length:144},(_,i)=>({...base[i%base.length],x:foeStartX()+(i%18)*foePitch(),y:70+Math.floor(i/18)*foeRowPitch(),row:Math.floor(i/18),col:i%18,hp:100000,max:100000,flash:0,burn:0}));
-  resetBalls();resetSlowEchoHistory();return window.__SLOWQA.state();
+  resetBalls();if(typeof resetSlowEchoHistory==="function")resetSlowEchoHistory();else resetSlowTintCache();return window.__SLOWQA.state();
  },
  item:()=>{qaSlowStart=true;qaSlowSamples.length=0;spawnFallingItem({x:car,y:PY-190},'slow',0)},
  report:()=>qaSlowSamples.slice()
@@ -77,12 +84,13 @@ async function main(){
     const entry=await pg.evaluate(()=>window.__SLOWQA.state());
     assert.equal(entry.runMode,'mini');assert(entry.renewal?.active,'renewal stage ready');
     const stress=await pg.evaluate(()=>window.__SLOWQA.stress());assert.equal(stress.n,144);
-    await pg.waitForTimeout(4200);await pg.evaluate(()=>window.__SLOWQA.item());
+    await pg.waitForFunction(t=>window.__SLOWQA.state().clock>=t+3.5,stress.clock,{timeout:90000});await pg.evaluate(()=>window.__SLOWQA.item());
     await pg.waitForFunction(()=>window.__SLOWQA.report().filter(x=>x.active).length>=60,{},{timeout:120000});
     const report=await pg.evaluate(()=>window.__SLOWQA.report()),pre=report.filter(x=>!x.active),post=report.filter(x=>x.active);
     assert.equal(errors.length,0,errors.join('\n'));assert(post.every(x=>x.n===144));
-    const summary={run:run.name,entry,stress,first:post[0],preFrames:pre.length,preWarmBakes:pre.reduce((a,x)=>a+x.bakes,0),peakActiveBakes:Math.max(...post.map(x=>x.bakes)),maxFirst6Draw:Math.max(...post.slice(0,6).map(x=>x.drawMs)),p95ActiveDraw:percentile(post.map(x=>x.drawMs)),p95ActiveRAF:percentile(post.map(x=>x.rafMs)),firstFrames:post.slice(0,6)};
-    if(run.name==='candidate'){assert(summary.preWarmBakes>0,'prewarm while falling');assert(summary.peakActiveBakes<=4,'active raster frame cap');assert(post.every(x=>x.pixels<=3500000),'cache bound')}
+    const summary={run:run.name,entry,stress,first:post[0],preFrames:pre.length,preWarmBakes:pre.reduce((a,x)=>a+x.bakes,0),peakActiveBakes:Math.max(...post.map(x=>x.bakes)),peakEchoBodies:Math.max(...post.map(x=>x.echoBodies)),medianActorDraws:percentile(post.map(x=>x.actorDraws),.5),maxFirst6Draw:Math.max(...post.slice(0,6).map(x=>x.drawMs)),p95ActiveDraw:percentile(post.map(x=>x.drawMs)),p95ActiveRAF:percentile(post.map(x=>x.rafMs)),firstFrames:post.slice(0,6)};
+    if(run.name==='baseline')assert.equal(summary.peakEchoBodies,144,'baseline paints duplicate historical bodies');
+    if(run.name==='candidate'){assert.equal(summary.peakEchoBodies,0,'no duplicate historical bodies');assert(post.every(x=>x.actorDraws>=144),'all live bodies remain drawn');assert(summary.preWarmBakes>0,'prewarm while falling');assert(summary.peakActiveBakes<=4,'active raster frame cap');assert(post.every(x=>x.pixels<=3500000),'cache bound')}
     reports.push(summary);console.log(JSON.stringify(summary));
    }finally{await ctx.close()}
   }

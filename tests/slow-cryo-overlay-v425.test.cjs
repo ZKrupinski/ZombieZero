@@ -3,9 +3,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('dist/game.js','utf8'),defs=src.slice(src.indexOf('let slowTintCache='),src.indexOf('\n',src.indexOf('const SLOW_TINT_PIXEL_LIMIT=')));
 const helper=src.slice(src.indexOf('function resetSlowTintCache(){'),src.indexOf('function zombie(z){'));
 const h=new Function(`
- let allocations=0,slow=true;const calls=[];
+ let allocations=0,slow=true,mode="playing",resumeMode="playing";const calls=[];
  const document={createElement(){allocations++;const ctx={drawImage(...a){calls.push(['source',...a])},fillRect(...a){calls.push([this.globalCompositeOperation,this.fillStyle,...a])}};return {width:0,height:0,getContext:()=>ctx}}};
- const slowEchoVisible=()=>slow;
+ const has=k=>k==="slow"&&slow;
  ${defs}
  ${helper}
  const image={width:1024,height:512},target={drawImage(...a){calls.push(['target',...a])},save(){calls.push(['save'])},globalAlpha:1};
@@ -21,7 +21,7 @@ for(let i=0;i<300;i++)h.tint({width:256,height:256});
 assert(h.pixels()<=3500000);h.reset();assert.equal(h.pixels(),0);
 h.toggle(false);assert.equal(h.active(),false);
 assert(src.includes('z.fortressFrozenUntil>clock)return drawMiniEnemy'));
-assert(src.includes("drawThrowable(q.kind,q.x,q.y,size*q.enemyScale,q.angle,true)"));
+assert(!src.includes("drawSlowProjectileEchoes"),"historical projectile layer removed");
 assert(src.includes("drawThrowable(p.kind,pos.x,pos.y,size*(p.enemyScale||1),pos.t*Math.PI*5,true)"));
 assert(src.includes("drawThrowable(z.throwKind,hand.x,hand.y+phase.y*mini,size*phase.scale*mini,phase.turn,true)"));
 assert(src.includes('slowTintOn()?slowTintBitmap(base):base'));
