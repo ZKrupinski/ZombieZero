@@ -41,7 +41,7 @@ vm.createContext(app);vm.runInContext(ui,app);
 assert.equal(heroes.dataset.fiveReel,'true','result screen mounts the same virtual wheel as title');
 const slot=offset=>stage.children.find(n=>Number(n.dataset.reelOffset)===offset);
 assert.equal(stage.children.length,7,'5 visible hero cards plus two buffer slots');
-for(let offset=-2;offset<=2;offset++){
+for(let offset=0;offset<=2;offset++){
  const item=slot(offset);
  assert(item,'game-over carousel includes offset '+offset);
  assert(Number(item.style.opacity)>.01,'side card not blank / hidden '+offset);
@@ -52,13 +52,14 @@ for(let offset=-2;offset<=2;offset++){
  assert(item.innerHTML.includes('hero-mini-stats'),'all selectable result cards show stats '+offset);
 }
 assert.equal(slot(0).dataset.reelHero,'0','first selected survivor centered');
+assert(slot(-1).hidden&&slot(-2).hidden,'no repeated cards before the first survivor');
 const focus=()=>stage.children.filter(x=>x.dataset.reelFocus==='true').map(x=>Number(x.dataset.reelOffset));
 assert.deepEqual(focus(),[0],'only settled center glows');
 events.click({timeStamp:1200,target:{closest:selector=>selector==='[data-step]'?{dataset:{step:'1'}}:null}});
 assert.equal(app.selectedHero,1,'game-over arrow selects a different survivor');
 assert.equal(slot(0).dataset.reelHero,'1','center result card updates after arrow');
-events.click({timeStamp:1800,target:{closest:selector=>selector==='[data-step]'?null:selector==='[data-reel-hero],.hero-card'?slot(2):null}});
-assert.equal(app.selectedHero,0,'tapping second-right card updates survivor by two slots');
+events.click({timeStamp:1800,target:{closest:selector=>selector==='[data-step]'?null:selector==='[data-reel-hero],.hero-card'?slot(-1):null}});
+assert.equal(app.selectedHero,0,'tapping previous card selects the first survivor');
 assert.equal(slot(0).dataset.reelHero,'0','tapped survivor centers');
 const touchTarget={closest:selector=>selector==='.hero-options'?stage:null};
 events.pointerdown({type:'pointerdown',button:0,pointerId:10,clientX:260,clientY:150,timeStamp:2000,target:touchTarget});
@@ -68,7 +69,7 @@ events.pointerup({type:'pointerup',pointerId:10,clientX:200,clientY:150,timeStam
 assert.equal(app.selectedHero,1,'dragging on game-over screen selects the next survivor');
 assert.deepEqual(focus(),[0],'new central result card alone regains focus');
 data.mechanic=true;app.window.ZZRefreshHeroReel();
-assert(slot(-2).innerHTML.includes('hero-reel-id'),'recruited mechanic is eligible for full result card');
+assert(slot(2).innerHTML.includes('hero-reel-id')&&slot(2).dataset.reelHero==='3','recruited mechanic is eligible for full result card');
 assert(ui.includes("const heroScreen=()=>['selection','results'].includes("),'both title and results paint the same five-card layout');
 assert(game.includes("if(mode==='menu'||mode==='over')el.innerHTML+=heroMiniStats(h)"),
  'game over cards refresh their real equipped stats');
