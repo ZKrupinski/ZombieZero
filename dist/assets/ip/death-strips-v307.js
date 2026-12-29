@@ -34,13 +34,12 @@
   entry.loading=true;
   image.onerror=()=>{entry.loading=false;entry.failed=!fallback;fallback?.()};
   image.onload=()=>{
-   entry.loading=false;
    if(image.naturalWidth!==width*count||image.naturalHeight!==height){
-    entry.failed=!fallback;fallback?.();
-    return;
+    entry.loading=false;entry.failed=!fallback;fallback?.();return;
    }
-   entry.strip={image,side,left,top,width,height};
-   entry.ready=true;
+   const finish=()=>{entry.loading=false;entry.strip={image,side,left,top,width,height};entry.ready=true;};
+   if(typeof image.decode==='function')image.decode().then(finish,()=>{entry.loading=false;entry.failed=!fallback;fallback?.();});
+   else finish();
   };
   image.src=root+key+'.webp?v=455'+(key==='volume_bag-death'?'-v467-white-fabric':'');
  }

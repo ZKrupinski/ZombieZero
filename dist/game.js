@@ -650,10 +650,10 @@ function trailFlameStamp(color){
   ...SKILL_TRAIL_RAMPS.slice(1).flatMap(ramp=>ramp.ground),BURN_GROUND_COLOR,...Object.values(PICKUP_LIGHT_COLORS),
    [87,213,255],[255,226,142],[255,194,105],[169,239,255],[255,248,197],[255,231,169],[255,125,39],[255,174,70],[255,210,112]];
  let trailWarmIndex=0;
- function warmTrailLighting(){
+ function warmTrailLighting(force=false){
   if(trailWarmIndex>=TRAIL_WARM_COLORS.length||!fxEnabled)return;
   // At most one tiny canvas per frame, only while there is no active rally.
-  if(mode!=='menu'&&mode!=='building'&&mode!=='over'&&!(balls[0]?.held))return;
+  if(!force&&mode!=='menu'&&mode!=='building'&&mode!=='over'&&!(balls[0]?.held))return;
   if(typeof document==='undefined'||typeof document.createElement!=='function')return;
   const rgb=TRAIL_WARM_COLORS[trailWarmIndex++];
   const stamp=trailLightStamp(rgb);
@@ -1161,10 +1161,10 @@ function showStageModeUnlock(id){
  dialog.setAttribute('aria-describedby','mode-unlock-description');
  const tag=document.createElement('p'),title=document.createElement('h2'),art=document.createElement('img'),description=document.createElement('p'),info=document.createElement('p'),ok=document.createElement('button');
  art.className='zz-mode-art-image';art.alt='';art.setAttribute('aria-hidden','true');art.decoding='async';
- tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','새 모드 OPEN!');
+ tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','새 모드 해금!');
  title.id='mode-unlock-title';title.textContent=guide.name;
  description.id='mode-unlock-description';description.textContent=guide.description;
- info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','Available from the main menu.');
+ info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','메인 메뉴에서 플레이할 수 있어요.');
  ok.type='button';ok.textContent='OK';ok.autofocus=true;
  ok.onclick=()=>dialog.close();
  dialog.addEventListener('cancel',event=>event.preventDefault());
@@ -1501,8 +1501,9 @@ function bossIndex(){
  return runMode==='endless'?Math.floor((endlessWaveNumber()-1)/3):Math.floor(wave/3)-1;
 }
 let preparedStage=null;
-function prepareStageArt(number,gameMode=runMode){
- if(preparedStage?.number===number&&preparedStage.gameMode===gameMode)return preparedStage;
+function prepareStageArt(number,gameMode=runMode,warm=false){
+ const prewarm=warm||mode==='clearing'||mode==='endlessShift';
+ if(preparedStage?.number===number&&preparedStage.gameMode===gameMode){if(prewarm&&!preparedStage.effects&&typeof prepareStageEffects==='function')prepareStageEffects(preparedStage);return preparedStage;}
  window.ZZCitizenCast18?.ensure?.();
  const endless=gameMode==='endless',ordinal=endless?number-50:number;
  const stage=endless?Math.min(50,6+Math.floor(Math.max(0,number-51)*.9)):number;
@@ -1520,10 +1521,12 @@ function prepareStageArt(number,gameMode=runMode){
  for(const kind of new Set(elites))window.ZZEliteSprites?.request?.(kind);
  if(boss>=0)sprites?.prefetchBossStandby?.(boss);
  if(boss>=2)window.ZZLargeBossSprites?.requestByForm(boss);
+ if(prewarm&&typeof prepareStageEffects==='function')prepareStageEffects(preparedStage);
  return preparedStage;
 }
-function preparedArtLoading(plan){
+function preparedArtLoading(plan,skipEffects=false){
  if(!plan)return false;
+ if(!skipEffects&&plan.effects?.status==='loading')return true;
  if(plan.renewal?.status==='loading'||plan.newEnemies?.status==='loading')return true;
  if(window.ZZObjectSprite?.loading?.(plan.keys))return true;
  for(const i of plan.elites){
@@ -1532,6 +1535,66 @@ function preparedArtLoading(plan){
  }
  const boss=window.ZZLargeBossSprites?.cache?.[plan.boss-2];
  return !!(boss&&(boss.loading||boss.rightLoading||boss.death?.loading));
+}
+// Stage-scoped visual/audio preparation. No actors, score, RNG, collisions,
+// clocks or skill states are changed. Yield between expensive derived assets,
+// and retain the ordinary/offline fallback instead of hanging on a bad image.
+function prepareStageEffects(plan){
+ if(typeof document==='undefined'||typeof setTimeout!=='function'||typeof performance==='undefined')return;
+ const progress=plan.effects={status:'loading',ms:0,images:0,ballMasks:0,flameMasks:0},started=performance.now(),heroAt=selectedHero;
+ const active=()=>preparedStage===plan&&selectedHero===heroAt&&performance.now()-started<18000&&mode!=='playing'&&mode!=='building';
+ const pause=()=>new Promise(r=>setTimeout(r,0));
+ const decode=async im=>{
+  if(!im?.src||typeof im.decode!=='function')return;
+  try{await im.decode();if(im.naturalWidth>0)progress.images++}catch{}
+ };
+ const prime=im=>{
+  if(!im||!(im.naturalWidth||im.width)||!(im.naturalHeight||im.height)||!g?.drawImage)return;
+  g.save();try{g.globalAlpha=0;g.drawImage(im,0,0,1,1)}finally{g.restore()}
+ };
+ const collect=(entry,set,depth=0)=>{
+  if(!entry||depth>4||typeof entry!=='object')return;
+  if(typeof entry.decode==='function'&&entry.src){set.add(entry);return;}
+  if(entry.getContext&&entry.width&&entry.height){set.add(entry);return;}
+  for(const k of Object.keys(entry))if(k==='image'||k==='rightImage'||k==='hd'||k==='death'||k==='strip'||k==='cleanFrames'||k==='normal'||k==='critical'||/^\d+$/.test(k))collect(entry[k],set,depth+1);
+ };
+ plan.effects.promise=(async()=>{
+  const throwable=window.ZZThrowablesV159;throwable?.request?.();
+  const audioReady=sound?window.ZZAudioDirector?.prepareStage?.(plan.gameMode):null;
+  if(fxEnabled){
+   while(active()&&trailWarmIndex<TRAIL_WARM_COLORS.length){const prev=trailWarmIndex;warmTrailLighting(true);if(prev===trailWarmIndex)break;await pause()}
+   while(active()&&warmSelectedBallTint(true)){progress.ballMasks++;await pause()}
+   // Fire-bearing single and combined ramps all share these exact masks.
+   for(const rgb of new Set([1,3,5,7].flatMap(i=>SKILL_TRAIL_RAMPS[i].stops))){
+    if(!active())break;prime(trailFlameStamp(rgb));progress.flameMasks++;await pause();
+   }
+   if(active()){prime(burningFlameAtlas(false)?.canvas);await pause();}
+   if(active()&&plan.boss>=0){prime(burningFlameAtlas(true)?.canvas);await pause();}
+  }
+  // Allocate the one reusable ice silhouette before device contact (only
+  // modes where fortress structures can freeze actors).
+  if(active()&&(plan.gameMode==='fortress'||plan.gameMode==='endless')){
+   const size=2*Math.ceil((plan.boss>=0?124:44)*3+24);
+   frozenSpriteCanvas??=document.createElement('canvas');
+   if(frozenSpriteCanvas.width<size||frozenSpriteCanvas.height<size)frozenSpriteCanvas.width=frozenSpriteCanvas.height=size;
+  }
+  if(active()){heroCarShadowFoot();await pause();}
+  await Promise.all([decode(contactAtlasHD),decode(contactAtlasImage),decode(window.ZZItemIcons?.image),audioReady]);
+  if(!active())return;
+  // Wait only for the current plan's selected enemies, not the entire roster.
+  while(active()&&performance.now()-started<17000&&(preparedArtLoading(plan,true)||(throwable&&!throwable.ready&&!throwable.failed)))await new Promise(r=>setTimeout(r,25));
+  if(!active())return;
+  const sprites=window.ZZObjectSprite,images=new Set([contactAtlasHD,contactAtlasImage,window.ZZItemIcons?.image,throwable?.image].filter(Boolean));
+  for(const key of plan.keys){
+   collect(sprites?.images?.[key],images);
+   collect(sprites?.p1FinishedDeaths?.[key]||sprites?.p2FinishedDeaths?.[key]||sprites?.p3AnatomicalDeaths?.[key],images);
+  }
+  for(const i of new Set(plan.elites))collect(window.ZZEliteSprites?.cache?.[i],images);
+  if(plan.boss>=2)collect(window.ZZLargeBossSprites?.cache?.[plan.boss-2],images);
+  for(const im of images){if(!active())break;await decode(im);prime(im);await pause()}
+ })().catch(error=>{console.warn('Stage effects warmup:',error);progress.status='fallback';}).finally(()=>{
+  if(progress.status==='loading')progress.status=active()?'ready':preparedStage===plan?'fallback':'cancelled';progress.ms=performance.now()-started;
+ });
 }
 // Only hold the short stage transition if this specific new boss is still decoding.
 function nextBossArtLoading(nextWave){
@@ -3187,7 +3250,7 @@ function updateEndlessShift(dt){
  }
  if(!endlessShiftSpawned&&endlessShiftTime+dt>=ENDLESS_SHIFT_SPAWN_AT&&
     (window.ZZStageArt?.loading?.[stageArtForWave(wave+1)]||
-     nextBossArtLoading(wave+1)||preparedArtLoading(preparedStage))&&endlessBackgroundWait<6){
+     nextBossArtLoading(wave+1)||preparedArtLoading(preparedStage))&&endlessBackgroundWait<18){
   endlessShiftTime=ENDLESS_SHIFT_SPAWN_AT;
   endlessBackgroundWait+=dt;return;
  }
@@ -3275,14 +3338,14 @@ function start(selectedMode='campaign'){
  window.ZZModeLoading?.phase(67);
  const first=selectedMode==='endless'?51:1;
  preparedStage=null;
- const plan=prepareStageArt(first,selectedMode),bg=stageArtForWave(first);
+ const plan=prepareStageArt(first,selectedMode,true),bg=stageArtForWave(first);
  window.ZZStageArt?.load?.(bg);
  const citizenArtLoading=()=>window.ZZCitizenCast18?.loading===true;
  if(citizenArtLoading()||(window.ZZObjectSprite?.loading&&(preparedArtLoading(plan)||window.ZZStageArt?.loading?.[bg]))){
   waitingForStart=true;unlockAudio();
   const button=$(selectedMode==='endless'?'endless':selectedMode==='mini'?'mini-horde':selectedMode==='fortress'?'fortress-horde':'start');
   const original=button?.innerHTML;if(button)button.textContent=zzGameText('스테이지 준비 중…');
-  const deadline=Date.now()+8000;
+  const deadline=Date.now()+20000;
   function wait(){
    if(Date.now()<deadline&&(citizenArtLoading()||preparedArtLoading(plan)||window.ZZStageArt?.loading?.[bg])){requestAnimationFrame(wait);return}
    waitingForStart=false;if(button)button.innerHTML=original;finishModeStart(selectedMode);
@@ -4086,7 +4149,7 @@ if(mode==='clearing'){
   // to avoid softlock when the network stops responding.
   const loading=wave<50&&
     (window.ZZStageArt?.loading?.[stageArtForWave(wave+1)]||nextBossArtLoading(wave+1)||preparedArtLoading(preparedStage));
-  if(!loading||clearTime>=8.8)advanceStage();
+  if(!loading||clearTime>=20.8)advanceStage();
  }
  return;
 }
@@ -5739,9 +5802,9 @@ function skillTintFrame(img,sx,sy,sw,sh,ramp){
  return canvas;
 }
 const tintWarmProgress=new WeakMap();
-function warmSelectedBallTint(){
+function warmSelectedBallTint(force=false){
  if(!fxEnabled||typeof document==='undefined'||!document.createElement)return;
- if(mode!=='menu'&&mode!=='building'&&!balls[0]?.held)return;
+ if(!force&&mode!=='menu'&&mode!=='building'&&!balls[0]?.held)return;
  const gem=selectedHero===4,steel=selectedHero===3,luna=selectedHero===5,bunny=selectedHero===6,zero=selectedHero===7,riot=selectedHero===8;
  const img=selectedHero===10?$('peach-ball-art'):selectedHero===9?$('yuki-ball-art'):riot?$('riot-ball-art'):zero?$('zero-ball-art'):bunny?$('bunny-ball-art'):luna?$('luna-ball-art'):gem?$('scarlet-ball-art'):steel?$('wrench-ball-art'):window.ZZHeroBallsV58?.images?.[selectedHero];
  if(!img?.naturalWidth||!img.naturalHeight)return;
@@ -5749,7 +5812,7 @@ function warmSelectedBallTint(){
  if(index>=frames*7)return;
  const sw=steel||luna||bunny||zero||riot||selectedHero===9||selectedHero===10?img.naturalWidth:img.naturalWidth/4,sh=steel||luna||bunny||zero||riot||selectedHero===9||selectedHero===10?img.naturalHeight:img.naturalHeight/2;
  const frame=index%frames,ramp=SKILL_TRAIL_RAMPS[1+Math.floor(index/frames)];
- if(skillTintFrame(img,frame%4*sw,Math.floor(frame/4)*sh,sw,sh,ramp))tintWarmProgress.set(img,index+1);
+ if(skillTintFrame(img,frame%4*sw,Math.floor(frame/4)*sh,sw,sh,ramp)){tintWarmProgress.set(img,index+1);return true;}
 }
 // Pre-serve cosmetic bounce: keep the collision and launch anchor untouched.
 function heldBallLift(b,now,scale=1){

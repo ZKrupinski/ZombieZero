@@ -40,3 +40,28 @@ clear('endless',51);run('update(.35);update(1.45)');assert(!dialog(),'no Soccer 
 clear('endless',52);run('update(.35);update(1.45)');assert(!dialog(),'no Soccer before Endless stage 3');
 clear('endless',53);assert(!dialog());run('update(.36)');const soccer=dialog();assert(soccer,'Soccer popup before next Endless stage');assert.equal(soccer.children[1].textContent,'SOCCER');assert.equal(soccer.children[2].src,'./assets/loading-v724/soccer.webp');run('update(5)');assert.equal(run('wave'),53);soccer.children[5].onclick();run('update(.36);update(1.45)');assert.equal(run('wave'),54);clear('endless',53);run('update(2)');assert(!dialog(),'repeat clear cannot repeat Soccer unlock');
 console.log('PASS clear celebration waits for OK on first unlock, true sequential thresholds, repeats and Endless stage 3 unlocks Soccer');
+// The actual locale module is used here, including its KO fallback path.
+sandbox.URLSearchParams=URLSearchParams;
+sandbox.document.documentElement={lang:'ko'};
+const localeSource=fs.readFileSync('dist/locale-preview.js','utf8');
+const expected={
+ ko:['새 모드 해금!','메인 메뉴에서 플레이할 수 있어요.'],
+ en:['NEW MODE UNLOCKED','Available from the main menu.'],
+ ja:['新モード解放','メインメニューからプレイできます。']
+};
+const modeNames={mini:'SWARM',fortress:'DEFENSE',endless:'ENDLESS',soccer:'SOCCER'};
+for(const [lang,[tag,info]] of Object.entries(expected)){
+ sandbox.location={search:'?lang='+lang};
+ vm.runInContext(localeSource,sandbox);
+ assert.equal(sandbox.window.ZZLocale.language,lang);
+ for(const [id,name] of Object.entries(modeNames)){
+  assert(run(`showStageModeUnlock('${id}')`));
+  const d=dialog();
+  assert.equal(d.children[0].textContent,tag);
+  assert.equal(d.children[1].textContent,name);
+  assert.equal(d.children[4].textContent,info);
+  assert.equal(d.children[5].textContent,'OK');
+  d.children[5].onclick();
+ }
+}
+console.log('PASS all 12 unlock dialogs use the selected locale and retain mode names and OK');

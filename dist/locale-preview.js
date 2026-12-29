@@ -53,6 +53,8 @@
   riot:['ライオット','Riot'],yuki:['ユキ','Yuki'],peach:['ピーチ','Peach']
  };
  const koreanCopy={
+ "modeUnlock": "새 모드 해금!",
+ "modeAvailable": "메인 메뉴에서 플레이할 수 있어요.",
  "guideSwarm": "작지만 많다. 공을 비스듬히 쳐서 뚫어라.",
  "guideDefense": "서브 전에 장치를 놓고 방어선을 지켜라.",
  "guideEndless": "끝없이 몰려온다. 얼마나 버틸래?",

@@ -6,7 +6,9 @@ import time
 from playwright.sync_api import sync_playwright
 
 BASE = "http://127.0.0.1:4173"
-FIXTURE = {"version": 1, "legacyUnlockedModes": [], "garage": {"best": {"campaign": 3, "mini": 3, "fortress": 3, "endless": 3}}}
+# A valid legacy garage snapshot: the real reward path writes new part levels
+# and may advance a previous best. Keep tickets absent for the starter grant.
+FIXTURE = {"version": 1, "legacyUnlockedModes": [], "garage": {"mechanic": False, "badges": 0, "levels": {}, "loads": [], "xp": [], "best": {"campaign": 3, "mini": 3, "fortress": 3, "endless": 3}}}
 STATE = """()=>({mode,runMode,wave,green:foes.filter(z=>!z.boss&&z.form===0&&!Number.isInteger(z.eliteKind)).length,bridge:window.ZZRenewalBridge.status()})"""
 
 def setup(browser, fail=False):
@@ -47,6 +49,89 @@ def setup(browser, fail=False):
     page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     return context,page,errors,bad
 
+def first_death(page, critical=False):
+    # The actual game's strike, death queue, timed hit-freeze, and draw loop.
+    # No production save changes: a disposable browser profile is in use.
+    before=page.evaluate("ZZRenewalBridge.status().death")
+    assert before["packedFrames"]>=300 and before["pages"]==16 and before["sourceSheets"]==0,before
+    result=page.evaluate("""async critical=>{
+      const z=foes.filter(z=>ZZRenewalBridge.eligible(z))[1]||foes.find(z=>ZZRenewalBridge.eligible(z));
+      if(!z)return null;
+      const old=ZZRenewalBridge.status().death, started=performance.now(), intervals=[];
+      let prev=started,first=null,frames=0;
+      damage(z,z.hp,false,{x:0,y:-1},critical,false);
+      if(!enemyDeaths.some(d=>d.source===z))throw Error('Actual death queue missing');
+      return await new Promise((resolve,reject)=>{
+        function sample(now){
+          intervals.push(now-prev);prev=now;frames++;
+          const d=enemyDeaths.find(d=>d.source===z),stats=ZZRenewalBridge.status().death;
+          if(first===null&&stats.packedHits>old.packedHits)first=now-started;
+          if(!d&&first!==null){resolve({before:old,after:stats,freezeInclusiveFirstMs:first,frames,maxInterval:Math.max(...intervals),critical});return;}
+          if(now-started>12000){reject(Error('Death render or completion timeout '+JSON.stringify({mode,wave,clock,first,frames,stats,death:d&&{t:d.t,freeze:d.freeze,split:d.split,spriteMode:d.spriteMode},screen:ZZScreenFX.phase(),hidden:document.hidden})));return;}
+          requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      });
+    }""",critical)
+    assert result["after"]["misses"]==result["before"]["misses"],result
+    assert result["after"]["packedHits"]>result["before"]["packedHits"],result
+    assert result["after"]["sourceSheets"]==0 and result["after"]["cacheMiB"]==0,result
+    print("V745 actual first death",result,flush=True)
+
+def next_stage_fixture(page, expected, ordinal=2):
+    # End the disposable stage and let production prepare the next stage,
+    # run its cinematic transition, and mount the real animation/FX state.
+    # Advance exactly one stage from the actual run. Never synthesize a
+    # high-wave reward or mutate the run's progression counter for this test.
+    started=time.monotonic()
+    prior=page.evaluate("wave")
+    target=prior+1
+    assert target==(ordinal+50 if expected=="endless" else ordinal)
+    page.evaluate("()=>{foes=[];beginClear();}")
+    deadline=time.monotonic()+70
+    while time.monotonic()<deadline:
+        state=page.evaluate(STATE)
+        if state["wave"]==target and state["mode"]=="playing":break
+        if state["mode"]=="stageComic":
+            page.evaluate("""()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}""")
+        if state["mode"]=="building" and page.locator("#fortress-ready").is_visible() and page.locator("#fortress-ready").is_enabled():
+            page.locator("#fortress-ready").click(timeout=10000)
+        page.wait_for_timeout(125)
+    page.wait_for_function("wave===%d&&mode==='playing'&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')"%target,timeout=30000)
+    report={"stagePrepareMs":round(1000*(time.monotonic()-started),2),"state":page.evaluate(STATE),"effects":page.evaluate("preparedStage?.effects")}
+    assert report["state"]["runMode"]==expected and report["state"]["bridge"]["active"],report
+    assert report["effects"]["status"]=="ready",report
+    assert report["state"]["bridge"]["death"]["packedMiB"]<=42 and report["state"]["bridge"]["count"]>0,report
+    print("V745 fresh stage",report,flush=True)
+
+def late_swarm_death_benchmark(page):
+    # Exercise the real high-wave art/adapter with 144 actors, independent of
+    # progression rewards. The active mini stage and disposable save are
+    # unchanged. This executes actual Canvas draws from the decoded atlas.
+    result=page.evaluate("""async()=>{
+      const stateBefore={wave,mode,score,best:JSON.stringify(ZZProgression.garage().best)};
+      const started=performance.now(),plan=ZZRenewalBridge.requestStage(31,'mini');
+      await plan.promise;
+      if(plan.status!=='ready')throw Error('Late swarm preparation '+plan.status);
+      const a=plan.adapter,cv=document.createElement('canvas');cv.width=450;cv.height=710;
+      const ctx=cv.getContext('2d');
+      const actors=Array.from({length:144},(_,i)=>({seed:i*.293+1,form:0,x:10+(i%16)*26,y:10+Math.floor(i/16)*60,w:33,h:44}));
+      const count=a.prepare(actors),d=a.death,missing=d.stats.misses,before=d.stats.packedHits;
+      const prewarmMs=performance.now()-started;
+      let paints=0,visible=false,peakMs=0;
+      for(const critical of [false,true])for(let f=0;f<8;f++){
+        ctx.clearRect(0,0,450,710);const time=performance.now();
+        for(const z of actors)if(a.drawDeath(ctx,z,critical,(f+.25)*(critical?.58:.52)/8,.6))paints++;
+        peakMs=Math.max(peakMs,performance.now()-time);
+        if(f===0)visible||=ctx.getImageData(0,0,450,710).data.some((v,i)=>i%4===3&&v>0);
+      }
+      return {stateBefore,stateAfter:{wave,mode,score,best:JSON.stringify(ZZProgression.garage().best)},count,paints,visible,prewarmMs,peakMs,packedMiB:d.packedBytes/1048576,misses:d.stats.misses-missing,hits:d.stats.packedHits-before};
+    }""")
+    assert result["stateBefore"]==result["stateAfter"],result
+    assert result["count"]==144 and result["paints"]==result["hits"]==2304 and result["visible"],result
+    assert result["misses"]==0 and result["packedMiB"]<=42,result
+    print("V745 late Swarm 144-actor real bitmap death benchmark",result,flush=True)
+
 def enter(page, selector, expected, fail=False):
     page.locator(selector).wait_for(state="visible",timeout=90000)
     page.wait_for_function("sel=>!document.querySelector(sel).disabled && getComputedStyle(document.querySelector(sel)).pointerEvents!=='none'",arg=selector,timeout=30000)
@@ -74,8 +159,14 @@ def enter(page, selector, expected, fail=False):
         page.wait_for_function("ZZRenewalBridge.status().walk?.packedHits>0",timeout=15000)
     print("V730 ACTUAL",expected,"legacy fallback" if fail else "default packed",state["green"],flush=True)
     if not fail:
+        assert page.evaluate("preparedStage?.effects?.status==='ready' && !!burningFlameAtlas.cache?.regular"),page.evaluate("preparedStage?.effects")
+        first_death(page)
+        next_stage_fixture(page,expected)
+        first_death(page,critical=True)
         page.locator("#pause").click(timeout=60000)
         page.wait_for_function("mode==='paused'",timeout=15000)
+        if expected=="mini":
+            late_swarm_death_benchmark(page)
         page.locator("#pause-main-menu").click(timeout=60000)
         page.wait_for_function("mode==='menu'",timeout=30000)
         page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
