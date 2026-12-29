@@ -180,7 +180,7 @@ function keeperSheets(id){
  return sheets.get(id);
 }
 
-let sfxBank=null,sfxMaster=null,sfxVoices=0,matchBank=null;
+let sfxBank=null,sfxMaster=null,sfxVoices=0,matchBank=null,matchSoundReady=null;
 const matchVoices=new Set();
 const root=document.documentElement,mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/Android|iPhone|iPad/i.test(navigator.userAgent);
 if(mobile)root.classList.add('soc-mobile');
@@ -216,8 +216,9 @@ function initSound(){
   if(!ac){ac=host('audio-context')||new (window.AudioContext||window.webkitAudioContext)();
    sfxMaster=ac.createGain();sfxMaster.gain.value=.39;sfxMaster.connect(ac.destination);
    matchBank=window.ZZSoccerAudio?.build(ac);
-   window.ZZSoccerAudio?.loadCelebrations(ac,matchBank);
-   window.ZZAudioFXBank?.render(ac).then(bank=>{sfxBank=bank}).catch(()=>{});
+   const crowd=window.ZZSoccerAudio?.loadCelebrations(ac,matchBank);
+   const effects=window.ZZAudioFXBank?.render(ac).then(bank=>{sfxBank=bank}).catch(()=>{});
+   matchSoundReady=Promise.all([crowd,effects]);
   }
   if(ac.state==='suspended')void ac.resume().catch(()=>{});
  }catch{}
@@ -450,12 +451,35 @@ function prepareMatch(){
   const impacts=matchImage(impactHD,false)
     .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
   const useRenewal=window.ZZRenewalBridge?.enabled&&clubs.some(k=>(S.clubFor?.(k)??S.CLUBS[k]).code==='GRN');
-  attempt.total=attempt.done+images.size+2+(useRenewal?1:0); // selected bitmaps plus impact/font and optional renewal
+  attempt.total=attempt.done+images.size+3+(useRenewal?1:0); // selected bitmaps plus impact/font and optional renewal
   loadingUI();
   const [effects]=await Promise.all([track(impacts),track(matchFont()),...Array.from(images,im=>track(matchImage(im))),...(useRenewal?[track(window.ZZRenewalBridge.requestSoccer())]:[])]);
   if(!atlas?.ready||S.SUPERS.some(skill=>!atlas.keys.includes(skill)))throw new Error('Missing soccer item icons');
+  await track(prepareMatchEffects());
   plan.impact=effects;plan.status='ready';loadingUI();
  })().catch(error=>{plan.status='failed';console.warn('Soccer match assets:',error);loadingUI();});
+}
+// Match-specific derived textures: the soccer ball always uses these 12
+// frames. Prepare all seven existing skill combinations once while the
+// match art is still covered, instead of rasterizing on the first pickup.
+let matchEffectsReady=false;
+async function prepareMatchEffects(){
+ if(!matchEffectsReady){
+  const skin=window.ZZBallSkin;
+  if(skin&&sharpImage(ballArt)){
+   for(let mask=1;mask<=7;mask++){
+    const ramp=skin.rampFor({fire:mask&1,pierce:mask&2,power:mask&4});
+    for(let col=0;col<12;col++)skin.frame(ballArt,col*64,0,64,64,ramp);
+    await new Promise(r=>setTimeout(r,0));
+   }
+  }
+  beginTrailLight();
+  for(const color of ['#0a0d16','#ffe5b4',...Object.values(superArt).map(a=>a[0])])groundStamp(color);
+  matchEffectsReady=true;
+ }
+ // The parent/user gesture owns the AudioContext. Do not force autoplay;
+ // a suspended/muted browser keeps the existing silent/fallback behavior.
+ if(matchSoundReady)await deadline(matchSoundReady,9000).catch(()=>{});
 }
 let matchWipeBusy=false;
 function start(retry=false){

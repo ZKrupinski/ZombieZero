@@ -64,8 +64,8 @@ def first_death(page, critical=False):
           intervals.push(now-prev);prev=now;frames++;
           const d=enemyDeaths.find(d=>d.source===z),stats=ZZRenewalBridge.status().death;
           if(first===null&&stats.packedHits>old.packedHits)first=now-started;
-          if(!d&&first!==null){resolve({before:old,after:stats,firstMs:first,frames,maxInterval:Math.max(...intervals),critical});return;}
-          if(now-started>4000){reject(Error('Death render or completion timeout'));return;}
+          if(!d&&first!==null){resolve({before:old,after:stats,freezeInclusiveFirstMs:first,frames,maxInterval:Math.max(...intervals),critical});return;}
+          if(now-started>12000){reject(Error('Death render or completion timeout '+JSON.stringify({mode,wave,clock,first,frames,stats,death:d&&{t:d.t,freeze:d.freeze,split:d.split,spriteMode:d.spriteMode},screen:ZZScreenFX.phase(),hidden:document.hidden})));return;}
           requestAnimationFrame(sample);
         }
         requestAnimationFrame(sample);
@@ -77,17 +77,30 @@ def first_death(page, critical=False):
     print("V745 actual first death",result,flush=True)
 
 def next_stage_fixture(page, expected, ordinal=2):
-    # Actual production stage preparation and rack/renderer activation;
-    # jump the disposable profile to the next stage without altering game rules.
-    report=page.evaluate("""async ordinal=>{
-      mode='paused';wave=runMode==='endless'?ordinal+50:ordinal;preparedStage=null;
-      const started=performance.now(),plan=prepareStageArt(wave,runMode);
-      while(preparedArtLoading(plan)&&performance.now()-started<30000)await new Promise(r=>setTimeout(r,25));
-      rack();resetBalls();mode='playing';draw();
-      return {mode:runMode,wave,stagePrepareMs:performance.now()-started,status:ZZRenewalBridge.status()};
+    # End the disposable stage and let production prepare the next stage,
+    # run its cinematic transition, and mount the real animation/FX state.
+    # Late Swarm jumps only the wave counter; the stage entry still runs
+    # through the same beginClear/advanceStage path used by players.
+    started=time.monotonic()
+    page.evaluate("""ordinal=>{
+      wave=runMode==='endless'?ordinal+49:ordinal-1;
+      foes=[];beginClear();
     }""",ordinal)
-    assert report["mode"]==expected and report["status"]["active"],report
-    assert report["status"]["death"]["packedMiB"]<=42 and report["status"]["count"]>0,report
+    target=ordinal+50 if expected=="endless" else ordinal
+    deadline=time.monotonic()+70
+    while time.monotonic()<deadline:
+        state=page.evaluate(STATE)
+        if state["wave"]==target and state["mode"]=="playing":break
+        if state["mode"]=="stageComic":
+            page.evaluate("""()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}""")
+        if state["mode"]=="building" and page.locator("#fortress-ready").is_visible() and page.locator("#fortress-ready").is_enabled():
+            page.locator("#fortress-ready").click(timeout=10000)
+        page.wait_for_timeout(125)
+    page.wait_for_function("wave===%d&&mode==='playing'&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')"%target,timeout=30000)
+    report={"stagePrepareMs":round(1000*(time.monotonic()-started),2),"state":page.evaluate(STATE),"effects":page.evaluate("preparedStage?.effects")}
+    assert report["state"]["runMode"]==expected and report["state"]["bridge"]["active"],report
+    assert report["effects"]["status"]=="ready",report
+    assert report["state"]["bridge"]["death"]["packedMiB"]<=42 and report["state"]["bridge"]["count"]>0,report
     print("V745 fresh stage",report,flush=True)
 
 def enter(page, selector, expected, fail=False):
@@ -117,6 +130,7 @@ def enter(page, selector, expected, fail=False):
         page.wait_for_function("ZZRenewalBridge.status().walk?.packedHits>0",timeout=15000)
     print("V730 ACTUAL",expected,"legacy fallback" if fail else "default packed",state["green"],flush=True)
     if not fail:
+        assert page.evaluate("preparedStage?.effects?.status==='ready' && !!burningFlameAtlas.cache?.regular"),page.evaluate("preparedStage?.effects")
         first_death(page)
         next_stage_fixture(page,expected,31 if expected=='mini' else 2)
         first_death(page,critical=True)

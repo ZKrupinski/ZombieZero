@@ -24,7 +24,7 @@ async function main(){
    baselinePeak=Math.max(baselinePeak,oldCalls.stats.largest);baselineMisses+=baseline.stats.misses-oldMiss;oldFirstBlits+=oldCalls.stats.blits;
    assert(oldCalls.stats.direct>0);void oldReads;
    const packed=new R(manifest,assets(),{maxBytes:8*1024*1024});
-   const warm={count:0,save(){},restore(){},setTransform(){},drawImage(img,sx,sy,w,h){assert(img.packed);assert.equal(sx,0);assert.equal(sy,0);assert.equal(w,2);assert.equal(h,2);this.count++;}};
+   const warm={count:0,save(){},restore(){},setTransform(){},drawImage(img,sx,sy,w,h,dx,dy,dw,dh){assert(img.packed);assert(sx>=2&&sy>=2);assert(w>0&&h>0);assert(sx+w<=img.width&&sy+h<=img.height);assert.equal(dx,0);assert.equal(dy,0);assert.equal(dw,1);assert.equal(dh,1);assert.equal(this.globalCompositeOperation,'destination-over');this.count++;}};
    let before=closed;
    const count=await packed.warmPackedDeathSprites(pool,warm);
    assert(count>=300&&count<=336,{mode,stage,count});

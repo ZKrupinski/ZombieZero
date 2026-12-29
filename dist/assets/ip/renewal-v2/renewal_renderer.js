@@ -329,11 +329,11 @@
             for(const q of items)if(!this.drawMotion(cx,q.v,q.kind,q.f,q.sx-q.x+m.foot_anchor[0],q.sy-q.y+m.foot_anchor[1],1))throw Error('Incomplete death frame');
             const bitmap=await globalThis.createImageBitmap(canvas);
             pages.push(bitmap);
-            // Touch each texture on the actual game canvas while loading.
-            // The reserved 2px outer gutter is transparent; a source-over
-            // sample leaves the existing board pixel-identical. Don't force
-            // a readback or migrate the live context to CPU rendering.
-            if(primeContext){primeContext.save();try{primeContext.setTransform(1,0,0,1,0,0);primeContext.globalAlpha=1;primeContext.globalCompositeOperation='source-over';primeContext.filter='none';primeContext.drawImage(bitmap,0,0,2,2,0,0,2,2)}finally{primeContext.restore();}}
+            // Touch actual cel pixels on the real canvas while loading,
+            // rather than the transparent gutter (which an engine may skip).
+            // Destination-over draws behind the opaque board; at most one
+            // backing pixel under the loading cover is sampled. No readback.
+            if(primeContext){const q=items[0];primeContext.save();try{primeContext.setTransform(1,0,0,1,0,0);primeContext.globalAlpha=1;primeContext.globalCompositeOperation='destination-over';primeContext.filter='none';primeContext.drawImage(bitmap,q.sx,q.sy,q.w,q.h,0,0,1,1)}finally{primeContext.restore();}}
             for(const q of items)packed.set(q.id,{canvas:bitmap,sx:q.sx,sy:q.sy,w:q.w,h:q.h,x:q.x,y:q.y});
           }finally{canvas.width=1;canvas.height=1;}
         }

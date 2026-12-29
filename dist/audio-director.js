@@ -13,7 +13,7 @@
  const loopKeys=new Set(['title','upgrade','garage','claw','comic']);
  let ctx,master,bed,hits,stings,bank=null,scene=null,theme=null,request=0,canMusic=false,silent=false;
  const active=new Set(), retiring=new Set(), last=new Map();
- let limiter=null, stinger=null, duckUntil=0, bankRequest=0, menuSilentAt=0;
+ let limiter=null, stinger=null, duckUntil=0, bankRequest=0, menuSilentAt=0,bankPromise=null;
  function decode(key){
   if(!files[key]||!ctx)return Promise.resolve(null);
   if(ready.has(key)){const cached=ready.get(key);ready.delete(key);ready.set(key,cached);return cached;}
@@ -40,7 +40,7 @@
    hits.connect(limiter);limiter.connect(master);
   }else hits.connect(master);
   const gen=++bankRequest;
-  if(window.ZZAudioFXBank)Promise.resolve().then(()=>window.ZZAudioFXBank.render(context)).then(result=>{if(gen===bankRequest)bank=result}).catch(()=>{});
+  bankPromise=window.ZZAudioFXBank?Promise.resolve().then(()=>window.ZZAudioFXBank.render(context)).then(result=>{if(gen===bankRequest)bank=result}).catch(()=>{}):null;
   // Prepare title first; stagger additional decodes instead of tying them to combat.
   void decode('title').then(async()=>{
    for(const key of ['stageStart','comic','clear','gameOver','claw']){
@@ -48,6 +48,13 @@
     await decode(key);
    }
   });
+ }
+ // Await just the existing bank and scene jingles for this mode, without
+ // allocating new voices or playing anything during the loading gate.
+ function prepareStage(mode){
+  if(!ctx)return Promise.resolve();
+  return Promise.all([bankPromise,decode('stageStart'),decode('clear'),decode('gameOver'),
+   mode==='campaign'?decode('comic'):mode==='fortress'?decode('garage'):null]);
  }
  function fade(node,seconds=.17){
   if(!node)return;
@@ -172,5 +179,5 @@
    src.start(t);if(emphasis[name])duck(...emphasis[name]);return true;
   }catch{return false}
  }
- window.ZZAudioDirector=Object.freeze({bind,setScene,playMusic,play,duck,hush});
+ window.ZZAudioDirector=Object.freeze({bind,setScene,playMusic,play,duck,hush,prepareStage});
 })();
