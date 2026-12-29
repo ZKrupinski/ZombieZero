@@ -473,13 +473,13 @@ async function prepareMatchEffects(){
     await new Promise(r=>setTimeout(r,0));
    }
   }
-  beginTrailLight();
-  for(const color of ['#0a0d16','#ffe5b4',...Object.values(superArt).map(a=>a[0])])groundStamp(color);
+  if(typeof beginTrailLight==='function')beginTrailLight();
+  if(typeof groundStamp==='function'&&typeof superArt!=='undefined')for(const color of ['#0a0d16','#ffe5b4',...Object.values(superArt).map(a=>a[0])])groundStamp(color);
   matchEffectsReady=true;
  }
  // The parent/user gesture owns the AudioContext. Do not force autoplay;
  // a suspended/muted browser keeps the existing silent/fallback behavior.
- if(matchSoundReady)await deadline(matchSoundReady,9000).catch(()=>{});
+ if(typeof matchSoundReady!=='undefined'&&matchSoundReady)await deadline(matchSoundReady,9000).catch(()=>{});
 }
 let matchWipeBusy=false;
 function start(retry=false){
