@@ -1,0 +1,21 @@
+name: Mobile fullscreen repeated gesture QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/app.js'
+      - 'dist/zombie-soccer-view.js'
+      - 'tests/mobile-fullscreen-restore-v748-browser.py'
+      - '.github/workflows/mobile-fullscreen-restore-v748.yml'
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/mobile-fullscreen-restore-v748-browser.py

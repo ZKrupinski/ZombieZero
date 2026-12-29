@@ -157,6 +157,11 @@ with sync_playwright() as pw:
     p.wait_for_function("!document.fullscreenElement")
     p.wait_for_timeout(750) # Chromium requires a normal window before viewport resize.
     for width,height in [(390,844),(1280,720)]:
+        # V748: the preceding real UI gesture may restore mobile fullscreen.
+        # Exit immediately before every intentional viewport resize.
+        p.evaluate("async()=>{if(document.fullscreenElement)await document.exitFullscreen();}")
+        p.wait_for_function("!document.fullscreenElement")
+        p.wait_for_timeout(750)
         p.set_viewport_size({"width":width,"height":height});p.wait_for_timeout(500)
         watch(p,True);click(p,"#garage-open");capture_overlap(p,f"garage-{width}x{height}")
         p.locator("#garage-dialog[open]").wait_for(state="visible",timeout=60000);idle(p)

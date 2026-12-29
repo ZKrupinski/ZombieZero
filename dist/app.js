@@ -154,19 +154,23 @@ function updateLabels(){
  placeOverlayFullscreen();
 }
 
- // v445: one automatic fullscreen attempt per page lifetime. Leaving native
- // fullscreen never re-arms it; only the explicit fullscreen controls may retry.
- // Older standalone installs may still show Android system bars: permit one
- // native request on launch, and an explicit retry. Immersive installs skip it.
+ // V748: every eligible mobile game gesture may restore fullscreen.
+ // Browsers require transient user activation, so never poll or force it
+ // from a background task. Fullscreen gestures do not consume game input.
  const mobileDevice=()=>navigator.maxTouchPoints>0||
    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'');
- let automaticFullscreenAttempted=false,fullscreenPending=false;
+ let fullscreenPending=false,lastAutoFullscreenAt=-Infinity;
  async function enterMobileFullscreen(force=false){
-  if(immersivePWA()||(!force&&!mobileDevice())||(!force&&automaticFullscreenAttempted))return false;
-  automaticFullscreenAttempted=true;
-  if(document.fullscreenElement||fullscreenPending)return false;
+  if(immersivePWA()||document.hidden||(!force&&!mobileDevice()))return false;
+  if(document.fullscreenElement||document.webkitFullscreenElement||fullscreenPending)return false;
   const fn=root.requestFullscreen||root.webkitRequestFullscreen;
   if(typeof fn!=='function')return false;
+  if(!force){
+   if(navigator.userActivation&&!navigator.userActivation.isActive)return false;
+   const now=Date.now();
+   if(now-lastAutoFullscreenAt<250)return false;
+   lastAutoFullscreenAt=now;
+  }
   fullscreenPending=true;
   try{
    await fn.call(root,{navigationUI:'hide'});
@@ -174,6 +178,15 @@ function updateLabels(){
   }catch{return false}
   finally{fullscreenPending=false;fit();updateLabels()}
  }
+ function restoreMobileFullscreen(e){
+  if(!mobileDevice()||e.isTrusted!==true||e.target?.closest?.('#fullscreen,#overlay-fullscreen'))return;
+  if(e.type==='keydown'&&(e.repeat||e.key==='Escape'||e.ctrlKey||e.metaKey||e.altKey))return;
+  if(e.type==='pointerdown'&&e.pointerType!=='mouse')return;
+  if(e.type.startsWith('pointer')&&e.isPrimary===false)return;
+  void enterMobileFullscreen();
+ }
+ for(const type of ['pointerdown','pointerup','touchend','click','keydown'])
+  document.addEventListener(type,restoreMobileFullscreen,{capture:true,passive:true});
 
  // Keep the top document alive. Navigating it used to revoke fullscreen
  // and let the soccer HUD anchor to the browser edges instead of the board.
@@ -232,7 +245,8 @@ function updateLabels(){
   if(action==='loading-shell-ready'){const active=soccerHost;active.loading?.remove();revealSoccerHost(active);return active.coverVisibleAt||Date.now()+(active.wipe?170:0);}
   if(action==='audio-context')return soccerHost.audio;
   if(action==='fullscreen-state')return fullState();
-  if(action==='fullscreen-toggle'){
+  if(action==='fullscreen-ensure')return enterMobileFullscreen();
+   if(action==='fullscreen-toggle'){
    const active=document.fullscreenElement||document.webkitFullscreenElement;
    if(active){
     const exit=document.exitFullscreen||document.webkitExitFullscreen;
@@ -472,10 +486,9 @@ function updateLabels(){
 button('fullscreen').onclick=async()=>{
  if(immersivePWA()){inform('설치형 전체화면','이미 설치형 전체화면 모드입니다. 시스템 바가 남아 있다면 Android 또는 브라우저의 표시 정책에 의해 제한된 상태일 수 있습니다.');return}
  if(fullscreenPending)return;
- automaticFullscreenAttempted=true;
- if(document.fullscreenElement){
+ if(document.fullscreenElement||document.webkitFullscreenElement){
   fullscreenPending=true;
-  try{await document.exitFullscreen()}catch{}finally{fullscreenPending=false;fit();updateLabels()}
+  try{const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)await exit.call(document)}catch{}finally{fullscreenPending=false;fit();updateLabels()}
  }else if(!(root.requestFullscreen||root.webkitRequestFullscreen)){
   inform('주소창 없이 플레이','이 브라우저에서는 전체화면 버튼을 지원하지 않습니다. Safari는 공유 → 홈 화면에 추가, Android Chrome은 메뉴 → 앱 설치 또는 홈 화면에 추가를 사용해 주세요.');
  }else if(!await enterMobileFullscreen(true)){
@@ -484,7 +497,7 @@ button('fullscreen').onclick=async()=>{
 };
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;button('install').textContent='↓ 앱 설치'});
 window.addEventListener('appinstalled',()=>{installPrompt=null;button('install').textContent='✓ 설치됨'});
-button('install').onclick=async()=>{if(mode==='playing'||mode==='clearing')pause();if(standalone()){inform('설치형으로 실행 중','현재 주소창 없는 앱 모드입니다. 홈 화면의 ZOMBIE BALLS 아이콘으로 다시 실행할 수 있습니다. 시스템 바가 보이면 옵션의 전체화면 버튼을 한 번 눌러 주세요. 자동 전환은 최초 1회만 요청합니다.');return}if(installPrompt){const prompt=installPrompt;installPrompt=null;try{await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==='accepted')button('install').textContent='✓ 설치됨'}catch{inform('앱 설치 안내','브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택해 주세요.')}return}const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;inform('홈 화면에 설치',ios?'Safari에서 게임 링크를 열고 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요. 생성된 아이콘으로 실행하면 주소창 없이 플레이합니다.':'Android Chrome에서 게임 링크를 직접 열고 ⋮ 메뉴 → 앱 설치 또는 홈 화면에 추가를 선택하세요. PC Chrome/Edge는 주소창의 설치 아이콘을 사용할 수 있습니다. 앱 내부 브라우저라면 먼저 외부 브라우저로 열어 주세요.')};
+button('install').onclick=async()=>{if(mode==='playing'||mode==='clearing')pause();if(standalone()){inform('설치형으로 실행 중','현재 주소창 없는 앱 모드입니다. 홈 화면의 ZOMBIE BALLS 아이콘으로 다시 실행할 수 있습니다. 시스템 바가 보이면 옵션의 전체화면 버튼을 한 번 눌러 주세요. 게임 화면을 조작할 때 자동 전체화면 복귀를 시도합니다.');return}if(installPrompt){const prompt=installPrompt;installPrompt=null;try{await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==='accepted')button('install').textContent='✓ 설치됨'}catch{inform('앱 설치 안내','브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택해 주세요.')}return}const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;inform('홈 화면에 설치',ios?'Safari에서 게임 링크를 열고 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요. 생성된 아이콘으로 실행하면 주소창 없이 플레이합니다.':'Android Chrome에서 게임 링크를 직접 열고 ⋮ 메뉴 → 앱 설치 또는 홈 화면에 추가를 선택하세요. PC Chrome/Edge는 주소창의 설치 아이콘을 사용할 수 있습니다. 앱 내부 브라우저라면 먼저 외부 브라우저로 열어 주세요.')};
 let resumeAfterOptions=false;
 button('options-toggle').onclick=()=>{
  if(options.open)return;
@@ -534,7 +547,7 @@ if(selectionLogo&&typeof ResizeObserver!=='undefined'){
  const cards=button('heroes');
  if(cards)placementSizer.observe(cards);
 }
-window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{lastFitKey='';if(desktopPopup&&!document.fullscreenElement){desktopSizeApplied=false;restoreDesktopWindow();}fit();updateLabels()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
+window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)lastAutoFullscreenAt=-Infinity;lastFitKey='';if(desktopPopup&&!document.fullscreenElement){desktopSizeApplied=false;restoreDesktopWindow();}fit();updateLabels()});window.addEventListener('pageshow',()=>{fit();updateLabels()});
 if('serviceWorker' in navigator){if(!window.ZZFreshBoot)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});}
 fit();updateLabels();requestAnimationFrame(fit);
 void titleArtwork.finally(()=>{window.ZZLaunchCover?.ready();window.ZZModeLoading?.prewarm();});
