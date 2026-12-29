@@ -33,45 +33,37 @@ assert.equal(s.mode,'paused');assert(el('options-dialog').open);
 el('options-close').onclick();assert.equal(s.mode,'playing');
 await el('fullscreen').onclick();assert.equal(el('app-dialog').open,true);assert.equal(s.mode,'paused');assert.match(el('app-message').textContent,/지원하지/);
 root.requestFullscreen=async()=>s.document.fullscreenElement=root;s.document.exitFullscreen=async()=>s.document.fullscreenElement=null;await el('fullscreen').onclick();assert(s.document.fullscreenElement);await el('fullscreen').onclick();assert.equal(s.document.fullscreenElement,null);
-// Explicit fullscreen use consumes the automatic attempt for this page.
-assert.equal(typeof el('start').handlers.click,'function');
+// Mobile re-entry is repeatable, but only on real user gestures. A manual
+// exit itself is not overridden; the next touch on the game restores it.
 let calls=0;
+const normalTarget={closest:()=>null};
+const gesture=(type='pointerup',extra={})=>listeners[type]({type,isTrusted:true,pointerType:'touch',isPrimary:true,target:normalTarget,...extra});
+const settle=()=>new Promise(r=>setImmediate(r));
+const exit=async()=>{await el('fullscreen').onclick();listeners.fullscreenchange();assert.equal(s.document.fullscreenElement,null);};
+s.navigator.userActivation={isActive:true};
 root.requestFullscreen=async()=>{calls++;s.document.fullscreenElement=root};
-await el('start').handlers.click();await el('endless').handlers.click();
-assert.equal(calls,0,'manual exit never re-arms automatic fullscreen');
-// A fresh page permits exactly one auto request, including simultaneous taps.
-vm.runInContext(fs.readFileSync('dist/app.js','utf8'),s);
+gesture('pointerup');await settle();assert.equal(calls,1);assert(s.document.fullscreenElement);
+gesture('touchend');gesture('click');await settle();assert.equal(calls,1,'one gesture, no overlapping request');
+await exit();
+gesture('pointerdown');await settle();assert.equal(calls,1,'touch down does not yet activate fullscreen');
+gesture('touchend',{isTrusted:false});await settle();assert.equal(calls,1,'synthetic events ignored');
+gesture('pointerup',{target:{closest:()=>el('fullscreen')}});await settle();assert.equal(calls,1,'manual exit control never auto enters');
+s.navigator.userActivation.isActive=false;gesture('pointerup');await settle();assert.equal(calls,1,'requires transient activation');
+s.navigator.userActivation.isActive=true;gesture('pointerup');await settle();assert.equal(calls,2,'second genuine touch restores after exit');
+await exit();
 let resolveRequest;
 root.requestFullscreen=()=>{calls++;return new Promise(resolve=>{resolveRequest=()=>{s.document.fullscreenElement=root;resolve()}})};
-const first=el('start').handlers.click();
-await el('endless').handlers.click();
-assert.equal(calls,1,'pending fullscreen requests cannot overlap');
-resolveRequest();await first;
-s.document.fullscreenElement=null;
-await el('start').handlers.click();await el('endless').handlers.click();
-assert.equal(calls,1,'no automatic re-entry after native exit');
+gesture('pointerup');gesture('click');gesture('touchend');
+assert.equal(calls,3,'pending fullscreen requests cannot overlap');resolveRequest();await settle();await exit();
 root.requestFullscreen=async()=>{calls++;s.document.fullscreenElement=root};
-await el('fullscreen').onclick();assert.equal(calls,2,'manual retry still works');
-await el('fullscreen').onclick();assert.equal(s.document.fullscreenElement,null);
-// An older standalone install still needs native immersive mode.
-// Repeated start after manual exit must not re-enter; explicit retry must work.
 s.window.matchMedia=q=>({matches:q==='(display-mode: standalone)'});
-listeners.pageshow();
-assert.equal(el('overlay-fullscreen').hidden,false,'standalone retains manual fullscreen shortcut');
-await el('start').handlers.click();await el('endless').handlers.click();
-assert.equal(calls,2,'no automatic reentry in standalone after exit');
-await el('fullscreen').onclick();assert.equal(calls,3,'standalone explicit fullscreen works');
-await el('fullscreen').onclick();assert.equal(s.document.fullscreenElement,null);
-vm.runInContext(fs.readFileSync('dist/app.js','utf8'),s);
-await el('start').handlers.click();await el('endless').handlers.click();
-assert.equal(calls,4,'fresh standalone launch requests fullscreen once');
-s.document.fullscreenElement=null;
-await el('start').handlers.click();assert.equal(calls,4,'standalone exit does not rearm');
+listeners.pageshow();assert.equal(el('overlay-fullscreen').hidden,false);
+gesture('pointerup');await settle();assert.equal(calls,4,'older standalone restores fullscreen too');
+await exit();
 s.window.matchMedia=q=>({matches:q==='(display-mode: fullscreen)'});
-listeners.pageshow(); // Apply installed display mode on launch.
-await el('start').handlers.click();await el('endless').handlers.click();await el('fullscreen').onclick();
-assert.equal(calls,4,'immersive PWA launches without native fullscreen requests');
+listeners.pageshow();gesture('pointerup');await settle();assert.equal(calls,4,'immersive PWA needs no native request');
 assert.equal(el('overlay-fullscreen').hidden,true,'immersive PWA hides manual entry shortcut');
+s.window.matchMedia=q=>({matches:false});s.navigator.userAgent='Desktop Chrome';s.navigator.maxTouchPoints=0;gesture('pointerup');await settle();assert.equal(calls,4,'desktop never auto enters');
 s.window.matchMedia=q=>({matches:q==='(pointer: coarse)'});
 s.navigator.userAgent='Android';s.navigator.maxTouchPoints=1;
 let prompted=0;listeners.beforeinstallprompt({preventDefault(){},prompt:async()=>prompted++,userChoice:Promise.resolve({outcome:'accepted'})});await el('install').onclick();assert.equal(prompted,1);assert.match(el('install').textContent,/설치됨/);

@@ -184,7 +184,7 @@ let sfxBank=null,sfxMaster=null,sfxVoices=0,matchBank=null,matchSoundReady=null;
 const matchVoices=new Set();
 const root=document.documentElement,mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/Android|iPhone|iPad/i.test(navigator.userAgent);
 if(mobile)root.classList.add('soc-mobile');
-let fullTried=false,fullPending=false;
+let fullPending=false,lastAutoFullscreenAt=-Infinity;
 const full=()=>host('fullscreen-state')??(document.fullscreenElement||document.webkitFullscreenElement);
 const appFull=()=>matchMedia('(display-mode: fullscreen)').matches&&!full();
 function fitFull(){
@@ -193,23 +193,37 @@ function fitFull(){
  button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',label);button.title=label;button.textContent='⛶  '+label;
 }
 async function screen(explicit=false){
- if(embedded){
-  if(!explicit||fullPending)return false;
-  fullPending=true;
-  try{return await host('fullscreen-toggle')===true;}finally{fullPending=false;fitFull()}
+ if(fullPending||appFull()||document.hidden||(!explicit&&(!mobile||full())))return false;
+ if(!explicit){
+  if(navigator.userActivation&&!navigator.userActivation.isActive)return false;
+  const now=Date.now();
+  if(now-lastAutoFullscreenAt<250)return false;
+  lastAutoFullscreenAt=now;
  }
- if(fullPending||appFull()||(!explicit&&(!mobile||fullTried||full())))return false;
- if(!explicit)fullTried=true;
+ if(embedded){
+  fullPending=true;
+  try{return await (explicit?host('fullscreen-toggle'):host('fullscreen-ensure'))===true;}finally{fullPending=false;fitFull()}
+ }
  const leave=!!full(),fn=leave?(document.exitFullscreen||document.webkitExitFullscreen):(root.requestFullscreen||root.webkitRequestFullscreen);
  if(typeof fn!=='function'){fitFull();return false}
  fullPending=true;
  try{await fn.call(leave?document:root,...(leave?[]:[{navigationUI:'hide'}]));return true}
  catch{return false}finally{fullPending=false;fitFull()}
 }
+function restoreMobileFullscreen(e){
+ if(!mobile||e.isTrusted!==true||e.target?.closest?.('#fullscreen'))return;
+ if(e.type==='keydown'&&(e.repeat||e.key==='Escape'||e.ctrlKey||e.metaKey||e.altKey))return;
+ if(e.type==='pointerdown'&&e.pointerType!=='mouse')return;
+ if(e.type.startsWith('pointer')&&e.isPrimary===false)return;
+ void screen();
+}
+for(const type of ['pointerdown','pointerup','touchend','click','keydown'])
+ document.addEventListener(type,restoreMobileFullscreen,{capture:true,passive:true});
 $('fullscreen').onclick=()=>{void screen(true)};
-document.addEventListener('fullscreenchange',fitFull);
-document.addEventListener('webkitfullscreenchange',fitFull);
-window.addEventListener('zz-soccer-fullscreen',fitFull);window.addEventListener('resize',fitFull);window.visualViewport?.addEventListener('resize',fitFull);fitFull();
+const fullChanged=()=>{if(!full())lastAutoFullscreenAt=-Infinity;fitFull();};
+document.addEventListener('fullscreenchange',fullChanged);
+document.addEventListener('webkitfullscreenchange',fullChanged);
+window.addEventListener('zz-soccer-fullscreen',fullChanged);window.addEventListener('resize',fitFull);window.visualViewport?.addEventListener('resize',fitFull);fitFull();
 function initSound(){
  if(muted)return;
  try{
