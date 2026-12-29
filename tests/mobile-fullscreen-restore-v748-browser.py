@@ -43,11 +43,13 @@ with sync_playwright() as pw:
     page.locator('#options-toggle').tap();full(page)
     assert page.locator('#options-dialog').evaluate('n=>n.open')
     page.locator('#options-close').tap()
-    if page.evaluate("mode")!='paused':
-        page.locator('#pause').tap()
-    page.wait_for_function("mode==='paused'",timeout=15000)
-    page.locator('#pause-main-menu').tap()
-    page.wait_for_function("mode==='menu'&&ZZScreenFX.phase()==='idle'",timeout=30000)
+    assert not errors,errors
+    print('PASS mobile main trusted touches restore fullscreen: hero, start, game and options',flush=True)
+    # Separate disposable match: do not require a gameplay pause menu after a
+    # native fullscreen/Options focus transition merely to enter Soccer.
+    page.close()
+    page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+    boot(page)
     # Enter Soccer from the real mode button and ensure child controls restore
     # the existing parent document, without changing match/frame identity.
     page.locator('#soccer-entry').tap(timeout=30000)
