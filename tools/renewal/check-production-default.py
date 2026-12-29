@@ -87,8 +87,44 @@ def next_stage_fixture(page, expected, ordinal=2):
     prior=page.evaluate("wave")
     target=prior+1
     assert target==(ordinal+50 if expected=="endless" else ordinal)
-    page.evaluate("()=>{foes=[];beginClear();}")
-    deadline=time.monotonic()+70
+    # Delay the actual next arena response. The load cover must be painted
+    # before this request, and the old last death + clear announcement must
+    # already be visible. No simulated immediate clear or synthetic rewards.
+    delayed=[]
+    image_glob="**/assets/stages/"+("bg-11.webp" if expected=="endless" else "bg-02.webp")
+    def delay_arena(route):
+        delayed.append(route.request.url)
+        time.sleep(.65)
+        route.continue_()
+    page.route(image_glob,delay_arena)
+    page.evaluate("""target=>{
+      const z=foes.find(z=>ZZRenewalBridge.eligible(z));
+      if(!z)throw Error('No actual last zombie');
+      const t=window.__zzClearTrace={started:performance.now(),target,prior:wave,
+        beforeCoins:ZZProgression.garage().tickets,beforeHits:ZZRenewalBridge.status().death.packedHits,
+        banner:null,prep:null,commit:null};
+      const announce=drawStageAnnouncement,prepare=prepareStageArt,advance=advanceStage,refill=refillEndlessWave;
+      drawStageAnnouncement=function(word,...args){
+        const out=announce.call(this,word,...args);
+        const correct=runMode==='endless'?mode==='endlessShift'&&!endlessShiftSpawned:mode==='clearing'&&word.includes('CLEAR');
+        if(correct&&wave===t.prior&&!enemyDeaths.length&&!t.banner)t.banner={at:performance.now(),word,hits:ZZRenewalBridge.status().death.packedHits};
+        return out;
+      };
+      prepareStageArt=function(n,...args){
+        if(n===target&&!t.prep){
+          const root=document.getElementById('zz-mode-loader');
+          t.prep={at:performance.now(),clock,mode,shown:nextStageLoad?.shown,visible:!!root&&!root.hidden&&getComputedStyle(root).visibility!=='hidden'&&!root.dataset.atomicPending,deaths:enemyDeaths.length};
+        }
+        return prepare.call(this,n,...args);
+      };
+      advanceStage=function(...args){if(wave===t.prior&&!t.commit)t.commit={at:performance.now(),clock};return advance.apply(this,args)};
+      refillEndlessWave=function(...args){if(wave===t.prior&&!t.commit)t.commit={at:performance.now(),clock};return refill.apply(this,args)};
+      window.__zzClearTraceRestore=()=>{drawStageAnnouncement=announce;prepareStageArt=prepare;advanceStage=advance;refillEndlessWave=refill;return {...t,afterCoins:ZZProgression.garage().tickets}};
+      foes=[z];damage(z,z.hp,false,{x:0,y:-1},false,false);
+      if(!enemyDeaths.some(d=>d.source===z)||!['clearing','endlessShift'].includes(mode))throw Error('Final kill did not enter clear with actual death queue');
+      if(t.prep)throw Error('Premature next-stage preparation during last hit');
+    }""",target)
+    deadline=time.monotonic()+80
     while time.monotonic()<deadline:
         state=page.evaluate(STATE)
         if state["wave"]==target and state["mode"]=="playing":break
@@ -98,7 +134,17 @@ def next_stage_fixture(page, expected, ordinal=2):
             page.locator("#fortress-ready").click(timeout=10000)
         page.wait_for_timeout(125)
     page.wait_for_function("wave===%d&&mode==='playing'&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')"%target,timeout=30000)
-    report={"stagePrepareMs":round(1000*(time.monotonic()-started),2),"state":page.evaluate(STATE),"effects":page.evaluate("preparedStage?.effects")}
+    trace=page.evaluate("window.__zzClearTraceRestore()")
+    page.unroute(image_glob,delay_arena)
+    assert trace["banner"] and trace["prep"] and trace["commit"],trace
+    assert trace["banner"]["hits"]>trace["beforeHits"],trace
+    assert trace["started"]<trace["banner"]["at"]<trace["prep"]["at"]<trace["commit"]["at"],trace
+    assert trace["prep"]["mode"]=="stageLoading" and trace["prep"]["shown"] and trace["prep"]["visible"] and trace["prep"]["deaths"]==0,trace
+    assert trace["commit"]["clock"]==trace["prep"]["clock"],trace
+    assert trace["afterCoins"]-trace["beforeCoins"]==1,trace
+    assert trace["commit"]["at"]-trace["prep"]["at"]>=500,trace
+    assert delayed,trace
+    report={"stagePrepareMs":round(1000*(time.monotonic()-started),2),"state":page.evaluate(STATE),"effects":page.evaluate("preparedStage?.effects"),"clearTrace":trace}
     assert report["state"]["runMode"]==expected and report["state"]["bridge"]["active"],report
     assert report["effects"]["status"]=="ready",report
     assert report["state"]["bridge"]["death"]["packedMiB"]<=42 and report["state"]["bridge"]["count"]>0,report

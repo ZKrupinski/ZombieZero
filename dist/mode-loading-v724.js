@@ -90,6 +90,15 @@
   });
   return true;
  }
+ // Resolve only after the full illustrated cover has revealed and painted.
+ // Expensive stage preparation must never race the last visible clear frame.
+ async function whenShown(){
+  const session=active;if(!session)return false;
+  const at=await session.art;
+  if(active!==session||at===null||root.hidden)return false;
+  if(typeof requestAnimationFrame==='function')await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  return active===session&&!root.hidden;
+ }
  function close(){
   const keepCovered=arguments[0]===true;
   active=null;if(root){root.hidden=true;delete root.dataset.atomicPending;root.setAttribute('aria-busy','false');}
@@ -117,5 +126,5 @@
    Promise.allSettled(images.map(im=>im.decode?im.decode():Promise.resolve())).then(()=>{clearTimeout(timer);resolve();});
   });
  }
- window.ZZModeLoading={open,phase,finish,close,press,prewarm,show,beginMenu,menuBusy,endMenu,waitMenuImages};
+ window.ZZModeLoading={open,whenShown,phase,finish,close,press,prewarm,show,beginMenu,menuBusy,endMenu,waitMenuImages};
 })();
