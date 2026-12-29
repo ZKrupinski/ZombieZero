@@ -128,7 +128,9 @@ function requestStage(number,mode){
   plan.cohortSize=pool.length;plan.styleTier=tierForStage(number,mode);
   if(packedCohort){
     const start=performance.now();walk.warmActors(pool.flatMap(v=>walk.m.directions.map(d=>({v,d}))));
-    await walk.warmPackedSprites(pool);hit.warmMotion(pool);await hit.warmPackedHitSprites(pool);death.warmMotion(pool);
+    await walk.warmPackedSprites(pool);hit.warmMotion(pool);await hit.warmPackedHitSprites(pool);
+    const deathStart=performance.now();if(!await death.warmPackedDeathSprites(pool,global.document?.getElementById?.('game')?.getContext?.('2d')))death.warmMotion(pool);
+    plan.deathPrewarmMs=performance.now()-deathStart;
     plan.packedPrewarmMs=performance.now()-start;
     plan.adapter=new ZZRenewalStaging.Adapter(walk,hit,death,{variantResolver:resolver,skipWarm:true});
    }else plan.adapter=new ZZRenewalStaging.Adapter(walk,hit,death,{variantResolver:resolver});
@@ -158,7 +160,8 @@ function drawDeath(ctx,z,critical,t,scale=1){if(!green(z)||!eligible(z))return f
 function status(){
  return {enabled,headStacks,packedCohort,active:active?.key??null,count:active?.eligibleCount??0,bank:active?.outfitIds??null,lastFailure,soccerStatus:soccer?.status??'idle',soccerDraws:soccer?.draws??0,
    plans:[...plans.values()].map(p=>({key:p.key,status:p.status,ids:p.outfitIds})),
-   walk:active?{cacheMiB:active.adapter.walk.cacheBytes/1048576,headStackMiB:active.adapter.walk.headPageBytes/1048576,packedMiB:active.adapter.walk.packedBytes/1048576,packedHits:active.adapter.walk.stats.packedHits,cohort:active.cohortSize??null,packedPrewarmMs:active.packedPrewarmMs??null,paints:active.adapter.walk.stats.paints}:null};
+   walk:active?{cacheMiB:active.adapter.walk.cacheBytes/1048576,headStackMiB:active.adapter.walk.headPageBytes/1048576,packedMiB:active.adapter.walk.packedBytes/1048576,packedHits:active.adapter.walk.stats.packedHits,cohort:active.cohortSize??null,packedPrewarmMs:active.packedPrewarmMs??null,paints:active.adapter.walk.stats.paints}:null,
+   death:active?{prewarmMs:active.deathPrewarmMs??null,packedMiB:active.adapter.death.packedBytes/1048576,packedFrames:active.adapter.death.packedSprites.size,pages:active.adapter.death.packedPages.length,cacheMiB:active.adapter.death.cacheBytes/1048576,misses:active.adapter.death.stats.misses,evictions:active.adapter.death.stats.evictions,packedHits:active.adapter.death.stats.packedHits,sourceSheets:Object.keys(active.adapter.death.images).length}:null};
 }
 // Soccer uses a uniform fixed C01 and P01 so green-vs-other team readability
 // remains exactly defined. Face/hair identity changes deterministically by player id.

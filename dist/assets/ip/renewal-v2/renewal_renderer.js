@@ -236,7 +236,10 @@
     constructor(manifest,imageMap,opts){super(manifest,imageMap,opts);this.motionReadyCache=new Map();}
     facePack(id){return [8,28].includes(id)&&this.m.packs.faceTone?this.m.packs.faceTone:this.m.packs.face;}
     available(v,kind){const m=this.m,c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0');if(!m.kinds.includes(kind))return false;const vk=[c,a,h,v.skin,kind].join(':');if(this.motionReadyCache.has(vk))return this.motionReadyCache.get(vk);const required=[[m.packs[c],c,'mask'],[m.packs.head,'HEAD','full'],[this.facePack(v.face),a,[8,28].includes(v.face)?'mask':null],[m.packs.hair,h,null],...(m.packs.brain?[[m.packs.brain,'BRAIN',null]]:[]),...(m.packs.burst?[[m.packs.burst,'BURST',null]]:[])];let ok=true;for(const [meta,id,mode] of required){if(!this.imageReady(meta,v.skin,mode)){ok=false;break;}for(let f=0;f<m.frames;f++)if(!meta.entries[id+'/'+kind+'/'+f]){ok=false;break;}if(!ok)break;}this.motionReadyCache.set(vk,ok);return ok;}
-    drawMotion(ctx,v,kind,f,footX,footY,scale){const m=this.m;if(!this.available(v,kind))return false;f=Math.max(0,Math.min(m.frames-1,Math.floor(f)));const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0'),p=v.skin,x=footX-m.foot_anchor[0]*scale,y=footY-m.foot_anchor[1]*scale;const k=id=>id+'/'+kind+'/'+f;
+    drawMotion(ctx,v,kind,f,footX,footY,scale){const m=this.m;if(!this.available(v,kind))return false;f=Math.max(0,Math.min(m.frames-1,Math.floor(f)));
+      const packed=m.action==='death'&&this.packedSprites.get(this.deathKey(v,kind,f));
+      if(packed){const x=footX-m.foot_anchor[0]*scale,y=footY-m.foot_anchor[1]*scale;ctx.drawImage(packed.canvas,packed.sx,packed.sy,packed.w,packed.h,x+packed.x*scale,y+packed.y*scale,packed.w*scale,packed.h*scale);this.stats.packedHits++;return true;}
+      const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0'),p=v.skin,x=footX-m.foot_anchor[0]*scale,y=footY-m.foot_anchor[1]*scale;const k=id=>id+'/'+kind+'/'+f;
       if(m.packs.burst)this.layer(ctx,m.packs.burst,k('BURST'),p,null,x,y,scale);this.layer(ctx,m.packs[c],k(c),p,'mask',x,y,scale);this.layer(ctx,m.packs.head,k('HEAD'),p,'full',x,y,scale);this.layer(ctx,this.facePack(v.face),k(a),p,[8,28].includes(v.face)?'mask':null,x,y,scale);if(m.packs.brain)this.layer(ctx,m.packs.brain,k('BRAIN'),p,null,x,y,scale);this.layer(ctx,m.packs.hair,k(h),p,null,x,y,scale);return true;}
     // Stage-entry hit bake: cache exact compositing (including the existing
     // brightness/saturation flash) for the two reaction poses. No filter or
@@ -280,6 +283,67 @@
       const x=footX-this.m.foot_anchor[0]*scale,y=footY-this.m.foot_anchor[1]*scale;
       ctx.drawImage(q.canvas,q.sx,q.sy,q.w,q.h,x+q.x*scale,y+q.y*scale,q.w*scale,q.h*scale);
       this.stats.packedHits++;return true;
+    }
+    deathKey(v,kind,f){return ['death',v.outfit,v.face,v.hair,v.skin,kind,f].join(':');}
+    // Stage entry: compose exactly the death cels that the live cohort can use.
+    // A full-size face sheet alone is ~19 MiB decoded. The old layered renderer
+    // touched it for the first time on a kill, and its tint LRU could evict cels
+    // before a stage even started. Keep compact immutable per-frame sheets,
+    // at original pixel resolution (no downsampling), instead of hot-path
+    // recoloring/large texture uploads. All frames and both death kinds remain.
+    async warmPackedDeathSprites(variants,primeContext=null){
+      this.clearPackedSprites();
+      if(this.m.action!=='death'||typeof globalThis.createImageBitmap!=='function')return 0;
+      const m=this.m,side=1024,maxBytes=42*1024*1024,groups=[];let total=0;
+      for(const kind of m.kinds){
+        if(!variants.every(v=>this.available(v,kind)))return 0;
+        for(let f=0;f<m.frames;f++){
+          const unique=new Map();
+          for(const original of variants){
+            const v=f<=1?{...original,face:29}:f===2?{...original,face:26}:original;
+            if(!this.available(v,kind))return 0;
+            const id=this.deathKey(v,kind,f);if(unique.has(id))continue;
+            const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0'),h='H'+String(v.hair).padStart(2,'0'),key=id=>id+'/'+kind+'/'+f;
+            const parts=[[m.packs.burst,'BURST'],[m.packs[c],c],[m.packs.head,'HEAD'],[this.facePack(v.face),a],[m.packs.brain,'BRAIN'],[m.packs.hair,h]].filter(([meta])=>meta).map(([meta,part])=>meta.entries[key(part)]).filter(e=>e&&!e.empty);
+            if(!parts.length)return 0;
+            const x=Math.min(...parts.map(e=>e.offset[0])),y=Math.min(...parts.map(e=>e.offset[1])),right=Math.max(...parts.map(e=>e.offset[0]+e.rect[2])),bottom=Math.max(...parts.map(e=>e.offset[1]+e.rect[3]));
+            unique.set(id,{id,v,kind,f,x,y,w:right-x,h:bottom-y});
+          }
+          let sx=2,sy=2,row=0,width=2;const items=[...unique.values()].sort((a,b)=>b.h-a.h);
+          for(const q of items){
+            if(q.w+4>side)return 0;
+            if(sx+q.w+2>side){sx=2;sy+=row+4;row=0;}
+            q.sx=sx;q.sy=sy;sx+=q.w+4;width=Math.max(width,sx);row=Math.max(row,q.h);
+          }
+          const height=sy+row+2;total+=width*height*4;
+          if(height>2048||total>maxBytes)return 0;
+          groups.push({width,height,items});
+        }
+      }
+      const packed=new Map(),pages=[];
+      try{
+        for(const {width,height,items} of groups){
+          const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+          try{
+            const cx=canvas.getContext('2d');
+            for(const q of items)if(!this.drawMotion(cx,q.v,q.kind,q.f,q.sx-q.x+m.foot_anchor[0],q.sy-q.y+m.foot_anchor[1],1))throw Error('Incomplete death frame');
+            const bitmap=await globalThis.createImageBitmap(canvas);
+            pages.push(bitmap);
+            // Touch each texture on the actual game canvas while loading.
+            // The reserved 2px outer gutter is transparent; a source-over
+            // sample leaves the existing board pixel-identical. Don't force
+            // a readback or migrate the live context to CPU rendering.
+            if(primeContext){primeContext.save();try{primeContext.setTransform(1,0,0,1,0,0);primeContext.globalAlpha=1;primeContext.globalCompositeOperation='source-over';primeContext.filter='none';primeContext.drawImage(bitmap,0,0,2,2,0,0,2,2)}finally{primeContext.restore();}}
+            for(const q of items)packed.set(q.id,{canvas:bitmap,sx:q.sx,sy:q.sy,w:q.w,h:q.h,x:q.x,y:q.y});
+          }finally{canvas.width=1;canvas.height=1;}
+        }
+      }catch(e){for(const bitmap of pages)bitmap.close?.();return 0;}
+      // The cohort is exhaustive. Release original decoded death atlases and
+      // tint canvases (availability for every original/reacted variant is
+      // already memoized) so the pack replaces, rather than adds to, memory.
+      this.packedSprites=packed;this.packedPages=pages;this.packedBytes=total;
+      this.cache.clear();this.cacheBytes=0;this.images={};
+      return packed.size;
     }
     warmMotion(variants){const seen=new Set();for(const v of variants)for(const kind of this.m.kinds){if(!this.available(v,kind))continue;const h='H'+String(v.hair).padStart(2,'0');for(let f=0;f<this.m.frames;f++)this.warmHair(this.m.packs.hair,h+'/'+kind+'/'+f);if(v.skin===1)continue;const c='C'+String(v.outfit).padStart(2,'0'),a='A'+String(v.face).padStart(2,'0');for(let f=0;f<this.m.frames;f++)for(const [meta,id,mask] of [[this.m.packs[c],c,true],[this.m.packs.head,'HEAD',false],...( [8,28].includes(v.face)?[[this.facePack(v.face),a,true]]:[])]){const k=id+'/'+kind+'/'+f,key=keyFor(meta,k,v.skin);if(seen.has(key)||meta.entries[k]?.empty)continue;seen.add(key);this.tinted(meta,k,v.skin,mask);}}}
   }

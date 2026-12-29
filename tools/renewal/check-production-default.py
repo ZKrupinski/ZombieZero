@@ -47,6 +47,49 @@ def setup(browser, fail=False):
     page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     return context,page,errors,bad
 
+def first_death(page, critical=False):
+    # The actual game's strike, death queue, timed hit-freeze, and draw loop.
+    # No production save changes: a disposable browser profile is in use.
+    before=page.evaluate("ZZRenewalBridge.status().death")
+    assert before["packedFrames"]>=300 and before["pages"]==16 and before["sourceSheets"]==0,before
+    result=page.evaluate("""async critical=>{
+      const z=foes.filter(z=>ZZRenewalBridge.eligible(z))[1]||foes.find(z=>ZZRenewalBridge.eligible(z));
+      if(!z)return null;
+      const old=ZZRenewalBridge.status().death, started=performance.now(), intervals=[];
+      let prev=started,first=null,frames=0;
+      damage(z,z.hp,false,{x:0,y:-1},critical,false);
+      if(!enemyDeaths.some(d=>d.source===z))throw Error('Actual death queue missing');
+      return await new Promise((resolve,reject)=>{
+        function sample(now){
+          intervals.push(now-prev);prev=now;frames++;
+          const d=enemyDeaths.find(d=>d.source===z),stats=ZZRenewalBridge.status().death;
+          if(first===null&&stats.packedHits>old.packedHits)first=now-started;
+          if(!d&&first!==null){resolve({before:old,after:stats,firstMs:first,frames,maxInterval:Math.max(...intervals),critical});return;}
+          if(now-started>4000){reject(Error('Death render or completion timeout'));return;}
+          requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      });
+    }""",critical)
+    assert result["after"]["misses"]==result["before"]["misses"],result
+    assert result["after"]["packedHits"]>result["before"]["packedHits"],result
+    assert result["after"]["sourceSheets"]==0 and result["after"]["cacheMiB"]==0,result
+    print("V745 actual first death",result,flush=True)
+
+def next_stage_fixture(page, expected, ordinal=2):
+    # Actual production stage preparation and rack/renderer activation;
+    # jump the disposable profile to the next stage without altering game rules.
+    report=page.evaluate("""async ordinal=>{
+      mode='paused';wave=runMode==='endless'?ordinal+50:ordinal;preparedStage=null;
+      const started=performance.now(),plan=prepareStageArt(wave,runMode);
+      while(preparedArtLoading(plan)&&performance.now()-started<30000)await new Promise(r=>setTimeout(r,25));
+      rack();resetBalls();mode='playing';draw();
+      return {mode:runMode,wave,stagePrepareMs:performance.now()-started,status:ZZRenewalBridge.status()};
+    }""",ordinal)
+    assert report["mode"]==expected and report["status"]["active"],report
+    assert report["status"]["death"]["packedMiB"]<=42 and report["status"]["count"]>0,report
+    print("V745 fresh stage",report,flush=True)
+
 def enter(page, selector, expected, fail=False):
     page.locator(selector).wait_for(state="visible",timeout=90000)
     page.wait_for_function("sel=>!document.querySelector(sel).disabled && getComputedStyle(document.querySelector(sel)).pointerEvents!=='none'",arg=selector,timeout=30000)
@@ -74,6 +117,9 @@ def enter(page, selector, expected, fail=False):
         page.wait_for_function("ZZRenewalBridge.status().walk?.packedHits>0",timeout=15000)
     print("V730 ACTUAL",expected,"legacy fallback" if fail else "default packed",state["green"],flush=True)
     if not fail:
+        first_death(page)
+        next_stage_fixture(page,expected,31 if expected=='mini' else 2)
+        first_death(page,critical=True)
         page.locator("#pause").click(timeout=60000)
         page.wait_for_function("mode==='paused'",timeout=15000)
         page.locator("#pause-main-menu").click(timeout=60000)
