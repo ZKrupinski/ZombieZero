@@ -17,11 +17,25 @@ OUT=Path('bounded-reel-proof');OUT.mkdir(exist_ok=True)
 ORDER=['ace','liam','ruby','scarlet']
 ID={'ace':0,'ruby':1,'liam':2,'scarlet':4}
 
-def entry(page):
-    page.goto(BASE,wait_until='domcontentloaded',timeout=120000)
+def entry(page,touch):
+    # On desktop the actual title click opens the dedicated game window.
+    # Subsequent reloads of that window auto-enter via zzGameWindow=1.
+    desktop_game=not touch and 'zzGameWindow=1' in page.url
+    page.goto(BASE+('&zzGameWindow=1' if desktop_game else ''),wait_until='domcontentloaded',timeout=120000)
     page.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=90000)
-    page.locator('#boot-start').click(timeout=90000)
-    page.wait_for_function("document.getElementById('boot-screen')?.hidden&&window.ZZScreenFX?.phase()==='idle'&&document.querySelector('#overlay')?.dataset.screen==='selection'",timeout=90000)
+    if touch:
+        page.locator('#boot-start').click(timeout=90000)
+    elif not desktop_game:
+        with page.expect_popup(timeout=30000) as popup:
+            page.locator('#boot-start').click(timeout=90000)
+        page=popup.value
+        page.wait_for_function("new URL(location.href).searchParams.get('zzGameWindow')==='1'&&!document.documentElement.classList.contains('zz-launching')",timeout=90000)
+    try:
+        page.wait_for_function("document.getElementById('boot-screen')?.hidden&&window.ZZScreenFX?.phase()==='idle'&&document.querySelector('#overlay')?.dataset.screen==='selection'",timeout=90000)
+    except Exception:
+        print('Entry state',page.url,page.evaluate("()=>({boot:document.getElementById('boot-screen')?.hidden,phase:window.ZZScreenFX?.phase(),screen:document.querySelector('#overlay')?.dataset.screen,status:document.getElementById('boot-load-status')?.textContent})"),flush=True)
+        raise
+    return page
 
 def info(page):
     return page.evaluate("""()=>({
@@ -96,8 +110,9 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(args=['--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for touch in (True,False):
         ctx=browser.new_context(viewport={'width':390,'height':844} if touch else {'width':1024,'height':768},device_scale_factor=2.625 if touch else 1,is_mobile=touch,has_touch=touch,service_workers='block',locale='ko-KR')
-        page=ctx.new_page();errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
-        entry(page)
+        errors=[];ctx.on('page',lambda p:p.on('pageerror',lambda e:errors.append(str(e))))
+        page=ctx.new_page()
+        page=entry(page,touch)
         assert_center(page,'ace',['ace'])
         assert all(a['hidden'] and a['disabled'] for a in info(page)['arrow'])
         for direction in (-1,1):
@@ -106,11 +121,11 @@ with sync_playwright() as pw:
         # Simulate save data already earned through the cabinet. No live user save
         # is touched: this is a disposable browser profile with a controlled fixture.
         seed(page,['ace','liam'])
-        entry(page);assert_center(page,'ace',['ace','liam'])
+        page=entry(page,touch);assert_center(page,'ace',['ace','liam'])
         pull(page,ctx,-1,touch,expect_resistance=False);assert_center(page,'liam',['ace','liam'])
         pull(page,ctx,1,touch,expect_resistance=False);assert_center(page,'ace',['ace','liam'])
         seed(page,ORDER)
-        entry(page);assert_center(page,'ace',ORDER)
+        page=entry(page,touch);assert_center(page,'ace',ORDER)
         pull(page,ctx,1,touch);assert_center(page,'ace',ORDER)
         page.wait_for_timeout(400)
         tap_next_card(page,touch);assert_center(page,'liam',ORDER)
