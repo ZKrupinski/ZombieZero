@@ -1161,10 +1161,10 @@ function showStageModeUnlock(id){
  dialog.setAttribute('aria-describedby','mode-unlock-description');
  const tag=document.createElement('p'),title=document.createElement('h2'),art=document.createElement('img'),description=document.createElement('p'),info=document.createElement('p'),ok=document.createElement('button');
  art.className='zz-mode-art-image';art.alt='';art.setAttribute('aria-hidden','true');art.decoding='async';
- tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','새 모드 OPEN!');
+ tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','새 모드 해금!');
  title.id='mode-unlock-title';title.textContent=guide.name;
  description.id='mode-unlock-description';description.textContent=guide.description;
- info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','Available from the main menu.');
+ info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','메인 메뉴에서 플레이할 수 있어요.');
  ok.type='button';ok.textContent='OK';ok.autofocus=true;
  ok.onclick=()=>dialog.close();
  dialog.addEventListener('cancel',event=>event.preventDefault());
