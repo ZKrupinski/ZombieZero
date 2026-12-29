@@ -122,7 +122,7 @@ function lunaReactionPose({now,citizenAt,defeatAge,attackTime,groggy,poisonHit})
  return {kind:'idle',frame:Math.floor(now*8)%8};
 }
 let returnFromSoccer=null;try{if(new URLSearchParams(location.search).get('return')==='soccer')returnFromSoccer=JSON.parse(sessionStorage.getItem('zz-soccer-v654')||'null')?.character;}catch{}
-let selectedHero=Math.max(0,HEROES.findIndex(h=>h.id===returnFromSoccer)),clearTime=0,clearBurst=0,resumeMode='playing',crowdTimer=3.5,junk=[],cheerTime=0;
+let selectedHero=Math.max(0,HEROES.findIndex(h=>h.id===returnFromSoccer)),clearTime=0,clearTextTime=0,clearBurst=0,resumeMode='playing',crowdTimer=3.5,junk=[],cheerTime=0;
 // V161: catches build poison; a full bar temporarily locks all hero movement.
 const POISON_MAX=100,POISON_SPIT=34,POISON_TRASH=20,POISON_DECAY=5.5,POISON_GROGGY_SECONDS=1.85;
 let poison=0,poisonGrace=0,groggyTime=0,poisonFlash=0,poisonGaugeAlpha=0;
@@ -951,7 +951,7 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
  function sceneAudio(){
   const d=globalThis.ZZAudioDirector;if(!d)return;
   const state=document.hidden?'hidden':$('radio-dialog')?.open?'claw':$('upgrade-dialog')?.open?'upgrade':$('garage-dialog')?.open?'garage':
-   mode==='stageComic'?'comic':mode==='stageNumber'?'stageReady':mode==='clearing'||mode==='endlessShift'?'clearing':mode==='over'?'over':
+   mode==='stageComic'?'comic':mode==='stageNumber'?'stageReady':mode==='clearing'||mode==='endlessShift'||mode==='stageLoading'?'clearing':mode==='over'?'over':
    mode==='paused'?'paused':mode==='building'?'building':mode==='playing'?(foes.some(z=>z.boss)?'boss':'battle'):'title';
   d.setScene(state,musicEnabled,sound);
   if(state==='hidden'||!sound)return state;
@@ -3094,7 +3094,7 @@ function beginEndlessShift(){
  stageUnlockPending=awarded&&wasSoccerLocked&&progression.modeUnlocked('soccer')?'soccer':null;
  prepareStageIntro();
  mode='endlessShift';endlessShiftTime=0;endlessShiftSpawned=false;
- endlessBackgroundWait=0;window.ZZStageArt?.load?.(stageArtForWave(wave+1));prepareStageArt(wave+1);
+ endlessBackgroundWait=0;
  releaseInput();
  // Clear old-stage pickups, buffs, rockets, and all extra balls.
  clearSkills(true);resetBalls();junk=[];bossTrashShots.length=0;itemPickupFX=[];
@@ -3110,10 +3110,9 @@ function beginClear(){
  const locked=progression?.modeUnlocked?Object.keys(MODE_UNLOCK_GUIDE).filter(id=>!progression.modeUnlocked(id)):[];
  const awarded=window.ZZProgression?.grant?.('wave',wave,10,selectedHero);
  stageUnlockPending=awarded?locked.find(id=>progression.modeUnlocked(id))||null:null;
- mode='clearing';clearTime=0;clearBurst=0;items=[];itemBirths?.clear();
- // Begin downloading only the next campaign background at STAGE CLEAR.
- // The 2.8s result celebration is the loading/decoding window.
- if(wave<50){window.ZZStageArt?.load?.(stageArtForWave(wave+1));prepareStageArt(wave+1)}
+ mode='clearing';clearTime=0;clearTextTime=0;clearBurst=0;items=[];itemBirths?.clear();
+ // Keep this celebration and the final corpse entirely free of next-stage
+ // requests; the loading cover owns all heavy preparation after the result.
  for(const b of balls)retireBall(b,'clear');
  balls=[];junk=[];bossTrashShots.length=0;rockets=[];for(const p of citizens)p.shooting=0;
  active={};score+=500;cheerTime=3;if(!window.ZZAudioDirector)sfx('wave');feedback('wave');
@@ -3202,6 +3201,65 @@ function showCampaignComic(){
  if(screenFX)void screenFX.cover(false,'comic').then(mount);else mount();
 }
 
+// One next-stage transaction after the result/last death and unlock notice.
+// Only the selected next scene is prepared, and only after the complete
+// loading cover is visibly painted. The result can finish at full speed.
+let nextStageLoad=null;
+function beginNextStageLoading(endless){
+ if(nextStageLoad)return;
+ const request=nextStageLoad={number:wave+1,previousWave:wave,gameMode:runMode,endless,scene:mode,shown:false,plan:null,elapsed:0};
+ const loader=window.ZZModeLoading,screenFX=window.ZZScreenFX;
+ const current=()=>nextStageLoad===request&&wave===request.previousWave&&runMode===request.gameMode;
+ const load=()=>{
+  window.ZZStageArt?.load?.(stageArtForWave(request.number));
+  request.plan=prepareStageArt(request.number,request.gameMode,true);
+ };
+ const complete=(covered=false)=>{
+  if(!current())return;
+  nextStageLoad=null;waitingForStart=false;mode=request.scene;
+  if(request.endless){
+   endlessShiftSpawned=true;refillEndlessWave();
+   if(covered)void screenFX?.reveal?.();
+  }else{
+   advanceStage(covered);
+   if(covered&&!campaignComicSession)void screenFX?.reveal?.();
+  }
+ };
+ request.complete=complete;
+ const busy=()=>!!(window.ZZStageArt?.loading?.[stageArtForWave(request.number)]||nextBossArtLoading(request.number)||preparedArtLoading(request.plan));
+ request.busy=busy;
+ // The compatibility/headless path honors the same timing and asset gate
+ // without requiring the illustrated cover API.
+ if(!loader?.whenShown||!loader.open(runMode)){
+  load();if(!busy())complete();return;
+ }
+ mode='stageLoading';waitingForStart=true;releaseInput();keys={};
+ void (async()=>{
+  const shown=await loader.whenShown();
+  if(!current())return;
+  request.shown=shown===true;loader.phase(18);
+  load();loader.phase(52);
+  const deadline=Date.now()+20000;
+  while(current()&&Date.now()<deadline&&busy())await new Promise(r=>setTimeout(r,25));
+  if(!current())return;
+  loader.phase(92);await loader.finish();
+  if(current())complete(!!screenFX);
+ })().catch(error=>{
+  if(!current())return;
+  console.warn('Next stage loading:',error);loader.close();
+  // Existing offline artwork fallback remains available; never strand a run.
+  if(!request.plan)load();
+  complete(false);
+ });
+}
+function pollNextStageFallback(dt){
+ if(!nextStageLoad||mode==='stageLoading')return false;
+ const request=nextStageLoad;
+ if(wave!==request.previousWave||runMode!==request.gameMode){nextStageLoad=null;return false;}
+ request.elapsed+=dt;
+ if(!request.busy()||request.elapsed>=20)request.complete();
+ return true;
+}
 let stageWipePending=false;
 function advanceStage(){
  const covered=arguments[0]===true,screenFX=window.ZZScreenFX;
@@ -3248,22 +3306,10 @@ function updateEndlessShift(dt){
   const id=stageUnlockPending;stageUnlockPending=null;
   if(showStageModeUnlock(id))return;
  }
- if(!endlessShiftSpawned&&endlessShiftTime+dt>=ENDLESS_SHIFT_SPAWN_AT&&
-    (window.ZZStageArt?.loading?.[stageArtForWave(wave+1)]||
-     nextBossArtLoading(wave+1)||preparedArtLoading(preparedStage))&&endlessBackgroundWait<18){
-  endlessShiftTime=ENDLESS_SHIFT_SPAWN_AT;
-  endlessBackgroundWait+=dt;return;
- }
  endlessShiftTime+=dt;
  if(!endlessShiftSpawned&&endlessShiftTime>=ENDLESS_SHIFT_SPAWN_AT){
-  const screenFX=window.ZZScreenFX;
-  if(screenFX){
-   if(!stageWipePending){stageWipePending=true;const expected=wave;
-    void screenFX.swap(()=>{stageWipePending=false;if(mode==='endlessShift'&&wave===expected&&!endlessShiftSpawned){endlessShiftSpawned=true;refillEndlessWave();}},'play');
-   }
-   return;
-  }
-  endlessShiftSpawned=true;refillEndlessWave();
+  endlessShiftTime=ENDLESS_SHIFT_SPAWN_AT;
+  beginNextStageLoading(true);return;
  }
  if(endlessShiftTime>=ENDLESS_SHIFT_SECONDS-1e-6){
   mode='playing';endlessShiftTime=0;
@@ -3360,14 +3406,14 @@ function finishModeStart(selectedMode){
  waitingForStart=true;
  loader.finish().then(()=>{waitingForStart=false;startPrepared(selectedMode);if(!campaignComicSession)void window.ZZScreenFX?.reveal?.();}).catch(error=>{waitingForStart=false;loader.close();console.warn('Mode transition:',error);});
 }
-function startPrepared(selectedMode){window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y);resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
+function startPrepared(selectedMode){nextStageLoad=null;window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y);resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
 // Random signed upward launch angle on every serve; retain original ball speed.
 function backToSelection(){
  const covered=arguments[0]===true;
  if(mode!=='over'&&mode!=='paused')return;
  const screenFX=window.ZZScreenFX;
  if(covered!==true&&screenFX){if(screenFX.busy())return;const expected=mode;void screenFX.swap(()=>{if(mode===expected)backToSelection(true)},'return');return;}
- stageUnlockPending=null;
+ stageUnlockPending=null;nextStageLoad=null;
  // Leaving from pause ends this run; keep previously earned records.
  if(mode==='paused')window.ZZProgression?.finishRun?.(score,endlessSurvival,hero().id);
  if(mode==='paused'){
@@ -4113,7 +4159,8 @@ function advanceVisualQueue(queue,dt){
  return compactVisualQueue(queue,visualAlive);
 }
 function update(dt){
- if(mode==='stageComic'||mode==='stageNumber'||stageUnlockDialog?.open)return;
+ if(mode==='stageComic'||mode==='stageNumber'||mode==='stageLoading'||stageUnlockDialog?.open)return;
+ if(mode!=='paused'&&pollNextStageFallback(dt))return;
  // Visual FX can finish even while a final-ball loss freezes the game scene.
  if(mode!=='paused'){
   for(const f of ballVanish)f.t+=dt;
@@ -4138,18 +4185,15 @@ if(mode==='endlessShift'){updateEndlessShift(dt);return}
 if(mode==='playing'){killTimer=Math.max(0,killTimer-dt);if(!killTimer)killCombo=0;comboPop=Math.max(0,comboPop-dt);comboDisplayTime=Math.max(0,comboDisplayTime-dt)}
 updateCrowd(dt);updateEmergencySupport(dt);
 if(mode==='clearing'){
- clearTime+=dt;clearBurst+=dt;car+=(225-car)*Math.min(1,dt*3);
+ clearTime+=dt;if(!enemyDeaths.some(d=>!d.done))clearTextTime+=dt;clearBurst+=dt;car+=(225-car)*Math.min(1,dt*3);
  if(fxEnabled&&clearBurst>.22){clearBurst=0;burst(35+Math.random()*380,160+Math.random()*200,['#ffe97a','#8df3c8','#f9a2de'][Math.floor(Math.random()*3)],14)}
- if(clearTime>=2.8){
+ if(clearTime>=2.8&&clearTextTime>=1.25){
   if(stageUnlockPending){
    const id=stageUnlockPending;stageUnlockPending=null;
    if(showStageModeUnlock(id))return;
   }
-  // Wait for the specifically requested scene, with a bounded fallback
-  // to avoid softlock when the network stops responding.
-  const loading=wave<50&&
-    (window.ZZStageArt?.loading?.[stageArtForWave(wave+1)]||nextBossArtLoading(wave+1)||preparedArtLoading(preparedStage));
-  if(!loading||clearTime>=20.8)advanceStage();
+  if(enemyDeaths.some(d=>!d.done))return;
+  if(wave>=50)advanceStage();else beginNextStageLoading(false);
  }
  return;
 }
@@ -4309,7 +4353,7 @@ function updateStageBackground(dt){
  const art=window.ZZStageArt;
  if(previousArtIndex<0||!art?.ready?.[stageArtIndex])return;
  stageArtBlend=Math.min(1,stageArtBlend+dt/STAGE_FADE_SECONDS);
- if(stageArtBlend>=1){previousArtIndex=-1;art.retain?.(stageArtIndex,(mode==='clearing'&&wave<50||mode==='endlessShift'&&!endlessShiftSpawned)?stageArtForWave(wave+1):-1);}
+ if(stageArtBlend>=1){previousArtIndex=-1;art.retain?.(stageArtIndex,-1);}
 }
 function background(){
  if(stageArtIndex!==stageArtForWave(wave))setStageBackground();
@@ -6168,7 +6212,7 @@ function frame(t){
  if(window.ZZSoccerFrameActive?.()){last=t;requestAnimationFrame(frame);return;}
  // A captured cinematic shot is composited by the browser. No hidden game
  // drawing or simulation while controls are deliberately unavailable.
- if(window.ZZScreenFX?.snapshotPlaying?.()){last=t;music();requestAnimationFrame(frame);return;}
+ if(window.ZZScreenFX?.snapshotPlaying?.()||mode==='stageLoading'){last=t;music();requestAnimationFrame(frame);return;}
  // Keep game time at real pace on busy frames, with bounded collision steps.
  const rawElapsed=last?Math.max(0,(t-last)/1000):0;
  const elapsed=Math.min(.10,rawElapsed);
