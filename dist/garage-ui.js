@@ -8,11 +8,18 @@
  const slots=['무기','공','차량'];
  const styles=["균형형 · 안정적인 코너 수비","민첩한 이동 · 정타 넉백 · 스킬 +8%","묵직한 타격 · 2회 리턴마다 연쇄 충격","넓은 반사각 · 벽 반사 후 연쇄 타격","최고 공 속도 · 3번째 리턴 프리즘 강타","스킬 +45% · 중첩 공격 최대 +32%","연속 리턴 속도 최대 +20%","약해진 적 마무리 · 보스 추가 피해","5회 타격마다 광역 넉백","최고 이동 속도 · 투사체 회피 가속","가장 넓은 수비 · 높은 체력과 내성"];
  let activePart=system.parts[0],tab='parts',frame=0;
- // The first three survivors belong to the player from the start.
- // The tow mechanic joins the reel only after the radio actually recruits them.
+ // Crane ownership is append-only in the saved inventory: use acquisition
+ // order for presentation without changing the indexed gameplay/equipment roster.
  function availableHeroes(){
-  if(system.requiresCraneOwnership?.()||system.craneEnabled?.()){const data=progress.garage();return HEROES.map((_,i)=>i).filter(i=>system.isOwned(i,data));}
-  return HEROES.map((_,i)=>i).filter(i=>i!==3||progress.garage().mechanic);
+  const data=progress.garage();
+  if(system.requiresCraneOwnership?.()||system.craneEnabled?.()){
+   const owned=HEROES.map((_,i)=>i).filter(i=>system.isOwned(i,data));
+   const acquired=Array.isArray(data?.craneOwned)?data.craneOwned.map(id=>HEROES.findIndex(h=>h.id===id)):[];
+   const ace=HEROES.findIndex(h=>h.id==='ace');
+   // Old saves with no recorded order fall back to stable roster order.
+   return [...new Set([ace,...acquired,...owned])].filter(i=>owned.includes(i));
+  }
+  return HEROES.map((_,i)=>i).filter(i=>i!==3||data.mechanic);
  }
  const btn=(action,label,disabled=false)=>'<button type="button" data-action="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
  const artIndex={grip:0,wide:1,cushion:2,heavy:3,steer:4,filter:5,nut:6,ticket:7,radio:8};
@@ -210,8 +217,8 @@
   const heroScreen=()=>['selection','results'].includes($('overlay')?.dataset?.screen);
 
   // Five visible positions, plus one offscreen handoff on either side.
-  // Slots are virtual; with fewer than five owned heroes the wheel cycles
-  // existing heroes, and automatically shows five distinct once recruited.
+  // Slots are virtual but finite: offsets outside the owned roster are empty.
+  // A newly recruited hero fills a new slot, never a repeated portrait.
   let proxies=[];
   function ensureFiveReel(){
    if(!fiveReel)return;
@@ -251,9 +258,15 @@
    if(!count)return;
    for(const node of proxies){
     const offset=Number(node.dataset.reelOffset);
-    const hero=heroes[((Math.max(0,origin)+offset)%count+count)%count];
-    const source=$('hero-'+hero);
-    if(!source)continue;
+    const at=Math.max(0,origin)+offset,hero=heroes[at];
+    const source=at>=0&&at<count?$('hero-'+hero):null;
+    if(!source){
+     node.hidden=true;node.innerHTML='';delete node.dataset.reelHero;
+     node.dataset.reelFocus='false';node.style.opacity='0';node.style.pointerEvents='none';
+     node.setAttribute('aria-hidden','true');node.setAttribute('aria-current','false');node.tabIndex=-1;
+     continue;
+    }
+    node.hidden=false;node.setAttribute('aria-hidden','false');
     const markup=heroReelCardMarkup(hero,source);
     if(node.dataset.reelHero!==String(hero)||node.innerHTML!==markup){
      node.innerHTML=markup;
@@ -278,6 +291,7 @@
     ensureFiveReel();
     const width=surface()?.clientWidth||320;
     for(const node of proxies){
+     if(node.hidden)continue;
      const offset=Number(node.dataset.reelOffset);
      const relative=offset-progress,distance=Math.abs(relative);
      const first=Math.min(1,distance),second=Math.min(1,Math.max(0,distance-1));
@@ -300,9 +314,7 @@
     const id=itemHero(node),at=heroes.indexOf(id);
     if(at<0){node.style.display='none';continue}
     node.style.display='';
-    let relative=at-(origin<0?0:origin)-progress;
-    while(relative>count/2)relative-=count;
-    while(relative< -count/2)relative+=count;
+    const relative=at-(origin<0?0:origin)-progress;
     const distance=Math.abs(relative),side=Math.min(1,distance);
     const visible=distance<1.28;
     const scale=1-.30*side,turn=-relative*13;
@@ -315,21 +327,43 @@
     node.dataset.reelFocus=distance<.49?'true':'false';
    }
   }
-  function refresh(){if(pointer===null&&coast===0){if(fiveReel)syncFiveReel();paint(0)}}
+  function bounds(){
+   const heroes=roster(),origin=Math.max(0,heroes.indexOf(current()));
+   return [-Math.min(3,origin),Math.max(0,Math.min(3,heroes.length-1-origin))];
+  }
+  function clampTarget(target){
+   const [low,high]=bounds();return Math.max(low,Math.min(high,target));
+  }
+  function dragProgress(raw){
+   const [low,high]=bounds();
+   // A small elastic pull at either end, capped to 28% of a card step:
+   // never reveal a repeated card or let a single-card reel fly off center.
+   const elastic=excess=>.28*(1-Math.exp(-excess/.7));
+   return raw<low?low-elastic(low-raw):raw>high?high+elastic(raw-high):raw;
+  }
+  function syncArrows(){
+   const heroes=roster(),at=Math.max(0,heroes.indexOf(current()));
+   for(const arrow of surface()?.querySelectorAll?.('[data-step]')||[]){
+    arrow.hidden=heroes.length<=1;
+    arrow.disabled=Number(arrow.dataset.step)<0?at===0:at>=heroes.length-1;
+   }
+  }
+  function refresh(){if(pointer===null&&coast===0){if(fiveReel)syncFiveReel();syncArrows();paint(0)}}
   function stop(){cancelAnimationFrame(coast);coast=0;progressUnits=0;paint(0)}
   function commit(target){
    const heroes=roster(),at=indexOf(current());
    if(!heroes.length)return;
-   const id=heroes[(((at<0?0:at)+target)%heroes.length+heroes.length)%heroes.length];
+   const next=Math.max(0,Math.min(heroes.length-1,Math.max(0,at)+Math.round(target)));
+   const id=heroes[next];
    if(id!==current()){
     programmatic=true;
     try{select(id)}finally{programmatic=false}
    }
-   progressUnits=0;if(fiveReel)syncFiveReel();paint(0);
+   progressUnits=0;if(fiveReel)syncFiveReel();syncArrows();paint(0);
   }
   function snap(target){
    cancelAnimationFrame(coast);coast=0;
-   target=Math.max(-3,Math.min(3,target));
+   target=clampTarget(target);
    const from=progressUnits,dist=Math.abs(target-from);
    if(!dist||reduce()||typeof requestAnimationFrame!=='function'){commit(target);return}
    const duration=Math.max(170,Math.min(420,180+dist*105));
@@ -351,7 +385,6 @@
    stop();pointer=e.pointerId;
    startX=lastX=e.clientX;startY=e.clientY??0;lastTime=e.timeStamp??0;
    dragged=false;vertical=false;velocity=0;
-   root.setPointerCapture?.(pointer);
   });
   root.addEventListener('pointermove',e=>{
    if(pointer!==e.pointerId||vertical)return;
@@ -359,17 +392,21 @@
    if(!dragged&&Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.2){
     vertical=true;progressUnits=0;paint(0);return;
    }
-   if(Math.abs(dx)>7)dragged=true;
+   if(Math.abs(dx)>7&&!dragged){dragged=true;root.setPointerCapture?.(pointer);}
    if(!dragged)return;
    e.preventDefault?.();
    const dt=Math.max(8,(e.timeStamp??lastTime+16)-lastTime);
    velocity=velocity*.52+((e.clientX-lastX)/dt)*.48;
    lastX=e.clientX;lastTime=e.timeStamp??lastTime+16;
    // 1:1 finger tracking. Do NOT mutate selectedHero or innerHTML while swiping.
-   progressUnits=Math.max(-3.2,Math.min(3.2,-dx/stride()));
+   progressUnits=dragProgress(-dx/stride());
    paint(progressUnits);
   });
   function release(e){
+   // Touch implicitly captures the originating card. When the drag threshold
+   // transfers capture to the reel root, its descendant's lostpointercapture
+   // bubbles here before the next move. That is not the end of this gesture.
+   if(e.type==='lostpointercapture'&&e.target!==root)return;
    if(pointer!==e.pointerId)return;
    pointer=null;
    if(vertical){progressUnits=0;paint(0);return}
@@ -378,7 +415,7 @@
    if(Math.abs(dx)>7)dragged=true;
    if(!dragged){progressUnits=0;paint(0);return}
    lastSwipe=e.timeStamp??0;
-   progressUnits=Math.max(-3.2,Math.min(3.2,-dx/stride()));
+   progressUnits=dragProgress(-dx/stride());
    const projected=progressUnits-Math.max(-.85,Math.min(.85,velocity*140/stride()));
    let target=Math.round(projected);
    // A deliberate half-card drag changes once; a tiny move returns to center.
@@ -398,15 +435,13 @@
   root.addEventListener('click',e=>{
    if(programmatic||!enabled())return;
    const arrow=e.target.closest('[data-step]');
-   if(arrow){stop();snap(Number(arrow.dataset.step));return}
+   if(arrow){if(!arrow.disabled&&!arrow.hidden){stop();snap(Number(arrow.dataset.step));}return}
    const card=e.target.closest('[data-reel-hero],.hero-card');
-   if(!card)return;
+   if(!card||card.hidden)return;
    if(lastSwipe>=0&&Number.isFinite(e.timeStamp)&&e.timeStamp>=lastSwipe&&e.timeStamp-lastSwipe<350){
     e.preventDefault?.();e.stopImmediatePropagation?.();lastSwipe=-1;return;
    }
-   // Proxies are virtual slots: tapping either of the two side positions
-   // uses that exact offset, not the shortest hero-ID distance (which would
-   // jump in a 3-character looping roster).
+   // A side card uses its exact finite offset in the acquired roster.
    if(fiveReel&&card.dataset.reelOffset!==undefined){
     const offset=Number(card.dataset.reelOffset);
     if(offset!==0){stop();snap(offset)}
@@ -415,10 +450,7 @@
    // Tapping a rear card is equivalent to spinning it to the center.
    const at=indexOf(itemHero(card)),currentAt=indexOf(current());
    if(at>=0&&currentAt>=0&&at!==currentAt){
-    let delta=at-currentAt;
-    const count=roster().length;
-    if(delta>count/2)delta-=count;
-    if(delta< -count/2)delta+=count;
+    const delta=at-currentAt;
     // Main menu's native button handler has already updated selectedHero;
     // garage cards are divs, so they need the selection callback here.
     if(selector==='.garage-driver')snap(delta);
@@ -430,7 +462,7 @@
    e.preventDefault();e.stopPropagation();stop();snap(e.key==='ArrowLeft'?-1:1);
   });
   if(fiveReel)syncFiveReel();
-  paint(0);
+  syncArrows();paint(0);
   window.addEventListener?.('resize',refresh);
   // Main selector may start hidden before the title fades out.
   // Its visible width must reflow on reveal, not stay at the hidden 0px stride.

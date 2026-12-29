@@ -1,0 +1,27 @@
+name: Owned character bounded carousel QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/garage-ui.js'
+      - 'dist/garage.css'
+      - 'dist/index.html'
+      - 'tests/hero-bounded-acquisition-reel-v747-browser.py'
+      - '.github/workflows/hero-bounded-reel-v747.yml'
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/hero-bounded-acquisition-reel-v747-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bounded-reel-proof
+          path: bounded-reel-proof

@@ -2557,3 +2557,11 @@ html.landscape-game #overlay[data-screen="selection"]>#endless{
  align-self:flex-start!important;
  font:900 clamp(10px,calc(13px * var(--ui-scale,1)),14px)/1.15 Arial,'Noto Sans KR',sans-serif!important;
 }
+
+/* Finite owned-character selector: no arrows for the single starting hero.
+   At either end the blocked direction is dimmed, while the card still has a
+   short elastic pull and returns to its centered rest position. */
+#overlay[data-screen] #heroes .hero-options .reel-arrow[hidden],
+#garage-dialog .garage-driver .reel-arrow[hidden]{display:none!important}
+#overlay[data-screen] #heroes .hero-options .reel-arrow:disabled,
+#garage-dialog .garage-driver .reel-arrow:disabled{opacity:.28!important;cursor:default}

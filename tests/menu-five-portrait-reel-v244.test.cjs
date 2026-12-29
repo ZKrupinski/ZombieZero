@@ -41,13 +41,13 @@ vm.createContext(app);vm.runInContext(ui,app);
 assert.equal(stage.children.length,7,'7 stable virtual cells support up to five visible plus 2 buffer');
 assert.equal(heroes.dataset.fiveReel,'true','main only uses virtual slots');
 const at=offset=>stage.children.find(n=>Number(n.dataset.reelOffset)===offset);
-for(let i=-2;i<=2;i++){
- const node=at(i);assert(node&&Number(node.style.opacity)>0,'all five card positions visible at offset '+i);
- assert(node.innerHTML,'all five contain actual owned hero resources');
+for(let i=0;i<=2;i++){
+ const node=at(i);assert(node&&!node.hidden&&Number(node.style.opacity)>0,'owned positions visible at offset '+i);
+ assert(node.innerHTML,'every visible position contains actual owned resources');
 }
 assert.equal(at(0).dataset.reelHero,'0');
-assert.deepEqual([-2,-1,0,1,2].map(n=>at(n).dataset.reelHero),['1','2','0','1','2'],
- 'three owned characters wrap through five visible slots rather than showing fake characters');
+assert.deepEqual([-2,-1,0,1,2].map(n=>at(n).dataset.reelHero),[undefined,undefined,'0','1','2'],
+ 'three owned characters appear once, with empty slots before the beginning');
 // During a swipe, no transient pass-through card may flash the selected border.
 const selectedBorders=()=>stage.children.filter(node=>node.dataset.reelFocus==='true')
  .map(node=>Number(node.dataset.reelOffset));
@@ -68,14 +68,16 @@ events.click({timeStamp:900,target:{closest:sel=>sel==='[data-step]'?{dataset:{s
 assert.equal(app.selectedHero,1,'arrow advances selected hero');
 assert.equal(at(0).dataset.reelHero,'1','center card synchronizes after selection');
 assert(identity.every((node,i)=>stage.children[i]===node),'buttons never rebuild virtual cards');
-const tapped=at(2);
+const tapped=at(1);
 events.click({timeStamp:1200,target:{closest:sel=>sel==='[data-step]'?null:sel==='[data-reel-hero],.hero-card'?tapped:null}});
-assert.equal(app.selectedHero,0,'tapping second-right virtual card travels exactly two slots');
-assert.equal(at(0).dataset.reelHero,'0','second-right tap resolves to focused survivor');
+assert.equal(app.selectedHero,2,'tapping the right virtual card travels one slot');
+assert.equal(at(0).dataset.reelHero,'2','last owned hero centered');
+assert(at(1).hidden,'no duplicate beyond the end');
 gameData.mechanic=true;
 app.window.ZZRefreshHeroReel();
-assert.equal(at(-2).dataset.reelHero,'2','newly recruited fourth survivor joins five-slot cycle');
-assert.equal(at(2).dataset.reelHero,'2','four owned portraits still wrap naturally');
+assert.equal(at(-2).dataset.reelHero,'0','first survivor still accessible');
+assert.equal(at(1).dataset.reelHero,'3','newly recruited fourth survivor joins the end');
+assert(at(2).hidden,'no repeated slot beyond new last survivor');
 assert(css.includes('width:41%!important'),'main cards are genuinely tall portrait windows, not old 68%');
 assert(css.includes('data-five-reel="true"'),'original button frames are hidden only while the five-slot menu is active');
 assert(css.includes('#overlay[data-screen="results"] #heroes[data-five-reel="true"]'),'game-over selection uses the same real virtual cards');
@@ -88,4 +90,4 @@ assert(css.includes('background:transparent!important')&&css.includes('border:0!
 assert(css.includes('assets/ui/main-dock.webp'),'approved original bitmap dock icons retained');
 assert(/garage\.css\?v=(12-v244-five-portrait-dock|13-v245-clear-top-centered-icons|14-v248-complete-hero-cards|15-v254-gameover-reel)/.test(html)&&/garage-ui\.js\?v=(10-v244-five-portrait|11-v247-stable-border-focus|12-v248-complete-hero-cards|13-v254-gameover-reel|14-v310-scroll-stability)/.test(html));
 assert(/v24[4-7]-(five-portrait-no-dock-box|clear-top-centered-icons|stable-border-focus)/.test(sw),'mobile PWA cache refreshed');
-console.log('PASS v244: five mounted portrait windows, 3/4-owned wrap, arrows & second-card tap, unchanged game-over, larger top logo and boxless icon dock.');
+console.log('PASS v244: five mounted portrait windows, 3/4-owned bounded navigation, arrows & side-card tap, unchanged game-over, larger top logo and boxless icon dock.');

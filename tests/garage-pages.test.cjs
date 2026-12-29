@@ -21,11 +21,13 @@ assert.match(body.innerHTML,/data-selected-hero="0"/,'the first owned survivor i
 assert(!body.innerHTML.includes('data-driver="3"'));
 const click=dataset=>body.onclick({target:{closest:()=>({dataset})}});
 const arrow=dir=>body.events.click({target:{closest:()=>({dataset:{step:String(dir)}})}});
-arrow(-1);assert.match(body.innerHTML,/data-selected-hero="2"/);
-arrow(1);assert.match(body.innerHTML,/data-selected-hero="0"/);
-data.mechanic=true;arrow(-1);assert.match(body.innerHTML,/data-selected-hero="3"/);
+arrow(-1);assert.match(body.innerHTML,/data-selected-hero="0"/);
+arrow(1);assert.match(body.innerHTML,/data-selected-hero="1"/);
+arrow(1);assert.match(body.innerHTML,/data-selected-hero="2"/);
+arrow(1);assert.match(body.innerHTML,/data-selected-hero="2"/);
+data.mechanic=true;arrow(1);assert.match(body.innerHTML,/data-selected-hero="3"/);
 assert.equal((body.innerHTML.match(/class="garage-reel-card"/g)||[]).length,4,'recruited mechanic joins mounted reel');
-arrow(1);data.mechanic=false;
+arrow(-1);arrow(-1);arrow(-1);data.mechanic=false;
 const pointer=(type,x,t)=>body.events[type]({type,button:0,pointerId:1,clientX:x,timeStamp:t,target:{closest:sel=>sel==='.garage-driver'}});
 pointer('pointerdown',180,0);
 const mountedBefore=body.innerHTML;
