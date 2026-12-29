@@ -1,30 +1,25 @@
-# Android test APK signing continuity
+# Zombie ZERO stable Android test APK
 
-The Android launcher label is **Zombie ZERO**. The existing application ID
-`com.rebeltree.zombieballs` must not change: Android's update path and local
-game data depend on both application ID and certificate. The historical
-`android-test-latest/ZOMBIE-BALLS-debug.apk` asset name is retained for old links.
+User approved a new fixed-signature test app when the older test identities
+could not be recovered. Launcher label: **Zombie ZERO**. New application ID:
+`com.rebeltree.zombiezero.test`. Java namespace remains unchanged. This is a
+separate app sandbox; saved data in `com.rebeltree.zombieballs` and
+`com.rebeltree.zombieballs.qa` is not automatically transferred. Do not uninstall
+or overwrite those legacy apps.
 
-Current public test identities:
-- Regular v738: certificate SHA-256 `555daa38ca6f6072f5b4564ee757548d1ee9ede4a5171a4ed4a1a3aeaad11dc8`.
-- Separate QA v744: certificate SHA-256 `11d683d7c4660933cf9e79f1ff9730bac7938fc4b245bdb2da9a4ad7206e422d`.
+Stable link after deployment:
+https://github.com/ZKrupinski/ZombieZero/releases/download/android-stable-latest/Zombie-ZERO.apk
 
-Both old and recent CI jobs reported the same debug signing cache hit, but
-assembled APK certificate digests differed. The build now exports the restored
-keystore's public certificate digest, explicitly signs with that key if Gradle
-produced a different signer, and verifies the final APK certificate and app
-label. The publisher checks package, version and signer against the previous
-regular release before replacing it.
+The CI build uses the dedicated private PKCS12 test signing key from repository
+Actions secrets `ZZ_ANDROID_STABLE_KEYSTORE_B64` and
+`ZZ_ANDROID_STABLE_KEYSTORE_PASSWORD`. The public certificate SHA-256 is pinned
+in `native/android-shell/stable-test.cert.sha256`. No signing key is generated on
+a cache miss. PR checks use only an ephemeral fixture signer, and never upload a
+public APK. Main fails closed unless the restored private key matches the pinned
+public certificate. Explicit APK re-signing avoids Gradle's temporary debug key.
+Publisher checks APK hash, pinned public signer, label, package ID, source commit
+and monotonic version against the preceding stable release before replacing it.
+Legacy rolling and QA tags are untouched. This is not a Play Store signing key.
 
-No new key is generated if the old cache is missing; a different certificate
-is not an update. Cache is not durable backup. A repository maintainer can
-privately restore the *existing matching Android debug keystore* through the
-repository Actions secret `ZZ_ANDROID_TEST_KEYSTORE_B64` (base64 of the existing
-keystore with its original standard debug password/alias). The public digest
-must match one of the validated identities above. Never place a keystore or
-credential in Git, artifacts, logs, or messages. Do not use these debug keys
-for Play Store production signing.
-
-If the regular signing certificate cannot be recovered, retain the previous
-APK and its data. Do not ask players to delete the installed app; QA is a
-separate package and does not import the regular app's saves automatically.
+Keep the encrypted PKCS12 and password separately backed up through trusted
+private storage; never put the key/password in Git, logs, artifacts, or chat.

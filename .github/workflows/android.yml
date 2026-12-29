@@ -1,4 +1,4 @@
-name: Build ZOMBIE BALLS Android APK
+name: Build Zombie ZERO Android APK
 on:
   push:
     branches: [main]
@@ -18,9 +18,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 concurrency:
-  group: zombie-balls-android-debug
+  group: zombie-zero-android-stable
   cancel-in-progress: false
 jobs:
   build:
@@ -66,7 +65,7 @@ jobs:
           python prepare.py web
           node --check www/game.js
           npx cap add android
-          python prepare.py android
+          ZZ_ANDROID_STABLE=1 python prepare.py android
           npx cap sync android
       - name: Test Gradle retry handling
         run: bash native/android-shell/gradle-retry.test.sh
@@ -74,113 +73,61 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-provider: basic
-      - name: Check available signing cache metadata
+      - name: Verify APK signing helper
+        run: bash native/android-shell/sign-test-apk.test.sh
+      - name: Select dedicated test signer
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          # Metadata only; never download or print a signing key through the API.
-          gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100&key=zombie-balls-android-debug-signing-v1" --jq '.actions_caches[] | {key, ref, created_at, last_accessed_at, size_in_bytes, version}'
-      # Debug test key only. Never let a cache miss mint a replacement identity.
-      # A privately backed-up original key can be restored from a repository secret.
-      - name: Restore existing test signing key
-        id: restore-test-key
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: zombie-balls-android-debug-signing-v1
-      - name: Select persistent test signer
-        env:
-          ZZ_ANDROID_TEST_KEYSTORE_B64: ${{ secrets.ZZ_ANDROID_TEST_KEYSTORE_B64 }}
-          ZZ_RESTORED_TEST_KEY: ${{ steps.restore-test-key.outputs.cache-hit }}
+          KEY_B64: ${{ secrets.ZZ_ANDROID_STABLE_KEYSTORE_B64 }}
+          KEY_PASSWORD: ${{ secrets.ZZ_ANDROID_STABLE_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
-          key="$RUNNER_TEMP/zz-test-signing/debug.keystore"
+          key="$RUNNER_TEMP/zz-stable-signing/key.p12"
           mkdir -p "$(dirname "$key")"
-          if [[ -n "${ZZ_ANDROID_TEST_KEYSTORE_B64:-}" ]]; then
-            printf '%s' "$ZZ_ANDROID_TEST_KEYSTORE_B64" | base64 --decode > "$key"
-          elif [[ "$ZZ_RESTORED_TEST_KEY" == true && -s "$HOME/.android/debug.keystore" ]]; then
-            cp "$HOME/.android/debug.keystore" "$key"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # An ephemeral PR-only key verifies the real signing path without
+            # disclosing release test signing secrets or publishing any APK.
+            export ZZ_STABLE_SIGNING_PASSWORD="$(openssl rand -hex 32)"
+            echo "::add-mask::$ZZ_STABLE_SIGNING_PASSWORD"
+            keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass:env ZZ_STABLE_SIGNING_PASSWORD -keypass:env ZZ_STABLE_SIGNING_PASSWORD -alias zombie-zero-test -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Ephemeral CI test only'
+            expected="$(bash native/android-shell/sign-test-apk.sh fingerprint "$key")"
           else
-            echo "::error::Existing test signing key unavailable; no new identity generated."
-            exit 1
+            # A cache miss is never a reason to create a new signing identity.
+            test -n "${KEY_B64:-}" && test -n "${KEY_PASSWORD:-}" || { echo "::error::Stable APK signing secrets missing; no release generated."; exit 1; }
+            export ZZ_STABLE_SIGNING_PASSWORD="$KEY_PASSWORD"
+            printf '%s' "$KEY_B64" | base64 --decode > "$key"
+            expected="$(tr -d '[:space:]' < native/android-shell/stable-test.cert.sha256)"
           fi
-          test -s "$key"
-          fingerprint="$(bash native/android-shell/sign-test-apk.sh fingerprint "$key")"
-          echo "Restored test certificate SHA-256: $fingerprint"
-          # Existing regular v738 and QA v744 public certificate fingerprints.
-          # Any unknown signing identity must stop; it cannot update either app.
-          case "$fingerprint" in
-            555daa38ca6f6072f5b4564ee757548d1ee9ede4a5171a4ed4a1a3aeaad11dc8|11d683d7c4660933cf9e79f1ff9730bac7938fc4b245bdb2da9a4ad7206e422d) ;;
-            *) echo "::error::Unrecognized test signing identity; preserve existing APK releases."; exit 1 ;;
-          esac
-          printf 'ZZ_TEST_KEYSTORE=%s\nZZ_TEST_CERT=%s\n' "$key" "$fingerprint" >> "$GITHUB_ENV"
-      - name: Verify APK signing helper
-        run: bash native/android-shell/sign-test-apk.test.sh
+          actual="$(bash native/android-shell/sign-test-apk.sh fingerprint "$key")"
+          [[ "$actual" == "$expected" && "$actual" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Stable signing identity differs from pinned certificate."; exit 1; }
+          echo "Verified public test certificate SHA-256: $actual"
+          printf 'ZZ_TEST_KEYSTORE=%s\nZZ_TEST_CERT=%s\nZZ_STABLE_SIGNING_PASSWORD=%s\n' "$key" "$actual" "$ZZ_STABLE_SIGNING_PASSWORD" >> "$GITHUB_ENV"
       - name: Assemble and verify APK
         working-directory: native/android-shell/android
         run: |
+          set -euo pipefail
           chmod +x gradlew
           bash ../gradle-retry.sh ./gradlew --no-daemon --build-cache assembleDebug
           apk=app/build/outputs/apk/debug/app-debug.apk
           test -s "$apk"
           mkdir -p ../../../android-artifacts
-          # Re-sign explicitly with the restored certificate, independent of Gradle's
-          # signing configuration/build cache. Preserve the original package and saves.
-          bash ../sign-test-apk.sh sign "$ZZ_TEST_KEYSTORE" "$ZZ_TEST_CERT" "$apk" ../../../android-artifacts/ZOMBIE-BALLS-debug.apk
-          published=../../../android-artifacts/ZOMBIE-BALLS-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$published" | grep -F "application-label:'Zombie ZERO'"
+          published=../../../android-artifacts/Zombie-ZERO.apk
+          bash ../sign-test-apk.sh sign "$ZZ_TEST_KEYSTORE" "$ZZ_TEST_CERT" "$apk" "$published"
+          sdk="$ANDROID_HOME/build-tools/35.0.0"
+          badging="$("$sdk/aapt" dump badging "$published")"
+          grep -F "package: name='com.rebeltree.zombiezero.test'" <<<"$badging"
+          grep -F "application-label:'Zombie ZERO'" <<<"$badging"
+          grep -F "versionCode='$GITHUB_RUN_NUMBER'" <<<"$badging"
           unzip -l "$published" | grep -F 'assets/public/index.html'
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" > ../../../android-artifacts/build-info.txt
-          (cd ../../../android-artifacts && sha256sum ZOMBIE-BALLS-debug.apk > SHA256SUMS.txt)
-      - name: Build side-by-side QA app if regular APK cannot update previous signer
-        working-directory: native/android-shell/android
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          sdk="$ANDROID_HOME/build-tools/35.0.0"
-          mkdir -p /tmp/zz-previous-apk
-          signer() { "$sdk/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
-          current="$(signer ../../../android-artifacts/ZOMBIE-BALLS-debug.apk)"
-          test -n "$current"
-          code() { "$sdk/aapt" dump badging "$1" | sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p"; }
-          current_code="$(code ../../../android-artifacts/ZOMBIE-BALLS-debug.apk)"
-          [[ "$current_code" =~ ^[0-9]+$ ]]
-          previous=""; previous_code=""
-          if gh release download android-test-latest --pattern ZOMBIE-BALLS-debug.apk --dir /tmp/zz-previous-apk; then
-            previous="$(signer /tmp/zz-previous-apk/ZOMBIE-BALLS-debug.apk)"
-            previous_code="$(code /tmp/zz-previous-apk/ZOMBIE-BALLS-debug.apk)"
-          fi
-          if [[ -n "$previous" && "$current" == "$previous" && "$previous_code" =~ ^[0-9]+$ && "$current_code" -ge "$previous_code" ]]; then
-            echo "Verified same certificate as the preceding rolling APK."
-            exit 0
-          fi
-          echo "Signing continuity unavailable; prepare an isolated QA app without touching regular app data."
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path('app/build.gradle')
-          s = p.read_text()
-          s, n = re.subn(r'applicationId\s+"com\.rebeltree\.zombieballs"', 'applicationId "com.rebeltree.zombieballs.qa"', s, count=1)
-          assert n == 1, "QA package must differ from the real game"
-          p.write_text(s)
-          p = Path('app/src/main/res/values/strings.xml')
-          s = re.sub(r'(<string name="(?:app_name|title_activity_main)">)[^<]+', r'\g<1>Zombie ZERO QA', p.read_text())
-          p.write_text(s)
-          PY
-          bash ../gradle-retry.sh ./gradlew --no-daemon --build-cache assembleDebug
-          qa=app/build/outputs/apk/debug/app-debug.apk
-          bash ../sign-test-apk.sh sign "$ZZ_TEST_KEYSTORE" "$ZZ_TEST_CERT" "$qa" ../../../android-artifacts/ZOMBIE-BALLS-QA.apk
-          signed_qa=../../../android-artifacts/ZOMBIE-BALLS-QA.apk
-          test "$("$sdk/aapt" dump badging "$signed_qa" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")" = com.rebeltree.zombieballs.qa
-          "$sdk/aapt" dump badging "$signed_qa" | grep -F "application-label:'Zombie ZERO QA'"
-          (cd ../../../android-artifacts && sha256sum ZOMBIE-BALLS-QA.apk > QA-SHA256SUMS.txt)
+          (cd ../../../android-artifacts && sha256sum Zombie-ZERO.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
-          name: ZOMBIE-BALLS-Android-APK
+          name: Zombie-ZERO-Android-APK
           path: android-artifacts/
           if-no-files-found: error
           retention-days: 30
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zz-stable-signing"

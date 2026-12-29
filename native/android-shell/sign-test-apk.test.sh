@@ -3,13 +3,14 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 temp="$(mktemp -d)"
 trap 'rm -rf "$temp"' EXIT
-key="$temp/test-only.keystore"
-keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Ephemeral Test' >/dev/null 2>&1
+key="$temp/fixture-only.p12"
+# This subprocess never changes the parent stable signing password.
+export ZZ_STABLE_SIGNING_PASSWORD="$(openssl rand -hex 24)"
+keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass:env ZZ_STABLE_SIGNING_PASSWORD -keypass:env ZZ_STABLE_SIGNING_PASSWORD -alias zombie-zero-test -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Ephemeral Test' >/dev/null 2>&1
 cert="$(bash "$here/sign-test-apk.sh" fingerprint "$key")"
 other="$(printf '%064d' 0)"
 [[ "$cert" =~ ^[0-9a-f]{64}$ && "$cert" != "$other" ]]
 if bash "$here/sign-test-apk.sh" fingerprint "$temp/missing" >/dev/null 2>&1; then exit 1; fi
-# Stub only the Android SDK boundary; certificate export above uses the real JDK.
 cat > "$temp/apksigner" <<'STUB'
 #!/bin/bash
 set -euo pipefail

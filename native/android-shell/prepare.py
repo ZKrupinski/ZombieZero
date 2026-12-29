@@ -121,6 +121,13 @@ def prepare_android():
         canvas.save(splash)
     gradle = APP / "build.gradle"
     text = gradle.read_text(encoding="utf-8")
+    # The new fixed-signature test app is deliberately a separate Android
+    # sandbox. Keep the existing Java namespace and other diagnostic app IDs.
+    if os.environ.get("ZZ_ANDROID_STABLE") == "1":
+        text, n = re.subn(r'applicationId\s+"com\.rebeltree\.zombieballs"',
+                          'applicationId "com.rebeltree.zombiezero.test"', text, count=1)
+        if n != 1:
+            raise RuntimeError("Missing original Android application ID")
     code = int(os.environ.get("GITHUB_RUN_NUMBER","1"))
     text,n = re.subn(r"\bversionCode\s+\d+",f"versionCode {code}",text,count=1)
     if n != 1:
