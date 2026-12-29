@@ -55,7 +55,9 @@ def pull(page,context,direction,touch,expect_resistance=True):
     else:
         page.mouse.move(x,y);page.mouse.down();page.mouse.move(end,y,steps=5)
     page.wait_for_timeout(60)
-    shift=card.evaluate("n=>Number(n.style.transform.match(/translate3d\\((-?\\d+\\.\\d+)px/)[1])")
+    sample=card.evaluate(r"n=>{const t=n.style.transform,m=t.match(/translate3d\(\s*(-?(?:\d+(?:\.\d+)?|\.\d+))px/);return {transform:t,shift:m?Number(m[1]):null}}")
+    shift=sample['shift']
+    assert isinstance(shift,(float,int)),sample
     if expect_resistance:
         width=page.locator('#heroes .hero-options').evaluate('n=>n.clientWidth')
         assert shift*direction>1 and abs(shift)<=width*.265*.28+1, (shift,width)
