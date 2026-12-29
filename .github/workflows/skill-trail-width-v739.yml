@@ -5,6 +5,7 @@ on:
     paths:
       - 'dist/game.js'
       - 'tests/skill-trail-width-v739-browser.py'
+      - 'tools/qa_slow_pickup_native_v739.cjs'
       - '.github/workflows/skill-trail-width-v739.yml'
 jobs:
   mobile:
@@ -27,7 +28,7 @@ jobs:
           python tests/skill-trail-width-v739-browser.py
       - name: Native-profile Slow pickup baseline and candidate
         env:
-          SLOW_BASE_REF: 1dd30d599bc924fc2999d7692fe294b74e259c9f
+          SLOW_BASE_REF: c91d5ed8e3ad4d61a518e648641cf985c2d8ef92
           SLOW_REPORT: skill-trail-proof/slow-pickup-profile.json
         run: |
           # The A/B baseline is a historical commit outside depth-2 checkout.

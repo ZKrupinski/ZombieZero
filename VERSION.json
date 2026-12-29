@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "renewal v748; repeated mobile fullscreen restoration",
+  "status": "renewal v749; remove Slow Ball afterimage rendering and history",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v748",
+  "release_version": "v749",
   "release_date": "2026-12-29"
 }
