@@ -20,7 +20,9 @@ for(const kind of ['bollard','wall'])assert.equal(env.frontAttack({kind,run:{}})
 env.parts={};env.walls=new Map([['duck',{kind:'lure',run:{}}],['idle',{kind:'saw'}],['saw',{kind:'saw',run:{}}],['ice',{kind:'ice',run:{}}]]);
 const painted=[];env.drawDevice=(g,w,building,glow,gauge,layer)=>painted.push([w.kind,building,gauge,layer]);env.drawIceArms=(g,w,layer)=>painted.push([w.kind,layer]);env.drawAttackForeground(g);
 assert.deepEqual(painted,[['lure',false,false,'attack'],['saw',false,false,'attack'],['saw',false,false,'attack'],['ice',false,false,'attack'],['ice','claw']]);
-const draw=game.slice(game.indexOf('function draw(){recordSlowEchoHistory()'));
+const drawStart=game.indexOf('function draw(){slowTintBeginFrame()');
+assert(drawStart>=0,'find actual game draw');
+const draw=game.slice(drawStart,game.indexOf('function frame(',drawStart));
 assert(draw.indexOf('fortress.drawDepth(g,')<draw.indexOf('drawImpactFlashes()'));
 assert(draw.includes('if(structureMode&&!depthSorted)fortress?.draw(g,'));
 assert(draw.includes('if(structureMode&&!buildingStructures)fortress?.drawAttackForeground?.(g)'));
