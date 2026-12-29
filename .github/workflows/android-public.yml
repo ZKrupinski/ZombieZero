@@ -1,11 +1,7 @@
-name: Publish public Android test APK
+name: Publish Zombie ZERO Android test APK
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/android-public.yml'
   workflow_run:
-    workflows: ['Build ZOMBIE BALLS Android APK']
+    workflows: ['Build Zombie ZERO Android APK']
     branches: [main]
     types: [completed]
   workflow_dispatch:
@@ -13,7 +9,7 @@ permissions:
   actions: read
   contents: write
 concurrency:
-  group: zombie-balls-public-android
+  group: zombie-zero-public-stable-android
   cancel-in-progress: false
 jobs:
   publish:
@@ -24,98 +20,90 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Download the successful APK for current main
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Download successful stable APK for current main
         env:
           TRIGGER_RUN: ${{ github.event.workflow_run.id }}
           TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          head="$(gh api repos/"$GH_REPO"/git/ref/heads/main --jq .object.sha)"
+          set -euo pipefail
+          head="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
           if [[ -n "$TRIGGER_RUN" ]]; then
             run="$TRIGGER_RUN"
             if [[ "$TRIGGER_SHA" != "$head" ]]; then
-              echo "Skipping a superseded Android build."
+              echo "Skipping superseded Android build."
               exit 0
             fi
           else
             run="$(gh run list --workflow android.yml --branch main --commit "$head" --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-            if [[ -z "$run" || "$run" == "null" ]]; then
-              echo "The current main build is not ready; its completion will publish it."
+            if [[ -z "$run" || "$run" == null ]]; then
+              echo "Current main build not ready."
               exit 0
             fi
           fi
-          gh run download "$run" --name ZOMBIE-BALLS-Android-APK --dir public-apk
+          test "$(git rev-parse HEAD)" = "$head"
+          gh run download "$run" --name Zombie-ZERO-Android-APK --dir public-apk
           cd public-apk
           sha256sum -c SHA256SUMS.txt
-          if [[ -f QA-SHA256SUMS.txt ]]; then sha256sum -c QA-SHA256SUMS.txt; fi
-          test -s ZOMBIE-BALLS-debug.apk
+          test -s Zombie-ZERO.apk
           test "$(sed -n 's/^commit=//p' build-info.txt)" = "$head"
           echo "SOURCE_RUN=$run" >> "$GITHUB_ENV"
-      - name: Verify package, version and signing continuity
+      - name: Set up package verification
         if: env.SOURCE_RUN != ''
         uses: android-actions/setup-android@v3
         with:
           packages: 'build-tools;35.0.0'
-      - name: Guard rolling APK against incompatible updates
+      - name: Guard new stable release identity
         if: env.SOURCE_RUN != ''
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/build-tools/35.0.0"
-          apk=public-apk/ZOMBIE-BALLS-debug.apk
+          apk=public-apk/Zombie-ZERO.apk
           signer() { "$sdk/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
           package() { "$sdk/aapt" dump badging "$1" | sed -n "s/^package: name='\([^']*\)'.*/\1/p"; }
           version() { "$sdk/aapt" dump badging "$1" | sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p"; }
-          test "$(package "$apk")" = com.rebeltree.zombieballs
+          expected="$(tr -d '[:space:]' < native/android-shell/stable-test.cert.sha256)"
           current="$(signer "$apk")"
           code="$(version "$apk")"
-          test -n "$current"
-          [[ "$code" =~ ^[0-9]+$ ]]
-          mkdir -p /tmp/zz-rolling
-          # Existing rolling release must be readable. An API failure is not a first install.
-          gh release view android-test-latest >/dev/null
-          gh release download android-test-latest --pattern ZOMBIE-BALLS-debug.apk --dir /tmp/zz-rolling
-          previous=/tmp/zz-rolling/ZOMBIE-BALLS-debug.apk
-          test "$(package "$previous")" = com.rebeltree.zombieballs
-          prior="$(signer "$previous")"
-          prior_code="$(version "$previous")"
-          test -n "$prior"
-          [[ "$prior_code" =~ ^[0-9]+$ ]]
-          if [[ "$current" != "$prior" || "$code" -lt "$prior_code" ]]; then
-            echo "Regular APK cannot update the previous signed install. Preserve android-test-latest."
-            test -s public-apk/ZOMBIE-BALLS-QA.apk
-            test "$(package public-apk/ZOMBIE-BALLS-QA.apk)" = com.rebeltree.zombieballs.qa
-            test -n "$(signer public-apk/ZOMBIE-BALLS-QA.apk)"
-            echo "SIDE_BY_SIDE_QA=true" >> "$GITHUB_ENV"
+          test "$(package "$apk")" = com.rebeltree.zombiezero.test
+          "$sdk/aapt" dump badging "$apk" | grep -F "application-label:'Zombie ZERO'"
+          [[ "$current" == "$expected" && "$current" =~ ^[0-9a-f]{64}$ && "$code" =~ ^[0-9]+$ ]]
+          tag=android-stable-latest
+          if gh api "repos/$GH_REPO/releases/tags/$tag" >/tmp/zz-stable-release.json 2>/tmp/zz-stable-release-error; then
+            mkdir -p /tmp/zz-stable-previous
+            gh release download "$tag" --pattern Zombie-ZERO.apk --dir /tmp/zz-stable-previous
+            previous=/tmp/zz-stable-previous/Zombie-ZERO.apk
+            test "$(package "$previous")" = com.rebeltree.zombiezero.test
+            prior="$(signer "$previous")"
+            prior_code="$(version "$previous")"
+            [[ "$prior" == "$current" && "$prior_code" =~ ^[0-9]+$ && "$code" -ge "$prior_code" ]] ||
+              { echo "::error::Incompatible update; preserve previous stable release."; exit 1; }
+            echo "STABLE_RELEASE_EXISTS=true" >> "$GITHUB_ENV"
+          else
+            # Only a confirmed 404 establishes first install; other API errors fail closed.
+            grep -Fq '(HTTP 404)' /tmp/zz-stable-release-error ||
+              { echo "::error::Could not verify previous stable release."; exit 1; }
+            echo "STABLE_RELEASE_EXISTS=false" >> "$GITHUB_ENV"
           fi
-      - name: Publish isolated QA when regular APK is incompatible
-        if: env.SOURCE_RUN != '' && env.SIDE_BY_SIDE_QA == 'true'
+      - name: Publish one stable APK download
+        if: env.SOURCE_RUN != ''
         run: |
           set -euo pipefail
+          tag=android-stable-latest
           commit="$(sed -n 's/^commit=//p' public-apk/build-info.txt)"
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
-          test "$commit" = "$(gh api repos/"$GH_REPO"/git/ref/heads/main --jq .object.sha)"
-          tag="android-qa-${commit:0:12}"
-          (cd public-apk && sha256sum ZOMBIE-BALLS-QA.apk > QA-SHA256SUMS.txt)
-          notes="Separate QA app (com.rebeltree.zombieballs.qa), same game assets; does not replace regular app or its saves. Source commit: $commit. Build: https://github.com/$GH_REPO/actions/runs/$SOURCE_RUN. Existing rolling APK preserved because signing continuity was not verified."
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" public-apk/ZOMBIE-BALLS-QA.apk public-apk/QA-SHA256SUMS.txt public-apk/build-info.txt --clobber
-          else
-            gh release create "$tag" public-apk/ZOMBIE-BALLS-QA.apk public-apk/QA-SHA256SUMS.txt public-apk/build-info.txt --target "$commit" --title "ZOMBIE BALLS isolated QA" --notes "$notes" --prerelease --latest=false
-          fi
-      - name: Publish rolling public test release
-        if: env.SOURCE_RUN != '' && env.SIDE_BY_SIDE_QA != 'true'
-        run: |
-          tag=android-test-latest
-          commit="$(sed -n 's/^commit=//p' public-apk/build-info.txt)"
-          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$commit" != "$(gh api repos/"$GH_REPO"/git/ref/heads/main --jq .object.sha)" ]]; then
-            echo "Main advanced after downloading; not replacing the rolling build."
+          if [[ "$commit" != "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" ]]; then
+            echo "Main advanced; preserving current release."
             exit 0
           fi
-          notes="$(printf 'Public Android test APK (debug-signed; not a Play Store release).\n\nSource commit: %s\nBuild: https://github.com/%s/actions/runs/%s\n\nThis rolling prerelease is updated after successful main Android builds. Download the APK directly; no ZIP is needed.\n' "$commit" "$GH_REPO" "$SOURCE_RUN")"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" public-apk/ZOMBIE-BALLS-debug.apk public-apk/SHA256SUMS.txt public-apk/build-info.txt --clobber
-            gh release edit "$tag" --title "ZOMBIE BALLS Android Test" --notes "$notes" --prerelease --latest=false
+          notes="$(printf 'Zombie ZERO fixed-signature Android test app (not Play Store).\n\nSource commit: %s\nBuild: https://github.com/%s/actions/runs/%s\n\nThis is the permanent test APK link. The old ZOMBIE BALLS and isolated QA applications and their saved data remain untouched; no automatic save transfer.\n' "$commit" "$GH_REPO" "$SOURCE_RUN")"
+          if [[ "$STABLE_RELEASE_EXISTS" == true ]]; then
+            gh release upload "$tag" public-apk/Zombie-ZERO.apk public-apk/SHA256SUMS.txt public-apk/build-info.txt --clobber
+            gh release edit "$tag" --title "Zombie ZERO Android Test" --notes "$notes" --prerelease --latest=false
           else
-            gh release create "$tag" public-apk/ZOMBIE-BALLS-debug.apk public-apk/SHA256SUMS.txt public-apk/build-info.txt --target "$commit" --title "ZOMBIE BALLS Android Test" --notes "$notes" --prerelease --latest=false
+            gh release create "$tag" public-apk/Zombie-ZERO.apk public-apk/SHA256SUMS.txt public-apk/build-info.txt --target "$commit" --title "Zombie ZERO Android Test" --notes "$notes" --prerelease --latest=false
           fi
           gh release view "$tag" --json url,assets
