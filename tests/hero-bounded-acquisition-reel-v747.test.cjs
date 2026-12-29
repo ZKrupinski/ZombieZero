@@ -61,9 +61,25 @@ function catchHero(id){
 assert.deepEqual(visible(),['ace']);assertCenter('ace');assert(left.hidden&&right.hidden&&left.disabled&&right.disabled);
 for(const dx of [-450,450,-1500,1500]){const x=drag(dx);assert(Math.abs(x)>5&&Math.abs(x)<=34,x);assertCenter('ace');assert.deepEqual(visible(),['ace'])}
 assert.equal(capture.length,4,'capture begins only for actual drags');
+ // Real touch starts with implicit capture on a descendant. Moving past the
+ // drag threshold transfers capture to root, so a bubbled loss from that
+ // descendant must not cancel the active pointer or reset the translation.
+ {
+  const ptr={button:0,pointerId:77,target,clientX:225,clientY:200,timeStamp:now};
+  events.pointerdown({...ptr,type:'pointerdown'});
+  events.pointermove({...ptr,type:'pointermove',clientX:193,timeStamp:now+10,preventDefault(){}});
+  events.lostpointercapture({...ptr,type:'lostpointercapture'});
+  events.pointermove({...ptr,type:'pointermove',clientX:30,timeStamp:now+50,preventDefault(){}});
+  const moved=Number(center().style.transform.match(/translate3d\((-?\d+\.\d+)px/)[1]);
+  assert(moved < -10 && Math.abs(moved)<=34,moved);
+  events.pointerup({...ptr,type:'pointerup',clientX:30,timeStamp:now+60});
+  assertCenter('ace');
+  now+=600;
+ }
+
 events.pointerdown({button:0,pointerId:9,clientX:225,clientY:200,timeStamp:now,target});
 events.pointerup({type:'pointerup',pointerId:9,clientX:225,clientY:200,timeStamp:now+10,target});
-assert.equal(capture.length,4,'simple click is not retargeted to parent via pointer capture');
+assert.equal(capture.length,5,'simple click is not retargeted to parent via pointer capture');
 assert(catchHero('liam').newHero);assert.deepEqual(visible(),['ace','liam']);assertCenter('ace');
 assert(!left.hidden&&left.disabled&&!right.disabled);
 arrow(left);assertCenter('ace');key('ArrowLeft');assertCenter('ace');

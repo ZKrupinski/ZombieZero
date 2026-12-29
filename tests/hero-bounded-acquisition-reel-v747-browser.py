@@ -42,6 +42,10 @@ def assert_center(page,name,order):
     assert box and host and abs((box['x']+box['width']/2)-(host['x']+host['width']/2))<1.5,(box,host)
 
 def pull(page,context,direction,touch,expect_resistance=True):
+    page.evaluate("""()=>{window.__reelTrace=[];if(window.__reelTraceInstalled)return;window.__reelTraceInstalled=true;
+      for(const type of ['pointerdown','pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture'])document.addEventListener(type,e=>{
+       window.__reelTrace.push({type,target:e.target.className?.toString(),pointer:e.pointerId,x:e.clientX,y:e.clientY,capture:document.querySelector('#heroes')?.hasPointerCapture(e.pointerId)});
+      },true);}""")
     card=page.locator('#heroes [data-reel-offset="0"]')
     box=card.bounding_box()
     x=box['x']+box['width']/2;y=box['y']+box['height']/2
@@ -60,7 +64,7 @@ def pull(page,context,direction,touch,expect_resistance=True):
     assert isinstance(shift,(float,int)),sample
     if expect_resistance:
         width=page.locator('#heroes .hero-options').evaluate('n=>n.clientWidth')
-        assert shift*direction>1 and abs(shift)<=width*.265*.28+1, (shift,width)
+        assert shift*direction>1 and abs(shift)<=width*.265*.28+1, (sample,width,page.evaluate('window.__reelTrace'))
     if touch:
         cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});cdp.detach()
     else:

@@ -403,6 +403,10 @@
    paint(progressUnits);
   });
   function release(e){
+   // Touch implicitly captures the originating card. When the drag threshold
+   // transfers capture to the reel root, its descendant's lostpointercapture
+   // bubbles here before the next move. That is not the end of this gesture.
+   if(e.type==='lostpointercapture'&&e.target!==root)return;
    if(pointer!==e.pointerId)return;
    pointer=null;
    if(vertical){progressUnits=0;paint(0);return}
