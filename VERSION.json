@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "renewal v749; remove Slow Ball afterimage rendering and history",
+  "status": "renewal v750; desktop window scale and uniform lobby UI",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v749",
-  "release_date": "2026-12-29"
+  "release_version": "v750",
+  "release_date": "2026-12-30"
 }

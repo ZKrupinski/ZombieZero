@@ -64,6 +64,11 @@ s.window.matchMedia=q=>({matches:q==='(display-mode: fullscreen)'});
 listeners.pageshow();gesture('pointerup');await settle();assert.equal(calls,4,'immersive PWA needs no native request');
 assert.equal(el('overlay-fullscreen').hidden,true,'immersive PWA hides manual entry shortcut');
 s.window.matchMedia=q=>({matches:false});s.navigator.userAgent='Desktop Chrome';s.navigator.maxTouchPoints=0;gesture('pointerup');await settle();assert.equal(calls,4,'desktop never auto enters');
+// A Windows touchscreen laptop is still a desktop when it exposes a fine pointer.
+s.navigator.maxTouchPoints=5;s.window.matchMedia=q=>({matches:q==='(pointer: fine)'});
+gesture('pointerup');await settle();assert.equal(calls,4,'touch-enabled PC never auto enters fullscreen');
+s.window.innerWidth=900;s.window.innerHeight=1420;s.window.visualViewport.width=900;s.window.visualViewport.height=1420;
+listeners.resize();assert.equal(vars['--desktop-lobby-scale'],2);assert(classes.has('zz-desktop-lobby-scale'));
 s.window.matchMedia=q=>({matches:q==='(pointer: coarse)'});
 s.navigator.userAgent='Android';s.navigator.maxTouchPoints=1;
 let prompted=0;listeners.beforeinstallprompt({preventDefault(){},prompt:async()=>prompted++,userChoice:Promise.resolve({outcome:'accepted'})});await el('install').onclick();assert.equal(prompted,1);assert.match(el('install').textContent,/설치됨/);

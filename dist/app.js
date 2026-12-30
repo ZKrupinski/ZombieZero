@@ -58,7 +58,15 @@ if(typeof MutationObserver!=='undefined'&&optionsActions.querySelector){
  observer.observe(optionsActions,{childList:true,subtree:true});
  decorate();
 }
-// v566: desktop starts in a dedicated, native-size game window.
+// Desktop uses a 1.5x logical game window, constrained by available screen space.
+const desktopWindowScale=1.5,desktopBoardWidth=450,desktopBoardHeight=710;
+function desktopWindowSize(){
+ const aw=Number(window.screen?.availWidth)||desktopBoardWidth*desktopWindowScale;
+ const ah=Number(window.screen?.availHeight)||desktopBoardHeight*desktopWindowScale;
+ // Leave space for browser/OS chrome on ordinary 1080p displays.
+ const scale=Math.max(.1,Math.min(desktopWindowScale,(aw-24)/desktopBoardWidth,(ah-64)/desktopBoardHeight));
+ return {width:Math.round(desktopBoardWidth*scale),height:Math.round(desktopBoardHeight*scale)};
+}
 const desktopBrowser=()=>!(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||''))&&
  (!navigator.maxTouchPoints||window.matchMedia('(pointer: fine)').matches);
 const desktopPopup=desktopBrowser()&&/(?:^|[?&])zzGameWindow=1(?:&|$)/.test(window.location?.search||'');
@@ -72,9 +80,10 @@ function openDesktopGame(){
  try{
   if(desktopGameWindow&&!desktopGameWindow.closed){window.ZZSyncAudioWindow?.();desktopGameWindow.focus();return true;}
   const url=new URL(window.location.href);url.searchParams.set('zzGameWindow','1');url.hash='';
-  const left=Math.max(0,Math.round(((window.screen?.availWidth||450)-450)/2+(window.screen?.availLeft||0)));
-  const top=Math.max(0,Math.round(((window.screen?.availHeight||710)-710)/2+(window.screen?.availTop||0)));
-  const popup=window.open(url.href,'ZZGameWindow','popup=yes,width=450,height=710,left='+left+',top='+top+',resizable=no,scrollbars=no,menubar=no,toolbar=no,location=no,status=no');
+  const {width,height}=desktopWindowSize();
+  const left=Math.round(((window.screen?.availWidth||width)-width)/2+(window.screen?.availLeft||0));
+  const top=Math.round(((window.screen?.availHeight||height)-height)/2+(window.screen?.availTop||0));
+  const popup=window.open(url.href,'ZZGameWindow','popup=yes,width='+width+',height='+height+',left='+left+',top='+top+',resizable=yes,scrollbars=no,menubar=no,toolbar=no,location=no,status=no');
   if(popup){desktopGameWindow=popup;window.ZZSyncAudioWindow?.();popup.focus();return true;}
  }catch(error){console.warn('Desktop game window:',error)}
  // Browser blocked the popup: stay playable in the current tab at native size.
@@ -86,10 +95,10 @@ function restoreDesktopWindow(){
  // can alternate between two client sizes indefinitely.
  if(!desktopPopup||document.fullscreenElement||desktopSizeApplied||typeof window.resizeTo!=='function')return;
  desktopSizeApplied=true;
- const w=window.innerWidth,h=window.innerHeight;
- if(Math.abs(w-450)<=2&&Math.abs(h-710)<=2)return;
+ const w=window.innerWidth,h=window.innerHeight,{width,height}=desktopWindowSize();
+ if(Math.abs(w-width)<=2&&Math.abs(h-height)<=2)return;
  if(Number.isFinite(window.outerWidth)&&Number.isFinite(window.outerHeight)){
-  try{window.resizeTo(450+Math.max(0,window.outerWidth-w),710+Math.max(0,window.outerHeight-h));}catch{}
+  try{window.resizeTo(width+Math.max(0,window.outerWidth-w),height+Math.max(0,window.outerHeight-h));}catch{}
  }
 }
 function fit(){
@@ -107,7 +116,7 @@ function fit(){
  // Fullscreen belongs to the application shell, not the gameplay world.
  // Contain the original 450:710 board at ONE uniform scale, with symmetric
  // decorative letterboxing instead of stretching the physical arena.
- const scale=desktopFixed&&!document.fullscreenElement?Math.min(1,width/450,height/710):Math.min(width/450,height/710);
+ const scale=desktopFixed&&!document.fullscreenElement?Math.min(desktopWindowScale,width/450,height/710):Math.min(width/450,height/710);
  const boardWidth=450*scale,boardHeight=710*scale;
  root.classList.toggle('zz-compact-hud',boardWidth<=330);
  root.style.setProperty('--app-height',height+'px');
@@ -118,6 +127,11 @@ function fit(){
  // Use precisely the same scale for the HUD and canvas so foldable/tall
  // phones don't change control placements or gameplay distances.
  root.style.setProperty('--ui-scale',String(scale));
+ // The lobby was mixing board-relative images with capped CSS-pixel fonts.
+ // At enlarged desktop sizes, lay out the original 450x710 menu once and
+ // zoom it uniformly, including glyphs, borders and all stat rows.
+ root.classList.toggle('zz-desktop-lobby-scale',desktopBrowser()&&scale>=1);
+ root.style.setProperty('--desktop-lobby-scale',String(scale));
  resizeCanvas();
  placeOverlayFullscreen();
 }
@@ -157,8 +171,8 @@ function updateLabels(){
  // V748: every eligible mobile game gesture may restore fullscreen.
  // Browsers require transient user activation, so never poll or force it
  // from a background task. Fullscreen gestures do not consume game input.
- const mobileDevice=()=>navigator.maxTouchPoints>0||
-   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'');
+ const mobileDevice=()=>!desktopBrowser()&&(navigator.maxTouchPoints>0||
+   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||''));
  let fullscreenPending=false,lastAutoFullscreenAt=-Infinity;
  async function enterMobileFullscreen(force=false){
   if(immersivePWA()||document.hidden||(!force&&!mobileDevice()))return false;
