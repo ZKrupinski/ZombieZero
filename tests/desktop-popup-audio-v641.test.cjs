@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const app=fs.readFileSync('dist/app.js','utf8'),game=fs.readFileSync('dist/game.js','utf8');
-const shell=app.slice(app.indexOf('let desktopFixed='),app.indexOf('function restoreDesktopWindow()'));
+const shell=app.slice(app.indexOf('const desktopWindowScale='),app.indexOf('const desktopBrowser='))+app.slice(app.indexOf('let desktopFixed='),app.indexOf('function restoreDesktopWindow()'));
 const gate=game.slice(game.indexOf('let audioWindowAllowed='),game.indexOf('function audioRunning()'));
 function make({child=false,blocked=false}={}){
  const popup={closed:false,focusCalls:0,focus(){this.focusCalls++}};
