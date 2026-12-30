@@ -1,0 +1,22 @@
+name: Desktop lobby scaling QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/app.js'
+      - 'dist/selection-layout-v332.css'
+      - 'dist/garage-ui.js'
+      - 'tests/desktop-lobby-v750-browser.py'
+      - '.github/workflows/desktop-lobby-v750.yml'
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/desktop-lobby-v750-browser.py

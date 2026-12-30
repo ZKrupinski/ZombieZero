@@ -182,7 +182,7 @@ function keeperSheets(id){
 
 let sfxBank=null,sfxMaster=null,sfxVoices=0,matchBank=null,matchSoundReady=null;
 const matchVoices=new Set();
-const root=document.documentElement,mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/Android|iPhone|iPad/i.test(navigator.userAgent);
+const root=document.documentElement,mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')||(!matchMedia('(pointer:fine)').matches&&(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0));
 if(mobile)root.classList.add('soc-mobile');
 let fullPending=false,lastAutoFullscreenAt=-Infinity;
 const full=()=>host('fullscreen-state')??(document.fullscreenElement||document.webkitFullscreenElement);

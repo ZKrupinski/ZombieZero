@@ -212,6 +212,10 @@
   const roster=()=>availableHeroes();
   const reduce=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const stride=()=>fiveReel?Math.max(75,Math.min(215,(surface()?.clientWidth||320)*.265)):Math.max(90,Math.min(190,(surface()?.clientWidth||320)*.47));
+  const pointerStride=()=>{
+   const el=surface(),logical=el?.clientWidth||0,visual=el?.getBoundingClientRect?.().width||logical;
+   return stride()*(logical>0&&visual>0?visual/logical:1);
+  };
   const indexOf=(id)=>roster().indexOf(id);
   const fiveReel=selector==='.hero-options';
   const heroScreen=()=>['selection','results'].includes($('overlay')?.dataset?.screen);
@@ -399,7 +403,7 @@
    velocity=velocity*.52+((e.clientX-lastX)/dt)*.48;
    lastX=e.clientX;lastTime=e.timeStamp??lastTime+16;
    // 1:1 finger tracking. Do NOT mutate selectedHero or innerHTML while swiping.
-   progressUnits=dragProgress(-dx/stride());
+   progressUnits=dragProgress(-dx/pointerStride());
    paint(progressUnits);
   });
   function release(e){
@@ -415,8 +419,8 @@
    if(Math.abs(dx)>7)dragged=true;
    if(!dragged){progressUnits=0;paint(0);return}
    lastSwipe=e.timeStamp??0;
-   progressUnits=dragProgress(-dx/stride());
-   const projected=progressUnits-Math.max(-.85,Math.min(.85,velocity*140/stride()));
+   progressUnits=dragProgress(-dx/pointerStride());
+   const projected=progressUnits-Math.max(-.85,Math.min(.85,velocity*140/pointerStride()));
    let target=Math.round(projected);
    // A deliberate half-card drag changes once; a tiny move returns to center.
    if(Math.abs(dx)<20&&Math.abs(velocity)<.38)target=0;

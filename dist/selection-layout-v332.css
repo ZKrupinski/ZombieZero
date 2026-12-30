@@ -345,3 +345,17 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>:is(.overlay-logo,#heroes,#start){
   translate:0 calc(12px * var(--ui-scale,1))!important;
 }
+
+
+/* v750: PC lobby is a single scaled copy of the original 450×710 layout.
+   Keep the canvas and gameplay HUD in their existing physical coordinates. */
+html.zz-desktop-lobby-scale:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"] {
+  --ui-scale:1;
+  zoom:var(--desktop-lobby-scale,1);
+  width:450px!important;height:710px!important;
+  max-width:none!important;max-height:none!important;
+  inset:0 auto auto 0!important;
+}
+html.zz-desktop-lobby-scale .stage #overlay[data-screen="selection"] #heroes .reel-arrow {
+ width:23px!important;height:42px!important;
+}
