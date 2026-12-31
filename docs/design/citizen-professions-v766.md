@@ -1,6 +1,6 @@
 # Citizen support v766
 
-All 18 approved cast identities have stage-local charge/caps, active only after serve in non-Soccer combat. Charges freeze when absent; no wallet or save changes. Icons use the approved passive atlas plus four cells repacked losslessly into a role-only atlas.
+All 18 approved cast identities have stage-local charge/caps, active only after serve in non-Soccer combat. Charges freeze when absent; no wallet or save changes. Icons use the approved passive atlas plus five cells repacked losslessly into a role-only atlas.
 
 - Identity 0 Office · cover — 18s, 2 uses/stage.
 - Identity 13 Chef · detox — 16s, 3 uses/stage.

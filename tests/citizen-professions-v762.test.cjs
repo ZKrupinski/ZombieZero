@@ -66,7 +66,7 @@ vm.runInContext(source+`
  // New compact role cue is separate from legacy speech localization and
  // remains readable with FX disabled in each of the three game languages.
  const cueText=[];g.fillText=(text)=>cueText.push(text);fxEnabled=false;
- citizenRoleArt[0]={complete:true,naturalWidth:896};citizenRoleArt[1]={complete:true,naturalWidth:512};
+ citizenRoleArt[0]={complete:true,naturalWidth:896};citizenRoleArt[1]={complete:true,naturalWidth:640};
  let draws=0;g.drawImage=()=>draws++;citizenRoleCues.length=0;
  for(const role of citizenProfessionStates){useCitizenProfession(role,citizens[role.rule.id]);}
  drawCitizenProfessionCue();assert.equal(draws,4);assert.equal(cueText.length,0);
@@ -78,6 +78,23 @@ vm.runInContext(source+`
  car=225;target=270;updateExtraCitizenRoles();assert.equal(citizenDriveRate,1.07);
  active.power=.3;updateExtraCitizenRoles();assert.equal(active.power,1.3);
  assert(citizenPickupRange({x:car+70}));assert.equal(citizenRoleById[2].uses,1);
+ // Each remaining effect is exercised via actual production helper or event.
+ const citizenVictim=citizens[7];office.uses=office.rule.cap;citizenVictim.guardUntil=0;
+ assert.equal(defeatCitizenByTrash(citizenVictim),false);assert(citizenVictim.alive);assert.equal(citizenRoleById[3].uses,1);
+ let front2=frontCitizenRoleTarget();front2.y=250;front2.trashStopUntil=0;
+ citizenRoleById[1].uses=2;citizenRoleById[4].uses=1;citizenRoleById[5].uses=2;citizenRoleById[6].uses=2;
+ updateExtraCitizenRoles();assert(front2.trashStopUntil>clock);assert.equal(citizenRoleById[8].uses,1);
+ citizenRoleById[8].uses=2;front2.y=300;delete active.slow;
+ updateExtraCitizenRoles();assert.equal(citizenTempoRate,.9);assert.equal(citizenRoleById[10].uses,1);
+ const priorPoison=poison;poison=0;groggyTime=0;blockHostileShot({type:'trash',enemyScale:1},225,600);
+ assert.equal(citizenRoleById[12].uses,1);assert(poison>0&&poison<20);
+ assert(useRole(7));assert(useRole(11));assert(useRole(17));assert(useRole(14));
+ const savedBalls=balls;balls=[];assert(useRole(9,true,true));assert(!useRole(9,true,true));balls=savedBalls;
+ for(const s of citizenProfessionStates){s.charge=s.rule.seconds;s.uses=0;const actor=citizens.find(p=>p.identity===s.rule.id);actor.alive=false;assert(!citizenProfessionReady(s));actor.alive=true;assert(citizenProfessionReady(s));}
+ // Count fixed-cost role update under a worst-case horde; real FPS is separate.
+ const savedFoes=foes,savedRun=runMode;runMode='endless';foes=Array.from({length:144},(_,i)=>({...front2,x:i%18*24,y:120+Math.floor(i/18)*22,hp:10,boss:false}));for(const s of citizenProfessionStates)s.uses=s.rule.cap;
+ let saved=balls;balls=Array.from({length:6},()=>({...newBall(),held:false}));for(let i=0;i<1200;i++)updateCitizenProfessions(1/60);balls=saved;foes=savedFoes;runMode=savedRun;
+
  const frozen=citizenProfessionStates.map(p=>p.charge);mode='paused';updateCitizenProfessions(9);
  assert.deepEqual(citizenProfessionStates.map(p=>p.charge),frozen);
  mode='playing';rack();assert(citizenProfessionStates.every(p=>p.charge===0&&p.uses===0));

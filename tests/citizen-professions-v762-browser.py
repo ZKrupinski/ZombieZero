@@ -18,6 +18,14 @@ with sync_playwright() as pw:
     page.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
     page.locator("#start").wait_for(state="visible",timeout=90000)
     page.wait_for_function("!document.querySelector('#start').disabled",timeout=30000)
+    # Render the actual guide from its shared pager and check all 18 entries fit.
+    page.evaluate("ZZHelpPager.showCitizenSupport()")
+    for i in range(3):
+        assert page.locator("#zz-help-body .zz-help-instruction").count()==6
+        assert page.locator("#zz-help-body .zz-help-instruction span").count()==6
+        page.screenshot(path=str(OUT/f"role-guide-{i+1}.png"))
+        if i<2: page.locator("#zz-help-next").click()
+    page.evaluate("document.getElementById('help-dialog').close()")
     page.locator("#start").click(timeout=60000)
     page.wait_for_function("['playing','stageComic','stageNumber'].includes(mode)",timeout=120000)
     end=time.monotonic()+100
@@ -48,6 +56,16 @@ with sync_playwright() as pw:
     assert report["actorX"]==report["shotX"] and report["lightCue"]
     assert "citizen-17.webp" in report["originalArt"]
     page.screenshot(path=str(OUT/"actual-role-cue.png"))
+    # Draw groups on the live game canvas, with role icon only. This supports
+    # coverage of every cell independent of actual time-to-trigger.
+    for offset in range(0,18,4):
+        proof=page.evaluate("""offset=>{fxEnabled=false;citizenRoleCues.length=0;__roleCues.length=0;
+          const group=citizenProfessionStates.slice(offset,offset+4);
+          for(const s of group){const actor=citizens.find(p=>p.identity===s.rule.id);if(!actor)throw Error('missing identity');useCitizenProfession(s,actor);}
+          draw();return {wanted:group.length,drawn:__roleCues.length};}""",offset)
+        assert proof['drawn']>=proof['wanted'],proof
+        page.screenshot(path=str(OUT/f"all-role-bitmap-{offset//4+1}.png"))
+    report["roles"]=18
     assert not errors,errors
     (OUT/"report.json").write_text(json.dumps(report,indent=2))
     print("PASS v766 actual touch campaign, frozen absent role, exact citizen-17 art, one +.75 frontline throw, FX LIGHT cue",flush=True)
