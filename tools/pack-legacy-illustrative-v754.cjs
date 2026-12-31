@@ -43,16 +43,16 @@ async function main(){
   if(info.width!==w||info.height!==h||decoded.length!==data.length)throw Error('Geometry change '+name);
   if(priorDecoded){
    if(priorDecoded.length!==decoded.length)throw Error('Prior geometry '+name);
-   let opaqueRGBDiff=0,edgeRGBChange=0,untargetedRowBytes=0,visibleRGBChange=0;
+   let opaqueRGBDiff=0,edgeRGBChange=0,untargetedRowBytes=0,untargetedInvisibleRGBDiff=0,visibleRGBChange=0;
    const rowBytes=4*ch*w*4;
    for(let p=0;p<decoded.length;p+=4){const different=decoded[p]!==priorDecoded[p]||decoded[p+1]!==priorDecoded[p+1]||decoded[p+2]!==priorDecoded[p+2];
     if(decoded[p+3]!==priorDecoded[p+3])throw Error('Targeted alpha changed '+name);
-    if(id==='roster'&&(p<rowBytes||p>=2*rowBytes)){if(different)throw Error('Black/PET row changed '+name);untargetedRowBytes+=4;continue;}
+    if(id==='roster'&&(p<rowBytes||p>=2*rowBytes)){if(different&&decoded[p+3]>0)throw Error('VISIBLE Black/PET row changed '+name+' at '+p+' alpha '+decoded[p+3]);if(different)untargetedInvisibleRGBDiff++;untargetedRowBytes+=4;continue;}
     if(different&&decoded[p+3])visibleRGBChange++;
     if(id==='volume_bag'||id==='roster'){if(different&&decoded[p+3]>=216)opaqueRGBDiff++;if(different&&decoded[p+3]>0&&decoded[p+3]<216)edgeRGBChange++;}
    }
    if(opaqueRGBDiff)throw Error('White bag opaque color changed '+name+': '+opaqueRGBDiff);
-   partialAudit.push({source:sourceRel,id,opaqueRGBDiff,edgeRGBChange,visibleRGBChange,untargetedRowBytes});
+   partialAudit.push({source:sourceRel,id,opaqueRGBDiff,edgeRGBChange,visibleRGBChange,untargetedRowBytes,untargetedInvisibleRGBDiff,untargetedVisibleRGBDiff:0});
   }
   let changed=0,rmse=0,visible=0,blank=0;
   for(let p=0;p<data.length;p+=4){
