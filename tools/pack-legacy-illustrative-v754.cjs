@@ -33,7 +33,7 @@ async function main(){
   const rec={source:path.relative(root,file).replace(/\\/g,'/'),variant:path.relative(root,out).replace(/\\/g,'/'),id,width:w,height:h,cellWidth:cw,cellHeight:ch,cells:w/cw*h/ch,blank,alphaExact:true,sourceBytes:fs.statSync(file).size,bytes:fs.statSync(out).size,decodedBytes:data.length,visible,changed,codecRGBRmse:+Math.sqrt(rmse/(3*visible)).toFixed(3),sourceSha256:sha(fs.readFileSync(file)),sha256:sha(fs.readFileSync(out))};
   results.push(rec);console.log(base,rec.cells,rec.bytes,rec.codecRGBRmse);
  }
- const manifest={version:'legacy-illustrative-v755',render:'family-specific painted material planes and directional bevels; exact source-alpha offline bake',totalFiles:results.length,totalCells:results.reduce((a,r)=>a+r.cells,0),totalBytes:results.reduce((a,r)=>a+r.bytes,0),originalBytes:results.reduce((a,r)=>a+r.sourceBytes,0),files:results};
+ const manifest={version:'legacy-illustrative-v755',rendererSha256:sha(fs.readFileSync(path.join(__dirname,'render-legacy-illustrative-v754.cjs'))),packerSha256:sha(fs.readFileSync(__filename)),render:'family-specific painted material planes and directional bevels; exact source-alpha offline bake',totalFiles:results.length,totalCells:results.reduce((a,r)=>a+r.cells,0),totalBytes:results.reduce((a,r)=>a+r.bytes,0),originalBytes:results.reduce((a,r)=>a+r.sourceBytes,0),files:results};
  fs.writeFileSync(path.join(dest,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');console.log('COMPLETE',manifest.totalFiles,manifest.totalCells,manifest.totalBytes,manifest.originalBytes);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

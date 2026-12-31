@@ -7,7 +7,7 @@ permissions:
 jobs:
   bake:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,30 +24,49 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Bake complete legacy roster
         run: |
-          node tools/pack-legacy-illustrative-v754.cjs
+          if node -e "const fs=require('fs'),crypto=require('crypto'),m=JSON.parse(fs.readFileSync('dist/assets/ip/v2/legacy-illustrative-v754/manifest.json')),sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');if(m.version!=='legacy-illustrative-v755'||m.rendererSha256!==sha('tools/render-legacy-illustrative-v754.cjs')||m.packerSha256!==sha('tools/pack-legacy-illustrative-v754.cjs'))process.exit(1)"; then
+            echo "Exact previously checkpointed bake inputs match."
+          else
+            node tools/pack-legacy-illustrative-v754.cjs
+          fi
           node tests/legacy-illustrative-v754.test.cjs
+      - name: Checkpoint alpha-verified bitmap outputs on isolated branch
+        if: github.ref == 'refs/heads/art/classic-enemy-illustrative-v755'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/assets/ip/v2/legacy-illustrative-v754/
+          if ! git diff --cached --quiet; then
+            git commit -m "Bake all 61 legacy illustrated atlases; exact alpha verified"
+            git push origin HEAD:art/classic-enemy-illustrative-v755
+          fi
+          git rev-parse HEAD
       - name: Actual browser mode and image proof
         run: |
           python -m http.server 4173 --directory dist > /tmp/legacy-v755-server.log 2>&1 &
           python tests/legacy-illustrative-v755-browser.py
-      - name: Regression checks
+      - name: Actual Soccer and Claw classic route proof
+        run: python tests/legacy-soccer-claw-v755-browser.py --out legacy-v755-qa
+      - name: Checkpoint browser proof on separate non-production branch
+        continue-on-error: true
         run: |
-          node tools/test.cjs
-      - name: Save proof images and atlas manifest
+          git fetch --depth=1 origin refs/heads/art/legacy-v755-proof
+          git worktree add --detach "$RUNNER_TEMP/legacy-proof" FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/legacy-proof/diagnostics/legacy-v755-runtime"
+          cp -R legacy-v755-qa/. "$RUNNER_TEMP/legacy-proof/diagnostics/legacy-v755-runtime/"
+          git -C "$RUNNER_TEMP/legacy-proof" add diagnostics/legacy-v755-runtime
+          if ! git -C "$RUNNER_TEMP/legacy-proof" diff --cached --quiet; then
+            git -C "$RUNNER_TEMP/legacy-proof" commit -m "QA only: actual legacy v755 mode and pixel proof"
+            git -C "$RUNNER_TEMP/legacy-proof" push origin HEAD:art/legacy-v755-proof
+          fi
+      - name: Regression checks
+        run: node tools/test.cjs
+      - name: Save proof images and exact baked atlas outputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: legacy-v755-art-and-runtime-proof
           path: |
             legacy-v755-qa/
-            dist/assets/ip/v2/legacy-illustrative-v754/manifest.json
+            dist/assets/ip/v2/legacy-illustrative-v754/
           if-no-files-found: ignore
-      - name: Checkpoint verified bitmap output on isolated branch
-        if: success() && github.ref == 'refs/heads/art/classic-enemy-illustrative-v755'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/assets/ip/v2/legacy-illustrative-v754/
-          git diff --cached --quiet && exit 0
-          git commit -m "Bake all 61 legacy illustrated atlases; exact alpha verified"
-          git push origin HEAD:art/classic-enemy-illustrative-v755

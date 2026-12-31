@@ -1,5 +1,5 @@
 """Real game mode entry, stage-scoped reload, bitmap rendering and fallback proof."""
-import json, os, time, re
+import json, os, time, re, base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 OUT=Path(os.environ.get("ENEMY_QA_OUT","legacy-v755-qa"));OUT.mkdir(exist_ok=True)
@@ -8,9 +8,10 @@ FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"best":{"campaign":3,"mi
 def setup(browser, fail=False):
     c=browser.new_context(viewport={"width":450,"height":710},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers="block",locale="en-US")
     c.add_init_script("if(!localStorage.getItem('zz-growth-v1'))localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(FIXTURE))+");")
-    c.add_init_script("""(()=>{const seen=window.__enemyDraws={},legacy=window.__legacyDraws={};const original=CanvasRenderingContext2D.prototype.drawImage;
+    c.add_init_script("""(()=>{const seen=window.__enemyDraws={},legacy=window.__legacyDraws={},originals=window.__originalClassics={};const original=CanvasRenderingContext2D.prototype.drawImage;
        CanvasRenderingContext2D.prototype.drawImage=function(img,...args){const url=img?.src||'';
        if(url.includes('/legacy-illustrative-v754/')){const f=url.split('/').pop().split('?')[0];legacy[f]=(legacy[f]||0)+1;}
+       if(/\/assets\/ip\/v2\/(?:red_barrel|black_barrel|red_brain_cube|cardboard_box|wooden_crate|black_brain_cube|yellow_brain_cube)\.png/.test(url)){const name=url.split('/').pop().split('?')[0];originals[name]=(originals[name]||0)+1;}
        if(url.includes('/elites-new/')||url.includes('/bosses-new/')){const match=url.match(/(?:E|B)[0-9]{2}/);if(match)seen[match[0]]=(seen[match[0]]||0)+1;}
        return original.call(this,img,...args)}})();""")
     p=c.new_page();errors=[]
@@ -44,8 +45,9 @@ CLASSIC=['red_barrel','black_barrel','red_brain_cube','cardboard_box','wooden_cr
 def real_stage(page,name):
     return page.evaluate("""async name=>{mode='paused';wave=runMode==='endless'?51:38;preparedStage=null;const plan=prepareStageArt(wave,runMode);
     const deadline=performance.now()+18000;while(preparedArtLoading(plan)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,25));
-    rack();resetBalls();for(const k of Object.keys(window.__legacyDraws))delete window.__legacyDraws[k];draw();
-    return {mode:runMode,wave,forms:[...new Set(foes.filter(z=>!z.boss&&!z.newEnemyId&&!Number.isInteger(z.eliteKind)).map(z=>z.form))],draws:window.__legacyDraws};}""",name)
+    rack();resetBalls();for(const k of Object.keys(window.__legacyDraws))delete window.__legacyDraws[k];for(const k of Object.keys(window.__originalClassics))delete window.__originalClassics[k];draw();
+    const selected=[...new Set(foes.filter(z=>!z.boss&&!z.newEnemyId&&!(Number.isInteger(z.eliteKind)&&z.eliteKind>=0)).map(z=>ZZObjectSprite.normal[z.form]).filter(id=>id&&id!=='green_zombie'))];
+    return {mode:runMode,wave,selected,draws:window.__legacyDraws,originalFallback:window.__originalClassics};}""",name)
 def proof(page):
     return page.evaluate("""async ids=>{
       const api=ZZObjectSprite;
@@ -59,7 +61,7 @@ def proof(page):
       // poses; two panels use the same actual stage background.
       const c=document.createElement('canvas');c.id='legacy-gallery';c.width=900;c.height=710;
       Object.assign(c.style,{position:'fixed',inset:'0',zIndex:999999,width:'900px',height:'710px'});
-      document.body.append(c);
+      // Offscreen capture avoids changing the fullscreen viewport.
       const q=c.getContext('2d'),bg=new Image();bg.src='assets/stages/bg-01.webp';await bg.decode();
       q.drawImage(bg,0,0,450,710);q.drawImage(bg,450,0,450,710);
       q.fillStyle='rgba(10,15,24,.75)';q.fillRect(0,0,900,38);q.font='bold 16px sans-serif';q.fillStyle='#fff';
@@ -74,7 +76,13 @@ def proof(page):
        api.drawFrame(q,source,{...z,y:y+58},8);api.drawFrame(q,routed,{...z,x:x+450,y:y+58},8);
        q.font='12px sans-serif';q.fillStyle='#fff';q.fillText(id.replaceAll('_',' '),x-12,y+126);q.fillText(id.replaceAll('_',' '),x+438,y+126);
       }
-      return report;
+      for(const id of ids)if(!(window.__legacyDraws[id+'.webp']>0))throw Error('No rendered living '+id);
+      // Exercise actual normal/critical death renderer with routed strips.
+      const dead=document.createElement('canvas');dead.width=900;dead.height=300;const dc=dead.getContext('2d');
+      for(const [i,id] of ids.entries()){const z={form:api.normal.indexOf(id),boss:false,x:i*90,y:30,w:33,h:44,flash:0};
+       for(const crit of [false,true])for(let f=0;f<8;f++)api.drawDeath(dc,z,crit,.025+f*.05,.40);}
+      for(const id of ids)for(const kind of ['normal','critical'])if(!(window.__legacyDraws[id+'-'+kind+'.webp']>0))throw Error('No rendered death '+id+' '+kind);
+      return {report,deathDraws:window.__legacyDraws,image:c.toDataURL('image/png')};
     }""",CLASSIC)
 with sync_playwright() as p:
     browser=p.chromium.launch(args=['--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
@@ -84,14 +92,22 @@ with sync_playwright() as p:
             context,page,errors=setup(browser);enter(page,selector,name)
             report=real_stage(page,name)
             expected=[id+'.webp' for id in CLASSIC]
-            assert any(report['draws'].get(f,0)>0 for f in expected),report
+            assert report['selected'] and all(report['draws'].get(id+'.webp',0)>0 for id in report['selected']),report
+            assert not any(report['originalFallback'].get(id+'.png',0)>0 for id in report['selected']),report
             page.screenshot(path=str(OUT/f'{name}-legacy-stage.png'))
             results[name]=report
+            print("V755 ACTUAL LEGACY MODE",name,json.dumps(report),flush=True)
             if name=="endless":
                 # Render exact original and revised cels in the real engine.
-                page.set_viewport_size({"width":900,"height":710})
-                results['gallery']=proof(page)
-                page.locator('#legacy-gallery').screenshot(path=str(OUT/'endless-before-after-actual-scale.png'))
+                gallery=proof(page)
+                (OUT/'endless-before-after-actual-scale.png').write_bytes(base64.b64decode(gallery.pop('image').split(',',1)[1]))
+                results['gallery']=gallery
+                pattern=re.compile(r'/legacy-illustrative-v754/red_barrel\.webp')
+                context.route(pattern,lambda r:r.abort())
+                fallback=page.evaluate("""async()=>{const im=new Image();await ZZLegacyIllustrative.decode(im,'assets/ip/v2/red_barrel.png');return {url:im.src,width:im.naturalWidth,height:im.naturalHeight}}""")
+                assert '/assets/ip/v2/red_barrel.png' in fallback['url'] and [fallback['width'],fallback['height']]==[1024,512],fallback
+                context.unroute(pattern)
+                results['classicFallback']=fallback
             assert not errors,errors
             context.close()
         print("V755 ACTUAL LEGACY DRAWS",json.dumps(results),flush=True)
