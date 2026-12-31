@@ -27,7 +27,7 @@ jobs:
           if node -e "const fs=require('fs'),crypto=require('crypto'),m=JSON.parse(fs.readFileSync('dist/assets/ip/v2/legacy-illustrative-v754/manifest.json')),sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');if(m.version!=='legacy-illustrative-v755'||m.rendererSha256!==sha('tools/render-legacy-illustrative-v754.cjs')||m.packerSha256!==sha('tools/pack-legacy-illustrative-v754.cjs'))process.exit(1)"; then
             echo "Exact previously checkpointed bake inputs match."
           else
-            node tools/pack-legacy-illustrative-v754.cjs
+            node tools/pack-legacy-illustrative-v754.cjs --families=volume_bag,wooden_crate --base-renderer=3b08a0fa5c36516a1d64402861516c7afb32c6809bac429f75809954e963ede7
           fi
           node tests/legacy-illustrative-v754.test.cjs
       - name: Checkpoint alpha-verified bitmap outputs on isolated branch
@@ -37,7 +37,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dist/assets/ip/v2/legacy-illustrative-v754/
           if ! git diff --cached --quiet; then
-            git commit -m "Bake all 61 legacy illustrated atlases; exact alpha verified"
+            git commit -m "Targeted white bag exterior and wooden crate panel bake; 52 other exact SHAs reused"
             git push origin HEAD:art/classic-enemy-illustrative-v755
           fi
           git rev-parse HEAD
