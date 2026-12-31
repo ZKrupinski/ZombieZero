@@ -9,12 +9,12 @@ BASE=f'http://127.0.0.1:{server.server_port}'
 with sync_playwright() as pw:
  b=pw.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage'])
  p=b.new_page(viewport={'width':450,'height':710},device_scale_factor=2,service_workers='block')
- p.route('**/comic-qa.html',lambda route:route.fulfill(content_type='text/html',body='<html><head><link rel="stylesheet" href="comic-layer.css"><script src="comic-layout.js"></script><script src="comic-copy.js"></script><script src="comic-layer.js"></script></head><body style="margin:0;background:black"></body></html>'))
+ p.route('**/comic-qa.html',lambda route:route.fulfill(content_type='text/html; charset=utf-8',body='<html><head><meta charset="utf-8"><link rel="stylesheet" href="comic-layer.css"><script src="comic-layout.js"></script><script src="comic-copy.js"></script><script src="comic-layer.js"></script></head><body style="margin:0;background:black"></body></html>'))
  p.goto(BASE+'/comic-qa.html')
  report=p.evaluate("""async()=>{const results=[];for(const [w,h] of [[450,710],[360,640],[675,1065]]){for(const lang of ['ko','en','ja'])for(const [stage,page] of Object.entries(ZZComicLayout)){if(!page.regions.some(r=>r.kind==='sub'))continue;
  window.ZZLocale={language:lang};const panel=document.createElement('div');panel.style.cssText='display:flex;align-items:center;justify-content:center;width:'+w+'px;height:'+h+'px;position:fixed;inset:0';document.body.append(panel);const img=document.createElement('img');const s=ZZComicLayer.mount(panel,img,stage);await s.ready();
  const el=panel.querySelector('.zz-comic-letter.sub'),inner=el.firstElementChild,box=el.getBoundingClientRect(),ink=inner.getBoundingClientRect(),fs=parseFloat(getComputedStyle(inner).fontSize),style=getComputedStyle(inner);
- results.push({w,h,stage,lang,fs,ratio:fs/parseFloat(getComputedStyle(el).fontSize),width:ink.width/box.width,height:ink.height/box.height,overflow:inner.scrollWidth-inner.clientWidth,clip:Math.min(ink.left-box.left,box.right-ink.right,ink.top-box.top,box.bottom-ink.bottom),stroke:style.webkitTextStrokeWidth,whiteSpace:style.whiteSpace,font:style.fontFamily});
+ results.push({w,h,stage,lang,copy:inner.textContent,fs,ratio:fs/parseFloat(getComputedStyle(el).fontSize),width:ink.width/box.width,height:ink.height/box.height,overflow:inner.scrollWidth-inner.clientWidth,clip:Math.min(ink.left-box.left,box.right-ink.right,ink.top-box.top,box.bottom-ink.bottom),stroke:style.webkitTextStrokeWidth,whiteSpace:style.whiteSpace,font:style.fontFamily});
  s.destroy();panel.remove();}}return results}""")
  failures=[x for x in report if x['clip']<-.1 or x['overflow']>1 or float(x['stroke'].replace('px',''))<=0]
  print('cases',len(report),'failures',failures[:10], 'stage9', [x for x in report if x['stage']=='9' and x['w']==450],flush=True)
@@ -27,7 +27,8 @@ with sync_playwright() as pw:
  p.evaluate("""async()=>{window.ZZLocale={language:'ko'};const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:black';document.body.append(panel);const img=document.createElement('img');const s=ZZComicLayer.mount(panel,img,9);img.src=s.art||'assets/stages/comics/stage-09.jpg';await img.decode();await s.ready();}""")
  p.screenshot(path=str(out/'stage9-after.png'))
  assert len(report)==414 and not failures
- assert target['fs']>=(710*420/746)*.04114*1.20,target
+ assert target['copy']=='생수통의 역습!',target
+ assert target['fs']>=(710*420/746)*.04114*1.35,target
  assert target['width']>=.76,target
  # Exercise the real game entry too, not just the isolated layer.
  p.goto(BASE+'/?lang=ko',wait_until='domcontentloaded',timeout=120000)
