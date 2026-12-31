@@ -89,7 +89,7 @@ function isolateBottleAtlas(img){
  const output=document.createElement('canvas'),tile=document.createElement('canvas');
  output.width=img.naturalWidth;output.height=img.naturalHeight;
  tile.width=w;tile.height=h;
- const dest=output.getContext('2d'),ctx=tile.getContext('2d',{willReadFrequently:true});
+ const dest=output.getContext('2d',{willReadFrequently:true}),ctx=tile.getContext('2d',{willReadFrequently:true});
  if(!dest||!ctx||!ctx.getImageData||!ctx.putImageData)return null;
  for(let row=0;row<ATLAS_ROWS;row++)for(let col=0;col<ATLAS_COLS;col++){
   ctx.clearRect(0,0,w,h);
@@ -145,7 +145,7 @@ function isolateVolumeBagAtlas(img){
  const output=document.createElement('canvas'),tile=document.createElement('canvas');
  output.width=img.naturalWidth;output.height=img.naturalHeight;
  tile.width=w;tile.height=h;
- const dest=output.getContext('2d'),ctx=tile.getContext('2d',{willReadFrequently:true});
+ const dest=output.getContext('2d',{willReadFrequently:true}),ctx=tile.getContext('2d',{willReadFrequently:true});
  if(!dest||!ctx||!ctx.getImageData||!ctx.putImageData)return null;
  for(let row=0;row<ATLAS_ROWS;row++)for(let col=0;col<ATLAS_COLS;col++){
   ctx.clearRect(0,0,w,h);
@@ -211,7 +211,12 @@ function draw(ctx,z,seconds){
    BOTTLE_HIT_OVERLAP_PX*h/(s.image.naturalHeight/ATLAS_ROWS):0;
  const y=z.y+z.h+2-h-hitCapLift;
  ctx.save();if(z.flash>0)ctx.filter='brightness(1.7) saturate(1.1)';
- frame(ctx,s.cleanImage||s.image,row,col,x,y,w,h);ctx.restore();
+ // A derived Canvas2D texture may be lost on low-memory Android devices.
+ // The original retouched image is independently file-backed and remains
+ // drawable; do not report success with a lost or zero-sized surface.
+ const clean=s.cleanImage;
+ const validClean=clean&&clean.width>0&&clean.height>0&&!clean.getContext?.('2d')?.isContextLost?.();
+ frame(ctx,validClean?clean:s.image,row,col,x,y,w,h);ctx.restore();
  return true;
 }
 function drawDeath(ctx,z,elapsed,duration){

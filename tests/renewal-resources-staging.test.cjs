@@ -105,7 +105,7 @@ async function checkSingleAtlas(){
  const seeded=new Uint8ClampedArray([60,50,40,255,100,90,80,127,0,0,0,0]);for(const tone of ['red','gold']){const p=new Uint8ClampedArray(seeded);api.recolorHairPixels(p,1,tone);assert.equal(p[3],255);assert.equal(p[7],127);assert.deepEqual(Array.from(p.slice(8)),[0,0,0,0]);assert(p[0]>p[1]&&p[0]>p[2]);if(tone==='red')assert(p[1]<100);else assert(p[1]>110);}
  const tie=new Uint8ClampedArray([220,80,90,255]);api.recolorHairPixels(tie,11,'gold');assert.deepEqual(Array.from(tie),[220,80,90,255]);
  // Check actual layer routing and cache reuse, including on a skin-1 actor.
- let reads=0,blits=0;mock.document.createElement=()=>({width:0,height:0,getContext(){return {drawImage(){},getImageData(){reads++;return{data:new Uint8ClampedArray([65,65,65,255])}},putImageData(){}}}});
+ let reads=0,blits=0;mock.document.createElement=()=>({width:0,height:0,getContext(){return {drawImage(){},getImageData(x,y,w,h){reads++;if(w*h>1){const data=new Uint8ClampedArray(w*h*4);for(let i=3;i<data.length;i+=4)data[i]=255;return {data};}return{data:new Uint8ClampedArray([65,65,65,255])}},putImageData(){}}}});
  const rr=new Renderer(walk,{[walk.hair.file]:{}});rr.warmHair(rr.m.hair,'H19/front');rr.warmHair(rr.m.hair,'H19/front');assert.equal(reads,1);
  assert(rr.layer({drawImage(){blits++}},rr.m.hair,'H19/front',1,null,0,0,1));assert.equal(reads,1);assert.equal(blits,1);
  const hairSeen=new Set();let hitCells=0;

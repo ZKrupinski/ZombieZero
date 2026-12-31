@@ -1514,7 +1514,9 @@ function prepareStageArt(number,gameMode=runMode,warm=false){
  if(boss>=0&&boss<2&&sprites?.bosses)keys.push(sprites.bosses[boss]);
  const elites=rollEliteKinds(stage,(stage<5?1:stage<9?2:stage<18?3:4)*(mini?3:1));
  const newEnemies=window.ZZNewEnemySprites?.plan(number,gameMode,elites.length);
- preparedStage={number,gameMode,keys,boss,elites,newEnemies,renewal:window.ZZRenewalBridge?.requestStage(number,gameMode)};
+ const standbyKeys=[...new Set(['green_zombie',...keys,...elites.map(i=>'elite-'+i),...(newEnemies?.ids||[]),...(boss>=0?['boss-'+boss]:[])])];
+ sprites?.prefetchEnemyStandby?.(standbyKeys);
+ preparedStage={number,gameMode,keys,boss,elites,newEnemies,standbyKeys,renewal:window.ZZRenewalBridge?.requestStage(number,gameMode)};
  if(newEnemies){newEnemies.status='loading';window.ZZNewEnemySprites.request(newEnemies.ids,'battle-next').then(ok=>{newEnemies.status=ok?'ready':'failed';});}
  sprites?.prefetch?.(keys);
  for(const kind of new Set(elites))window.ZZEliteSprites?.request?.(kind);
@@ -1527,7 +1529,7 @@ function preparedArtLoading(plan,skipEffects=false){
  if(!plan)return false;
  if(!skipEffects&&plan.effects?.status==='loading')return true;
  if(plan.renewal?.status==='loading'||plan.newEnemies?.status==='loading')return true;
- if(window.ZZObjectSprite?.loading?.(plan.keys))return true;
+ if(window.ZZObjectSprite?.loading?.(plan.keys)||window.ZZObjectSprite?.enemyStandbyLoading?.(plan.standbyKeys))return true;
  for(const i of plan.elites){
   const e=window.ZZEliteSprites?.cache[i];
   if(e?.loading||e?.death?.loading)return true;
@@ -4921,8 +4923,10 @@ function zombie(z){
 }
 function paintOriginalZombie(z){
  if(window.ZZNewEnemySprites?.draw(g,z,enemyAnimationClock))return;
+ if(z.newEnemyId&&window.ZZObjectSprite?.drawEnemyStandby?.(g,z))return;
  if(z.boss&&window.ZZLargeBossSprites?.draw(g,z,enemyAnimationClock))return;
  if(!z.boss&&window.ZZEliteSprites?.draw(g,z,enemyAnimationClock))return;
+ if(!z.boss&&Number.isInteger(z.eliteKind)&&window.ZZObjectSprite?.drawEnemyStandby?.(g,z))return;
  const originalObject=window.ZZObjectSprite;
  if(window.ZZRenewalBridge?.draw(g,z,enemyAnimationClock)||originalObject?.draw(g,z,enemyAnimationClock)){
   if(z.burn>0){
@@ -4933,6 +4937,7 @@ function paintOriginalZombie(z){
   return;
  }
  if(!z.boss&&(z.form??0)===0&&window.ZZGreenWalk?.draw(g,z,enemyAnimationClock))return;
+ if(window.ZZObjectSprite?.drawEnemyStandby?.(g,z))return;
  if(!z.boss&&(z.form??0)===0&&window.ZZGreenDeath?.ready===true)
   window.ZZGreenDeath.draw(g,z,false,0);
  // No generic rectangle/cube placeholder. The source sprite is mandatory.

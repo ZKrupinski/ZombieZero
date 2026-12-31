@@ -182,11 +182,23 @@
       if(side===2048&&groups.reduce((n,g)=>n+g.items.length,0)!==expected)return this.warmPackedSprites(variants,dirs,false);
       for(const group of groups){
         const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;
-        const cx=canvas.getContext('2d');
+        const cx=canvas.getContext('2d',{willReadFrequently:true});
         for(const q of group.items)this.drawLayers(cx,q.v,q.d,q.f,q.sx-q.x,q.sy-q.y,1);
         let bitmap;try{bitmap=await globalThis.createImageBitmap(canvas);}catch(e){canvas.width=1;canvas.height=1;this.clearPackedSprites();return side===2048?this.warmPackedSprites(variants,dirs,false):0;}
-        this.packedPages.push(bitmap);this.packedBytes+=side*side*4;
-        for(const q of group.items)this.packedSprites.set(q.key,{canvas:bitmap,sx:q.sx,sy:q.sy,w:q.w,h:q.h,x:q.x,y:q.y});
+        // Validate the immutable upload, not merely its declared dimensions.
+        // One downsampled readback per page on the loading screen. A blank
+        // cel never becomes a draw-success entry; its source layers survive.
+        let valid=group.items;
+        try{
+          const probe=document.createElement('canvas');probe.width=probe.height=side/4;
+          const pc=probe.getContext('2d',{willReadFrequently:true});
+          if(pc?.getImageData){pc.drawImage(bitmap,0,0,side/4,side/4);const pixels=pc.getImageData(0,0,side/4,side/4).data,stride=side/4;
+            valid=group.items.filter(q=>{for(let y=Math.ceil(q.sy/4);y<Math.floor((q.sy+q.h)/4);y++)for(let x=Math.ceil(q.sx/4);x<Math.floor((q.sx+q.w)/4);x++)if(pixels[(y*stride+x)*4+3]>12)return true;return false;});
+          }probe.width=probe.height=1;
+        }catch(e){valid=[];}
+        if(valid.length){this.packedPages.push(bitmap);this.packedBytes+=side*side*4;
+          for(const q of valid)this.packedSprites.set(q.key,{canvas:bitmap,sx:q.sx,sy:q.sy,w:q.w,h:q.h,x:q.x,y:q.y});
+        }else bitmap.close?.();
         canvas.width=1;canvas.height=1;
       }
       // The fully packed immutable cells supersede the temporary tinted walk
@@ -196,7 +208,7 @@
     }
     draw(ctx,v,d,f,x,y,scale=1) {
       f=((f%8)+8)%8; const packed=this.packedSprites.get(this.compositeKey(v,d,f));
-      if(packed){ctx.drawImage(packed.canvas,packed.sx,packed.sy,packed.w,packed.h,x+packed.x*scale,y+packed.y*scale,packed.w*scale,packed.h*scale);this.stats.packedHits++;this.stats.paints++;return true;}
+      if(packed&&packed.canvas.width>0&&packed.canvas.height>0){ctx.drawImage(packed.canvas,packed.sx,packed.sy,packed.w,packed.h,x+packed.x*scale,y+packed.y*scale,packed.w*scale,packed.h*scale);this.stats.packedHits++;this.stats.paints++;return true;}
       const e=this.compositeCache.get(this.compositeKey(v,d,f));
       if(e){fitBounds(ctx,e.canvas,x,y,scale,e.off);this.stats.compositeHits++;this.stats.paints++;return true;}
       const ok=this.drawLayers(ctx,v,d,f,x,y,scale);if(ok)this.stats.paints++;return ok;

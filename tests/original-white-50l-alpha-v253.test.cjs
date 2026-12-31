@@ -46,7 +46,7 @@ for(let k=0;k<px.length;k+=4){
 }
 assert(src.includes('const ATLAS_COLS=8,ATLAS_ROWS=7'),
  'all original 56 frames and animation mapping preserved');
-assert(src.includes('frame(ctx,s.cleanImage||s.image,row,col')&&
+assert(src.includes('frame(ctx,validClean?clean:s.image,row,col')&&
  src.includes('frame(ctx,cache[z.eliteKind].cleanImage||img,CLIPS.death'),
  'real playable idle/walk/attack/hit AND death use the same cleaned 50L image');
 assert(html.includes('elite-zombies-v145.js?v=253-original-50l-sharp-alpha'),
