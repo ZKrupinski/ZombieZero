@@ -18,7 +18,7 @@ const RAMPS={
  red:[[0,0,0,0],[55,39,10,15],[96,88,16,25],[145,145,29,39],[188,197,42,45],[224,231,49,45],[248,253,73,54],[255,255,134,108]],
  ivory:[[0,0,0,0],[110,92,86,93],[155,154,138,135],[195,202,185,162],[230,244,229,200],[255,255,249,229]],
  gray:[[0,0,0,0],[48,32,28,36],[90,70,64,75],[132,119,111,118],[177,164,159,172],[215,212,207,224],[255,255,248,238]]};
-const SPECS={'trash-bag-v145.png':'trash_bag','volume-bag-v145.png':'volume_bag','water-bottle-v145.png':'water_bottle','big_zombie.png':'big_zombie','big_zombie_hd.png':'big_zombie','trash_can.png':'trash_can','trash_can_hd.png':'trash_can','water_jug-v146.png':'water_jug','water_jug-right-v147.webp':'water_jug','large_trash-v146.png':'large_trash','large_trash-right-v147.webp':'large_trash','trash_bag-death.webp':'trash_bag','volume_bag-death.webp':'volume_bag','water_bottle-death.webp':'water_bottle','water_jug-death.webp':'water_jug','large_trash-death.webp':'large_trash','big_zombie-normal.webp':'big_zombie','big_zombie-critical.webp':'big_zombie','trash_can-normal.webp':'trash_can','trash_can-critical.webp':'trash_can','big_zombie-normal-v108.png':'big_zombie','big_zombie-critical-v108.png':'big_zombie','trash_can-normal-v106.png':'trash_can','trash_can-critical-v106.png':'trash_can'};
+const SPECS={"red_barrel.png":"red_barrel","red_barrel-normal.webp":"red_barrel","red_barrel-normal-v97.png":"red_barrel","red_barrel-critical.webp":"red_barrel","red_barrel-critical-v97.png":"red_barrel","black_barrel.png":"black_barrel","black_barrel-normal.webp":"black_barrel","black_barrel-normal-v100.png":"black_barrel","black_barrel-critical.webp":"black_barrel","black_barrel-critical-v100.png":"black_barrel","red_brain_cube.png":"red_brain_cube","red_brain_cube-normal.webp":"red_brain_cube","red_brain_cube-normal-v97.png":"red_brain_cube","red_brain_cube-critical.webp":"red_brain_cube","red_brain_cube-critical-v97.png":"red_brain_cube","cardboard_box.png":"cardboard_box","cardboard_box-normal.webp":"cardboard_box","cardboard_box-normal-v100.png":"cardboard_box","cardboard_box-critical.webp":"cardboard_box","cardboard_box-critical-v100.png":"cardboard_box","wooden_crate.png":"wooden_crate","wooden_crate-normal.webp":"wooden_crate","wooden_crate-normal-v100.png":"wooden_crate","wooden_crate-critical.webp":"wooden_crate","wooden_crate-critical-v100.png":"wooden_crate","black_brain_cube.png":"black_brain_cube","black_brain_cube-normal.webp":"black_brain_cube","black_brain_cube-normal-v100.png":"black_brain_cube","black_brain_cube-critical.webp":"black_brain_cube","black_brain_cube-critical-v100.png":"black_brain_cube","yellow_brain_cube.png":"yellow_brain_cube","yellow_brain_cube-normal.webp":"yellow_brain_cube","yellow_brain_cube-normal-v97.png":"yellow_brain_cube","yellow_brain_cube-critical.webp":"yellow_brain_cube","yellow_brain_cube-critical-v97.png":"yellow_brain_cube",'trash-bag-v145.png':'trash_bag','volume-bag-v145.png':'volume_bag','water-bottle-v145.png':'water_bottle','big_zombie.png':'big_zombie','big_zombie_hd.png':'big_zombie','trash_can.png':'trash_can','trash_can_hd.png':'trash_can','water_jug-v146.png':'water_jug','water_jug-right-v147.webp':'water_jug','large_trash-v146.png':'large_trash','large_trash-right-v147.webp':'large_trash','trash_bag-death.webp':'trash_bag','volume_bag-death.webp':'volume_bag','water_bottle-death.webp':'water_bottle','water_jug-death.webp':'water_jug','large_trash-death.webp':'large_trash','big_zombie-normal.webp':'big_zombie','big_zombie-critical.webp':'big_zombie','trash_can-normal.webp':'trash_can','trash_can-critical.webp':'trash_can','big_zombie-normal-v108.png':'big_zombie','big_zombie-critical-v108.png':'big_zombie','trash_can-normal-v106.png':'trash_can','trash_can-critical-v106.png':'trash_can'};
 function color(r,g,b,id){
  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=Y(r,g,b),sat=d/(max||1);
  let hue=0;if(d>0){hue=max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4;hue*=60;}
@@ -39,6 +39,44 @@ function color(r,g,b,id){
  const target=ramp(v,RAMPS[family]);mix*=.52+.48*smooth(max,12,44);
  return [r+(target[0]-r)*mix,g+(target[1]-g)*mix,b+(target[2]-b)*mix];
 }
+
+// Source-aware material recipes for the seven original hand-drawn object
+// families. Concrete surface response, not a universal color overlay.
+// Original eye whites, dark mouth/eye features, hazard emblem and exposed
+// pink brain remain independent material masks based on source chroma.
+const CLASSIC=new Set(['red_barrel','black_barrel','red_brain_cube','cardboard_box','wooden_crate','black_brain_cube','yellow_brain_cube']);
+const CLASSIC_RAMPS={
+ enamel:[[0,0,0,0],[30,39,13,24],[70,93,17,34],[115,151,30,36],[164,209,47,43],[202,245,71,52],[233,255,131,76],[255,255,197,130]],
+ graphite:[[0,0,0,0],[16,18,17,27],[28,35,39,57],[43,63,72,91],[65,98,112,135],[96,140,151,169],[130,183,191,202],[180,226,229,231],[255,255,255,255]],
+ goldShell:[[0,0,0,0],[46,46,28,14],[95,106,61,14],[144,179,109,17],[193,234,159,20],[226,255,202,50],[255,255,242,133]],
+ paper:[[0,0,0,0],[42,52,34,35],[90,116,79,55],[135,176,129,83],[168,211,163,107],[209,239,202,148],[239,255,233,186],[255,255,246,213]],
+ timber:[[0,0,0,0],[39,49,26,28],[72,81,42,34],[104,125,67,42],[140,175,107,62],[178,212,146,87],[216,239,181,117],[255,255,229,172]],
+ brain:[[0,0,0,0],[55,77,21,43],[90,129,37,65],[135,188,65,102],[175,230,93,132],[220,255,146,163],[255,255,206,207]]
+};
+function classicColor(r,g,b,id){
+ const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=(max-min)/(max||1),l=Y(r,g,b);
+ // The eye and outline boundaries preserve original dark/light identity.
+ if(l<18)return {c:[r,g,b],surface:'ink',light:0};
+ if(l>178&&sat<.20)return {c:ramp(l,RAMPS.ivory),surface:'ivory',light:.18};
+ const isBrain=id.includes('brain_cube')&&r>85&&r>g*1.22&&b>52&&b>g*1.06;
+ if(isBrain)return {c:ramp(max,CLASSIC_RAMPS.brain),surface:'brain',light:.55};
+ const isRed=r>g*1.30&&r>b*1.22&&sat>.28;
+ const isGold=r>90&&g>r*.55&&b<g*.70&&sat>.32;
+ let name,value;
+ if((id==='black_barrel'||id==='black_brain_cube')&&sat<.28&&l<168){name='graphite';value=l}
+ else if((id==='red_barrel'||id==='red_brain_cube')&&isRed){name='enamel';value=max}
+ else if(id==='yellow_brain_cube'&&isGold){name='goldShell';value=max}
+ else if(id==='black_barrel'&&isGold){return {c:ramp(max,RAMPS.gold),surface:'badge',light:.28}}
+ else if(id==='cardboard_box'&&r>g*.98&&g>b*.97&&sat>.12){name='paper';value=l}
+ else if(id==='wooden_crate'&&r>g*1.02&&g>b*.95&&sat>.16){name='timber';value=l}
+ else if(isGold){return {c:ramp(max,RAMPS.gold),surface:'badge',light:.25}}
+ else if(isRed){return {c:ramp(max,RAMPS.red),surface:'shoe',light:.30}}
+ else if(l<64){return {c:[r,g,b],surface:'ink',light:.03}}
+ else return {c:color(r,g,b,id),surface:'metal',light:.35};
+ const t=ramp(value,CLASSIC_RAMPS[name]),mix=.93;
+ return {c:t.map((x,i)=>[r,g,b][i]+(x-[r,g,b][i])*mix),surface:name,light:1};
+}
+
 function renderRGBA(input,width,height,id,cellW=width,cellH=height){
  if(!Object.values(SPECS).includes(id))throw Error('Unknown legacy material '+id);
  if(width%cellW||height%cellH||input.length!==width*height*4)throw Error('Bad atlas cells');
@@ -53,7 +91,8 @@ function renderRGBA(input,width,height,id,cellW=width,cellH=height){
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const i=y*width+x,q=i*4,a=input[q+3];dest[q+3]=a;
   if(!a){dest[q]=input[q];dest[q+1]=input[q+1];dest[q+2]=input[q+2];continue}
-  let [r,g,b]=color(input[q],input[q+1],input[q+2],id);
+  const painted=CLASSIC.has(id)?classicColor(input[q],input[q+1],input[q+2],id):null;
+  let [r,g,b]=painted?painted.c:color(input[q],input[q+1],input[q+2],id);
   const localX=x%cellW,localY=y%cellH,tone=tones[i];let count=0,sum=0,top=0,side=0;
   const use=k=>{if(input[k*4+3]>a*.7){sum+=tones[k];count++;return true}return false};
   if(localX>0){if(use(i-1))side=clamp(tone-tones[i-1],-36,36)}
@@ -78,6 +117,41 @@ function renderRGBA(input,width,height,id,cellW=width,cellH=height){
    const lightPlane=(.4+.6*key)*baseFace*(id==='big_zombie'?26:30);
    r+=(bevel+lightPlane)*1.12-shade*.80;g+=(bevel+lightPlane)*.90-shade*.65;b+=(bevel+lightPlane)*.45+shade*.28;
    light+=clip*Math.max(0,hp)*.16;
+  }
+  // Original source edge/crease samples, clipped to same frame. Painted
+  // surface bevels are directional and material-specific; no new silhouette,
+  // invented mouth shapes or noisy per-frame textures.
+  if(painted){
+   const n=Math.max(1,Math.round(cellW/128)),reach=n*2;
+   const rel=(dx,dy)=>{if(localX+dx<0||localX+dx>=cellW||localY+dy<0||localY+dy>=cellH)return {tone:0,opaque:false};const z=i+dy*width+dx;return {tone:tones[z],opaque:input[z*4+3]>=150}};
+   const left=rel(-n,0),above=rel(0,-n),right=rel(n,0),below=rel(0,n);
+   const nearL=rel(-reach,0),nearT=rel(0,-reach);
+   const edgePower=(u)=>u.opaque?smooth(tone-u.tone,4,34):.82;
+   const warmBevel=Math.max(edgePower(left),edgePower(above),.50*edgePower(nearL),.50*edgePower(nearT));
+   const shadowBevel=Math.max(right.opaque?smooth(tone-right.tone,4,43):.45,below.opaque?smooth(tone-below.tone,4,43):.45);
+   const mask=painted.light*smooth(a,100,245);
+   const metal=painted.surface==='enamel'||painted.surface==='graphite'||painted.surface==='goldShell';
+   const cylinder=id==='red_barrel'||id==='black_barrel';
+   const stripe=cylinder?Math.exp(-Math.pow((nx-.23)/.15,2))*.8:0;
+   const broad=mask*((metal?29:20)*key+(metal?16:6)*stripe);
+   const bevel=mask*warmBevel*(metal?36:28)*(.40+.60*key);
+   const cool=mask*(fill*(metal?24:17)+shadowBevel*fill*11);
+   // Warm specular crest and broad soft side plane. Wood/paper remain matte,
+   // the metal shells read as glossy painted enamel/graphite, not vector fill.
+   r+=broad*.96+bevel*1.22-cool*.89;g+=broad*.81+bevel*.82-cool*.67;b+=broad*.48+bevel*.44+cool*.27;
+   if(painted.surface==='timber'||painted.surface==='paper'){
+    // Amplify real source wood grain/tape folds only, no synthetic speckles.
+    r+=hp*.32;g+=hp*.25;b+=hp*.18;
+   }
+  }else{
+   // Earlier painted object elites/bosses get a visibly clearer warm key,
+   // cool lower planes and rim accents while retaining all source detail.
+   const n=Math.max(1,Math.round(cellW/128));
+   const rel=(dx,dy)=>{if(localX+dx<0||localX+dx>=cellW||localY+dy<0||localY+dy>=cellH)return 0;const j=i+dy*width+dx;return input[j*4+3]>=150?tones[j]:0;};
+   const body=smooth(max,38,125)*smooth(a,140,240);
+   const warmEdge=body*smooth(tone-Math.min(rel(-n,0),rel(0,-n)),8,68)*(.25+.75*key)*18;
+   const extraKey=body*key*17,cool=body*fill*11;
+   r+=extraKey+warmEdge*1.15-cool;g+=extraKey*.82+warmEdge*.92-cool*.70;b+=extraKey*.39+warmEdge*.42+cool*.18;
   }
   const dark=edge*.36*Math.max(0,-hp);
   r+=light*1.3-dark;g+=light*.96-dark*.87;b+=light*.44-dark*.51;

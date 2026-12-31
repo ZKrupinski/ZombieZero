@@ -3,6 +3,41 @@
 'use strict';
 const root='assets/ip/v2/legacy-illustrative-v754/';
 const rows=[
+ ["assets/ip/v2/red_barrel.png",1024,512],
+ ["assets/ip/deaths-v307/red_barrel-normal.webp",2872,358],
+ ["assets/ip/v2/p1-deaths/red_barrel-normal-v97.png",2048,256],
+ ["assets/ip/deaths-v307/red_barrel-critical.webp",2872,358],
+ ["assets/ip/v2/p1-deaths/red_barrel-critical-v97.png",2048,256],
+ ["assets/ip/v2/black_barrel.png",1024,512],
+ ["assets/ip/deaths-v307/black_barrel-normal.webp",2864,358],
+ ["assets/ip/v2/p2-deaths/black_barrel-normal-v100.png",2048,256],
+ ["assets/ip/deaths-v307/black_barrel-critical.webp",2872,358],
+ ["assets/ip/v2/p2-deaths/black_barrel-critical-v100.png",2048,256],
+ ["assets/ip/v2/red_brain_cube.png",1024,512],
+ ["assets/ip/deaths-v307/red_brain_cube-normal.webp",2872,358],
+ ["assets/ip/v2/p1-deaths/red_brain_cube-normal-v97.png",2048,256],
+ ["assets/ip/deaths-v307/red_brain_cube-critical.webp",2864,358],
+ ["assets/ip/v2/p1-deaths/red_brain_cube-critical-v97.png",2048,256],
+ ["assets/ip/v2/cardboard_box.png",1024,512],
+ ["assets/ip/deaths-v307/cardboard_box-normal.webp",2864,358],
+ ["assets/ip/v2/p2-deaths/cardboard_box-normal-v100.png",2048,256],
+ ["assets/ip/deaths-v307/cardboard_box-critical.webp",2848,355],
+ ["assets/ip/v2/p2-deaths/cardboard_box-critical-v100.png",2048,256],
+ ["assets/ip/v2/wooden_crate.png",1024,512],
+ ["assets/ip/deaths-v307/wooden_crate-normal.webp",2864,357],
+ ["assets/ip/v2/p2-deaths/wooden_crate-normal-v100.png",2048,256],
+ ["assets/ip/deaths-v307/wooden_crate-critical.webp",2872,358],
+ ["assets/ip/v2/p2-deaths/wooden_crate-critical-v100.png",2048,256],
+ ["assets/ip/v2/black_brain_cube.png",1024,512],
+ ["assets/ip/deaths-v307/black_brain_cube-normal.webp",2864,358],
+ ["assets/ip/v2/p2-deaths/black_brain_cube-normal-v100.png",2048,256],
+ ["assets/ip/deaths-v307/black_brain_cube-critical.webp",2864,358],
+ ["assets/ip/v2/p2-deaths/black_brain_cube-critical-v100.png",2048,256],
+ ["assets/ip/v2/yellow_brain_cube.png",1024,512],
+ ["assets/ip/deaths-v307/yellow_brain_cube-normal.webp",2856,357],
+ ["assets/ip/v2/p1-deaths/yellow_brain_cube-normal-v97.png",2048,256],
+ ["assets/ip/deaths-v307/yellow_brain_cube-critical.webp",2864,357],
+ ["assets/ip/v2/p1-deaths/yellow_brain_cube-critical-v97.png",2048,256],
  ['assets/ip/v2/elites/trash-bag-v145.png',1344,1176],['assets/ip/v2/elites/volume-bag-v145.png',1344,1176],['assets/ip/v2/elites/water-bottle-v145.png',1344,1176],
  ['assets/ip/v2/big_zombie.png',1024,512],['assets/ip/v2/big_zombie_hd.png',2048,1024],
  ['assets/ip/v2/trash_can.png',1024,512],['assets/ip/v2/trash_can_hd.png',2048,1024],
@@ -20,7 +55,7 @@ const rows=[
 const table=new Map(rows.map(([p,w,h])=>[p,{w,h,path:root+p.split('/').at(-1).replace(/\.(png|webp)$/i,'.webp')}]));
 const original=new WeakMap();
 function entry(src){const [path]=String(src).split(/[?#]/);return table.get(path.replace(/^\.\//,''));}
-function route(src){const e=entry(src);return e?e.path+'?v=754-legacy-illustrative':src}
+function route(src){const e=entry(src);return e?e.path+'?v=755-legacy-illustrative':src}
 function valid(img,src){const e=entry(src);return !e||img.naturalWidth===e.w&&img.naturalHeight===e.h}
 function assign(img,src){
  const e=entry(src);
