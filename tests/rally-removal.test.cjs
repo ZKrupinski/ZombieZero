@@ -10,6 +10,7 @@ assert.ok(g.includes('const counter=z.boss&&globalThis.ZZBossCounter?.hit(runMod
 assert.ok(g.includes('applyBallSynergy(z,fireX,fireY,piercing)'),'existing combination remains');
 assert.ok(g.includes('extras.killStreak')&&g.includes('resetBalls(true)'),'v772 streak preserved');
 assert.ok(g.includes("drawEnemyDepth();drawBurningOverlays(null,'bloom');drawFireWaves();"),'approved depth queue remains');
-assert.ok(sw.includes("FRESH_VERSION='v773'"));
-assert.ok(fs.readFileSync('dist/zombie-soccer.html','utf8').includes('zombie-soccer-view.js?v=773'));
+const release=JSON.parse(fs.readFileSync('VERSION.json','utf8')).release_version;
+assert.ok(/^v\d+$/.test(release)&&sw.includes("FRESH_VERSION='"+release+"'"));
+assert.ok(fs.readFileSync('dist/zombie-soccer.html','utf8').includes('zombie-soccer-view.js?v='+release.slice(1)));
 console.log('PASS full charged ultimate removal, existing boss/skill/streak/depth and cache preservation');

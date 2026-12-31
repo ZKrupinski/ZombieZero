@@ -1119,6 +1119,11 @@ let runMode='campaign',endlessUnlocked=false,lastStandUsed=false,resistFlash=0,f
 // Mini Horde halves both enemy dimensions (one-quarter of visible area)
 // and doubles the grid resolution. Ball and hero presentation have separate scales.
 const MINI_HORDE_SCALE=.5,MINI_HORDE_COLUMNS=18;
+// SWARM keeps the opening full and adds one rank at a measured pace.
+// The maximum is 180 slots; DEFENSE keeps its existing 18×8 grid.
+function swarmRows(stage){
+ return 6+(stage>=3?1:0)+(stage>=6?1:0)+(stage>=12?1:0)+(stage>=20?1:0);
+}
 const isFortress=()=>runMode==='fortress';
 const fortress=window.ZZFortress;
 // ENDLESS no longer places structures; keep the shared collision gates inert.
@@ -1626,8 +1631,9 @@ function rack(){
  if(typeof riotHitCount!=='undefined')riotHitCount=0;
  yukiReadyAt=-Infinity;yukiBoostUntil=-Infinity;
  if(typeof resetSlowTintCache==='function')resetSlowTintCache();
- clearWormParade();wormNextAt=clock+4+Math.random()*2.5;
+ clearWormParade();wormNextAt=clock+(runMode==='mini'?.95+Math.random()*.60:4+Math.random()*2.5);
  resetSwarmMarchRipple();
+ resetSwarmFlow();
  standRetreat.length=0;standDangerTime=0;resistFlash=0;
  if(window.ZZProgression){lastStandCount=0;lastStandUsed=false;lastStandLastAt=-1e9;}
  window.ZZNewEnemySprites?.reset();
@@ -1646,7 +1652,7 @@ function rack(){
    Math.floor((DEFENSE_Y-142)/ENEMY_ROW_PITCH)+1,
    Math.max(3,Math.round(Math.min(5,3+Math.floor(wave/2))*7/ENEMY_COLUMNS))
   )));
- const rows=baseRows*(isMiniHorde()?2:1);
+ const rows=runMode==='mini'?swarmRows(stage):baseRows*(isMiniHorde()?2:1);
  const bossStage=isBossWave();
  const requestedBossForm=bossIndex()%BOSS_FORMS.length;
  // Boss identity must never change because of asynchronous PNG decoding.
@@ -2503,7 +2509,7 @@ function startLooseHordeParade(style=runMode==='mini'?'dive':'short'){
     wormParade||clock<wormNextAt)return false;
  // Retry even in a fragmented late wave. No requirement for contiguous
  // columns, a flat row, a shared rectangular pocket, or exact home X.
- wormNextAt=clock+.85+Math.random()*.65;
+ wormNextAt=clock+(runMode==='mini'?.46+Math.random()*.40:.85+Math.random()*.65);
  const pool=[];
  for(const z of foes){
   if(!looseHordeEligible(z))continue;
@@ -2719,7 +2725,7 @@ function finishLooseHordeParade(p){
  clearWormParade();
  for(const m of p.members)if(foes.includes(m.z)&&!m.z.wormParade)
   clearShortStep(m.z,.25+Math.random()*.55);
- wormNextAt=clock+1.6+Math.random()*2.1;
+ wormNextAt=clock+(runMode==='mini'?.60+Math.random()*.75:1.6+Math.random()*2.1);
 }
 // V341: Stabilize the displayed walk direction independently of collision
 // movement. Tiny side slips and axis fallback must not swap atlas rows every
@@ -2898,6 +2904,83 @@ function swarmMarchRippleOffset(z){
  const crest=Math.sin(Math.PI*t);
  return -7.2*crest*crest*(.54+.46*Math.sin(Math.PI*t));
 }
+// SWARM v774: quiet group motion BETWEEN and DURING the large existing
+// dives. Actual colliders move; no decorative position offsets or extra
+// sprites. Re-group spatially on a rolling beat: each parcel shares a
+// smooth drift, while changing the parcel borders reshapes the formation.
+// The original march still owns forward pressure and the existing dive,
+// special enemy, knockback and attack paths retain exclusive ownership.
+const SWARM_FLOW_PERIOD=3.2;
+let swarmFlowTime=0,swarmFlowEpoch=-1;
+function resetSwarmFlow(){swarmFlowTime=0;swarmFlowEpoch=-1}
+function swarmFlowEligible(z){
+ return !z.boss&&!Number.isInteger(z.eliteKind)&&!z.newEnemyId&&z.hp>0&&
+  !z.wormParade&&!z.moleHop&&!Number.isFinite(z.breakoutTime)&&!z.eliteMotion&&
+  !(z.knockTime>0)&&!(z.hitHold>0)&&!(z.recoil>.02)&&
+  !(clock>=(z.hitShakeFrom||0)&&clock<(z.hitShakeUntil||0))&&
+  !(z.trashStopUntil>clock)&&!(z.arrivalTime>0)&&z.y+z.h<DEFENSE_Y-WORM_SAFE_MARGIN;
+}
+function swarmFlowGroup(z,epoch){
+ const cellsX=[94,114,78],cellsY=[62,82,70],i=epoch%3;
+ const cx=Math.floor((z.x+z.w*.5-zombieMinX()+((epoch*37)%83))/cellsX[i]);
+ const cy=Math.floor((z.y+z.h*.5-ENEMY_TOP_Y+((epoch*19)%49))/cellsY[i]);
+ return cy*16+cx;
+}
+function swarmFlowTarget(group,epoch,time){
+ const gx=group%16,gy=Math.floor(group/16);
+ const p=time*1.95+gx*.92+gy*1.51+epoch*.63;
+ // Swap horizontal wave, paired diagonal, and elliptical drift. Adjacent
+ // cohorts follow related phases instead of flailing independently.
+ switch((gx+gy+epoch)%3){
+  case 0:return {x:21*Math.sin(p),y:10*Math.sin(p*.72+gy*.42)};
+  case 1:return {x:24*Math.sin(p*.82),y:12*Math.sin(p*.82+Math.PI*.43)};
+  default:return {x:17*Math.sin(p*1.12),y:9*Math.cos(p*.86+gx*.40)};
+ }
+}
+function updateSwarmFlow(dt){
+ if(runMode!=='mini'||mode!=='playing'||!balls.length||balls[0]?.held)return;
+ const step=Math.min(.045,Math.max(0,dt*enemySlowRate()));
+ if(!step)return;
+ swarmFlowTime+=step;
+ const epoch=Math.floor(swarmFlowTime/SWARM_FLOW_PERIOD);
+ const regroup=epoch!==swarmFlowEpoch;
+ swarmFlowEpoch=epoch;
+ // The spatial buckets are valid for the whole pass: every mover advances
+ // at most 1.35px on either axis, and queries include a 5px swept margin.
+ const grid=makeFoeGrid(foes),targets=new Map();
+ for(const z of foes){
+  if(!swarmFlowEligible(z)){
+   z.swarmFlowGroup=undefined;z.swarmFlowX=0;z.swarmFlowY=0;
+   continue;
+  }
+  if(regroup||!Number.isInteger(z.swarmFlowGroup))
+   z.swarmFlowGroup=swarmFlowGroup(z,epoch);
+  let goal=targets.get(z.swarmFlowGroup);
+  if(!goal){goal=swarmFlowTarget(z.swarmFlowGroup,epoch,swarmFlowTime);targets.set(z.swarmFlowGroup,goal)}
+  const ox=z.x,oy=z.y,fx=z.swarmFlowX||0,fy=z.swarmFlowY||0;
+  const tempo=typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1;
+  const limit=Math.min(1.35,30*step*tempo);
+  const dx=clamp((goal.x-fx)*4.3*step,-limit,limit);
+  const dy=clamp((goal.y-fy)*4.3*step,-limit,limit);
+  const nx=clamp(ox+dx,zombieMinX(),zombieMaxX(z));
+  const ny=clamp(oy+dy,ENEMY_TOP_Y,DEFENSE_Y-WORM_SAFE_MARGIN-z.h);
+  const nearby=grid.query(Math.min(ox,nx)-5,Math.min(oy,ny)-5,z.w+Math.abs(nx-ox)+10,z.h+Math.abs(ny-oy)+10);
+  const free=(x,y)=>{
+   for(const i of nearby){
+    const o=foes[i];
+    if(o!==z&&x<o.x+o.w+1&&x+z.w+1>o.x&&y<o.y+o.h+1&&y+z.h+1>o.y)return false;
+   }
+   return true;
+  };
+  if(free(nx,ny)){z.x=nx;z.y=ny}
+  else if(free(nx,oy))z.x=nx;
+  else if(free(ox,ny))z.y=ny;
+  z.swarmFlowX=fx+z.x-ox;z.swarmFlowY=fy+z.y-oy;
+  // Match existing stable walk-facing hysteresis (no rapid frame flips).
+  const facing=z.swarmFlowFacing||(z.swarmFlowFacing={z});
+  updateLooseHordeFacing(facing,z.x-ox,z.y-oy,step);
+ }
+}
 // V349: conservative broad phase, preserves original foe order.
 function makeFoeGrid(actors,contactProfiles=null){
  const cell=48,buckets=new Map(),seen=new Set();
@@ -2944,6 +3027,7 @@ function march(dt){
  updateWormParade(dt);
  tryStartBreakouts();
  updateSwarmMarchRipple();
+ if(runMode==='mini')updateSwarmFlow(dt);
  const sorted=[...foes].sort((a,b)=>b.y-a.y),done=[];
  for(const z of sorted){
   // Parade members already moved via the swept, safe group path.
@@ -2984,7 +3068,7 @@ function march(dt){
     delete z.breakoutTime;delete z.breakoutDuration;z.moveDir=0;
     z.breakoutCooldownUntil=clock+1.7;
    }
-  }else shortDiagonalStep(z,dt);
+  }else if(runMode!=='mini'||!swarmFlowEligible(z))shortDiagonalStep(z,dt);
   let next=z.y+enemySpeed(z)*dt+extraY;
   for(const front of done){
    if(Number.isInteger(z.row)&&z.row===front.row)continue;

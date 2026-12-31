@@ -31,7 +31,8 @@ assert(game.includes('window.ZZGreenWalk?.draw(g,z,enemyAnimationClock)'),'runti
 assert(game.includes('const isGreen=!z.boss&&(z.form??0)===0'),'green uses dedicated final death 8/10 frames');
 assert(game.includes('function tryStartBreakouts()'),'green diagonal movement now requires sparse-wave gap AI');
 assert(game.includes('z.moveDir=Math.sign(z.x-previousX)'),'left/right animation follows actual lateral velocity');
-assert(game.includes('}else shortDiagonalStep(z,dt);'),'normal march has genuine short lateral footsteps');
+assert(game.includes("}else if(runMode!=='mini'||!swarmFlowEligible(z))shortDiagonalStep(z,dt);"),'non-Swarm march and ineligible actors retain genuine short lateral footsteps');
+assert(game.includes("if(runMode==='mini')updateSwarmFlow(dt);"),'SWARM uses real collider flow instead of teleporting visuals');
 assert(game.includes('z.moveDir=Math.sign(z.x-lastX)'),'short diagonal sheet follows the measured displacement');
 assert(game.includes('if(!canKnockback(z,nextX,z.y))'),'blocked sidesteps never clip through other zombies');
 assert(!game.includes('Math.sin(clock*1.4+(z.seed||0))*radius'),'former random walk removed');
