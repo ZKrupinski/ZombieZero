@@ -1590,12 +1590,12 @@ function prepareStageEffects(plan){
    if(frozenSpriteCanvas.width<size||frozenSpriteCanvas.height<size)frozenSpriteCanvas.width=frozenSpriteCanvas.height=size;
   }
   if(active()){heroCarShadowFoot();await pause();}
-  await Promise.all([decode(contactAtlasHD),decode(contactAtlasImage),decode(window.ZZItemIcons?.image),audioReady]);
+  await Promise.all([decode(contactAtlasHD),decode(contactAtlasImage),decode(window.ZZItemIcons?.image),...citizenRoleArt.map(decode),audioReady]);
   if(!active())return;
   // Wait only for the current plan's selected enemies, not the entire roster.
   while(active()&&performance.now()-started<17000&&(preparedArtLoading(plan,true)||(throwable&&!throwable.ready&&!throwable.failed)))await new Promise(r=>setTimeout(r,25));
   if(!active())return;
-  const sprites=window.ZZObjectSprite,images=new Set([contactAtlasHD,contactAtlasImage,window.ZZItemIcons?.image,throwable?.image].filter(Boolean));
+  const sprites=window.ZZObjectSprite,images=new Set([contactAtlasHD,contactAtlasImage,window.ZZItemIcons?.image,throwable?.image,...citizenRoleArt].filter(Boolean));
   for(const key of plan.keys){
    collect(sprites?.images?.[key],images);
    collect(sprites?.p1FinishedDeaths?.[key]||sprites?.p2FinishedDeaths?.[key]||sprites?.p3AnatomicalDeaths?.[key],images);
@@ -1712,7 +1712,7 @@ function enemySpeed(z){
  const pace=Number.isFinite(z.seed)?.80+.43*((seed*.61803398875)%1):1;
  const pulse=Number.isFinite(z.seed)?1+.14*Math.sin(clock*.8+seed*1.73):1;
  return marchBase()*enemyDisplacementScale()*(z.boss?(z.bossForm===3?.44:.62):[1.1,1.04,.97,.89,.82][z.kind])*
-   pace*pulse*enemySlowRate()*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1);
+   pace*pulse*enemySlowRate()*(z.boss?1:citizenTempoRate)*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1);
 }
 // Frequent short physical steps blend down/front/left/right animations even
 // while the full horde is intact. The sprites face the ACTUAL movement vector.
@@ -3768,7 +3768,9 @@ function syncMulti(fromHero=false){if(!balls.length||balls[0].held)return;const 
    swing=.22;heroAttackTime=HERO_ATTACK_DURATION;if(typeof triggerHeroStrike==='function')triggerHeroStrike(car,false);sfx('serve');feedback('serve');
  }
  while(balls.length<n){const angles=[-1.1,...balls.map(b=>clamp(Math.atan2(b.vx,Math.abs(b.vy)),-1.1,1.1)),1.1].sort((a,b)=>a-b);let gap=0,a=0;for(let i=1;i<angles.length;i++)if(angles[i]-angles[i-1]>gap){gap=angles[i]-angles[i-1];a=(angles[i]+angles[i-1])/2}const sp=Math.max(350,typeof unboostedSplitSpeed==='function'?unboostedSplitSpeed(src,Math.hypot(src.vx,src.vy)):Math.hypot(src.vx,src.vy));const split=newBall(src.x,src.y,Math.sin(a)*sp,-Math.cos(a)*sp,false);split.cruiseFloor=(window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED,garageCombat().shot||0)??BASE_BALL_CRUISE_SPEED);balls.push(split)}if(balls.length>n){for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}hud()}
+function citizenPickupRange(item){const d=Math.abs(item.x-car),r=65+growth('itemMagnet')*4+(typeof endlessSkillRank==='function'?endlessSkillRank('itemMagnet'):0)*3;return d<r||(d<r+14&&useRole(2));}
 function activate(k,x=car,y=PY-24){
+ if(k==='slow')citizenTempoRate=1;
  const runDuration=1+(typeof endlessRunBonus==='function'?endlessRunBonus('duration'):0)/100;
  active[k]=SKILLS[k].duration*hero().duration*(1+growth(k)*.06)*(runDuration+(typeof endlessSkillRank==='function'?endlessSkillRank(k):0)*.03);
  if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06)*(runDuration+(typeof endlessSkillRank==='function'?endlessSkillRank(other):0)*.03))}
@@ -3912,7 +3914,7 @@ function drop(z){
  // Hard cap is stage-scaled; soft quota reserves part of the loot for late kills.
  if(!boss&&stageLootCount>=stageLootLimit())return;
  if(!boss&&!pity&&stageLootCount>=stageLootQuota())return;
- if(!boss&&!pity&&Math.random()>=lootDropChance())return;
+ const roleLoot=!boss&&!pity&&Math.random()>=lootDropChance();if(roleLoot&&(items.length>=lootVisibleLimit()||!citizenProfessionReady(citizenRoleById[11])))return;
  // Fire pity and boss rewards can replace one uncollected regular pickup.
  if(items.length>=lootVisibleLimit()){
   if(!boss&&!pity)return;
@@ -3921,9 +3923,9 @@ function drop(z){
   items.splice(replaceIndex,1);
  }
  let k=null;
- if(fireReady&&(pity||Math.random()<fireDropChance())){
+ if(!roleLoot&&fireReady&&(pity||Math.random()<fireDropChance())){
   k='fire';
- }else if(supportAvailable()&&Math.random()<Math.min(.42,supportChance()*profile.support)){
+ }else if(!roleLoot&&supportAvailable()&&Math.random()<Math.min(.42,supportChance()*profile.support)){
   k='bazooka';
  }else{
   const choices=Object.keys(SKILLS).filter(key=>key!=='fire'&&key!=='bazooka'&&
@@ -3944,6 +3946,7 @@ function drop(z){
  if(items.some(item=>item.k===k))return;
  const pos=pickupLocation(z.x+z.w/2,z.y+z.h/2);
  if(!pos)return;
+ if(roleLoot&&!useRole(11))return;
  spawnFallingItem(pos,k,Math.random()*6);
  stageLootCount++;
  if(!stageLootKinds.includes(k))stageLootKinds.push(k);
@@ -4348,7 +4351,7 @@ function hit(z,impact=null,piercing=false){
  const echo=impact?.echo?fireTargetsNear(z,110).find(other=>other!==z):null;
  const bankTargets=impact?.ricochet?fireTargetsNear(z,84*(isMiniHorde()?MINI_HORDE_SCALE:1)).slice(0,2):[];
  const moduleAttack=1+garageCombat().attack/100;
- damage(z,hero().damage*moduleAttack*(1+endlessRunBonus('attack')/100)*lunaSkillBonus()*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1)*(typeof zeroExecutionMultiplier==='function'&&typeof selectedHero!=='undefined'?zeroExecutionMultiplier(selectedHero,z):1),false,impact,critical,piercing);
+ damage(z,hero().damage*moduleAttack*(1+endlessRunBonus('attack')/100)*lunaSkillBonus()*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1)*(typeof zeroExecutionMultiplier==='function'&&typeof selectedHero!=='undefined'?zeroExecutionMultiplier(selectedHero,z):1)+(useRole(7,!piercing&&!critical)?.4:0),false,impact,critical,piercing);
  if(piercing)globalThis.ZZAudioCue?.('pierceHit',fireX,.76);
  if(typeof riotBassImpact==='function')riotBassImpact(fireX,fireY);
  if(echo&&foes.includes(echo)){spawnContact({vx:0,vy:-1},echo.x+echo.w/2,echo.y+echo.h/2,0,1,'enemy');damage(echo,1.35*moduleAttack,false,{x:0,y:-1})}
@@ -4427,14 +4430,14 @@ updatePoisonStatus(dt);
 const previousCar=car;
 if(groggyTime>0){target=car;}
 else{
- const driveSpeed=(window.ZZHeroPlay?.move(hero().speed,garageCombat().speed||0)??hero().speed)*yukiDriveMultiplier()*(1+endlessRunBonus('speed')/100);
+ const driveSpeed=(window.ZZHeroPlay?.move(hero().speed,garageCombat().speed||0)??hero().speed)*yukiDriveMultiplier()*(1+endlessRunBonus('speed')/100)*citizenDriveRate;
  if(keys.ArrowLeft||keys.a)target-=driveSpeed*dt;
  if(keys.ArrowRight||keys.d)target+=driveSpeed*dt;
  target=clamp(target,72,W-72);
  car+=clamp(target-car,-driveSpeed*dt,driveSpeed*dt);
 }
 for(const k of Object.keys(active)){active[k]-=dt;if(active[k]<=0){delete active[k];if(k==='dual'||k==='triple'){const n=multiCount();for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}/* Preserve contacts through pierce expiry; clear only upon physical separation. */audioCue('skillExpire');hud()}}skillUI();
-for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&Math.abs(item.x-car)<65+growth('itemMagnet')*4+(typeof endlessSkillRank==='function'?endlessSkillRank('itemMagnet'):0)*3){items.splice(items.indexOf(item),1);activate(item.k,item.x,item.y)}else if(item.y>H+20)items.splice(items.indexOf(item),1)}
+for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&citizenPickupRange(item)){items.splice(items.indexOf(item),1);activate(item.k,item.x,item.y)}else if(item.y>H+20)items.splice(items.indexOf(item),1)}
 // A held serve pauses enemy marching and new attacks. Shots already airborne
 // still reach the hero, citizens or ground while the next ball is held.
 if(!balls[0]?.held)march(dt);
@@ -4562,7 +4565,7 @@ if(pairStarts&&balls.length>1){
   if(pairFx===1)sfx('wall');
  });
 }
-if(!balls.length){lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end(()=>zzTranslate('lostLives','No hearts remaining.'),{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
+if(!balls.length){if(lives===1&&useRole(9,true,true)){clearSkills();resetBalls();return}lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end(()=>zzTranslate('lostLives','No hearts remaining.'),{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
 updateStandDanger(dt);
 }
 function proceduralBackground(){// Readability-first road tones: brighter, largely neutral gray with a restrained
@@ -6547,17 +6550,16 @@ function resetCitizens(){shuffleCitizenIdentities(citizens);for(const p of citiz
 // IDs are the established artwork/dialogue roles, not the old 8-voxel fallback.
 // Only combat time after a serve charges skills. A missing profession keeps
 // its existing charge but can't spend it until that identity returns alive.
-const CITIZEN_PROFESSION_RULES=[
- {role:'office',id:0,seconds:18,cap:2,color:'#a4defb',labels:['회사원 방어!','OFFICE COVER','会社員 ガード']},
- {role:'chef',id:13,seconds:16,cap:3,color:'#a5f2b1',labels:['셰프 해독 -15','CHEF DETOX -15','シェフ 解毒 -15']},
- {role:'grandma',id:15,seconds:26,cap:1,color:'#ffbcda',labels:['할머니 복귀 +1','BACKUP +1','おばあちゃん 復帰 +1']},
- {role:'police',id:16,seconds:14,cap:3,color:'#ffd37b',labels:['경찰 강투!','POWER TOSS','警官 強投']}
-];
+const CITIZEN_PROFESSION_RULES=[{"id":0,"role":"office","seconds":18,"cap":2,"icon":0,"labels":["회사원 · 방어","Office · cover","会社員 · 防御"]},{"id":13,"role":"chef","seconds":16,"cap":3,"icon":1,"labels":["셰프 · 해독","Chef · detox","シェフ · 解毒"]},{"id":15,"role":"grandma","seconds":26,"cap":1,"icon":2,"labels":["할머니 · 복귀","Grandma · rescue","おばあちゃん · 救助"]},{"id":16,"role":"police","seconds":14,"cap":3,"icon":3,"labels":["경찰 · 강화 투척","Police · power toss","警官 · 強投"]},{"id":1,"role":"student","seconds":20,"cap":2,"icon":4,"labels":["학생 · 콤보 연장","Student · combo grace","学生 · コンボ延長"]},{"id":2,"role":"courier","seconds":18,"cap":2,"icon":5,"labels":["빨간 모자 · 아이템 줍기","Red cap · pickup","赤い帽子 · 回収"]},{"id":3,"role":"builder","seconds":24,"cap":1,"icon":17,"labels":["안전모 · 투사체 방어","Hard hat · block","ヘルメット · 防御"]},{"id":4,"role":"nurse","seconds":22,"cap":1,"icon":6,"labels":["간호사 · 회복","Nurse · recovery","看護師 · 回復"]},{"id":5,"role":"athlete","seconds":20,"cap":2,"icon":7,"labels":["운동선수 · 가속","Athlete · drive boost","運動選手 · 加速"]},{"id":6,"role":"shades","seconds":25,"cap":2,"icon":8,"labels":["선글라스 · 스킬 연장","Shades · skill grace","サングラス · 延長"]},{"id":7,"role":"varsity","seconds":18,"cap":3,"icon":15,"labels":["운동복 · 타격 강화","Varsity · strong hit","ジャージ · 強打"]},{"id":8,"role":"photographer","seconds":24,"cap":2,"icon":9,"labels":["사진사 · 순간 정지","Photographer · freeze","写真家 · 停止"]},{"id":9,"role":"grandpa","seconds":42,"cap":1,"icon":14,"labels":["할아버지 · 마지막 기회","Grandpa · last chance","おじいちゃん · 最後の機会"]},{"id":10,"role":"headphones","seconds":28,"cap":1,"icon":10,"labels":["헤드폰 · 좀비 감속","Headphones · slow march","ヘッドホン · 減速"]},{"id":11,"role":"shopkeeper","seconds":30,"cap":1,"icon":11,"labels":["앞치마 · 아이템 보급","Apron · supply","エプロン · 補給"]},{"id":12,"role":"scientist","seconds":22,"cap":2,"icon":12,"labels":["연구원 · 중독 저항","Scientist · toxin resistance","研究員 · 耐毒"]},{"id":14,"role":"explorer","seconds":28,"cap":1,"icon":16,"labels":["탐험가 · 좀비 밀기","Explorer · pushback","探検家 · 押し戻し"]},{"id":17,"role":"mechanic","seconds":22,"cap":2,"icon":13,"labels":["정비공 · 반사 안정","Mechanic · stable rebound","整備士 · 安定反射"]}];
 const citizenProfessionStates=CITIZEN_PROFESSION_RULES.map(rule=>({rule,charge:0,uses:0}));
-let citizenProfessionCue=null;
+let citizenProfessionCue=null,citizenRoleCues=[],citizenDriveRate=1,citizenTempoRate=1,citizenRoleAuto=0;
+const citizenRoleArt=[null,null];
+if(typeof Image==='function')for(const [i,path] of ['assets/ui/passive-icons-v203.webp','assets/ui/citizen-role-symbols-v766.png'].entries()){const im=new Image();im.src=path;citizenRoleArt[i]=im;}
+const citizenRoleById=Array(18);for(const state of citizenProfessionStates)citizenRoleById[state.rule.id]=state;
+window.ZZCitizenSupport={...(window.ZZCitizenSupport||{}),rules:CITIZEN_PROFESSION_RULES};
 function resetCitizenProfessionSupport(){
- for(const p of citizenProfessionStates){p.charge=0;p.uses=0}
- citizenProfessionCue=null;
+ for(const p of citizenProfessionStates){p.charge=0;p.uses=0;p.effectTime=0}
+ citizenProfessionCue=null;citizenRoleCues.length=0;citizenDriveRate=citizenTempoRate=1;citizenRoleAuto=0;
 }
 function citizenProfessionActive(){
  return mode==='playing'&&(runMode==='campaign'||runMode==='mini'||runMode==='fortress'||runMode==='endless')&&
@@ -6577,16 +6579,20 @@ function citizenProfessionReady(state){
 }
 function useCitizenProfession(state,actor){
  state.charge=0;state.uses++;actor.supportTime=Math.max(actor.supportTime||0,.62);
- citizenProfessionCue={actor,rule:state.rule,life:1.1};
+ citizenProfessionCue={actor,rule:state.rule,life:1.05};if(citizenRoleCues.length>=4)citizenRoleCues.shift();citizenRoleCues.push(citizenProfessionCue);
 }
 function updateCitizenProfessions(dt){
- if(mode==='clearing'){citizenProfessionCue=null;return}
+ if(mode==='clearing'){citizenProfessionCue=null;citizenRoleCues.length=0;return}
  if(mode!=='playing')return;
  if(citizenProfessionCue){
   citizenProfessionCue.life-=dt;
   if(citizenProfessionCue.life<=0)citizenProfessionCue=null;
  }
- if(!citizenProfessionActive())return;
+ for(let i=citizenRoleCues.length-1;i>=0;i--){const cue=citizenRoleCues[i];if(cue!==citizenProfessionCue)cue.life-=dt;if(cue.life<=0)citizenRoleCues.splice(i,1)}
+ if(!citizenProfessionActive()){citizenDriveRate=citizenTempoRate=1;return;}
+ for(const id of [5,10]){const state=citizenRoleById[id];state.effectTime=Math.max(0,(state.effectTime||0)-dt);if(!citizenProfessionActor(state))state.effectTime=0}
+ citizenDriveRate=citizenRoleById[5].effectTime>0?1.07:1;
+ citizenTempoRate=citizenRoleById[10].effectTime>0&&!has('slow')?.9:1;
  for(const state of citizenProfessionStates){
   if(state.uses>=state.rule.cap||!citizenProfessionActor(state))continue;
   state.charge=Math.min(state.rule.seconds,state.charge+dt);
@@ -6607,6 +6613,26 @@ function updateCitizenProfessions(dt){
    sfx('return');feedback('rescue');
   }
  }
+ citizenRoleAuto-=dt;if(citizenRoleAuto<=0){citizenRoleAuto=.12;updateExtraCitizenRoles()}
+}
+function useRole(id,condition=true,allowLostBall=false){
+ const state=citizenRoleById[id];if(!condition)return false;
+ const actor=allowLostBall?(mode==='playing'&&['campaign','mini','fortress','endless'].includes(runMode)&&foes.length&&state.uses<state.rule.cap&&state.charge>=state.rule.seconds?citizenProfessionActor(state):null):citizenProfessionReady(state);
+ if(!actor)return false;useCitizenProfession(state,actor);return true;
+}
+function frontCitizenRoleTarget(){
+ let target=null;for(const z of foes)if(z.hp>0&&!z.boss&&(!target||z.y+z.h>target.y+target.h))target=z;return target;
+}
+function updateExtraCitizenRoles(){
+ if(useRole(1,killCombo>=3&&killTimer>0&&killTimer<.8)){killTimer+=1.25;citizenRoleAuto=.45;return}
+ if(useRole(4,groggyTime>.65)){groggyTime-=.45;citizenRoleAuto=.45;return}
+ if(useRole(5,Math.abs(target-car)>28)){citizenRoleById[5].effectTime=2.4;citizenDriveRate=1.07;citizenRoleAuto=.45;return}
+ const fading=Object.keys(active).find(k=>!['dual','triple','bazooka'].includes(k)&&active[k]>0&&active[k]<1);
+ if(useRole(6,!!fading)){active[fading]+=1;citizenRoleAuto=.45;return}
+ const front=frontCitizenRoleTarget();
+ if(useRole(8,!!front&&front.y+front.h>230&&!(front.trashStopUntil>clock))){front.trashStopUntil=clock+.55;citizenRoleAuto=.45;return}
+ if(useRole(10,!has('slow')&&!!front&&front.y+front.h>270)){citizenRoleById[10].effectTime=2.25;citizenTempoRate=.9;citizenRoleAuto=.45;return}
+ if(front&&front.y+front.h>330&&canKnockback(front,front.x,front.y-12)&&useRole(14)){front.y-=12;citizenRoleAuto=.45}
 }
 function tryCitizenProfessionCover(p){
  const state=citizenProfessionStates[0],actor=citizenProfessionReady(state);
@@ -6627,20 +6653,15 @@ function citizenProfessionThrow(){
  useCitizenProfession(state,actor);return {actor,target,bonus:.75};
 }
 function drawCitizenProfessionCue(){
- const q=citizenProfessionCue;
- if(!q||q.life<=0||mode!=='playing')return;
- // A single compact, non-additive cue remains legible in FX LIGHT.
- const lang=window.ZZLocale?.language;
- const text=q.rule.labels[lang==='ko'||!lang?0:lang==='ja'?2:1];
- const x=clamp(q.actor.x,79,W-79),y=H-102;
- const left=x<car?x-75:x+75;
- const cx=Math.abs(x-car)<90&&left>=79&&left<=W-79?left:x;
- g.save();
- g.globalAlpha=Math.min(1,q.life/.25);
- g.fillStyle='rgba(13,24,35,.84)';g.fillRect(cx-70,y-11,140,18);
- g.fillStyle=q.rule.color;g.fillRect(cx-70,y-11,3,18);
- g.font='bold 11px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
- g.fillText(text,cx+2,y-2,132);g.restore();
+ if(mode!=='playing')return;
+ for(const q of citizenRoleCues){
+  const n=q.rule.icon,atlas=n>=14?1:0,i=n>=14?n-14:n,cols=atlas?4:7,im=citizenRoleArt[atlas];
+  if(!im?.complete||!im.naturalWidth||q.life<=0)continue;
+  const sz=19+4*Math.min(1,q.life/.3),x=clamp(q.actor.x,13,W-13),y=H-25-2*Math.sin(q.life*8);
+  g.save();g.globalAlpha=Math.min(1,q.life/.20);g.fillStyle='rgba(12,22,30,.8)';g.fillRect(x-sz/2-2,y-sz/2-2,sz+4,sz+4);
+  g.drawImage(im,(i%cols)*128,Math.floor(i/cols)*128,128,128,x-sz/2,y-sz/2,sz,sz);
+  g.restore();
+ }
 }
 
 // One additional absorbed civilian hit; LV1..5 = 20/40/60/80/100%
@@ -6948,6 +6969,7 @@ function carCollision(b,r,cx=car,ox=b.x,oy=b.y,oldCx=cx){
  const overhead=overheadReturn(b.vx,b.vy);
  b.x=ox+(b.x-ox)*first;
  upwardBounce(b,oldCx+(cx-oldCx)*first,half,top,r);
+ if(useRole(17,Math.abs(b.vx)>100)){const speed=Math.hypot(b.vx,b.vy);b.vx*=.72;b.vy=-Math.sqrt(Math.max(0,speed*speed-b.vx*b.vx));}
  swing=.18;heroAttackTime=HERO_ATTACK_DURATION;
  if(typeof triggerHeroStrike==='function')triggerHeroStrike(b.x);
  effect(b.x,top,'#ffb16f',38,'NICE SAVE');burst(b.x,top,'#f8d87d',7);sfx('car');feedback('car',false,overhead);return true;
@@ -7141,7 +7163,7 @@ function bossTrashProjectilePosition(p){
 }
 function defeatCitizenByTrash(p,kind='trash'){
  if(!p?.alive||mode!=='playing')return false;
- if(tryCitizenGuard(p))return false;
+ if(tryCitizenGuard(p)||useRole(3))return false;
  p.alive=false;p.dying=.8;p.returning=0;p.absent=0;if(typeof onHeroCitizenDeath==='function')onHeroCitizenDeath();
  p.shooting=0;p.supportTime=0;
  bubbles=bubbles.filter(b=>b.citizen!==p);
@@ -7329,7 +7351,7 @@ function blockHostileShot(shot,x,y){
   // spit 34 -> 17, trash 20 -> 10, before resistance reductions.
   // Normal and endless shots keep their original enemyScale=1 damage.
   const toxicPayload=(shot.type==='spit'?POISON_SPIT:POISON_TRASH)*(shot.enemyScale??1);
-  poison=Math.min(POISON_MAX,poison+(1-filtered/100)*(1-Math.min(75,(hero().resist||0)+garageCombat().resist)/100)*toxicPayload*(1-growth('poisonResist')*.06)*(1-(typeof endlessRunBonus==='function'?endlessRunBonus('resist'):0)/100)*(1-(typeof endlessSkillRank==='function'?endlessSkillRank('poisonResist'):0)*.04));
+  poison=Math.min(POISON_MAX,poison+(1-filtered/100)*(1-Math.min(75,(hero().resist||0)+garageCombat().resist)/100)*toxicPayload*(1-growth('poisonResist')*.06)*(1-(typeof endlessRunBonus==='function'?endlessRunBonus('resist'):0)/100)*(1-(typeof endlessSkillRank==='function'?endlessSkillRank('poisonResist'):0)*.04)*(useRole(12)?.78:1));
   poisonGrace=2.35-growth('recover')*.22-(typeof endlessSkillRank==='function'?endlessSkillRank('recover'):0)*.10;poisonFlash=.26;
   if(poison>=POISON_MAX){
    poison=POISON_MAX;groggyTime=POISON_GROGGY_SECONDS-growth('mental')*.1-(typeof endlessSkillRank==='function'?endlessSkillRank('mental'):0)*.08;target=car;

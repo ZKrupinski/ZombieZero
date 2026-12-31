@@ -17,7 +17,7 @@ vm.runInContext(source+`
  for(let i=0;i<citizens.length;i++){const p=citizens[i];p.identity=i;p.alive=true;p.dying=0;p.absent=0;p.supportTime=0;p.guardSpent=false;p.guardUntil=0}
  balls=[newBall()];balls[0].held=false;
  poison=0;groggyTime=0;
- assert.deepEqual(CITIZEN_PROFESSION_RULES.map(r=>CITIZEN_REACTION_ROLES[r.id]),['office','chef','grandma','police']);
+ assert.equal(CITIZEN_PROFESSION_RULES.length,18);assert.equal(new Set(CITIZEN_PROFESSION_RULES.map(r=>r.id)).size,18);assert.equal(new Set(CITIZEN_PROFESSION_RULES.map(r=>r.icon)).size,18);
  const [office,chef,backup,police]=citizenProfessionStates;
  for(const m of ['campaign','mini','fortress','endless']){
   resetCitizenProfessionSupport();runMode=m;updateCitizenProfessions(.25);
@@ -66,14 +66,22 @@ vm.runInContext(source+`
  // New compact role cue is separate from legacy speech localization and
  // remains readable with FX disabled in each of the three game languages.
  const cueText=[];g.fillText=(text)=>cueText.push(text);fxEnabled=false;
- citizenProfessionCue={actor:citizens[0],rule:office.rule,life:1};
- for(const [language,want] of [['ko','회사원 방어!'],['en','OFFICE COVER'],['ja','会社員 ガード']]){
-  window.ZZLocale={language};drawCitizenProfessionCue();assert.equal(cueText.at(-1),want);
- }
+ citizenRoleArt[0]={complete:true,naturalWidth:896};citizenRoleArt[1]={complete:true,naturalWidth:512};
+ let draws=0;g.drawImage=()=>draws++;citizenRoleCues.length=0;
+ for(const role of citizenProfessionStates){useCitizenProfession(role,citizens[role.rule.id]);}
+ drawCitizenProfessionCue();assert.equal(draws,4);assert.equal(cueText.length,0);
+ resetCitizenProfessionSupport();for(const role of citizenProfessionStates)role.charge=role.rule.seconds;
+ for(const citizen of citizens)citizen.alive=true;
+ // Verify actual role effects and identity-gated activation independently.
+ killCombo=3;killTimer=.4;updateExtraCitizenRoles();assert(killTimer>1.5);
+ groggyTime=1;updateExtraCitizenRoles();assert.equal(groggyTime,.55);groggyTime=0;
+ car=225;target=270;updateExtraCitizenRoles();assert.equal(citizenDriveRate,1.07);
+ active.power=.3;updateExtraCitizenRoles();assert.equal(active.power,1.3);
+ assert(citizenPickupRange({x:car+70}));assert.equal(citizenRoleById[2].uses,1);
  const frozen=citizenProfessionStates.map(p=>p.charge);mode='paused';updateCitizenProfessions(9);
  assert.deepEqual(citizenProfessionStates.map(p=>p.charge),frozen);
  mode='playing';rack();assert(citizenProfessionStates.every(p=>p.charge===0&&p.uses===0));
- assert.equal(citizenProfessionCue,null);
+ assert.equal(citizenProfessionCue,null);assert.equal(citizenRoleCues.length,0);
 }
 `,sandbox);
 console.log('PASS v762: citizen professions through guard/crowd entry points, exact identities, all four non-Soccer modes, pause/death gating, caps and stage reset');

@@ -167,7 +167,7 @@
   find('[data-act=close]').setAttribute('aria-label',t('닫기','Close','閉じる'));
   find('nav').innerHTML=[0,3,1,2].map(i=>button('tab',art(tabs[i][0])+tabs[i][1]+badge(counts[i]),'data-i="'+i+'" aria-pressed="'+(i===tab)+'"')).join('');
   const content=find('section');
-  content.dataset.tab=tab;content.innerHTML=[goals,collection,records,missions][tab](d);
+  content.dataset.tab=tab;content.innerHTML=(tab===0?button('citizen-support',t('시민 지원 · 18','Citizen support · 18','市民援護 · 18')):'')+[goals,collection,records,missions][tab](d);
   content.scrollTop=0;
   find('[role=status]').textContent='';
   find('.career-actions').innerHTML=button('upgrade-open',art('upgrade')+'<span>'+t('강화','Upgrade','強化')+'<small>'+art('chips')+num(P.chips())+'</small></span>')+
@@ -190,6 +190,7 @@
   const {act,i,id,mode,scope}=btn.dataset;
   switch(act){
    case 'close':dialog.close();return;
+   case 'citizen-support':dialog.close();window.ZZHelpPager?.showCitizenSupport?.();return;
    case 'tab':tab=Number(i);break;
    case 'mode':recordMode=mode;break;
    case 'scope':monthly=scope==='month';break;

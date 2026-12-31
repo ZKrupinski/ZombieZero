@@ -50,13 +50,9 @@
   // Profession abilities are documented without adding a new combat HUD.
   const lang=window.ZZLocale?.language||'ko';
   const local=(ko,en,ja)=>lang==='ko'?ko:lang==='ja'?ja:en;
-  add(local('시민 지원 · 생존 시','Living citizen support','生存者の援護'),card([
-   [local('충전','Charge','充電'),local('공을 친 동안 충전. 해당 시민이 이탈하면 멈추고 복귀하면 재개.','Charges during play. Pauses if that citizen is lost; resumes on return.','ラリー中に充電。該当市民が離脱すると停止し、復帰で再開。')],
-   [local('회사원 · 방어','Office · cover','会社員 · 防御'),local('18초 충전 후 시민 피격 1회 방어. 스테이지당 최대 2회.','Blocks one citizen hit after 18s of charge. Up to 2/stage.','18秒充電で市民への攻撃を1回防ぐ。各ステージ最大2回。')],
-   [local('셰프 · 해독','Chef · detox','シェフ · 解毒'),local('16초 충전 후 중독 15 감소. 최대 3회.','Removes 15 poison after 16s of charge. Up to 3/stage.','16秒充電で毒を15減らす。各ステージ最大3回。')],
-   [local('할머니 · 복귀','Grandma · backup','おばあちゃん · 復帰'),local('26초 충전 후 이탈 시민 1명 복귀. 최대 1회.','Brings back one fallen citizen after 26s. Once/stage.','26秒充電で離脱した市民を1人復帰。各ステージ1回。')],
-   [local('경찰 · 강화 투척','Police · power toss','警官 · 強投'),local('14초 충전 후 기본 투척 강화. 최대 3회.','Boosts a normal toss after 14s. Up to 3/stage.','14秒充電で通常投てきを強化。各ステージ最大3回。')]
-  ]));
+  const roleRows=[[0,"office",18,2,0,"회사원 · 방어","Office · cover","会社員 · 防御"],[13,"chef",16,3,1,"셰프 · 해독","Chef · detox","シェフ · 解毒"],[15,"grandma",26,1,2,"할머니 · 복귀","Grandma · rescue","おばあちゃん · 救助"],[16,"police",14,3,3,"경찰 · 강화 투척","Police · power toss","警官 · 強投"],[1,"student",20,2,4,"학생 · 콤보 연장","Student · combo grace","学生 · コンボ延長"],[2,"courier",18,2,5,"빨간 모자 · 아이템 줍기","Red cap · pickup","赤い帽子 · 回収"],[3,"builder",24,1,17,"안전모 · 투사체 방어","Hard hat · block","ヘルメット · 防御"],[4,"nurse",22,1,6,"간호사 · 회복","Nurse · recovery","看護師 · 回復"],[5,"athlete",20,2,7,"운동선수 · 가속","Athlete · drive boost","運動選手 · 加速"],[6,"shades",25,2,8,"선글라스 · 스킬 연장","Shades · skill grace","サングラス · 延長"],[7,"varsity",18,3,15,"운동복 · 타격 강화","Varsity · strong hit","ジャージ · 強打"],[8,"photographer",24,2,9,"사진사 · 순간 정지","Photographer · freeze","写真家 · 停止"],[9,"grandpa",42,1,14,"할아버지 · 마지막 기회","Grandpa · last chance","おじいちゃん · 最後の機会"],[10,"headphones",28,1,10,"헤드폰 · 좀비 감속","Headphones · slow march","ヘッドホン · 減速"],[11,"shopkeeper",30,1,11,"앞치마 · 아이템 보급","Apron · supply","エプロン · 補給"],[12,"scientist",22,2,12,"연구원 · 중독 저항","Scientist · toxin resistance","研究員 · 耐毒"],[14,"explorer",28,1,16,"탐험가 · 좀비 밀기","Explorer · pushback","探検家 · 押し戻し"],[17,"mechanic",22,2,13,"정비공 · 반사 안정","Mechanic · stable rebound","整備士 · 安定反射"]];
+  const roleDetails=[["시민 피격 방어","Guard citizen","市民を防御"],["중독 15 감소","Detox 15","毒15減少"],["이탈 시민 복귀","Rescue citizen","市民復帰"],["기본 투척 강화","Boost normal toss","通常投てき強化"],["콤보 시간 +1.25초","Combo +1.25s","コンボ+1.25秒"],["아이템 범위 +14","Pickup reach +14","回収範囲+14"],["투사체 1회 방어","Block projectile","飛び道具防御"],["그로기 0.45초 감소","Stun -0.45s","硬直-0.45秒"],["이동 7% 가속","Drive +7%","移動+7%"],["스킬 +1초","Skill +1s","スキル+1秒"],["일반 타격 +0.4","Hit +0.4","通常攻撃+0.4"],["좀비 0.55초 정지","Freeze 0.55s","停止0.55秒"],["마지막 하트 보호","Save last heart","最後のハート防御"],["진군 10% 감소","March -10%","進軍-10%"],["일반 아이템 보급","Normal loot","通常補給"],["중독 피해 22% 감소","Toxin -22%","毒-22%"],["좀비 12px 밀기","Push 12px","押し戻し12px"],["공 반사 각도 안정","Stable rebound","反射安定"]];
+  for(let start=0;start<18;start+=6){const rows=roleRows.slice(start,start+6);const section=card(rows.map((r,j)=>[local(...r.slice(5)),local(...roleDetails[start+j])+' · '+r[2]+'s · '+r[3]+'×'])); add(local('시민 지원','Citizen support','市民援護')+' '+(1+start/6)+'/3',section);}
   const skills=Array.from(document.querySelector('#legend')?.children||[]);
   for(let offset=0;offset<skills.length;offset+=4){
    const container=document.createElement('div');container.className='zz-help-skill-grid';
@@ -102,5 +98,5 @@
  document.getElementById('help')?.addEventListener('click',()=>{page=0;build();render()});
  dialog.addEventListener('close',()=>{page=0});
  build();render();
- window.ZZHelpPager={next:()=>{page++;render()},previous:()=>{page--;render()},getCount:()=>pages.length};
+ window.ZZHelpPager={showCitizenSupport:()=>{build();page=pages.findIndex(p=>/시민 지원|Citizen support|市民援護/.test(p.title));render();(document.fullscreenElement||document.body).append(dialog);if(!dialog.open)dialog.showModal()},next:()=>{page++;render()},previous:()=>{page--;render()},getCount:()=>pages.length};
 })();

@@ -3,13 +3,13 @@ import json,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-OUT=Path("citizen-recovery-qa")/"profession-support-v762";OUT.mkdir(parents=True,exist_ok=True)
+OUT=Path("citizen-recovery-qa")/"profession-support-v766";OUT.mkdir(parents=True,exist_ok=True)
 BASE="http://127.0.0.1:4173"
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     c=b.new_context(viewport={"width":450,"height":710},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers="block",locale="en-US")
-    c.add_init_script("""(()=>{window.__roleCues=[];const orig=CanvasRenderingContext2D.prototype.fillText;
-       CanvasRenderingContext2D.prototype.fillText=function(t,...args){if(/POWER TOSS|경찰 강투|警官 強投/.test(t)){window.__roleCues.push(t);if(window.__roleCues.length>24)window.__roleCues.shift()}return orig.call(this,t,...args)}})();""")
+    c.add_init_script("""(()=>{window.__roleCues=[];const orig=CanvasRenderingContext2D.prototype.drawImage;
+       CanvasRenderingContext2D.prototype.drawImage=function(t,...args){if(/passive-icons-v203|citizen-role-symbols-v766/.test(t?.src||'')&&args.length===8&&args[5]>650){window.__roleCues.push(t.src);if(window.__roleCues.length>24)window.__roleCues.shift()}return orig.call(this,t,...args)}})();""")
     page=c.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
     page.wait_for_function("!document.documentElement.classList.contains('zz-launching')&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')",timeout=120000)
@@ -50,5 +50,5 @@ with sync_playwright() as pw:
     page.screenshot(path=str(OUT/"actual-role-cue.png"))
     assert not errors,errors
     (OUT/"report.json").write_text(json.dumps(report,indent=2))
-    print("PASS v762 actual touch campaign, frozen absent role, exact citizen-17 art, one +.75 frontline throw, FX LIGHT cue",flush=True)
+    print("PASS v766 actual touch campaign, frozen absent role, exact citizen-17 art, one +.75 frontline throw, FX LIGHT cue",flush=True)
     c.close();b.close()
