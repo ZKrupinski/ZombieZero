@@ -20,7 +20,7 @@
 .zz-comic-letter.tight>span{--ink-slant:0deg}
 .zz-comic-letter.fx{color:#ffe543;text-shadow:1px 1px #41190d}
 .zz-comic-letter.sub{color:#fff3cc;line-height:.98;text-shadow:.035em .045em #351818}
-.zz-comic-letter.sub>span{max-width:92%;-webkit-text-stroke:.045em currentColor;paint-order:stroke fill;letter-spacing:.012em}
+.zz-comic-letter.sub>span{flex-shrink:0;max-width:92%;-webkit-text-stroke:.045em currentColor;paint-order:stroke fill;letter-spacing:.012em}
 .zz-comic-letter.sub>span.zz-comic-font-fallback{font-weight:800}
 .zz-comic-letter.fx>span{white-space:nowrap;max-width:96%}
 .zz-comic-mask.has-skin{background:none;border:0}

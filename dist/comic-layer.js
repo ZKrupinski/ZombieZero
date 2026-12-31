@@ -106,18 +106,24 @@
     if(letter.classList.contains('sub')){
      // Prefer a strong single line; long localizations may use two balanced lines
      // when that materially improves the size. Both preserve the authored plate.
-     const fill=(whiteSpace)=>{
+     const layout=(whiteSpace)=>{
       inner.style.whiteSpace=whiteSpace;
+      // Measure the full unwrapped line, not a flex-shrunken text box.
+      inner.style.width=whiteSpace==='nowrap'?'max-content':'';
+      inner.style.maxWidth=whiteSpace==='nowrap'?'none':'';
+     };
+     const fill=(whiteSpace)=>{
+      layout(whiteSpace);
       let lo=1,hi=target;
       for(let step=0;step<10;step++){
        const px=(lo+hi)/2;inner.style.fontSize=px+'px';
-       if(fits())lo=px;else hi=px;
+       if(fits()&&inner.getBoundingClientRect().width<=letter.clientWidth*.94)lo=px;else hi=px;
       }
       return lo;
      };
      const single=fill('nowrap'), balanced=fill('normal');
-     const wrap=balanced>single*1.10;
-     inner.style.whiteSpace=wrap?'normal':'nowrap';
+     const wrap=balanced>single*1.22;
+     layout(wrap?'normal':'nowrap');
      inner.style.fontSize=(wrap?balanced:single)+'px';
      continue;
     }
