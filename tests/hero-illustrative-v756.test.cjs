@@ -22,8 +22,8 @@ for(const a of P.FACE_IDS)for(const b of P.FACE_IDS){
  assert(away.widthCap<=home.widthCap&&away.guardLeft<=home.guardRight&&away.guardRight<=home.guardLeft);
  assert(home.faceScale>0&&away.faceScale>0);
 }
-const ui=JSON.parse(fs.readFileSync('dist/assets/ui/garage-v621/portraits-v756.webp.json'));
+const ui=JSON.parse(fs.readFileSync('dist/assets/ui/garage-v621/portraits-v757.webp.json'));
 assert.equal(ui.report.length,11);assert(ui.variation<=2);assert(ui.report.every(r=>r.baseline===249));
 const game=fs.readFileSync('dist/game.js','utf8'),app=fs.readFileSync('dist/app.js','utf8'),gar=fs.readFileSync('dist/garage-v621.css','utf8'),view=fs.readFileSync('dist/zombie-soccer-view.js','utf8');
-assert(game.includes('heroCombinedArtScale()')&&game.includes('zz-face-portrait')&&game.includes('portraits-v756.webp')&&app.includes('portraits-v756.webp')&&gar.includes('portraits-v756.webp')&&view.includes('p.faceScale??'));
+assert(game.includes('heroCombinedArtScale()')&&game.includes('zz-face-portrait')&&game.includes('portraits-v757.webp')&&app.includes('portraits-v757.webp')&&gar.includes('portraits-v757.webp')&&view.includes('p.faceScale??'));
 console.log('PASS v756 44 production sprite files / 361 cells, 11 face-normalized drivers in 4 modes + 121 soccer pairings, 11 aligned portrait cells; default Ace scale unchanged.');

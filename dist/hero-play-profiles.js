@@ -24,8 +24,9 @@
  // V756: measure cheek-to-cheek (excluding hair, ears and headgear) from
  // each original idle sprite at 192px. Normalization is uniform about the
  // wheel baseline; the character's chassis design and stat profile stay unique.
+ // V757 visual calibration: slightly reduce Scarlet and Zero, enlarge Riot.
  const FACE_IDS=Object.freeze(['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach']);
- const FACE_WIDTHS=Object.freeze([42,33,36,47,49,45,35,40,48,45,43]);
+ const FACE_WIDTHS=Object.freeze([42,33,36,47,52,45,35,43,44,45,43]);
  const BASE_DRAWS=Object.freeze([108,108,108,99.2,89.6,89.6,112,112,100.8,112,112]);
  const FACE_TARGET=23.625; // ACE retains its approved 108px reference scale.
  const faceWidth=id=>FACE_WIDTHS[Math.max(0,FACE_IDS.indexOf(id))];

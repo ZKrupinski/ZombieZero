@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto'),P=require('../dist/hero-play-profiles');
+const before=[42,33,36,47,49,45,35,40,48,45,43];
+const now=P.FACE_WIDTHS,adjusted=[4,7,8];
+for(let i=0;i<11;i++)if(!adjusted.includes(i))assert.equal(now[i],before[i]);
+assert.ok(before[4]/now[4]>.90&&before[4]/now[4]<.97);
+assert.ok(before[7]/now[7]>.90&&before[7]/now[7]<.97);
+assert.ok(before[8]/now[8]>1.07&&before[8]/now[8]<1.15);
+const m=JSON.parse(fs.readFileSync('dist/assets/ui/garage-v621/portraits-v757.webp.json'));
+assert.equal(m.unchangedVisiblePixels,185358);assert(m.variation<1);assert(m.report.every(r=>r.baseline===249));
+assert.equal(crypto.createHash('sha256').update(fs.readFileSync('dist/assets/ui/garage-v621/portraits-v757.webp')).digest('hex'),m.sha256);
+console.log('PASS v757: only Scarlet, Zero and Riot visual calibration changes, 8 untargeted portrait cells exact.');

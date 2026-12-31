@@ -5,3 +5,6 @@
 - Gameplay face-width calibration measures visible cheek span in upright idle cel, not entire head silhouette. Target equals Ace's approved 108px display (23.625 logical pixels). Horde scale remains 0.6 of face target; wheel pivot, held ball, poison icon, racket contact height and chassis collision follow the combined display scale. No base stats, ball radius, equipment, unlock, save, action timing or RNG changes.
 - Soccer chooses the maximum 22px face target allowed by both original width caps and all 16 cels; same fixed cheek scale both sides throughout match. Keep previous mirrored defensive cap and profile differences. No per-frame size pumping.
 - New UI portrait artwork is separately illustrated and source-derived gameplay animation has original poses, rather than re-generated motion frames. Both have the same visual direction.
+
+## v757 perceptual refinement
+User feedback: Scarlet and Zero felt slightly oversized, Riot slightly undersized. Final character-only tuning: combat face calibration Scarlet 49→52, Zero 40→43, Riot 48→44; UI uniform whole-sprite scale respectively 93.59%, 92.65%, 110.53%. Other 8 visible portrait cells are exactly unchanged, floor remains y249. Same stat, wheel, racket and chassis rules.

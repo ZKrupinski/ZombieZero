@@ -1,0 +1,115 @@
+{
+  "target": 49,
+  "cell": 256,
+  "baseline": 249,
+  "variation": 7.105427357601002e-15,
+  "report": [
+    {
+      "i": 0,
+      "sourceFace": 67,
+      "scale": 0.7313432835820896,
+      "renderedFace": 49,
+      "width": 170,
+      "height": 203,
+      "baseline": 249
+    },
+    {
+      "i": 1,
+      "sourceFace": 60,
+      "scale": 0.8166666666666667,
+      "renderedFace": 49,
+      "width": 176,
+      "height": 207,
+      "baseline": 249
+    },
+    {
+      "i": 2,
+      "sourceFace": 66,
+      "scale": 0.7424242424242424,
+      "renderedFace": 49,
+      "width": 180,
+      "height": 216,
+      "baseline": 249
+    },
+    {
+      "i": 3,
+      "sourceFace": 77,
+      "scale": 0.6363636363636364,
+      "renderedFace": 49,
+      "width": 155,
+      "height": 181,
+      "baseline": 249
+    },
+    {
+      "i": 4,
+      "sourceFace": 78,
+      "scale": 0.6282051282051282,
+      "renderedFace": 49.0,
+      "width": 160,
+      "height": 183,
+      "baseline": 249
+    },
+    {
+      "i": 5,
+      "sourceFace": 74,
+      "scale": 0.6621621621621622,
+      "renderedFace": 49,
+      "width": 169,
+      "height": 191,
+      "baseline": 249
+    },
+    {
+      "i": 6,
+      "sourceFace": 58,
+      "scale": 0.8448275862068966,
+      "renderedFace": 49,
+      "width": 176,
+      "height": 231,
+      "baseline": 249
+    },
+    {
+      "i": 7,
+      "sourceFace": 68,
+      "scale": 0.7205882352941176,
+      "renderedFace": 49.0,
+      "width": 188,
+      "height": 183,
+      "baseline": 249
+    },
+    {
+      "i": 8,
+      "sourceFace": 76,
+      "scale": 0.6447368421052633,
+      "renderedFace": 49.00000000000001,
+      "width": 156,
+      "height": 185,
+      "baseline": 249
+    },
+    {
+      "i": 9,
+      "sourceFace": 73,
+      "scale": 0.6712328767123288,
+      "renderedFace": 49,
+      "width": 162,
+      "height": 193,
+      "baseline": 249
+    },
+    {
+      "i": 10,
+      "sourceFace": 68,
+      "scale": 0.7205882352941176,
+      "renderedFace": 49,
+      "width": 148,
+      "height": 207,
+      "baseline": 249
+    }
+  ],
+  "version": "v757",
+  "targetedAdjustment": {
+    "scarlet": 0.9358974358974359,
+    "zero": 0.9264705882352942,
+    "riot": 1.105263157894737
+  },
+  "unchangedVisiblePixels": 185358,
+  "sha256": "2a30efb32bc4b5594cd006312dfb21e16c0f90a4f854c04909f6b2d93da15dca"
+}
