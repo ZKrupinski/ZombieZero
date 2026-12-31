@@ -1,0 +1,45 @@
+name: Enemy ground depth browser QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/game.js'
+      - 'dist/fortress-mode.js'
+      - 'tests/enemy-ground-depth*'
+      - '.github/workflows/enemy-ground-depth.yml'
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          git fetch --no-tags --depth=1 origin 1086cb3d239e793089a32069fa826200eb3799d8
+          git show 1086cb3d239e793089a32069fa826200eb3799d8:dist/game.js > "$RUNNER_TEMP/game-base.js"
+          git show 1086cb3d239e793089a32069fa826200eb3799d8:dist/fortress-mode.js > "$RUNNER_TEMP/fortress-base.js"
+          node tests/enemy-ground-depth.test.cjs
+          node tools/rebuild-throwables-atlas-v237.cjs
+          node tools/polish-throwables-atlas-v238.cjs
+          python -m pip install 'Pillow>=10,<12' playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 4173 --bind 127.0.0.1 --directory dist >"$RUNNER_TEMP/depth-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4173/ -o /dev/null
+          python tests/enemy-ground-depth-browser.py "$RUNNER_TEMP/game-base.js" "$RUNNER_TEMP/fortress-base.js"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: enemy-ground-depth-proof
+          path: enemy-ground-depth-proof

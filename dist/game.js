@@ -6327,14 +6327,51 @@ function drawStruckZombie(z){
  try{zombie(knockVisualPosition(z))}finally{enemyAnimationClock=liveCel;g.restore()}
  if(entering)g.restore();
 }
-// V494: use the rendered feet, not the top of a tall sprite or its airborne lift.
-function structureDepthFoot(z){
- const p=knockVisualPosition(z);
- return p.y+p.h;
+// Every approved enemy renderer (modular, legacy, renewed, standby and
+// death) uses a planted bottom pivot. The uniform mini transform preserves
+// that pivot at world y+h+2*scale, even when its painted body extends above/
+// below it. Legacy big trash bag has 18px clear padding below its actual feet.
+function enemyGroundDepth(z){
+ const scale=z.miniScale||1;
+ return z.y+z.h+2*scale-(!z.newEnemyId&&z.boss&&z.bossForm===3?18*scale:0);
+}
+function structureDepthFoot(z){return enemyGroundDepth(knockVisualPosition(z));}
+function deathDepthFoot(d){
+ // Dead actors are rendered from their stored pose, not the live tween.
+ // Only the rocket's ground displacement changes depth; airborne lift,
+ // jitter, bloom, and animation fragments must not reorder the bodies.
+ const rocket=d.rocketBlast;
+ const distance=rocket?1-Math.pow(1-Math.min(1,d.t/.32),3):0;
+ return enemyGroundDepth(d.z)+(rocket?rocket.dy*distance:0);
 }
 function drawDepthZombie(z){
  drawStruckZombie(z);
  drawBurningOverlays(z,'base');
+}
+// Same painter order outside builder modes. Decorate once per body (never
+// recompute the sprite position inside sort), reuse records, keep foes and
+// death queues unchanged for collision, AI and score. Equal feet keep their
+// original array order; like fortress, a death wins the exact live/dead tie.
+const enemyDepthQueue=[],enemyDepthPool=[];
+function enemyDepthCompare(a,b){return a.y-b.y||a.kind-b.kind||a.order-b.order;}
+function drawEnemyDepth(){
+ let count=0;
+ for(const z of foes){
+  const e=enemyDepthPool[count]||(enemyDepthPool[count]={});
+  e.value=z;e.y=structureDepthFoot(z);e.kind=1;e.order=count;
+  enemyDepthQueue[count++]=e;
+ }
+ for(const d of enemyDeaths){
+  const e=enemyDepthPool[count]||(enemyDepthPool[count]={});
+  e.value=d;e.y=deathDepthFoot(d);e.kind=2;e.order=count;
+  enemyDepthQueue[count++]=e;
+ }
+ enemyDepthQueue.length=count;enemyDepthQueue.sort(enemyDepthCompare);
+ for(const e of enemyDepthQueue){
+  if(e.kind===1)drawDepthZombie(e.value);else drawEnemyDeaths(e.value);
+  e.value=null;
+ }
+ enemyDepthQueue.length=0;
 }
 // Route only secondary bloom through the faster path. The bitmap, continuous
 // trail, contact effects, ground wake, collision and skill timers do not change.
@@ -6375,10 +6412,10 @@ function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility
   g.lineTo(visible.x+z.w/2,visible.y+z.h/2);g.stroke();g.restore();
  }
  if(depthSorted){
-  fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow);
+  fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow,deathDepthFoot);
   drawBurningOverlays(null,'bloom');drawFireWaves();
  }else{
-  for(const z of foes)drawStruckZombie(z);drawBurningOverlays();drawFireWaves();drawEnemyDeaths();
+  drawEnemyDepth();drawBurningOverlays(null,'bloom');drawFireWaves();
   if(structureMode&&!buildingStructures)fortress?.drawAttackForeground?.(g);
  }
  drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();itemBirths?.paint(g,clock,fxEnabled);for(const item of items)drawFallingItem(item);drawItemPickupFX();
