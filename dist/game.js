@@ -4618,7 +4618,7 @@ if(b.vy>0&&oy+radius<=racketY&&b.y+radius>=racketY){
   if(typeof triggerHeroStrike==='function')triggerHeroStrike(b.x);
   const rallyShot=window.ZZRallyUltimate?.onReturn(runMode,mode,hero().id,b,clock,hero().accent);
   if(rallyShot){
-   effect(b.x,racketY-18,rallyShot.color,66,'RALLY!',false,false);burst(b.x,racketY,rallyShot.color,8);
+   effect(b.x,racketY-18,rallyShot.color,66,'',false,false);burst(b.x,racketY,rallyShot.color,8);
    if(rallyShot.profile.rescue){
     const returning=citizens.filter(p=>!p.alive&&p.absent>=8).sort((a,b)=>b.absent-a.absent)[0];
     if(returning&&assignReturningCitizenIdentity(returning)){

@@ -61,7 +61,11 @@
   const t=now*7,d=r*1.7+4;
   for(let i=0;i<4;i++){
    const a=t+i*Math.PI/2,x=ball.x+Math.cos(a)*d,y=ball.y+Math.sin(a)*d;
-   g.fillRect(Math.round(x)-1,Math.round(y)-1,3,3);
+   // Four small bright diamonds with a color rim read against every
+   // elemental trail and never introduce a label or a bloom pass.
+   const px=Math.round(x),py=Math.round(y);
+   g.fillStyle=shot.color;g.fillRect(px-1,py-2,3,5);g.fillRect(px-2,py-1,5,3);
+   g.fillStyle='#fffbe2';g.fillRect(px-1,py-1,3,3);
   }
   g.restore();
  }
@@ -72,18 +76,16 @@
   const ready=charge===100;
   const locale=['ko','en','ja'].includes(lang)?lang:'ko';
   const title={ko:'랠리 필살기',en:'Rally ultimate',ja:'ラリー必殺技'}[locale];
-  const readyLabel={ko:'준비',en:'READY',ja:'準備'}[locale];
   const activeLabel={ko:'다음 리턴에서 발동',en:'Next racket return activates',ja:'次の返球で発動'}[locale];
   const theme= /^#[\da-f]{6}$/i.test(accent||'')?accent:'#f5df8d';
   const sig=[shown,charge,id,locale,theme].join('|');
   if(viewCache===sig)return;
   viewCache=sig;e.hidden=!shown;
   if(!shown)return;
-  const value=doc.getElementById('rally-ultimate-value'),fill=doc.getElementById('rally-ultimate-fill');
+  const fill=doc.getElementById('rally-ultimate-fill');
   e.dataset.ready=ready?'1':'0';
   e.setAttribute('aria-label',title+' · '+getProfile(id)[locale]+' · '+(ready?activeLabel:charge+'%'));
   e.setAttribute('aria-valuenow',String(charge));
-  if(value)value.textContent=ready?readyLabel:charge+'%';
   if(fill){fill.style.width=charge+'%';fill.style.background=ready?'#ffe27a':theme;}
  }
  return {groups,map,getProfile,eligible,onReturn,onDirectKill,consume,clearBall,clearStage,reset,miss,snapshot,restore,drawShot,render};

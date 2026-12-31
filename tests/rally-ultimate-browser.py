@@ -31,6 +31,9 @@ with sync_playwright() as p:
  ready=page.evaluate("""()=>{ZZRallyUltimate.restore({version:1,charge:100});draw();const r=document.querySelector('#rally-ultimate-meter').getBoundingClientRect();const h=document.querySelector('.hud').getBoundingClientRect();const s=document.querySelector('.hud-center-stats').getBoundingClientRect();return {w:r.width,h:r.height,inside:r.x>=h.x&&r.right<=h.right&&r.bottom<=h.bottom+1,clear:r.right<s.left};}""")
  assert ready["w"]>45 and ready["h"]>6 and ready["inside"] and ready["clear"],ready
  assert meter.get_attribute("aria-valuenow")=="100" and meter.get_attribute("data-ready")=="1"
+ assert meter.inner_text().strip()=="" and meter.evaluate("e=>getComputedStyle(e.querySelector(\'.rally-bolt\')).clipPath!==\'none\'")
+ assert meter.evaluate("e=>getComputedStyle(e.querySelector(\'.rally-charge\')).animationName===\'rally-ready-pulse\'")
+ assert meter.get_attribute("aria-label") and "Next racket return activates" in meter.get_attribute("aria-label")
  page.screenshot(path=str(OUT/"ready.png"))
  result=page.evaluate("""()=>{const rally=ZZRallyUltimate;
   // Observe a real physics callback from a ball crossing the paddle.
@@ -45,7 +48,8 @@ with sync_playwright() as p:
   return {shot,charge,upward:ball.vy<0,armedScene:mode};
  }""")
  assert result=={"shot":True,"charge":0,"upward":True,"armedScene":"playing"},result
- assert meter.get_attribute("aria-valuenow")=="0"
+ assert meter.get_attribute("aria-valuenow")=="0" and meter.inner_text().strip()==""
+ assert page.evaluate("!fx.some(f=>/rally/i.test(String(f.text||\'\')))"), "No new floating Rally gameplay label"
  page.screenshot(path=str(OUT/"rally-strike.png"))
  # Exercise the real contact update in all four mode rule sets with the
  # same browser session and six balls; exactly one ball may carry a shot.

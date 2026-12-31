@@ -44,11 +44,11 @@ a.reset();for(const scene of ['paused','menu','stageComic','stageLoading','over'
  assert.equal(a.onReturn('campaign',scene,'ace',{},1),null);assert.equal(a.onDirectKill('campaign',scene,1),false);
 }
 for(const scene of ['playing','paused']){assert.equal(a.onReturn('soccer',scene,'ace',{},1),null);assert.equal(a.onDirectKill('soccer',scene,1),false)}
-const e={hidden:true,dataset:{},setAttribute(){},style:{}},fill={style:{}},value={textContent:''},doc={getElementById(id){return id==='rally-ultimate-meter'?e:id==='rally-ultimate-fill'?fill:value}};
+const e={hidden:true,dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v},style:{}},fill={style:{}},doc={getElementById(id){return id==='rally-ultimate-meter'?e:id==='rally-ultimate-fill'?fill:null}};
 a.restore({version:1,charge:100});a.render(doc,'campaign','playing','ace','en','#aabbcc');
-assert.equal(e.hidden,false);assert.equal(value.textContent,'READY');assert.equal(fill.style.width,'100%');
+assert.equal(e.hidden,false);assert.equal(e.dataset.ready,'1');assert.equal(e.attrs['aria-valuenow'],'100');assert.ok(e.attrs['aria-label'].includes('Next racket return activates'));assert.equal(fill.style.width,'100%');
 a.render(doc,'campaign','paused','ace','en','#aabbcc');assert.equal(e.hidden,true);
-a.render(doc,'campaign','playing','ace','ja','#aabbcc');assert.equal(e.hidden,false);assert.equal(value.textContent,'準備');
+a.render(doc,'campaign','playing','ace','ja','#aabbcc');assert.equal(e.hidden,false);assert.equal(e.dataset.ready,'1');assert.ok(e.attrs['aria-label'].includes('次の返球で発動'));
 a.render(doc,'soccer','playing','ace','en','#aabbcc');assert.equal(e.hidden,true);
 const g=fs.readFileSync('dist/game.js','utf8'),h=fs.readFileSync('dist/index.html','utf8'),sw=fs.readFileSync('dist/sw.js','utf8');
 assert.ok(g.includes('ZZRallyUltimate?.onReturn(runMode,mode,hero().id,b,clock,hero().accent)'));
@@ -56,8 +56,8 @@ assert.ok(g.includes('ZZRallyUltimate?.consume(runMode,mode,b,clock)'));
 assert.ok(g.includes('ZZRallyUltimate?.reset();')&&g.includes('ZZRallyUltimate?.restore?.(saved.extras?.rally)')&&g.includes('extras.rally=rally'));
 assert.ok(g.includes('ZZRallyUltimate?.onDirectKill'));
 assert.ok(g.includes('ZZRallyUltimate?.miss()'));
-assert.ok(h.indexOf('rally-ultimate.js?v=1')<h.indexOf('<script src="game.js?'));
-assert.ok(h.includes('id="rally-ultimate-meter" hidden role="progressbar"'));
-assert.ok(sw.includes("'./rally-ultimate.js?v=1'"));
+assert.ok(h.indexOf('rally-ultimate.js?v=2')<h.indexOf('<script src="game.js?'));
+assert.ok(h.includes('id="rally-ultimate-meter" hidden role="progressbar"'));assert.ok(h.includes('class="rally-bolt" aria-hidden="true"'));assert.ok(!h.includes('>RALLY</span>'));assert.ok(!g.includes("'RALLY!'"));
+assert.ok(sw.includes("'./rally-ultimate.js?v=2'"));
 assert.ok(!fs.readFileSync('dist/zombie-soccer.html','utf8').includes('rally-ultimate'));
 console.log('PASS: 35 identities / 5 ultimate archetypes, four modes, six-ball charge dedup, next-return activation, one-shot/expiry/miss, snapshot validation, paused and Soccer isolation');
