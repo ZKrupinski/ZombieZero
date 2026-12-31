@@ -176,3 +176,26 @@ for(const stage of [51,100,500,1000,100001,1000001]){
  assert(!stale.p.saveCheckpoint(cp),'stale tab must not overwrite newer growth/checkpoint');
 }
 console.log('PASS all 28 rank caps and all 22 catalog skills, independent wallet, high-stage opening+clear+checkpoint at 51/100/500/1000/100001/1000001, bounded multi-ball, stale writes rejected.');
+
+// Import a real v764-format checkpoint only once, preserve permanent wallet,
+// then ensure maxed permanent upgrades coexist with all Endless rank caps.
+const complete=read();
+const persistent=complete.endlessProgress;
+const v764={...complete,checkpoints:{...complete.checkpoints,endless:{...complete.checkpoints.endless,extras:{growth:{version:1,levels:{life:2,guard:3,attack:4},lastChoiceWave:9,pending:null}},pendingGrowth:0}}};
+delete v764.endlessProgress;saved.set('zz-growth-v1',JSON.stringify(v764));
+let migrated=boot();assert.equal(migrated.p.endlessRank('life'),2);assert.equal(migrated.p.endlessRank('attack'),4);assert.equal(migrated.p.chips(),complete.chips);
+migrated.p.startRun('endless');assert.equal(read().endlessProgress.levels.attack,4);
+migrated=boot();assert.equal(migrated.p.endlessRank('attack'),4);
+const stacked={...complete,endlessProgress:persistent,levels:Object.fromEntries(a.p.defs.map(d=>[d.id,5])),checkpoints:{}};
+saved.set('zz-growth-v1',JSON.stringify(stacked));a=boot();
+for(const mode of ['campaign','mini','fortress','endless']){
+ a.run("mode='menu';startPrepared('"+mode+"')");
+ assert(a.p.defs.every(d=>a.p.level(d.id)===5));
+ assert.equal(a.run("endlessSkillRank('fire')"),mode==='endless'?3:0);
+ a.run("clearSkills();activate('dual');activate('triple');activate('power');activate('fire');activate('slow');activate('pierce');activate('shield');activate('bazooka')");
+ assert(a.run('balls.length')<=6);assert(a.run('Object.values(active).every(v=>v>0&&v<60)'));
+ assert(a.run("fireProfile(5).maxActive")===20);assert(a.run("fireProfile(5).directTargets")===8);
+ assert(a.run("fireProfile(5).directRadius")===(mode==='endless'?218:200));
+ assert.equal(a.run("maxHeroLives()"),a.run("hero().lives")+(mode==='endless'?2:0));
+}
+console.log('PASS one-time v764 import and all LV5 permanent × maximum Endless ranks: duration limits, burn caps, six-ball limit and scope across all four combat modes.');

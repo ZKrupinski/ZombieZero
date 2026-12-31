@@ -1346,7 +1346,7 @@ function hud(){
  {const el=$('score'),value=String(score);if(el.textContent!==value)el.textContent=value;}
   // Long scores scale gently within their fixed HUD column, never ellipsize.
   $('score').style?.setProperty?.('--zz-score-shrink',String(Math.min(1,6/Math.max(6,score.toString().length))));
- {const el=$('wave-number'),value=runMode==='endless'?String(wave-50):String(wave).padStart(2,'0');if(el.textContent!==value)el.textContent=value;}
+ {const el=$('wave-number'),value=runMode==='endless'?String(wave-50):String(wave).padStart(2,'0');if(el.textContent!==value){el.textContent=value;el.style?.setProperty?.('--zz-wave-shrink',String(runMode==='endless'?Math.min(1,3/Math.max(3,value.length)):1));}}
  {const el=$('progress'),value=runMode==='endless'?'':zzTranslate('progress','{0}/50 스테이지 클리어',wave-1);if(el.textContent!==value)el.textContent=value;}
  // Only one prominent 3D voxel heart in the upper-left; a high-contrast
  // number tells the player exactly how many lives remain.
@@ -3710,7 +3710,7 @@ function pause(){if(stageUnlockDialog?.open||window.ZZEndlessGrowth?.isOpen())re
 function end(reason,detail=null){
  if(mode==='over')return;
  bossTrashShots.length=0;
- releaseInput();mode='over';best=Math.max(best,score);
+ releaseInput();mode='over';window.ZZEndlessGrowth?.updateHud?.(false);best=Math.max(best,score);
  try{localStorage.setItem('zr-best',best)}catch{}
  if(runMode==='endless'){
   bestEndlessSurvival=Math.max(bestEndlessSurvival,endlessSurvival);
