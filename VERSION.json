@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Persistent ENDLESS-only ranks for all 22 catalog skills and six legacy perks; capped choices, separate HUD, continuous waves and atomic checkpoint selection.",
+  "status": "Distinct bounded in-stage support from all eighteen approved citizens; bitmap activation cues and localized guide; Soccer unchanged.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v765",
+  "release_version": "v766",
   "release_date": "2027-01-01"
 }

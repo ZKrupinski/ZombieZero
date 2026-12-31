@@ -50,13 +50,10 @@
   // Profession abilities are documented without adding a new combat HUD.
   const lang=window.ZZLocale?.language||'ko';
   const local=(ko,en,ja)=>lang==='ko'?ko:lang==='ja'?ja:en;
-  add(local('시민 지원 · 생존 시','Living citizen support','生存者の援護'),card([
-   [local('충전','Charge','充電'),local('공을 친 동안 충전. 해당 시민이 이탈하면 멈추고 복귀하면 재개.','Charges during play. Pauses if that citizen is lost; resumes on return.','ラリー中に充電。該当市民が離脱すると停止し、復帰で再開。')],
-   [local('회사원 · 방어','Office · cover','会社員 · 防御'),local('18초 충전 후 시민 피격 1회 방어. 스테이지당 최대 2회.','Blocks one citizen hit after 18s of charge. Up to 2/stage.','18秒充電で市民への攻撃を1回防ぐ。各ステージ最大2回。')],
-   [local('셰프 · 해독','Chef · detox','シェフ · 解毒'),local('16초 충전 후 중독 15 감소. 최대 3회.','Removes 15 poison after 16s of charge. Up to 3/stage.','16秒充電で毒を15減らす。各ステージ最大3回。')],
-   [local('할머니 · 복귀','Grandma · backup','おばあちゃん · 復帰'),local('26초 충전 후 이탈 시민 1명 복귀. 최대 1회.','Brings back one fallen citizen after 26s. Once/stage.','26秒充電で離脱した市民を1人復帰。各ステージ1回。')],
-   [local('경찰 · 강화 투척','Police · power toss','警官 · 強投'),local('14초 충전 후 기본 투척 강화. 최대 3회.','Boosts a normal toss after 14s. Up to 3/stage.','14秒充電で通常投てきを強化。各ステージ最大3回。')]
-  ]));
+  const roleRows=[[0,"office",18,2,1,"직장인 · 긴급 방어","Office worker · Cover","会社員 · 緊急ガード"],[13,"chef",16,3,10,"셰프 · 해독","Chef · Detox","シェフ · 解毒"],[15,"grandma",26,1,0,"할머니 · 시민 구조","Grandma · Rescue","おばあちゃん · 救助"],[16,"police",14,3,4,"경찰 · 지원 공격","Officer · Heavy throw","警官 · 援護攻撃"],[1,"student",20,2,13,"학생 · 콤보 유지","Student · Combo save","学生 · コンボ維持"],[2,"courier",18,2,6,"빨간 모자 · 보급 확보","Red cap · Item catch","赤い帽子 · アイテム回収"],[3,"builder",24,1,17,"안전모 · 투사체 방어","Hard hat · Projectile guard","ヘルメット · 飛び道具ガード"],[4,"nurse",22,1,12,"간호사 · 빠른 회복","Nurse · Quick recovery","看護師 · 早期回復"],[5,"athlete",20,2,7,"운동선수 · 이동 가속","Athlete · Speed boost","アスリート · 移動速度アップ"],[6,"shades",25,2,11,"선글라스 · 스킬 유지","Shades · Skill extension","サングラス · スキル延長"],[7,"varsity",18,3,3,"운동복 · 타격 강화","Varsity · Extra hit power","ジャージ · 打撃力アップ"],[8,"photographer",24,2,16,"사진사 · 순간 정지","Photographer · Freeze frame","カメラマン · 一瞬停止"],[9,"grandpa",42,1,14,"할아버지 · 마지막 기회","Grandpa · Last chance","おじいちゃん · ラストチャンス"],[10,"headphones",28,1,18,"헤드폰 · 진군 감속","Headphones · Slow march","ヘッドホン · 進軍減速"],[11,"shopkeeper",30,1,2,"앞치마 · 추가 보급","Apron · Extra supply","エプロン · 追加補給"],[12,"scientist",22,2,9,"연구원 · 독성 완화","Scientist · Poison filter","研究員 · 毒軽減"],[14,"explorer",28,1,15,"탐험가 · 좀비 밀어내기","Explorer · Push back","探検家 · ゾンビ押し戻し"],[17,"mechanic",22,2,5,"정비공 · 안정적인 반사","Mechanic · Steadier bounce","整備士 · 安定した反射"]];
+  const roleDetails=[["시민 피격 방어","Guard citizen","市民を防御"],["중독 15 감소","Detox 15","毒15減少"],["이탈 시민 복귀","Rescue citizen","市民復帰"],["쓰레기 투척 위력 증가","Stronger trash throw","ゴミ投げの威力アップ"],["콤보 시간 +1.25초","Combo +1.25s","コンボ+1.25秒"],["아이템 획득 범위 확대","Wider item pickup range","アイテム回収範囲アップ"],["투사체 1회 방어","Block projectile","飛び道具防御"],["그로기 0.45초 감소","Stun -0.45s","硬直-0.45秒"],["이동 7% 가속","Drive +7%","移動+7%"],["스킬 +1초","Skill +1s","スキル+1秒"],["일반 타격 피해 증가","Extra normal hit damage","通常打撃の威力アップ"],["좀비 0.55초 정지","Freeze 0.55s","停止0.55秒"],["마지막 하트 보호","Save last heart","最後のハート防御"],["진군 10% 감소","March -10%","進軍-10%"],["일반 아이템 보급","Normal loot","通常補給"],["중독 피해 22% 감소","Toxin -22%","毒-22%"],["좀비 12px 밀기","Push 12px","押し戻し12px"],["공 반사 각도 안정","Stable rebound","反射安定"]];
+  for(let start=0;start<18;start+=6){const rows=roleRows.slice(start,start+6);const section=card(rows.map((r,j)=>[local(...r.slice(5)),local(...roleDetails[start+j])+' · '+local(r[2]+'초 충전 · 최대 '+r[3]+'회',r[2]+'s charge · '+r[3]+'/stage',r[2]+'秒充電 · 最大'+r[3]+'回')]));
+    section.style.gridTemplateRows='repeat(6,minmax(0,1fr))';for(const [j,entry] of [...section.children].entries()){entry.style.cssText='display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:8px;row-gap:2px';const r=rows[j];if(!r)continue;const icon=document.createElement('span'),id=r[4],extra=id>=14,i=extra?id-14:id,cols=extra?5:7;icon.className='zz-citizen-role-icon';icon.style.cssText='grid-column:1;grid-row:1 / span 2;align-self:center;width:28px;height:28px;background-image:url('+ (extra?'assets/ui/citizen-role-symbols-v766.png':'assets/ui/passive-icons-v203.webp')+');background-size:'+(cols*28)+'px '+(extra?28:56)+'px;background-position:-'+((i%cols)*28)+'px -'+(Math.floor(i/cols)*28)+'px;';entry.querySelector('strong').style.gridColumn='2';entry.querySelector('p').style.gridColumn='2';entry.prepend(icon);} add(local('시민 지원','Citizen support','市民援護')+' '+(1+start/6)+'/3',section);}
   const skills=Array.from(document.querySelector('#legend')?.children||[]);
   for(let offset=0;offset<skills.length;offset+=4){
    const container=document.createElement('div');container.className='zz-help-skill-grid';
@@ -100,7 +97,7 @@
  prev.addEventListener('click',()=>{page--;render()});
  next.addEventListener('click',()=>{page++;render()});
  document.getElementById('help')?.addEventListener('click',()=>{page=0;build();render()});
- dialog.addEventListener('close',()=>{page=0});
+ dialog.addEventListener('close',()=>{if(!dialog.open)page=0});
  build();render();
- window.ZZHelpPager={next:()=>{page++;render()},previous:()=>{page--;render()},getCount:()=>pages.length};
+ window.ZZHelpPager={showCitizenSupport:()=>{build();page=pages.findIndex(p=>/시민 지원|Citizen support|市民援護/.test(p.title));render();(document.fullscreenElement||document.body).append(dialog);if(!dialog.open)dialog.showModal()},next:()=>{page++;render()},previous:()=>{page--;render()},getCount:()=>pages.length};
 })();
