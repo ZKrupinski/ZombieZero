@@ -42,7 +42,7 @@ assert.equal(vm.runInContext('ballContactFX.length',env),34,'all accepted contac
 assert(src.includes("spawnContact(b,b.x,b.y,1,0,'wall')"),'left wall collision feeds FX');
 assert(src.includes("spawnContact(b,b.x,b.y,-1,0,'wall')"),'right wall collision feeds FX');
 assert(src.includes("spawnContact(b,b.x,b.y,0,1,'ceiling')"),'ceiling uses vertical face');
-assert(src.includes("const f=contactFace(b,z,radius,ox,oy);spawnContact("),'enemy collision uses correct collider face');
+assert(src.includes("const f=precise||contactFace(b,z,radius,ox,oy);spawnContact("),'enemy collision uses correct collider face');
 assert(src.includes("luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true))"),'monochrome comic balloons use minimal bloom');
 assert(src.includes('compactVisualQueue(ballContactFX,visualAlive)'),'effects expire');
 // LITE must still get this essential readable feedback, while Bloom is optional.
@@ -54,5 +54,5 @@ assert(drawn.length>before,'LITE mode draws basic contact feedback without FX re
 assert(src.includes("g.drawImage(img,-22,-32,64,64)"),'centered comic burst bitmap anchored on collision face');
 assert.equal(vm.runInContext("ballContactFX.at(-1).life",env),.27,'wall impact lifetime');
 assert(src.includes("contactAtlasImage.src='assets/fx/impact-bursts-mono-v123.png'"),'monochrome bitmap atlas is preloaded');
-assert(src.includes("spawnContact(b,piercing?f[0]:ox,piercing?f[1]:oy"),'non-piercing hit covers the trail bend vertex');
+assert(src.includes("spawnContact(b,precise||piercing?f[0]:ox,precise||piercing?f[1]:oy"),'new enemy contact uses real silhouette; legacy non-piercing hit covers trail bend vertex');
 console.log('PASS v123 fallback: grayscale contact FX, seeded local rotation, anchors, timing and LITE visibility.');

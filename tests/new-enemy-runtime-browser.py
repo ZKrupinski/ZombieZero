@@ -48,6 +48,20 @@ def stage(p,n):
 def signature(p):
     return p.evaluate("""()=>{const a=foes.find(z=>z.newEnemyId);if(!a)return null;const S=ZZNewEnemySprites,c=S.catalog[a.newEnemyId];
     const x=a.x,y=a.y;a.newSignatureNext=clock;for(let i=0;i<Math.ceil((c.timing[0]+.08)/.016);i++)S.stepSignature(a,.016,clock+i*.016,{foes,canMove:canKnockback,minX:zombieMinX(),maxX:zombieMaxX,bottom:DEFENSE_Y-18});draw();return {id:a.newEnemyId,frame:a.newSignature?.frame,effects:S.stats().effects,finite:Number.isFinite(a.x+a.y),delta:[a.x-x,a.y-y]};}""")
+def collision_probe(p):
+    # Enter the actual game loop, not just a synthetic geometry calculation.
+    return p.evaluate("""async()=>{const api=ZZNewEnemySprites;await api.request(['B12'],'v752-probe');
+      const base=foes.find(z=>z.boss)||foes[0],a={...base,newEnemyId:'B12',boss:true,bossForm:0,kind:4,x:190,y:130,w:66,h:88,miniScale:1,miniBaseW:66,miniBaseH:88,hp:50,max:50,knockTime:0,hitHold:0,recoil:0,arrivalTime:undefined,newSignature:null,newSignatureNext:clock+99,moveDir:0};
+      foes=[a];clearSkills();api.reset();let profile=api.contactProfile(a,enemyAnimationClock);
+      const gap=profile.y-a.y,r=8;
+      if(gap<r+4)throw Error('Expected B12 transparent top margin: '+gap);
+      balls=[newBall(a.x+a.w*.5,a.y+1,0,-450,false)];mode='playing';update(.002);mode='paused';
+      const blankHP=a.hp;if(blankHP!==50)throw Error('Ghost hit in blank head area: '+blankHP);
+      profile=api.contactProfile(a,enemyAnimationClock);
+      const bands=profile.bands,i=4*Math.floor(bands.length/8),x=profile.originX+(bands[i]+bands[i+2])*.5*profile.unit,y=profile.originY+(bands[i+1]+bands[i+3])*.5*profile.unit;
+      balls=[newBall(x,y,0,-450,false)];mode='playing';update(.002);mode='paused';
+      if(a.hp>=blankHP)throw Error('Game-loop visible hit failed');
+      draw();api.retain([],'v752-probe');return {gap,blankHP,visibleHP:a.hp};}""")
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
@@ -66,6 +80,8 @@ with sync_playwright() as p:
                     sig=signature(page);assert sig and sig["effects"]>0 and sig["finite"],sig
                     page.screenshot(path=str(OUT/f"{name}-{n}-action.png"))
                 else:page.screenshot(path=str(OUT/f"{name}-{n}.png"))
+            if name=='campaign':
+                probe=collision_probe(page);print('V752 ACTUAL CONTACT',probe,flush=True);page.screenshot(path=str(OUT/'campaign-contact-v752.png'))
             assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
         if not selected or selected=="campaign":
             context,page,errors=setup(browser,True);enter(page,"#start","campaign");fallback=stage(page,4)
