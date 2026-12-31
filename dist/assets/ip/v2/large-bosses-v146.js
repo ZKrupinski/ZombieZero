@@ -35,7 +35,7 @@ function requestRight(entry){
   if(entry.rightAttempts<3&&typeof setTimeout==='function')
    setTimeout(()=>{if(cache[entry.bossForm-2]!==entry)return;entry.rightFailed=false;requestRight(entry)},750*entry.rightAttempts);
  };
- img.src=DIR+entry.rightFile;
+ if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(img,DIR+entry.rightFile);else img.src=DIR+entry.rightFile;
 }
 function requestByForm(form){
  const entry=cache[form-2];
@@ -61,7 +61,8 @@ function requestByForm(form){
   if(entry.attempts<3&&typeof setTimeout==='function')
    setTimeout(()=>{if(cache[form-2]!==entry)return;entry.failed=false;requestByForm(form)},750*entry.attempts);
  };
- img.src=DIR+entry.file+(entry.attempts>1?'?v=470-retry-'+entry.attempts:'');
+ const src=DIR+entry.file+(entry.attempts>1?'?v=470-retry-'+entry.attempts:'');
+ if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(img,src);else img.src=src;
 }
 function readyByForm(form){return !!cache[form-2]?.ready}
 function available(z){return !!z?.boss&&readyByForm(z.bossForm)}

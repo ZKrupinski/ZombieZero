@@ -57,7 +57,7 @@ const superArt={
  triple:['#8661cf','#d9b2ff','#f7e8ff','트리플볼','TRIPLE BALL','トリプルボール']
 };
 const colors=['#70d5ff','#ff7777'],fills=['#2588ac','#bc5660'];
-const art=src=>Object.assign(new Image(),{src});
+const art=src=>window.ZZLegacyIllustrative?window.ZZLegacyIllustrative.tracked(new Image(),src):Object.assign(new Image(),{src});
 let pitch=$('pitch-art');
 const ballArt=art('./soccer-ball.webp?v=653');
 const goals=['home','away'].map(end=>art('./soccer-goal-'+end+'.webp?v=653')),netImpulse=[null,null],goalLabels=[null,null];
@@ -373,13 +373,14 @@ function waitImage(im){
 async function matchImage(im,retry=true){
  if(!im||!im.src)throw new Error('Missing soccer artwork');
  if(decodedAssets.has(im)&&sharpImage(im))return im;
- const src=assetSources.get(im)||im.src;assetSources.set(im,src);
+ const original=window.ZZLegacyIllustrative?.original(im);
+ const src=assetSources.get(im)||original||im.src;assetSources.set(im,src);
  for(let i=0;i<(retry?2:1);i++){
   try{
    if(i||im.complete&&!sharpImage(im)){
     const url=new URL(src,location.href);url.searchParams.set('socRetry','v684-'+Date.now()+'-'+(++assetRetry));im.src=url.href;
    }
-   await waitImage(im);if(!sharpImage(im))throw new Error(src);
+   await waitImage(im);if(!sharpImage(im)||original&&!window.ZZLegacyIllustrative.valid(im,original))throw new Error(src);
    decodedAssets.add(im);return im;
   }catch(err){if(!retry||i)throw err;}
  }

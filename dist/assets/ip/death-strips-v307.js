@@ -41,7 +41,8 @@
    if(typeof image.decode==='function')image.decode().then(finish,()=>{entry.loading=false;entry.failed=!fallback;fallback?.();});
    else finish();
   };
-  image.src=root+key+'.webp?v=455'+(key==='volume_bag-death'?'-v467-white-fabric':'');
+  const src=root+key+'.webp?v=455'+(key==='volume_bag-death'?'-v467-white-fabric':'');
+  if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(image,src);else image.src=src;
  }
  function draw(ctx,strip,frame,x,y,side){
   const scale=side/strip.side;

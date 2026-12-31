@@ -175,7 +175,7 @@ function request(kind){
    else success();
  };
  img.onerror=()=>{s.failed=true;s.loading=false};
- img.src=DIR+s.file;
+ if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(img,DIR+s.file);else img.src=DIR+s.file;
 }
 function retain(kinds){
  for(let i=0;i<cache.length;i++)if(cache[i].image&&!kinds.includes(i))cache[i]=fresh(SPECS[i]);

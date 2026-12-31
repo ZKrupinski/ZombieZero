@@ -258,7 +258,7 @@
     C.registerMask(hero.id,alpha);
     }),
     ...C.ZOMBIES.filter(z=>!zombieArt.has(z.id)||!C.masksReady([z])).map(z=>async()=>{
-    const img=new Image();img.src=z.src;await img.decode();
+    const img=new Image();if(window.ZZLegacyIllustrative)await window.ZZLegacyIllustrative.decode(img,z.src);else{img.src=z.src;await img.decode();}
     const w=img.naturalWidth/z.cols,h=img.naturalHeight/z.rows;
     if(!Number.isInteger(w)||!Number.isInteger(h))throw Error('Invalid zombie atlas '+z.id);
     const tile=document.createElement('canvas');tile.width=w;tile.height=h;
