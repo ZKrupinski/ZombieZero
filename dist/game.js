@@ -3792,12 +3792,12 @@ function activate(k,x=car,y=PY-24){
  itemPickupFX.push({k,x,y,t:0,life:.62});
  effect(x,y,SKILLS[k].color,50);
  burst(x,y,SKILLS[k].color,10);
- // Pair names appear once when the two existing time-limited skills first
- // overlap, leaving the equipped icon row, timings and pickup positions intact.
+ // Graphic-only pair confirmation at the actual pickup. Each newly
+ // overlapping recipe adds one small colored spark burst, never a label.
+ // Refreshes do not repeat it; contact FX and actual synergy logic are unchanged.
  if(typeof skillSynergy!=='undefined'&&skillSynergy){
   const api=window.ZZSkillSynergy,added=api.announced(previousSynergy,api.mask(active,runMode));
-  added.forEach((r,i)=>effect(clamp(x,100,W-100),clamp(y-35-i*27,30,H-45),
-    r.color,22,api.name(r,window.ZZLocale?.language||'ko'),true,false,true));
+  for(const r of added)burst(x,y,r.color,6,true);
  }
  // No score, life or wave changes here. Multiball already updates HUD in syncMulti.
  skillUI();

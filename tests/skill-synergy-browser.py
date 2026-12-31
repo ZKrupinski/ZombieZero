@@ -28,13 +28,16 @@ with sync_playwright() as pw:
         const a=foe(145),b=foe(198),d=foe(name==='flame'?238:92),e=foe(310,310);
         foes=[a,b,d,e];combo=0;balls=[newBall(225,500,0,-430,true)];
         for(const k of skills)activate(k,225,510);
-        const names=fx.filter(f=>f.labelOnly&&f.text).map(f=>f.text);
+        const labels=new Set(ZZSkillSynergy.recipes.flatMap(r=>[r.ko,r.en,r.ja]));
+        const names=fx.filter(f=>labels.has(f.text)).map(f=>f.text);
+        const color=ZZSkillSynergy.recipes.find(r=>r.id===name).color;
+        const pickupSparks=particles.filter(p=>p.color===color).length;
         const r=heroBallRadius();
         balls=[newBall(a.x+a.w/2,a.y+a.h+r+1.8,0,-440,false)];
         if(name==='static')balls.push(newBall(345,510,-20,-440,false));
         // No direct hit() invocation: exercise the real ball substep collider.
         update(.035);
-        const impact={name,names,combo,primary:a.hp,neighbours:[b.hp,d.hp],burns:[a.burn,b.burn,d.burn],depth:d.burnDepth||0,
+        const impact={name,names,pickupSparks,hitLabels:fx.filter(f=>labels.has(f.text)).map(f=>f.text),combo,primary:a.hp,neighbours:[b.hp,d.hp],burns:[a.burn,b.burn,d.burn],depth:d.burnDepth||0,
           holds:[b.trashStopUntil-clock,d.trashStopUntil-clock],far:e.hp};
         draw();impact.image=c.toDataURL('image/png').split(',')[1];report.push(impact);
       }
@@ -49,13 +52,13 @@ with sync_playwright() as pw:
         picture=s.pop('image'); (OUT/(s['name']+'.png')).write_bytes(base64.b64decode(picture))
         assert s['combo']==1,s
         assert s['primary']<18 and s['far']==18,s
-        assert len(s['names'])==1,s
+        assert s['names']==[] and s['hitLabels']==[] and s['pickupSparks']==6,s
         if s['name']=='blast':
-            assert s['names']==['폭발볼'] and all(abs(h-17.2)<.001 for h in s['neighbours']),s
+            assert all(abs(h-17.2)<.001 for h in s['neighbours']),s
         if s['name']=='flame':
-            assert s['names']==['화염 관통파'] and all(x>0 for x in s['burns']) and s['depth']==1,s
+            assert all(x>0 for x in s['burns']) and s['depth']==1,s
         if s['name']=='static':
-            assert s['names']==['연쇄 감전'] and all(abs(h-17.55)<.001 for h in s['neighbours']),s
+            assert all(abs(h-17.55)<.001 for h in s['neighbours']),s
             assert all(h>.4 for h in s['holds']),s
     assert sample['scopes']==3 and sample['procs']<=5,sample
     assert not errors,errors
