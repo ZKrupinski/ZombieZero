@@ -91,9 +91,17 @@ function socketAt(a,s,c){
  return [a.x+a.w/2+(socket?socket[0]-c.anchor[0]:0)*unit,a.y+a.h+2*(a.miniScale||1)+(socket?socket[1]-c.anchor[1]:0)*unit];
 }
 const FLIGHT_MIN={fan:145,dash:185,pulse:112,sweep:128,cone:108,patch:195,shield:0};
-function launch(a,s,c,r){
+function launch(a,s,c,r,ctx){
  const [,shape,,,,count,radius,life,speed,angle,pow]=r,[x,y]=socketAt(a,s,c);
  const seen=new WeakSet(),mini=a.miniScale||1,visualScale=Math.max(.68,mini);
+ // Production uses the same full-board flight, hero intercept and civilian
+ // impact pipeline as legacy trash. Only the source-mounted shield remains
+ // local; it also releases one hostile prop so shield families can attack.
+ if(ctx?.launchHostile){
+  const launched=ctx.launchHostile(a,s,c,r,{x,y,seen})===true;
+  if(!launched)return false;
+  if(shape!=='shield')return true;
+ }
  // Each bitmap's occupied diameter is normalized to about 80% of the cell.
  // Use the visible core, not invisible sprite margins, for the ball response.
  const flight=Math.max(FLIGHT_MIN[shape],Math.abs(speed)*2.05)*(mini<1?.86:1);
@@ -111,9 +119,10 @@ function launch(a,s,c,r){
   const size=Math.max(c.boss?36:29,radius*2.5)*scale;
   effects.push({id:c.id,actor:a,x:ox,y:oy,age:0,life:ttl,shape,radius:size*.39,size,vx,vy,angle:angle*side,pow,seen,variant:i%(c.propVariants||1),once:shape==='shield',group:s,ox,oy});
  }
+ return true;
 }
-function stepSignature(a,dt,t,ctx){const c=catalog[a.newEnemyId];if(!c||!ready(c.id))return false;let s=a.newSignature;if(!s){if(a.newSignatureNext===undefined){a.newSignatureNext=t+2.2+hash(Math.floor((a.seed||0)*1000)+((a.row||0)+1)*31+(a.col||0)*5)%250/100;return false;}if(t<a.newSignatureNext||a.y+a.h>ctx.bottom-25||a.breakoutTime!==undefined||ctx.foes.filter(z=>z.newSignature).length>=2)return false;const seq=(a.newSignatureSeq||0)+1;a.newSignatureSeq=seq;s=a.newSignature={elapsed:0,clip:c.boss&&seq%2===0?'special_b':'attack',frame:0,t:c.timing,sign:hash(seq*71+((a.col||0)+1)*101)%2?1:-1,fired:false};}
-const dt1=Math.min(.08,Math.max(0,dt));s.elapsed+=dt1;s.frame=phaseFrame(c,s);const [tele,active,rec,cd]=s.t,r=ruleFor(c.id,s.clip);if(s.elapsed>=tele&&!s.fired){s.fired=true;launch(a,s,c,r);ctx.sound?.(c.id);}
+function stepSignature(a,dt,t,ctx){const c=catalog[a.newEnemyId];if(!c||!ready(c.id))return false;let s=a.newSignature;if(!s){if(a.newSignatureNext===undefined){a.newSignatureNext=t+2.2+hash(Math.floor((a.seed||0)*1000)+((a.row||0)+1)*31+(a.col||0)*5)%250/100;return false;}if(t<a.newSignatureNext||a.y+a.h>ctx.bottom-25||a.breakoutTime!==undefined||ctx.foes.filter(z=>z.newSignature).length>=2||ctx.canLaunch&&!ctx.canLaunch())return false;const seq=(a.newSignatureSeq||0)+1;a.newSignatureSeq=seq;s=a.newSignature={elapsed:0,clip:c.boss&&seq%2===0?'special_b':'attack',frame:0,t:c.timing,sign:hash(seq*71+((a.col||0)+1)*101)%2?1:-1,fired:false};}
+const dt1=Math.min(.08,Math.max(0,dt));s.elapsed+=dt1;s.frame=phaseFrame(c,s);const [tele,active,rec,cd]=s.t,r=ruleFor(c.id,s.clip);if(s.elapsed>=tele&&!s.fired){if(!launch(a,s,c,r,ctx)){a.newSignature=null;a.newSignatureNext=t+.65;return false;}s.fired=true;ctx.sound?.(c.id);}
 if(s.elapsed>=tele&&s.elapsed<tele+active)move(a,s,r,dt1,ctx.canMove,ctx.minX,ctx.maxX(a),ctx.bottom-a.h);
 if(s.elapsed>=tele+active+rec){a.newSignature=null;a.newSignatureNext=t+cd;return false;}return true;}
 function effectScale(e){return e.shape==='pulse'?(.65+.35*Math.min(1,e.age/.65)):1;}
