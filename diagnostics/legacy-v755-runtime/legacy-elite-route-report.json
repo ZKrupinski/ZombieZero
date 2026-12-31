@@ -3,42 +3,22 @@
     {
       "wave": 51,
       "selected": [
-        0
-      ],
-      "draws": {
-        "trash-bag-v145.webp": 2
-      },
-      "originalFallback": {}
-    },
-    {
-      "wave": 51,
-      "selected": [
-        0
-      ],
-      "draws": {
-        "trash-bag-v145.webp": 2
-      },
-      "originalFallback": {}
-    },
-    {
-      "wave": 51,
-      "selected": [
+        0,
         1
       ],
       "draws": {
-        "volume-bag-v145.webp": 2
+        "trash-bag-v145.webp": 1,
+        "volume-bag-v145.webp": 1
       },
       "originalFallback": {}
     },
     {
       "wave": 53,
       "selected": [
-        2,
-        1
+        2
       ],
       "draws": {
-        "water-bottle-v145.webp": 1,
-        "volume-bag-v145.webp": 1
+        "water-bottle-v145.webp": 2
       },
       "originalFallback": {}
     }
@@ -70,7 +50,7 @@
           1344,
           1176
         ],
-        "livingDraws": 9,
+        "livingDraws": 4,
         "deathDraws": 8
       },
       {
@@ -84,7 +64,7 @@
           1344,
           1176
         ],
-        "livingDraws": 12,
+        "livingDraws": 18,
         "deathDraws": 8
       }
     ]

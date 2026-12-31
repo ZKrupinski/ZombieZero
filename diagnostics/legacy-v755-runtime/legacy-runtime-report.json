@@ -4,22 +4,21 @@
     "wave": 38,
     "selected": [
       "yellow_brain_cube",
-      "black_brain_cube",
       "red_brain_cube",
-      "wooden_crate",
+      "black_brain_cube",
+      "red_barrel",
       "cardboard_box",
-      "black_barrel",
-      "red_barrel"
+      "wooden_crate",
+      "black_barrel"
     ],
     "draws": {
       "yellow_brain_cube.webp": 3,
-      "black_brain_cube.webp": 3,
       "red_brain_cube.webp": 3,
-      "trash-bag-v145.webp": 1,
-      "wooden_crate.webp": 1,
+      "black_brain_cube.webp": 3,
+      "red_barrel.webp": 2,
       "cardboard_box.webp": 1,
-      "black_barrel.webp": 1,
-      "red_barrel.webp": 2
+      "wooden_crate.webp": 1,
+      "black_barrel.webp": 1
     },
     "originalFallback": {}
   },
@@ -27,23 +26,22 @@
     "mode": "mini",
     "wave": 38,
     "selected": [
+      "black_brain_cube",
+      "yellow_brain_cube",
       "red_brain_cube",
       "cardboard_box",
-      "yellow_brain_cube",
-      "black_brain_cube",
       "wooden_crate",
       "red_barrel",
       "black_barrel"
     ],
     "draws": {
+      "black_brain_cube.webp": 12,
+      "yellow_brain_cube.webp": 12,
       "red_brain_cube.webp": 12,
       "cardboard_box.webp": 4,
-      "yellow_brain_cube.webp": 12,
-      "black_brain_cube.webp": 12,
       "wooden_crate.webp": 4,
       "red_barrel.webp": 4,
-      "black_barrel.webp": 4,
-      "trash-bag-v145.webp": 2
+      "black_barrel.webp": 4
     },
     "originalFallback": {}
   },
@@ -51,23 +49,23 @@
     "mode": "fortress",
     "wave": 38,
     "selected": [
+      "red_brain_cube",
       "black_brain_cube",
       "cardboard_box",
-      "red_brain_cube",
+      "black_barrel",
       "yellow_brain_cube",
-      "wooden_crate",
       "red_barrel",
-      "black_barrel"
+      "wooden_crate"
     ],
     "draws": {
+      "red_brain_cube.webp": 12,
       "black_brain_cube.webp": 12,
       "cardboard_box.webp": 4,
-      "red_brain_cube.webp": 12,
+      "black_barrel.webp": 4,
       "yellow_brain_cube.webp": 12,
-      "wooden_crate.webp": 4,
       "red_barrel.webp": 4,
-      "trash-bag-v145.webp": 2,
-      "black_barrel.webp": 4
+      "wooden_crate.webp": 4,
+      "trash-bag-v145.webp": 2
     },
     "originalFallback": {}
   },
@@ -75,23 +73,23 @@
     "mode": "endless",
     "wave": 51,
     "selected": [
-      "black_brain_cube",
-      "yellow_brain_cube",
-      "black_barrel",
       "cardboard_box",
-      "red_brain_cube",
       "wooden_crate",
-      "red_barrel"
+      "black_barrel",
+      "black_brain_cube",
+      "red_brain_cube",
+      "red_barrel",
+      "yellow_brain_cube"
     ],
     "draws": {
-      "black_brain_cube.webp": 3,
-      "trash-bag-v145.webp": 2,
-      "yellow_brain_cube.webp": 4,
-      "black_barrel.webp": 3,
       "cardboard_box.webp": 3,
-      "red_brain_cube.webp": 4,
       "wooden_crate.webp": 3,
-      "red_barrel.webp": 1
+      "black_barrel.webp": 3,
+      "black_brain_cube.webp": 3,
+      "red_brain_cube.webp": 4,
+      "red_barrel.webp": 1,
+      "yellow_brain_cube.webp": 4,
+      "trash-bag-v145.webp": 1
     },
     "originalFallback": {}
   },
@@ -204,14 +202,14 @@
       }
     ],
     "deathDraws": {
-      "black_brain_cube.webp": 37,
-      "trash-bag-v145.webp": 22,
-      "yellow_brain_cube.webp": 48,
-      "black_barrel.webp": 37,
-      "cardboard_box.webp": 37,
-      "red_brain_cube.webp": 48,
-      "wooden_crate.webp": 37,
-      "red_barrel.webp": 15,
+      "cardboard_box.webp": 31,
+      "wooden_crate.webp": 31,
+      "black_barrel.webp": 31,
+      "black_brain_cube.webp": 31,
+      "red_brain_cube.webp": 40,
+      "red_barrel.webp": 13,
+      "yellow_brain_cube.webp": 40,
+      "trash-bag-v145.webp": 9,
       "red_barrel-normal.webp": 8,
       "red_barrel-critical.webp": 8,
       "black_barrel-normal.webp": 8,
