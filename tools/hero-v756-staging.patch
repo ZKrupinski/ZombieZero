@@ -1,0 +1,453 @@
+diff --git a/VERSION.json b/VERSION.json
+index 31629bd..984c86a 100644
+--- a/VERSION.json
++++ b/VERSION.json
+@@ -4,8 +4,8 @@
+   "date": "2026-11-07",
+   "source_version": 19,
+   "source_commit": "080b4105490138bd057971c819e1391587add283",
+-  "status": "renewal v755; complete classic zombie illustrative artwork",
++  "status": "renewal v756; 11 hero illustrated sprites and cheek-width art normalization",
+   "repository": "https://github.com/ZKrupinski/ZombieZero",
+-  "release_version": "v755",
++  "release_version": "v756",
+   "release_date": "2026-12-31"
+ }
+diff --git a/dist/app.js b/dist/app.js
+index 0da1bff..d6fa464 100644
+--- a/dist/app.js
++++ b/dist/app.js
+@@ -382,7 +382,7 @@ function updateLabels(){
+  window.ZZEnsureHeroArt=id=>Promise.all(selectedHeroImages(id).map(awaitDecodedImage));
+  const selectionStartUrl='assets/ui/start-v567/idle-v690.webp';
+  const selectionCritical=[
+-  selectionStartUrl,'assets/ui/mode-icons-v654.webp',
++  selectionStartUrl,'assets/ui/mode-icons-v654.webp','assets/ui/garage-v621/portraits-v756.webp?v=756',
+   ...['garage','upgrade','claw'].map(name=>'assets/ui/dock-v556/'+name+'.webp')
+  ];
+  const uiImages=new Map();
+diff --git a/dist/assets/ip/hero-car-attack.js b/dist/assets/ip/hero-car-attack.js
+index cc04ea1..f35a9d5 100644
+--- a/dist/assets/ip/hero-car-attack.js
++++ b/dist/assets/ip/hero-car-attack.js
+@@ -81,10 +81,12 @@
+   if(typeof document!=='undefined'&&document.documentElement)
+    document.documentElement.dataset.zzHeroAtlas=pack.ready?(pack.liamReframed?'aligned':'ready'):'bad-size';
+  };
++ let illustrativeRetry=false;
+  atlas.onerror=()=>{
++  if(!illustrativeRetry){illustrativeRetry=true;atlas.src='assets/ip/hero-car-attack.png?v=54-original-hair';return;}
+   pack.ready=false;
+   if(typeof document!=='undefined'&&document.documentElement)
+    document.documentElement.dataset.zzHeroAtlas='load-error';
+  };
+- atlas.src='assets/ip/hero-car-attack.png?v=54-original-hair';
++ atlas.src='assets/ip/hero-car-attack-illustrative-v756.webp?v=756';
+ })();
+diff --git a/dist/career.css b/dist/career.css
+index 9878de9..060f1e0 100644
+--- a/dist/career.css
++++ b/dist/career.css
+@@ -220,3 +220,5 @@ html .stage #overlay[data-screen=results]>#career-report{
+  #career-dialog section[data-tab="1"]{gap:1.2cqw}
+  #career-dialog section[data-tab="1"] p{line-height:1.3}
+ }
++
++.arc-driver{background-image:url(assets/ui/garage-v621/portraits-v756.webp?v=756)}
+diff --git a/dist/game.js b/dist/game.js
+index 7cf2822..7123a5c 100644
+--- a/dist/game.js
++++ b/dist/game.js
+@@ -103,7 +103,7 @@ function racketReach(ballRadius){
+  const h=hero(),bonus=growth('sweetSpot')*2+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0);
+  return (window.ZZHeroPlay?.reach(h.paddle,h.id,bonus)??(h.paddle+bonus))*(heroHordeArtScale()<1?.84:1)+ballRadius/2;
+ }
+-function heroRacketY(){const scale=heroHordeArtScale();return scale===1?PY:heroHordePivotY()+(PY-heroHordePivotY())*scale;}
++function heroRacketY(){const scale=heroCombinedArtScale();return scale===1?PY:heroHordePivotY()+(PY-heroHordePivotY())*scale;}
+ let filterReady=0;
+ let touchUsed=false,lastBuzz=0,buzzLockedUntil=0,buzzPriority=0,lastCameraFeedback=0,bubbles=[],bubbleTimer=.25;
+ const HERO_ATTACK_DURATION=.42;let heroAttackTime=0;
+@@ -446,19 +446,20 @@ function heroCarShadowFoot(){
+ function heroHordeArtScale(mode=typeof runMode==='string'?runMode:'campaign'){
+  return (mode==='mini'||mode==='fortress') ? .60 : 1;
+ }
++function heroCombinedArtScale(){return heroHordeArtScale()*(typeof window!=='undefined'?window.ZZHeroPlay?.faceScaleIndex?.(selectedHero)??1:1);}
+ function heroHordePivotY(){
+  return selectedHero===3?625+VIEW_DELTA:heroCarShadowFoot();
+ }
+ // Follow the same wheel-contact pivot as the shrunken bitmap. Only map
+ // coordinates; the ball radius and the gauge's readable pixel size stay fixed.
+ function heroHordeAttachmentOffset(x,y){
+- const size=heroHordeArtScale();
++ const size=heroCombinedArtScale();
+  if(size===1)return {x,y};
+  const foot=heroHordePivotY()-PY;
+  return {x:x*size,y:foot+(y-foot)*size};
+ }
+ function withHeroHordeArtScale(foot,paint){
+- const size=heroHordeArtScale();
++ const size=heroCombinedArtScale();
+  if(size===1){paint();return;}
+  g.save();
+  try{g.translate(car,foot);g.scale(size,size);g.translate(-car,-foot);paint();}
+@@ -4551,7 +4552,7 @@ function drawHeroStrikePresentation(){
+ }
+ function player(){
+  if(typeof heroStrikeGhostPass==='undefined'||!heroStrikeGhostPass)drawTrashContact("hero");
+- if(heroHordeArtScale()===1){playerSprite();return;}
++ if(heroCombinedArtScale()===1){playerSprite();return;}
+  withHeroHordeArtScale(heroHordePivotY(),playerSprite);
+ }
+ function playerSprite(){
+@@ -6211,6 +6212,10 @@ function portrait(h){
+  const i=HEROES.indexOf(h);
+  // 192px transparent car/hero art, sampled sharply for the narrow selection UI.
+  // Public hero names: Ace / Ruby / Ria. The Liam sprite ID remains stable.
++ if(window.ZZHeroPlay?.faceWidth&&i>=0&&i<11){
++  const posX=(i%4)*100/3,posY=Math.floor(i/4)*50;
++  return '<span class="hero-portrait hero-vehicle-portrait row-'+i+' zz-face-portrait" role="img" aria-label="'+h.name+'" style="background-image:url(assets/ui/garage-v621/portraits-v756.webp?v=756)!important;background-size:400% 300%!important;background-position:'+posX+'% '+posY+'%!important;background-repeat:no-repeat!important;animation:none!important;scale:1!important;clip-path:none!important;"></span>';
++ }
+  if(h.art?.portrait)return '<img class="hero-portrait hero-vehicle-portrait" style="object-fit:contain;background:none!important" src="'+h.art.portrait+'" alt="'+h.name+'" draggable="false">';
+  if(i===5)return '<img class="hero-portrait hero-vehicle-portrait row-5" style="object-fit:contain;background:none!important" src="assets/ip/luna-portrait.webp" alt="'+zzGameText('루나 · 초승달 호버카와 별봉')+'" draggable="false">';
+  if(i===4)return '<img class="hero-portrait hero-vehicle-portrait hero-vehicle-scarlet row-4" src="assets/ip/scarlet-portrait-v277.webp" alt="'+h.name+' · '+zzGameText('스포츠카와 명품백')+'" draggable="false">';
+@@ -6601,8 +6606,8 @@ function upwardBounce(b,center,half,top,r){const speed=clamp(Math.hypot(b.vx,b.v
+ // Match each saved-by-the-car contact to its own drawn chassis and
+ // transform both across the same wheel pivot as the horde bitmap.
+ function carCollision(b,r,cx=car,ox=b.x,oy=b.y,oldCx=cx){
+- if(b.vy<=0||Math.max(oy,b.y)+r<587+VIEW_DELTA)return false;
+- const api=window.ZZHeroPlay,scale=heroHordeArtScale(),pivot=scale===1?0:heroHordePivotY();
++ if(b.vy<=0)return false;
++ const api=window.ZZHeroPlay,scale=heroCombinedArtScale(),pivot=scale===1?0:heroHordePivotY();
+  const ay=y=>pivot+(y+VIEW_DELTA-pivot)*scale;
+  if(Math.max(oy,b.y)+r<ay(590)||Math.min(oy,b.y)-r>ay(633))return false;
+  const chassis=api?.chassisFor(hero().id)??[[-37,598,36,628]];
+diff --git a/dist/garage-ui.js b/dist/garage-ui.js
+index 4fe7343..0168c05 100644
+--- a/dist/garage-ui.js
++++ b/dist/garage-ui.js
+@@ -490,7 +490,7 @@
+    try{
+     loader?.phase?.(34);note.textContent='';render();
+     if(loader?.waitMenuImages&&loader?.finish){
+-     const urls=prefix==='garage'?['assets/ui/upgrade-skyline-v200.webp','assets/ui/garage-v621/marquee.webp','assets/ui/close-v203.webp','assets/ui/garage-bay-v308.webp','assets/ui/garage-v621/steel.webp','assets/ui/upgrade-barrier-v198.webp','assets/ui/garage-v621/portraits-v631.webp']:[];
++     const urls=prefix==='garage'?['assets/ui/upgrade-skyline-v200.webp','assets/ui/garage-v621/marquee.webp','assets/ui/close-v203.webp','assets/ui/garage-bay-v308.webp','assets/ui/garage-v621/steel.webp','assets/ui/upgrade-barrier-v198.webp','assets/ui/garage-v621/portraits-v756.webp?v=756']:[];
+      void loader.waitMenuImages(content,urls).then(()=>{loader.phase(67);return loader.finish();}).then(reveal).catch(error=>console.warn('Garage opening:',error)).finally(()=>{loader.endMenu(key);void window.ZZScreenFX?.reveal?.();});
+     }else reveal();
+    }catch(error){loader?.endMenu?.(key);throw error;}
+diff --git a/dist/garage-v621.css b/dist/garage-v621.css
+index 5adc688..d7454bb 100644
+--- a/dist/garage-v621.css
++++ b/dist/garage-v621.css
+@@ -216,3 +216,5 @@
+  background-position:calc(var(--cell-col) * 100% / 3) calc(var(--cell-row) * 50%);
+  pointer-events:none;filter:drop-shadow(0 3px 2px #04111885);
+ }
++
++#garage-dialog .garage-shell .garage-aligned-portrait{background-image:url('assets/ui/garage-v621/portraits-v756.webp?v=756')}
+diff --git a/dist/garage.css b/dist/garage.css
+index 8159493..2397a08 100644
+--- a/dist/garage.css
++++ b/dist/garage.css
+@@ -2565,3 +2565,20 @@ html.landscape-game #overlay[data-screen="selection"]>#endless{
+ #garage-dialog .garage-driver .reel-arrow[hidden]{display:none!important}
+ #overlay[data-screen] #heroes .hero-options .reel-arrow:disabled,
+ #garage-dialog .garage-driver .reel-arrow:disabled{opacity:.28!important;cursor:default}
++
++/* v756: one face-normalized hand-painted sprite sheet for every card.
++   All wheel baselines are baked to the same point of each square cell. */
++#overlay[data-screen="selection"] #heroes[data-five-reel="true"] .hero-options>.hero-card.hero-reel-proxy .hero-reel-artwork>.zz-face-portrait,
++#overlay[data-screen="results"] #heroes[data-five-reel="true"] .hero-options>.hero-card.hero-reel-proxy .hero-reel-artwork>.zz-face-portrait{
++ position:absolute!important;left:50%!important;top:auto!important;bottom:0!important;
++ right:auto!important;width:min(calc(100% - 2px),calc(100cqh - 72px))!important;
++ height:auto!important;aspect-ratio:1!important;transform:translateX(-50%)!important;
++ transform-origin:center bottom!important;scale:1!important;clip-path:none!important;
++}
++#upgrade-dialog .zz-original-hero{
++ background-image:url('assets/ui/garage-v621/portraits-v756.webp?v=756')!important;
++ background-size:400% 300%!important;background-position-y:0%!important;
++}
++#upgrade-dialog .zz-original-ace{background-position-x:0%!important}
++#upgrade-dialog .zz-original-ruby{background-position-x:33.333333%!important}
++#upgrade-dialog .zz-original-ria{background-position-x:66.666667%!important}
+diff --git a/dist/hero-play-profiles.js b/dist/hero-play-profiles.js
+index 51b02e3..9574317 100644
+--- a/dist/hero-play-profiles.js
++++ b/dist/hero-play-profiles.js
+@@ -21,6 +21,16 @@
+  const profiles=Object.freeze(Object.fromEntries(Object.entries(data).map(([id,[speed,reach,power,shot,force,guard,response,curve]])=>
+   [id,Object.freeze({speed,reach,power,shot,force,guard,response,curve})])));
+  const get=id=>Object.hasOwn(profiles,id)?profiles[id]:profiles.ace;
++ // V756: measure cheek-to-cheek (excluding hair, ears and headgear) from
++ // each original idle sprite at 192px. Normalization is uniform about the
++ // wheel baseline; the character's chassis design and stat profile stay unique.
++ const FACE_IDS=Object.freeze(['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach']);
++ const FACE_WIDTHS=Object.freeze([42,33,36,47,49,45,35,40,48,45,43]);
++ const BASE_DRAWS=Object.freeze([108,108,108,99.2,89.6,89.6,112,112,100.8,112,112]);
++ const FACE_TARGET=23.625; // ACE retains its approved 108px reference scale.
++ const faceWidth=id=>FACE_WIDTHS[Math.max(0,FACE_IDS.indexOf(id))];
++ const faceScaleIndex=i=>FACE_TARGET*192/(FACE_WIDTHS[i]||FACE_WIDTHS[0])/(BASE_DRAWS[i]||BASE_DRAWS[0]);
++
+  const soft=(value,limit)=>{const n=Math.max(0,Number(value)||0);return n>0?limit/(1+limit/n):0;};
+  function move(speed,bonusPct){return speed*(1+Math.min(38,Math.max(0,Number(bonusPct)||0))/100);}
+  function reach(base,id,bonus){return base+Math.min(47,Math.max(0,Number(bonus)||0));}
+@@ -65,5 +75,5 @@
+  }
+  return best;
+ }
+- return {get,soft,move,reach,serveSpeed,returnSpeed,chassisFor,sweepBox};
++ return {get,soft,move,reach,serveSpeed,returnSpeed,chassisFor,sweepBox,FACE_IDS,FACE_WIDTHS,BASE_DRAWS,FACE_TARGET,faceWidth,faceScaleIndex};
+ });
+diff --git a/dist/progression.js b/dist/progression.js
+index a3233b7..fdc3034 100644
+--- a/dist/progression.js
++++ b/dist/progression.js
+@@ -366,6 +366,7 @@
+   'assets/ui/lamp-next-v206.webp',
+   'assets/ip/item-icons-v56.png?v=56-clean-alpha-crates',
+   'assets/ip/hero-idle-v55.png?v=55-approved-cast',
++  'assets/ui/garage-v621/portraits-v756.webp?v=756',
+   'assets/ip/v2/green_zombie.png',
+   'assets/ip/v2/red_brain_cube.png'
+  ];
+diff --git a/dist/sw.js b/dist/sw.js
+index 54a64d9..d3fca0d 100644
+--- a/dist/sw.js
++++ b/dist/sw.js
+@@ -1,9 +1,9 @@
+ 'use strict';
+ // Previously: shell-v21-visible-loot-chain-knock. Upgrade all cached sprites.
+ const CACHE='zombie-zero-shell-v93-multiball-light-cache-v94-no-dark-shadow-v95-front-death-8f-v96-original-brain-cube-deaths-v97-approved-6png-v98-p2-finishers-v99-original-p2-fallback-v100-approved-p2-v101-multiskill-lod-v102-boss-contact-v107-stable-trails-v108-compact-stacks-v109-element-shapes-v110-single-zigzag-v111-pierce-wake-v104-original-anatomy-v105-trash-original-v106-clean-cut-no-spin-v112-sharp-green-alpha-v113-hero-multiball-v114-dense-pierce-contact-fx-v115-visible-contact-fx-v116-impact-scale-v117-organic-impact-v118-comic-burst-v119-bitmap-impacts-v120-legible-hits-v121-critical-fringe-v122-mono-bursts-v123-variable-ink-v124-citizen-dialogue-v125-arcade-title-v126-hero-to-zero-glow-v127-wide-selection-v128-lower-citizen-speech-v129-staggered-cheers-v130-stable-frame-memory-v131-subtle-ball-pool-v132-pause-layout-v133-options-v134-endless-entry-v135-results-footer-layout-v137-results-menu-solo-boss-v138-slow-boss-return-v139-endless-balanced-support-v140-continuous-survival-v141-endless-handoff-v142-synchronized-shadows-v143-stage-stream-v144-campaign-on-clear-v145-elite-sprite-code-v146-bitmap-boss-rotation-v147-independent-right-walk-v148-elite-tactics-roster-v149-pause-menu-v150-serve-dodge-v151-variable-bazooka-v152-critical-label-v153-arcade-font-glow-v154-plain-score-v155-death-fade-v156-fire-trail-coherence-v157-winter-ortho-v158-seven-arenas-v159-boss-citizen-throw-v160-larger-elite-throws-v161-neon-spit-poison-v162-small-fading-gauge-v163-ear-side-gauge-v164-projectile-cache-v165-junk-size-v166-larger-junk-v167-ball-pace-v168-trash-impact-v169-last-stand-v170-trash-landing-v171-local-hit-v172-defense-warning-v173-groggy-flight-v174-wave-counter-v175-impact-size-v176-ground-v177-zombie-hit-v178-local-stop-v179-feedback-v180-sw-activation-v181-strong-haptics-v182-combat-priority-v183-sustained-shake-v184-ci-release-v185-dom-safe-v186-haptics-toggle-v187-wave-baseline-v188-infinity-up-3px-v189-roomy-hero-cards-v190-wave-digits-up-1px-v191-portrait-center-results-ria-v192-fullwidth-selection-v193-clean-selection-hero-logo-layout-v194-growth-persistent-v195-portrait-no-scroll-v196-all-skills-one-screen-v197-exact-game-sprites-v198-approved-atlas-v199-clean-rows-v200-portrait-board-v201-game-scale-v202-skill-roster-v203-icons-v204-horde-v205-overlay-visibility-v206-gauges-v207-detail-fit-v208-labels-detail-fill-v209-icon-exclamation-v210-wallet-skill-jokes-v211-zombie-source-palette-v212-qa-v213-compat-v214-pause-v215-citizen-events-score-v216-original-score-results-cast-v217-ready-hero-roll-start-v218-arcade-button-font-v219-bold-pixel-v220-english-actions-v221-upgrade-preloaded-v222-menu-coin-v223-enemy-only-slow-v224-water-bottle-isolation-v225-pause-pixel-heading-v226-pulse-no-glyphs-v227-clear-pause-panel-v228-near-clear-menu-results-v229-game-over-red-alert-v230-strong-enemy-only-slow-v231-10pct-no-numeric-description-v232-enemy-animation-clock-v234-safe-projectile-frames-v235-preserved-corners-v237-reconstructed-atlas-v238-polished-36-garage-icons-square-dock-reel-v245-clear-top-centered-icons-v246-trash-boss-shadow-foot-v247-stable-border-focus-v248-complete-hero-cards-v249-transparent-title-hud-v250-trash-rise-catch-tether-v251-spit-rise-catch-tether-v252-boss-spit-presentation-v253-original-50l-sharp-alpha-v254-results-five-card-reel-v255-no-slow-arena-box-v256-radio-v257-mastery-v260-wrench-mid-v261-asset-url-v263-wrench-v264-motion-v265-steel-ball-v266-ball-scale-v267-class-kits-bank-shot-v268-clean-ricochet-fx-v269-garage-stat-feedback-v270-all-modules-no-scroll-v271-equipped-badges-v272-clean-hit-captions-v273-ball-cruise-floor-v274-scarlet-diva-v275-approved-source-v276-exact-master-clean-alpha-v277-complete-swing-portrait-fix-v278-handle-alpha-v279-scarlet-attack-handle-alpha-v280-approved-full-swing-pixels-v281-scarlet-80pct-stats-v282-scarlet-wheel-light-colors-v283-scarlet-true-center-v284-half-lid-v285-chestnut-v286-walk-cache-v288-red-brow-v289-organic-face-v290-stable-eyelids-v291-hair-mask-v292-face-mix-v293-diagonal-combos-v294-small-hearts-locked-lids-v295-clean-hearts-nose-steady-face-v296-visible-hearts-teeth-v297-true-mouth-side-teeth-v298-bottle-hit-cap-rejoin-v299-logo-fullscreen-v300-windowed-dock-v301-fullscreen-dock-gap-v302-approved-wrench-art-v303-wrench-80-center-v304-thumb-wheel-align-v305-lower-three-portraits-v306-wrench-wheel-hand-ball-lower-v307-hd-deaths-v308-workshop-v310-responsive-garage-v311-multistat-hearts-v312-garage-detail-labels-v313-mini-horde-v313-board-pair-final-v314-mini-ball-projectile-scale-v315-player-haptics-v316-barricade-horde-v317-barricade-ball-reflect-v318-refund-erase-builder-v319-bottom-ui-v320-clear-effects-strong-walls-v321-cheaper-group-repair-v322-bitmap-barricade-5-states-v323-aligned-damage-frames-v324-live-drag-budget-v325-wall-safe-center-v326-mini-half-cell-v327-touch-angle-snap-v328-zombie-wall-collision-v329-free-auto-wall-repair-v330-approved-mode-icons-v331-mini-fortress-motion-scale-v332-no-scroll-main-menu-grid-v333-menu-vertical-spacing-v334-compact-six-button-feedback-v335-wrench-ball-visual-scale-v336-mini-horde-poison-payload-v337-horde-worm-parade-v338-front-open-parade-v339-frequent-galaga-orbit-v340-staggered-loose-horde-v341-horde-stable-facing-v342-hero-strike-impact-v343-impact-pose-hold-v344-bgm-variety-v345-pickup-frame-stability-v346-zombie-shake-tuned-v347-fire-growth-v348-pierce-label-budget-v349-perf-budget-v350-hero-loot-v351-burning-bloom-v352-campaign-comics-v353-comics-10-11-v354-stage-overlay-glow-v355-clear-spacing-test-v356-opening-comic-roster-v357-approved-stage12-v358-opening-hp-ci-v359-final-stage12-v360-clean-green-death-v361-compact-stage-titles-v362-stage-metrics-ci-v363-original-sprite-repairs-v364-horde-opening-roster-v365-full-burning-flames-v366-fortress-devices-v367-4x4-v368-2x2-v369-reel-v370-ice-balance-v371-spring-v372-bollard-v373-voxels-v374-cryo-v375-picker-v376-cryo-polish-v377-original-icons-v378-mole-rim-v379-icon-scale-v380-material-hud-v381-ready-gap-v382-material-ratio-v383-arcade-start-v384-start-punch-v385-compact-start-fx-v386-device-impact-v387-mole-bites-v388-duck-ripple-v389-duck-clean-contact-v390-deploy-fix-v391-device-comic-hit-v392-boss-device-hit-v393-boss-breaks-devices-v394-mole-hop-v395-mole-durability-v396-local-hit-fx-v397-mole-cycle-v398-endless-devices-v399-skill-light-balance-v400-visual-parity-v401-elemental-color-ramp-v402-hero-trail-parity-v403-prewarm-deploy-v404-trail-palettes-v405-stage-fx-reset-v406-skill-spectrum-v407-multiball-cache-v408-stage-assets-v409-tapered-wake-v410-trail-spacing-v411-clean-skill-trails-v412-normal-endless-structures-v413-unified-structure-size-v414-bitmap-picker-v415-compact-camera-v416-critical-label-shake-v417-camera-amplitude-v418-hero-strike-camera-v419-cut-zoom-drag-serve-v420-outward-serve-v421-serve-camera-v422-compact-zoom-v423-split-zoom-v424-slow-echo-v425-cryo-overlay-v426-endless-layout-v427-lower-camera-framing-v428-overhead-camera-v429-deeper-overhead-v430-death-completion-v431-spring-camera-v432-softer-return-v433-subtle-spring-v434-resume-atlas-v435-wave-quips-v436-fifty-quips-v437-serve-intro-v438-no-boss-burst-v440-restore-v438-v441-structure-break-v442-small-wall-mole-v443-irregular-endless-lines-v444-campaign-comics-43-v445-fullscreen-once-pwa-v446-app-icons-v447-immersive-pwa-v448-legacy-pwa-immersive-v449-additive-ball-bloom-v450-round-emission-v451-device-attack-foreground-v453-compact-return-feedback-v454-precise-strike-tuning-v455-death-matte-v456-hd-contact-v457-approved-comic-art-v463-compact-debris-v464-narrow-debris-v465-mole-contact-v466-vertical-shatter-v467-white-fabric-v468-direct-build-v469-device-punch-v470-boss-visible-v471-round-duck-v472-duck-rage-v473-red-tires-v474-hide-summary-v475-vertical-duck-v477-duck-seat-v478-serve-flash-saw-idle-v479-half-duck-leap-v480-unique-citizens-v481-redeploy-v482-device-upper-layer-v483-campaign-comics-50-v486-no-legacy-death-v487-fresh-launch-v489-durable-devices-v490-damage-art-v490-r2-v491-chassis-mole-v492-mole-duck-v493-touching-moles-v494-y-depth-v495-idle-polish-v496-mole-contact-only-v497-mole-rect-v498-gray-mole-v499-pink-mole-v513-yuki-v514-peach-v515-step-compat-v516-peach-proportion-v517-hero-shadow-v518-crane-v519-physics-v520-grip-v521-aim-v522-fingers-v523-silhouette-v524-independent-jaws-v525-closed-idle-v526-rigid-settle-v527-rope-swing-v528-persistent-drop-v529-jaw-slip-v530-seat-depth-v531-upper-pivot-v532-arcade-cabinet-v533-freeplay-portrait-v534-live-crane-v535-contact-damping-v536-zombie-pile-v537-scale-clearance-v538-pregrab-shuffle-v540-success-nudge-marquee-v541-rigid-dolls-v542-crane-prewarm-v543-rigid-descent-v544-pile-brake-v545-full-glass-v546-paid-reset-v547-release-fix-v548-right-drop-v549-control-bitmap-polish-v550-joystick-only-v551-kick-polish-v552-open-chute-v553-impact-prize-hold-v554-low-upward-kick-v555-stage-side-fill-v556-dock-icons-v557-crane-arcade-backdrop-v558-seamless-board-v559-cropped-claw-v560-arcade-sides-v562-contact-ready-v563-chute-prizes-v564-no-aim-v565-kick-left-v566-desktop-window-v567-neon-start-v571-fast-miss-v572-home-return-v573-crane-feedback-v574-crane-polish-v575-supported-rope-v576-rarity-stock-v578-visible-stock-glint-v579-lucky-reset-v580-arcade-music-v581-audio-lifecycle-v582-busy-arcade-v583-cabinet-jingles-v584-bright-descent-v585-arcade-soundscape-v586-touch-guard-v587-global-gesture-guard-v588-stable-start-v589-rare-doll-reaction-v590-mechanical-audio-v591-start-compat-v592-no-placeholder-stable-window-v593-stable-doll-depth-v594-reset-progression-v595-credit-v596-mode-rewards-v597-collection-limit-v598-starter-coins-v599-crane-console-v607-pruned-arenas-v608-delete-originals-v612-progression-v615-swarm-dive-v616-swarm-variety-v617-swarm-march-ripple-v618-support-bitmaps-v619-run-report-v620-pause-panel-v621-garage-board-v622-equipped-v623-fair-chute-v624-stacked-ball-glow-v625-six-ball-v626-spark-budget-v627-citizen-scale-v628-full-crowd-v629-packed-stands-v630-translucent-citizen-bubbles-v631-aligned-portraits-v632-five-stage-ownership-v633-language-options-v634-localization-v635-short-dialogue-v636-comic-lettering-v637-comic-atomic-reveal-v638-soundtrack-v639-arcade-remix-v640-legacy-battle-v641-popup-audio-owner-v642-rocket-bloom-death-v643-rocket-sparks-fade-soc659-679-hero-gear-identity-v730-renewal-v732-new-enemy-v733-keeper-shadow-v734-citizen-restore-v735-pierce-impact-glow-v736-screen-wipe-v739-skill-trail-slow-budget-v740-mascot-face-mosaic-v741-board-frame-v742-ball-pairs-v743-career-pacing-v744-ball-silhouette-v745-stage-prewarm-unlock-v746-clear-after-loader-v747-bounded-reel-v748-fullscreen-restore-v749-no-slow-echo-v750-pc-layout-v751-dialogue-v752-contact-attacks-v753-hostile-v754-illustrative-v458-specks-v462-contact-punch';
+-const FILES=['./assets/ip/v2/legacy-illustrative-v754.js?v=755-wood-white-edge3','./ball-pair-physics.js?v=742','./screen-transition-v736.js?v=741','./screen-transition-v736.css?v=741','./new-enemy-runtime.js?v=732-v752-contact-attacks-v753-hostile','./zombie-soccer.html','./zombie-soccer-sim.js?v=744','./zombie-soccer-view.js?v=755','./zombie-soccer-pitch.webp?v=647','./garage-equipped-v622.css','./garage-v621.css','./assets/ui/garage-v621/portraits-v631.webp','./assets/ui/garage-v621/marquee.webp','./assets/ui/garage-v621/steel.webp','./pause-v620.css','./results-v619.css','./assets/ip/support-v618/bazooka.png','./assets/ip/support-v618/projectile.png','./assets/ui/crane-v599/coin-hand.png','./assets/ui/crane-v599/front-mounts.webp','./assets/ui/crane-v595/credit-panel.png','./assets/ui/crane-v595/reset.png','./assets/ui/crane-v595/coin-slot.png','./assets/ui/crane-v595/digits.png','./assets/ui/crane-v595/coin.png','./assets/ui/dock-v556/garage.webp','./assets/ui/dock-v556/upgrade.webp','./assets/ui/dock-v556/claw.webp','./assets/ui/crane-v557/arcade-room.webp','./crane.js','./crane-ui.js','./crane.css','./assets/ip/peach-idle-v516.webp','./assets/ip/peach-attack-v516.webp','./assets/ip/peach-hurt-v516.webp','./assets/ip/peach-defeat-v516.webp','./assets/ip/peach-portrait-v516.webp','./assets/ip/peach-ball-v514.webp','./assets/ip/yuki-idle-v513.webp','./assets/ip/yuki-attack-v513.webp','./assets/ip/yuki-hurt-v513.webp','./assets/ip/yuki-defeat-v513.webp','./assets/ip/yuki-portrait-v513.webp','./assets/ip/yuki-ball-v513.webp','./assets/ip/riot-portrait-v512.webp','./assets/ip/riot-idle-v511.webp','./assets/ip/riot-attack-v511.webp','./assets/ip/riot-hurt-v511.webp','./assets/ip/riot-defeat-v511.webp','./assets/ip/riot-portrait-v511.webp','./assets/ip/riot-ball-v511.webp','./assets/ip/zero-idle-v509.webp','./assets/ip/zero-attack-v509.webp','./assets/ip/zero-hurt-v509.webp','./assets/ip/zero-defeat-v509.webp','./assets/ip/zero-portrait-v509.webp','./assets/ip/zero-ball-v509.webp','./assets/ip/bunny-idle-v506.webp','./assets/ip/bunny-attack-v506.webp','./assets/ip/bunny-hurt-v506.webp','./assets/ip/bunny-defeat-v506.webp','./assets/ip/bunny-portrait-v504.webp','./assets/ip/bunny-ball-v504.webp','./assets/ip/luna-idle-v502.webp','./assets/ip/luna-idle.webp','./assets/ip/luna-attack.webp','./assets/ip/luna-hurt.webp','./assets/ip/luna-defeat.webp','./assets/ip/luna-portrait.webp','./assets/ip/luna-star-orb.webp','./garage-workshop.css','./assets/ui/garage-bay-v308.webp','./assets/ip/death-strips-v307.js','./','./index.html','./style.css','./upgrade-ui-v198.css','./upgrade-layout-v199.css','./upgrade-board.css','./menu-zombie-palette-v211.css','./endless-score-fix-v215.css','./season.js','./console.css','./assets/ui/career-v702.webp','./career.js','./career.css','./garage.js','./garage-ui.js','./assets/ui/main-dock.webp','./garage.css','./assets/ui/garage-items.webp','./assets/ip/wrench-mid-v261.webp','./assets/ip/wrench-idle-v264.webp','./assets/ip/wrench-swing-v306.webp','./assets/ip/wrench-steel-ball-v265.webp','./assets/ip/scarlet-idle-v278.webp','./assets/ip/scarlet-attack-v280.webp','./assets/ip/scarlet-diamond-v275.webp','./assets/ip/scarlet-portrait-v277.webp','./progression.js','./menu-pages.js','./fortress-mode.js','./fortress-mode.css','./assets/ui/fortress-start-v383.webp','./assets/ui/fortress-picker-v414.webp','./assets/ui/fortress-selected-v414.webp','./mode-icons-v330.css','./selection-layout-v332.css','./assets/ui/mode-icons-v330.avif','./assets/ip/v2/barricades/barricade-damage-v323-aligned.png','./assets/ip/v2/barricades/fortress-voxels-v373.png','./game.js','./fx-renderer.js','./assets/ip/green-zombie.js','./assets/ip/cast-data-1.js','./assets/ip/cast-data-2.js','./assets/ip/cast-data-3.js','./assets/ip/hero-car-attack.js','./assets/ip/hero-car-attack.png','./assets/ip/hero-animations-v55.js','./assets/ip/hero-idle-v55.png','./assets/ip/hero-attack-v55.png','./assets/ip/hero-balls-v58.js','./assets/ip/hero-ball-tennis-v58.png','./assets/ip/hero-ball-baseball-v58.png','./assets/ip/hero-ball-toy-v58.png','./assets/fx/impact-bursts-mono-v123.png','./assets/fx/impact-bursts-v457-approved.png','./assets/ip/heart-voxel-v40.png','./assets/ip/citizen-cast-v41.js','./assets/ip/citizen-cheer-v41.png','./assets/ip/citizen-sacrifice-v41.png','./assets/stages/stage-backgrounds-v57.js','./assets/ip/item-icons.js','./assets/ip/item-icons-v56.png','./assets/ip/cast-loader.js','./assets/ip/green-death-loader.js','./assets/ip/green-death-normal-v95.png','./assets/ip/green-death-critical-v95.png','./assets/ip/v2/sprite-geometry.js','./assets/ip/v2/boss-geometry.js','./assets/ip/v2/barricades/duck-approved-v475.webp','./assets/ip/v2/object-zombies.js','./assets/ip/v2/elite-zombies-v145.js','./assets/ip/v2/large-bosses-v146.js','./assets/ip/v2/throwables-v159.js','./assets/ip/v2/throwables-v237.js','./assets/ip/v2/throwables-v238.js','./assets/ip/v2/p1-deaths/yellow_brain_cube-normal-v97.png','./assets/ip/v2/p1-deaths/yellow_brain_cube-critical-v97.png','./assets/ip/v2/p1-deaths/red_brain_cube-normal-v97.png','./assets/ip/v2/p1-deaths/red_brain_cube-critical-v97.png','./assets/ip/v2/p1-deaths/red_barrel-normal-v97.png','./assets/ip/v2/p1-deaths/red_barrel-critical-v97.png','./assets/ip/v2/p2-deaths/black_brain_cube-normal-v100.png','./assets/ip/v2/p2-deaths/black_brain_cube-critical-v100.png','./assets/ip/v2/p2-deaths/cardboard_box-normal-v100.png','./assets/ip/v2/p2-deaths/cardboard_box-critical-v100.png','./assets/ip/v2/p2-deaths/wooden_crate-normal-v100.png','./assets/ip/v2/p2-deaths/wooden_crate-critical-v100.png','./assets/ip/v2/p2-deaths/black_barrel-normal-v100.png','./assets/ip/v2/p2-deaths/black_barrel-critical-v100.png','./assets/ip/v2/p3-deaths/big_zombie-normal-v108.png','./assets/ip/v2/p3-deaths/big_zombie-critical-v108.png','./assets/ip/v2/p3-deaths/trash_can-normal-v106.png','./assets/ip/v2/p3-deaths/trash_can-critical-v106.png','./assets/ip/v2/green-palette.js','./assets/ip/v2/green-walk.js','./assets/ip/v2/green_zombie.png','./assets/ip/green-death-normal-v95-raised-brow.webp','./assets/ip/green-death-normal-v95-red.webp','./assets/ip/green-death-critical-v95-red.webp','./assets/ip/green-death-critical-v95-raised-brow.webp','./assets/ip/v2/green_zombie-raised-brow.webp','./assets/ip/v2/green_zombie-red.webp','./assets/ip/v2/green_zombie-blond.webp','./assets/ip/green-death-normal-v95-blond.webp','./assets/ip/green-death-critical-v95-blond.webp','./assets/ip/v2/green_zombie-chestnut.webp','./assets/ip/green-death-normal-v95-chestnut.webp','./assets/ip/green-death-critical-v95-chestnut.webp','./assets/ip/v2/green_zombie-half-lid.webp','./assets/ip/green-death-normal-v95-half-lid.webp','./assets/ip/green-death-critical-v95-half-lid.webp','./assets/ip/v2/cast-demo.js','./assets/ip/v2/red_barrel.png','./assets/ip/v2/black_barrel.png','./assets/ip/v2/red_brain_cube.png','./assets/ip/v2/cardboard_box.png','./assets/ip/v2/wooden_crate.png','./assets/ip/v2/black_brain_cube.png','./assets/ip/v2/yellow_brain_cube.png','./assets/ip/v2/big_zombie.png','./assets/ip/v2/trash_can.png','./assets/ip/v2/big_zombie_hd.png','./assets/ip/v2/trash_can_hd.png','./app.js','./zombie-balls-bi.png','./assets/ip/zombie-zero-bi-v75.png','./assets/ui/upgrade-marquee-v200.webp','./assets/ui/upgrade-wallet-v200.webp','./assets/ui/upgrade-skyline-v200.webp','./assets/ui/chip-v203.webp','./assets/ui/close-v203.webp','./assets/ui/passive-icons-v203.webp','./assets/ui/promote-v203.webp','./assets/ui/purse-v203.webp','./assets/ui/upgrade-horde-v206.webp','./assets/ui/lamp-off-v206.webp','./assets/ui/lamp-on-v206.webp','./assets/ui/lamp-next-v206.webp','./assets/ui/upgrade-sign-v198.webp','./assets/ui/upgrade-wallet-v198.webp','./assets/ui/upgrade-count-v198.webp','./assets/ui/upgrade-weapon-tab-v198.webp','./assets/ui/upgrade-citizen-tab-v198.webp','./assets/ui/upgrade-survival-tab-v198.webp','./assets/ui/upgrade-weapon-column-v198.webp','./assets/ui/upgrade-citizen-column-v198.webp','./assets/ui/upgrade-survival-column-v198.webp','./assets/ui/upgrade-weapon-row-v198.webp','./assets/ui/upgrade-weapon-selected-v198.webp','./assets/ui/upgrade-citizen-row-v198.webp','./assets/ui/upgrade-citizen-selected-v198.webp','./assets/ui/upgrade-survival-row-v198.webp','./assets/ui/upgrade-survival-selected-v198.webp','./assets/ui/upgrade-detail-v198.webp','./assets/ui/upgrade-gold-button-v198.webp','./assets/ui/upgrade-close-v198.webp','./assets/ui/upgrade-barrier-v198.webp','./assets/ui/upgrade-spotlights-v198.webp','./assets/ui/upgrade-footer-v198.webp','./manifest.webmanifest','./icons/icon-192-v446.png','./icons/icon-512-v446.png','./icons/icon-maskable-512-v446.png'];
++const FILES=['./assets/ui/garage-v621/portraits-v756.webp?v=756','./assets/ip/hero-car-attack-illustrative-v756.webp?v=756','./assets/ip/v2/legacy-illustrative-v754.js?v=755-wood-white-edge3','./ball-pair-physics.js?v=742','./screen-transition-v736.js?v=741','./screen-transition-v736.css?v=741','./new-enemy-runtime.js?v=732-v752-contact-attacks-v753-hostile','./zombie-soccer.html','./zombie-soccer-sim.js?v=744','./zombie-soccer-view.js?v=756','./zombie-soccer-pitch.webp?v=647','./garage-equipped-v622.css','./garage-v621.css','./assets/ui/garage-v621/portraits-v631.webp','./assets/ui/garage-v621/marquee.webp','./assets/ui/garage-v621/steel.webp','./pause-v620.css','./results-v619.css','./assets/ip/support-v618/bazooka.png','./assets/ip/support-v618/projectile.png','./assets/ui/crane-v599/coin-hand.png','./assets/ui/crane-v599/front-mounts.webp','./assets/ui/crane-v595/credit-panel.png','./assets/ui/crane-v595/reset.png','./assets/ui/crane-v595/coin-slot.png','./assets/ui/crane-v595/digits.png','./assets/ui/crane-v595/coin.png','./assets/ui/dock-v556/garage.webp','./assets/ui/dock-v556/upgrade.webp','./assets/ui/dock-v556/claw.webp','./assets/ui/crane-v557/arcade-room.webp','./crane.js','./crane-ui.js','./crane.css','./assets/ip/peach-idle-v516.webp','./assets/ip/peach-attack-v516.webp','./assets/ip/peach-hurt-v516.webp','./assets/ip/peach-defeat-v516.webp','./assets/ip/peach-portrait-v516.webp','./assets/ip/peach-ball-v514.webp','./assets/ip/yuki-idle-v513.webp','./assets/ip/yuki-attack-v513.webp','./assets/ip/yuki-hurt-v513.webp','./assets/ip/yuki-defeat-v513.webp','./assets/ip/yuki-portrait-v513.webp','./assets/ip/yuki-ball-v513.webp','./assets/ip/riot-portrait-v512.webp','./assets/ip/riot-idle-v511.webp','./assets/ip/riot-attack-v511.webp','./assets/ip/riot-hurt-v511.webp','./assets/ip/riot-defeat-v511.webp','./assets/ip/riot-portrait-v511.webp','./assets/ip/riot-ball-v511.webp','./assets/ip/zero-idle-v509.webp','./assets/ip/zero-attack-v509.webp','./assets/ip/zero-hurt-v509.webp','./assets/ip/zero-defeat-v509.webp','./assets/ip/zero-portrait-v509.webp','./assets/ip/zero-ball-v509.webp','./assets/ip/bunny-idle-v506.webp','./assets/ip/bunny-attack-v506.webp','./assets/ip/bunny-hurt-v506.webp','./assets/ip/bunny-defeat-v506.webp','./assets/ip/bunny-portrait-v504.webp','./assets/ip/bunny-ball-v504.webp','./assets/ip/luna-idle-v502.webp','./assets/ip/luna-idle.webp','./assets/ip/luna-attack.webp','./assets/ip/luna-hurt.webp','./assets/ip/luna-defeat.webp','./assets/ip/luna-portrait.webp','./assets/ip/luna-star-orb.webp','./garage-workshop.css','./assets/ui/garage-bay-v308.webp','./assets/ip/death-strips-v307.js','./','./index.html','./style.css','./upgrade-ui-v198.css','./upgrade-layout-v199.css','./upgrade-board.css','./menu-zombie-palette-v211.css','./endless-score-fix-v215.css','./season.js','./console.css','./assets/ui/career-v702.webp','./career.js','./career.css','./garage.js','./garage-ui.js','./assets/ui/main-dock.webp','./garage.css','./assets/ui/garage-items.webp','./assets/ip/wrench-mid-v261.webp','./assets/ip/wrench-idle-v264.webp','./assets/ip/wrench-swing-v306.webp','./assets/ip/wrench-steel-ball-v265.webp','./assets/ip/scarlet-idle-v278.webp','./assets/ip/scarlet-attack-v280.webp','./assets/ip/scarlet-diamond-v275.webp','./assets/ip/scarlet-portrait-v277.webp','./progression.js','./menu-pages.js','./fortress-mode.js','./fortress-mode.css','./assets/ui/fortress-start-v383.webp','./assets/ui/fortress-picker-v414.webp','./assets/ui/fortress-selected-v414.webp','./mode-icons-v330.css','./selection-layout-v332.css','./assets/ui/mode-icons-v330.avif','./assets/ip/v2/barricades/barricade-damage-v323-aligned.png','./assets/ip/v2/barricades/fortress-voxels-v373.png','./game.js','./fx-renderer.js','./assets/ip/green-zombie.js','./assets/ip/cast-data-1.js','./assets/ip/cast-data-2.js','./assets/ip/cast-data-3.js','./assets/ip/hero-car-attack.js','./assets/ip/hero-car-attack.png','./assets/ip/hero-animations-v55.js','./assets/ip/hero-idle-v55.png','./assets/ip/hero-attack-v55.png','./assets/ip/hero-balls-v58.js','./assets/ip/hero-ball-tennis-v58.png','./assets/ip/hero-ball-baseball-v58.png','./assets/ip/hero-ball-toy-v58.png','./assets/fx/impact-bursts-mono-v123.png','./assets/fx/impact-bursts-v457-approved.png','./assets/ip/heart-voxel-v40.png','./assets/ip/citizen-cast-v41.js','./assets/ip/citizen-cheer-v41.png','./assets/ip/citizen-sacrifice-v41.png','./assets/stages/stage-backgrounds-v57.js','./assets/ip/item-icons.js','./assets/ip/item-icons-v56.png','./assets/ip/cast-loader.js','./assets/ip/green-death-loader.js','./assets/ip/green-death-normal-v95.png','./assets/ip/green-death-critical-v95.png','./assets/ip/v2/sprite-geometry.js','./assets/ip/v2/boss-geometry.js','./assets/ip/v2/barricades/duck-approved-v475.webp','./assets/ip/v2/object-zombies.js','./assets/ip/v2/elite-zombies-v145.js','./assets/ip/v2/large-bosses-v146.js','./assets/ip/v2/throwables-v159.js','./assets/ip/v2/throwables-v237.js','./assets/ip/v2/throwables-v238.js','./assets/ip/v2/p1-deaths/yellow_brain_cube-normal-v97.png','./assets/ip/v2/p1-deaths/yellow_brain_cube-critical-v97.png','./assets/ip/v2/p1-deaths/red_brain_cube-normal-v97.png','./assets/ip/v2/p1-deaths/red_brain_cube-critical-v97.png','./assets/ip/v2/p1-deaths/red_barrel-normal-v97.png','./assets/ip/v2/p1-deaths/red_barrel-critical-v97.png','./assets/ip/v2/p2-deaths/black_brain_cube-normal-v100.png','./assets/ip/v2/p2-deaths/black_brain_cube-critical-v100.png','./assets/ip/v2/p2-deaths/cardboard_box-normal-v100.png','./assets/ip/v2/p2-deaths/cardboard_box-critical-v100.png','./assets/ip/v2/p2-deaths/wooden_crate-normal-v100.png','./assets/ip/v2/p2-deaths/wooden_crate-critical-v100.png','./assets/ip/v2/p2-deaths/black_barrel-normal-v100.png','./assets/ip/v2/p2-deaths/black_barrel-critical-v100.png','./assets/ip/v2/p3-deaths/big_zombie-normal-v108.png','./assets/ip/v2/p3-deaths/big_zombie-critical-v108.png','./assets/ip/v2/p3-deaths/trash_can-normal-v106.png','./assets/ip/v2/p3-deaths/trash_can-critical-v106.png','./assets/ip/v2/green-palette.js','./assets/ip/v2/green-walk.js','./assets/ip/v2/green_zombie.png','./assets/ip/green-death-normal-v95-raised-brow.webp','./assets/ip/green-death-normal-v95-red.webp','./assets/ip/green-death-critical-v95-red.webp','./assets/ip/green-death-critical-v95-raised-brow.webp','./assets/ip/v2/green_zombie-raised-brow.webp','./assets/ip/v2/green_zombie-red.webp','./assets/ip/v2/green_zombie-blond.webp','./assets/ip/green-death-normal-v95-blond.webp','./assets/ip/green-death-critical-v95-blond.webp','./assets/ip/v2/green_zombie-chestnut.webp','./assets/ip/green-death-normal-v95-chestnut.webp','./assets/ip/green-death-critical-v95-chestnut.webp','./assets/ip/v2/green_zombie-half-lid.webp','./assets/ip/green-death-normal-v95-half-lid.webp','./assets/ip/green-death-critical-v95-half-lid.webp','./assets/ip/v2/cast-demo.js','./assets/ip/v2/red_barrel.png','./assets/ip/v2/black_barrel.png','./assets/ip/v2/red_brain_cube.png','./assets/ip/v2/cardboard_box.png','./assets/ip/v2/wooden_crate.png','./assets/ip/v2/black_brain_cube.png','./assets/ip/v2/yellow_brain_cube.png','./assets/ip/v2/big_zombie.png','./assets/ip/v2/trash_can.png','./assets/ip/v2/big_zombie_hd.png','./assets/ip/v2/trash_can_hd.png','./app.js','./zombie-balls-bi.png','./assets/ip/zombie-zero-bi-v75.png','./assets/ui/upgrade-marquee-v200.webp','./assets/ui/upgrade-wallet-v200.webp','./assets/ui/upgrade-skyline-v200.webp','./assets/ui/chip-v203.webp','./assets/ui/close-v203.webp','./assets/ui/passive-icons-v203.webp','./assets/ui/promote-v203.webp','./assets/ui/purse-v203.webp','./assets/ui/upgrade-horde-v206.webp','./assets/ui/lamp-off-v206.webp','./assets/ui/lamp-on-v206.webp','./assets/ui/lamp-next-v206.webp','./assets/ui/upgrade-sign-v198.webp','./assets/ui/upgrade-wallet-v198.webp','./assets/ui/upgrade-count-v198.webp','./assets/ui/upgrade-weapon-tab-v198.webp','./assets/ui/upgrade-citizen-tab-v198.webp','./assets/ui/upgrade-survival-tab-v198.webp','./assets/ui/upgrade-weapon-column-v198.webp','./assets/ui/upgrade-citizen-column-v198.webp','./assets/ui/upgrade-survival-column-v198.webp','./assets/ui/upgrade-weapon-row-v198.webp','./assets/ui/upgrade-weapon-selected-v198.webp','./assets/ui/upgrade-citizen-row-v198.webp','./assets/ui/upgrade-citizen-selected-v198.webp','./assets/ui/upgrade-survival-row-v198.webp','./assets/ui/upgrade-survival-selected-v198.webp','./assets/ui/upgrade-detail-v198.webp','./assets/ui/upgrade-gold-button-v198.webp','./assets/ui/upgrade-close-v198.webp','./assets/ui/upgrade-barrier-v198.webp','./assets/ui/upgrade-spotlights-v198.webp','./assets/ui/upgrade-footer-v198.webp','./manifest.webmanifest','./icons/icon-192-v446.png','./icons/icon-512-v446.png','./icons/icon-maskable-512-v446.png'];
+ // V487: network-only release QA mode. Never serve a previous game build.
+-const FRESH_VERSION='v755';
++const FRESH_VERSION='v756';
+ async function purgeGameCaches(){
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(k=>/^zombie-zero-shell-/.test(k)).map(k=>caches.delete(k)));
+@@ -24,6 +24,7 @@ self.addEventListener('fetch',event=>{
+  event.respondWith((async()=>{
+   if(request.mode==='navigate')await purgeGameCaches();
+   if(request.mode==='navigate')return fetch(request,{cache:'no-cache'});
++  if(/\/assets\/(?:ip\/(?:hero-(?:idle|attack|car-attack)|(?:wrench|scarlet|luna|bunny|zero|riot|yuki|peach)-(?:idle|attack|hurt|defeat|portrait|swing|mid)|soccer-keeper-)[^/]+|ui\/garage-v621\/portraits-v631\.webp)$/.test(u.pathname))return fetch(request,{cache:'no-cache'});
+   if(u.pathname.includes('/assets/ip/renewal-v2/'))return fetch(request,{cache:'no-cache'});
+   if(request.destination==='image'||request.destination==='font'||/\.(?:webp|png|jpe?g|woff2?)$/i.test(u.pathname))return fetch(request);
+   return fetch(request,{cache:'no-store'});
+diff --git a/dist/zombie-soccer-sim.js b/dist/zombie-soccer-sim.js
+index 3fd1291..26911ef 100644
+--- a/dist/zombie-soccer-sim.js
++++ b/dist/zombie-soccer-sim.js
+@@ -14,6 +14,18 @@ const SUPPLY_SPEED=162,SUPPLY_COOLDOWN=300,CATCH_DEPTH=13;
+ const KEEPER_HEIGHT=94,AWAY_ANCHOR=22;
+ const KEEPER_WIDTH={"ace":82.18,"ruby":83.13,"liam":80.26,"mechanic":83.68,"scarlet":85.8,"luna":87.44,"bunny":75.43,"zero":99.6,"riot":81.96,"yuki":94.0,"peach":67.06};
+ const keeperWidth=id=>KEEPER_WIDTH[id]??KEEPER_WIDTH.ace;
++// Face-normalized fixed sprite scale across the whole match, constrained
++// by the original player width cap and every authored attack/idle cel.
++const KEEPER_FACE_GEOM=Object.freeze({
++ ace:[149,172,163],ruby:[147,172,151],liam:[146,172,172],mechanic:[146,171,171],
++ scarlet:[171,175,171],luna:[162,178,173],bunny:[138,167,160],zero:[165,168,151],
++ riot:[150,176,171],yuki:[158,172,172],peach:[132,174,171]
++});
++function keeperFaceFit(id,cap){
++ const [w,h,ref]=KEEPER_FACE_GEOM[id]??KEEPER_FACE_GEOM.ace;
++ return {limit:Math.min(KEEPER_HEIGHT/h,cap/w)*(HeroPlay.faceWidth?.(id)??42),ref};
++}
++
+ const CLUBS=[
+  // Black bags press high and shoot early; white bags protect the goal
+  // and connect short passes; bottles stretch the pitch and counter wide.
+@@ -196,18 +208,22 @@ function make(seed=492324,seconds=MATCH_SECONDS,heroes=[{id:'ace'},{id:'liam',sp
+   ai:{x:CX,next:0},claimAt:1.8,volleyAt:5.5,volley:null,lastComic:-1e3,shape:null,clubs:[],tackleAt:[0,0],
+   support:[0,1].map(team=>({tackles:0,misses:0,shot:0,item:null,active:{},contest:null,clashes:0,lastContest:-999,lastGift:-900,seq:0,lastBlock:-999,first:((seed>>>0)+team)%SUPERS.length})),
+   stats:{returns:[0,0],bodyBumps:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
++ const homeId=profile(heroes[0],0).id,awayId=profile(heroes[1],1).id;
++ const homeCap=keeperWidth(homeId),awayCap=Math.min(homeCap,keeperWidth(awayId));
++ const faceTarget=Math.min(22,keeperFaceFit(homeId,homeCap).limit,keeperFaceFit(awayId,awayCap).limit);
+  for(let team=0;team<2;team++){
+   const h=profile(heroes[team],team);
+   const kind=clubFor(pair[team])&&pair[team]!==s.clubs[0]?pair[team]:clubIndices.find(i=>i!==s.clubs[0]);
+   s.clubs[team]=kind;
+   const width=keeperWidth(h.id),widthCap=team?Math.min(width,s.keep[0].widthCap):width;
+-  const artScale=widthCap/width;
++  const faceScale=faceTarget/(HeroPlay.faceWidth?.(h.id)??42);
++  const artScale=faceScale*keeperFaceFit(h.id,widthCap).ref/KEEPER_HEIGHT;
+   const bands=KEEPER_BANDS[h.id]??KEEPER_BANDS.ace;
+   const left=Math.min(widthCap*.5,-Math.min(...bands.map(b=>b[0]))*h.coverage*artScale);
+   const right=Math.min(widthCap*.5,Math.max(...bands.map(b=>b[1]))*h.coverage*artScale);
+   const guardLeft=team?Math.min(right,s.keep[0].guardRight):left;
+   const guardRight=team?Math.min(left,s.keep[0].guardLeft):right;
+-  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,prevX:CX,hit:0,hitSpan:.18,profile:h,widthCap,artScale,guardLeft,guardRight};
++  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,prevX:CX,hit:0,hitSpan:.18,profile:h,widthCap,artScale,faceScale,guardLeft,guardRight};
+   s.keep.push(k);
+   FORMATION.forEach(([x,d],slot)=>{
+    const role=slot<2?0:slot<4?1:2,club=clubFor(kind);
+diff --git a/dist/zombie-soccer-view.js b/dist/zombie-soccer-view.js
+index 2322b73..937b4ab 100644
+--- a/dist/zombie-soccer-view.js
++++ b/dist/zombie-soccer-view.js
+@@ -739,7 +739,7 @@ function actor(p,keeper,t,pose=null){
+    if(p.team)g.scale(-1,1);
+    const sx=(row>=0?frame:frame%4)*192,sy=(row>=0?(busy?1:0):Math.floor(frame/4))*192;
+    const [w,h,base]=(keeperPose[id]||keeperPose.ace)[busy?1:0][frame];
+-   const n=Math.min(S.KEEPER_HEIGHT*p.artScale/h,p.widthCap/w);
++   const n=p.faceScale??Math.min(S.KEEPER_HEIGHT*p.artScale/h,p.widthCap/w);
+    const draw=192*n,origin=(p.team?S.AWAY_ANCHOR:0)-base*n;
+    g.drawImage(im,sx,sy,192,192,-draw/2,origin,draw,draw);
+    if(p.team)g.scale(-1,1);
+diff --git a/dist/zombie-soccer.html b/dist/zombie-soccer.html
+index 9d7668f..82a4e24 100644
+--- a/dist/zombie-soccer.html
++++ b/dist/zombie-soccer.html
+@@ -127,4 +127,4 @@ html:not([data-soc-visible="true"]) .stage{visibility:hidden;pointer-events:none
+  </script>
+ <dialog id="options-dialog" aria-labelledby="options-title"><div class="options-head"><div><span class="tag">SETTINGS</span><h2 id="options-title">게임 옵션</h2></div><button id="options-close" class="tool" type="button" aria-label="옵션 닫기">×</button></div>
+ <div class="options-actions"><button id="sound" type="button" aria-pressed="true">소리 켬</button><button id="soc-bgm" type="button" aria-pressed="true">BGM ON</button><button id="fullscreen" type="button" aria-pressed="false">전체화면</button><label><span id="language-label">언어 변경</span><select id="soc-language"><option value="auto">기기 언어</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option></select></label></div>
+-</dialog></main><script defer src="audio-fx.js?v=639"></script><script defer src="zombie-soccer-audio.js?v=717"></script><script defer src="zombie-soccer-music.js?v=717"></script><script defer src="hero-play-profiles.js?v=665-v679-hero-gear-identity-v680-rarity-balance"></script><script defer src="ball-pair-physics.js?v=742"></script><script defer src="zombie-soccer-sim.js?v=744"></script><script defer src="assets/ip/v2/sprite-geometry.js"></script><script defer src="assets/ip/item-icons.js?v=56-premium-clean-alpha"></script><script defer src="item-drop-fx.js?v=674"></script><script defer src="ball-skill-skin.js?v=693"></script><script defer src="assets/ip/renewal-v2/renewal_renderer.js?v=730-v754-illustrative"></script><script defer src="assets/ip/renewal-v2/renewal_game_adapter.js?v=730"></script><script defer src="assets/ip/renewal-v2/renewal_stage_bridge.js?v=730-v754-illustrative"></script><script defer src="new-enemy-runtime.js?v=732-v752-contact-attacks-v753-hostile-v754-illustrative"></script><script defer src="assets/ip/v2/legacy-illustrative-v754.js?v=755-wood-white-edge3"></script><script defer src="zombie-soccer-view.js?v=755"></script></body></html>
++</dialog></main><script defer src="audio-fx.js?v=639"></script><script defer src="zombie-soccer-audio.js?v=717"></script><script defer src="zombie-soccer-music.js?v=717"></script><script defer src="hero-play-profiles.js?v=665-v679-hero-gear-identity-v680-rarity-balance"></script><script defer src="ball-pair-physics.js?v=742"></script><script defer src="zombie-soccer-sim.js?v=744"></script><script defer src="assets/ip/v2/sprite-geometry.js"></script><script defer src="assets/ip/item-icons.js?v=56-premium-clean-alpha"></script><script defer src="item-drop-fx.js?v=674"></script><script defer src="ball-skill-skin.js?v=693"></script><script defer src="assets/ip/renewal-v2/renewal_renderer.js?v=730-v754-illustrative"></script><script defer src="assets/ip/renewal-v2/renewal_game_adapter.js?v=730"></script><script defer src="assets/ip/renewal-v2/renewal_stage_bridge.js?v=730-v754-illustrative"></script><script defer src="new-enemy-runtime.js?v=732-v752-contact-attacks-v753-hostile-v754-illustrative"></script><script defer src="assets/ip/v2/legacy-illustrative-v754.js?v=755-wood-white-edge3"></script><script defer src="zombie-soccer-view.js?v=756"></script></body></html>
+diff --git a/tests/approved-hero-animations-v55.test.cjs b/tests/approved-hero-animations-v55.test.cjs
+index 465da23..f5dde0e 100644
+--- a/tests/approved-hero-animations-v55.test.cjs
++++ b/tests/approved-hero-animations-v55.test.cjs
+@@ -7,7 +7,10 @@ const expected={
+ };
+ for(const [name,sha] of Object.entries(expected)){
+  const b=fs.readFileSync(base+name);
+- assert.equal(crypto.createHash('sha256').update(b).digest('hex'),sha,name+' must match user-approved graphics');
++ const manifest=JSON.parse(fs.readFileSync(base+'hero-illustrative-v756/manifest.json'));
++ const record=manifest.records.find(x=>x.source==='assets/ip/'+name);
++ assert.equal(record.sourceSha256,sha,name+' approved original input identity');
++ assert.equal(crypto.createHash('sha256').update(b).digest('hex'),record.sha256,name+' must match verified illustrated output');
+  assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a','PNG signature');
+  assert.equal(b.readUInt32BE(16),1536,'eight 192px frame columns');
+  assert.equal(b.readUInt32BE(20),576,'three 192px hero rows');
+diff --git a/tests/scarlet-attack-handle-v279.test.cjs b/tests/scarlet-attack-handle-v279.test.cjs
+index ca11c10..6c4b09f 100644
+--- a/tests/scarlet-attack-handle-v279.test.cjs
++++ b/tests/scarlet-attack-handle-v279.test.cjs
+@@ -11,9 +11,10 @@ const packed=buffer.readUInt32LE(21);
+ assert.equal((packed&0x3fff)+1,768,'4×192px frame columns');
+ assert.equal(((packed>>>14)&0x3fff)+1,384,'2×192px frame rows');
+ assert((packed>>>28)&1,'native transparent pixels inside handbag handle');
+-assert.equal(crypto.createHash('sha256').update(buffer).digest('hex'),
+- 'f8a71c6287a490132d2247426120fffb59400c591a3e459cbc446b2e5c3ae272',
+- 'attack frames use the exact approved, cleaned v280 sprite');
++const manifest=JSON.parse(fs.readFileSync('dist/assets/ip/hero-illustrative-v756/manifest.json'));
++const art=manifest.records.find(x=>x.source==='assets/ip/'+asset);
++assert.equal(art.sourceSha256,'f8a71c6287a490132d2247426120fffb59400c591a3e459cbc446b2e5c3ae272','exact cleaned source');
++assert.equal(crypto.createHash('sha256').update(buffer).digest('hex'),art.sha256,'verified retouch output');
+ assert(!game.includes('cleanScarletAttackHandle('),'obsolete runtime alpha patch removed');
+ assert(!game.includes('scarletHandleCavities'),'obsolete frame polygons removed');
+ assert(game.includes('const renderSheet=sheet;'),'game draws original approved pixels, with no postprocess');
+diff --git a/tests/scarlet-complete-swing-v277.test.cjs b/tests/scarlet-complete-swing-v277.test.cjs
+index e563b32..dbe5899 100644
+--- a/tests/scarlet-complete-swing-v277.test.cjs
++++ b/tests/scarlet-complete-swing-v277.test.cjs
+@@ -15,7 +15,7 @@ for(const [file,width,height] of expected){
+  assert(buf.length>19000,file+' contains authored bitmap pixels');
+  assert.equal(buf.toString('ascii',0,4),'RIFF');
+  assert.equal(buf.toString('ascii',8,12),'WEBP');
+- if(file==='scarlet-idle-v278.webp'||file==='scarlet-attack-v280.webp'){
++ if(file==='scarlet-idle-v278.webp'||file==='scarlet-attack-v280.webp'||file==='scarlet-portrait-v277.webp'){
+   assert.equal(buf.toString('ascii',12,16),'VP8L','lossless WebP prevents white fringes');
+   const packed=buf.readUInt32LE(21);
+   assert.equal((packed&0x3fff)+1,width);
+diff --git a/tests/scarlet-diva-v274.test.cjs b/tests/scarlet-diva-v274.test.cjs
+index 541fa33..2b717d5 100644
+--- a/tests/scarlet-diva-v274.test.cjs
++++ b/tests/scarlet-diva-v274.test.cjs
+@@ -21,7 +21,7 @@ for(const [name,w,h] of [
+  assert(buf.length>8000,name+' contains actual image bytes');
+  assert.equal(buf.toString('ascii',0,4),'RIFF',name+' has RIFF signature');
+  assert.equal(buf.toString('ascii',8,12),'WEBP',name+' has WebP signature');
+- if(name==='scarlet-idle-v278.webp'||name==='scarlet-attack-v280.webp'){
++ if(name==='scarlet-idle-v278.webp'||name==='scarlet-attack-v280.webp'||name==='scarlet-portrait-v277.webp'){
+   assert.equal(buf.toString('ascii',12,16),'VP8L',name+' is lossless RGBA');
+   const packed=buf.readUInt32LE(21);
+   assert.equal((packed&0x3fff)+1,w);
+diff --git a/tests/scarlet-transparent-handle-v278.test.cjs b/tests/scarlet-transparent-handle-v278.test.cjs
+index d3e8aaf..e3fa877 100644
+--- a/tests/scarlet-transparent-handle-v278.test.cjs
++++ b/tests/scarlet-transparent-handle-v278.test.cjs
+@@ -9,7 +9,9 @@ const bits=b.readUInt32LE(21);
+ assert.equal((bits&0x3fff)+1,768);
+ assert.equal(((bits>>>14)&0x3fff)+1,384);
+ assert((bits>>>28)&1,'alpha preserved');
+-assert.equal(crypto.createHash('sha256').update(b).digest('hex'),'d2bac0058ce16c2f51bdeffcb281b3e53b3b94ba6af348d04e3b13888b46b52a','QA approved alpha matte for both idle poses');
++const art=JSON.parse(fs.readFileSync('dist/assets/ip/hero-illustrative-v756/manifest.json')).records.find(x=>x.source===file.slice(5));
++assert.equal(art.sourceSha256,'d2bac0058ce16c2f51bdeffcb281b3e53b3b94ba6af348d04e3b13888b46b52a','QA approved alpha matte input');
++assert.equal(crypto.createHash('sha256').update(b).digest('hex'),art.sha256,'verified retouch output');
+ const html=fs.readFileSync('dist/index.html','utf8'),sw=fs.readFileSync('dist/sw.js','utf8');
+ assert(html.includes('src="assets/ip/scarlet-idle-v278.webp"'),'new idle is active');
+ assert(!html.includes('src="assets/ip/scarlet-idle-v277.webp"'),'white cavity no longer displayed');
+diff --git a/tests/upgrade-preload-v221.test.cjs b/tests/upgrade-preload-v221.test.cjs
+index 0c112e1..57cf97a 100644
+--- a/tests/upgrade-preload-v221.test.cjs
++++ b/tests/upgrade-preload-v221.test.cjs
+@@ -36,7 +36,8 @@ const tick=async()=>{for(let i=0;i<4;i++)await Promise.resolve();await new Promi
+  assert.equal(env.get('upgrade-dialog').open,false,'dialog remains hidden before font ready');
+  assert.equal(env.get('upgrade-open').dataset.upgradeLoad,'loading');
+  resolveFont();await tick();
+- assert.equal(made.length,36,'all 36 original upgrade assets are queued');
++ assert.equal(made.length,37,'original 36 assets and the new portrait atlas are queued');
++ assert(made.some(im=>im.url.includes('portraits-v756.webp')),'new atlas decoded before upgrade UI');
+  assert.equal(env.get('upgrade-dialog').open,false,'images not loaded yet');
+  made.forEach(img=>img.onload());await tick();
+  assert.equal(env.get('upgrade-dialog').open,false,'network load is not enough until image decode');
+diff --git a/tests/wrench-approved-v302-art.test.cjs b/tests/wrench-approved-v302-art.test.cjs
+index 6e66d6b..1fa8bb2 100644
+--- a/tests/wrench-approved-v302-art.test.cjs
++++ b/tests/wrench-approved-v302-art.test.cjs
+@@ -12,11 +12,18 @@ for(const [name,w,h,checksum] of items){
+  const data=fs.readFileSync(base+name);
+  assert.equal(data.toString('ascii',0,4),'RIFF',name+' is a WebP RIFF');
+  assert.equal(data.toString('ascii',8,12),'WEBP');
+- assert.equal(data.toString('ascii',12,16),'VP8X',name+' carries transparency');
+- assert.equal(1+data.readUIntLE(24,3),w,'approved atlas width');
+- assert.equal(1+data.readUIntLE(27,3),h,'approved atlas height');
+- assert.equal(crypto.createHash('sha1').update(data).digest('hex'),checksum,
+-  name+' is exactly the processed approved white-haired buggy sheet');
++ const art=JSON.parse(fs.readFileSync(base+'hero-illustrative-v756/manifest.json')).records.find(x=>x.source==='assets/ip/'+name);
++ if(art){
++  assert.equal(data.toString('ascii',12,16),'VP8L',name+' lossless transparency');
++  const bits=data.readUInt32LE(21);assert.equal((bits&0x3fff)+1,w);assert.equal(((bits>>>14)&0x3fff)+1,h);assert((bits>>>28)&1);
++  assert.equal(art.sourceSha1,checksum,'approved original input');
++  assert.equal(crypto.createHash('sha256').update(data).digest('hex'),art.sha256,'verified retouch output');
++ }else{
++  assert.equal(data.toString('ascii',12,16),'VP8X',name+' carries transparency');
++  assert.equal(1+data.readUIntLE(24,3),w,'approved atlas width');
++  assert.equal(1+data.readUIntLE(27,3),h,'approved atlas height');
++  assert.equal(crypto.createHash('sha1').update(data).digest('hex'),checksum,'approved source unchanged');
++ }
+  assert(data.length>10_000,'asset not empty');
+ }
+ assert.match(html,/id="wrench-idle" src="assets\/ip\/wrench-idle-v264\.webp\?v=302-approved-buggy"/);
+diff --git a/tests/wrench-steering-and-held-ball-v306.test.cjs b/tests/wrench-steering-and-held-ball-v306.test.cjs
+index a683a01..f113ea4 100644
+--- a/tests/wrench-steering-and-held-ball-v306.test.cjs
++++ b/tests/wrench-steering-and-held-ball-v306.test.cjs
+@@ -16,9 +16,9 @@ const packed=image.readUInt32LE(21);
+ assert.equal((packed&0x3fff)+1,768,'four 192px columns');
+ assert.equal(((packed>>>14)&0x3fff)+1,384,'two 192px rows');
+ assert((packed>>>28)&1,'same transparent RGBA canvas');
+-assert.equal(crypto.createHash('sha1').update(image).digest('hex'),
+- '536ff232f7f170e16b8d985514543bc19eed0a42',
+- 'pixel-verified source: only 64-88 skin/steering pixels altered in frames 0-6, final frame unchanged');
++const art=JSON.parse(fs.readFileSync('dist/assets/ip/hero-illustrative-v756/manifest.json')).records.find(x=>x.source==='assets/ip/wrench-swing-v306.webp');
++assert.equal(art.sourceSha1,'536ff232f7f170e16b8d985514543bc19eed0a42','pixel-verified source steering hand fix retained');
++assert.equal(crypto.createHash('sha256').update(image).digest('hex'),art.sha256,'verified retouch output');
+ assert.equal(crypto.createHash('sha1').update(old).digest('hex'),
+  'eb3f1efef23c09aff08c088f2f63cb3d95206b7c',
+  'idle/source artwork and original approved attack safely preserved');
+diff --git a/tests/zombie-soccer-body-rebounds-v670.test.cjs b/tests/zombie-soccer-body-rebounds-v670.test.cjs
+index be246f5..a0d1f82 100644
+--- a/tests/zombie-soccer-body-rebounds-v670.test.cjs
++++ b/tests/zombie-soccer-body-rebounds-v670.test.cjs
+@@ -4,7 +4,7 @@ const ids=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot'
+ function fixture(team,friend,id='ace',at=0){
+  const s=S.make(51,90,[{id},{id}]),k=s.keep[team],z=s.z.find(q=>q.team===(friend?team:1-team));
+  s.phase='play';s.z=[z];s.volleyAt=1000;
+- Object.assign(z,{x:k.x+at,y:k.y+(team?45:-77),stun:0,kx:0,ky:0});
++ Object.assign(z,{x:k.x+at,y:k.y+13+(team?S.AWAY_ANCHOR+(45-13-S.AWAY_ANCHOR)*k.artScale:-90*k.artScale),stun:0,kx:0,ky:0});
+  Object.assign(s.balls[0],{x:60,y:370,vx:0,vy:240,inv:9});
+  return{s,k,z,b:s.balls[0]};
+ }

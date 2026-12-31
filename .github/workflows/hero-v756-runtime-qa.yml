@@ -1,0 +1,38 @@
+name: Hero illustration and face-scale runtime QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/game.js'
+      - 'dist/hero-play-profiles.js'
+      - 'dist/zombie-soccer-*'
+      - 'dist/assets/ip/hero-*'
+      - 'dist/assets/ui/garage-v621/portraits-v756*'
+      - 'dist/garage*'
+      - 'tests/hero-illustrative-v756*'
+      - '.github/workflows/hero-v756-runtime-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hero-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node tests/hero-illustrative-v756.test.cjs
+      - run: python -m pip install playwright Pillow
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/hero-illustrative-v756-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hero-v756-actual-runtime-proof
+          path: hero-v756-qa/
+          if-no-files-found: warn
