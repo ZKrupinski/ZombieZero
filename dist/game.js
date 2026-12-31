@@ -4571,7 +4571,8 @@ for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b
   if(profile?precise:b.x+radius>z.x&&b.x-radius<z.x+z.w&&b.y+radius>z.y&&b.y-radius<z.y+z.h){
    const impact={x:b.vx,y:b.vy};
    if(globalThis.ZZBossCounter)impact.bossBank=globalThis.ZZBossCounter.takeBank(b);
-   b.pierceContacts.add(z);const f=precise||contactFace(b,z,radius,ox,oy);if(z.boss){impact.counterX=f[0];impact.counterY=f[1]}spawnContact(b,precise||piercing?f[0]:ox,precise||piercing?f[1]:oy,f[2],f[3],'enemy',piercing);
+   b.pierceContacts.add(z);const f=precise||contactFace(b,z,radius,ox,oy);spawnContact(b,precise||piercing?f[0]:ox,precise||piercing?f[1]:oy,f[2],f[3],'enemy',piercing);
+   if(z.boss){impact.counterX=f[0];impact.counterY=f[1]}
    if(piercing){
     // A penetrating ball retains its velocity through unique targets.
    }else if(precise?f[2]!==0:ox+radius<=z.x||ox-radius>=z.x+z.w){b.vx*=-1;b.x=ox;ballImpact(b,'x',b.vx,'enemy')}
