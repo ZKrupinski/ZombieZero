@@ -74,14 +74,6 @@ with sync_playwright() as pw:
         page.evaluate("lang=>ZZLocale.setChoice(lang)",lang)
         assert title in page.locator("#zz-help-title").inner_text()
         check_bounds();page.screenshot(path=str(OUT/f"discovered-{lang}.png"))
-    # Small-phone proof: keep the same page and all four full cards in view.
-    page.set_viewport_size({"width":320,"height":568})
-    page.wait_for_timeout(250)
-    page.evaluate("ZZLocale.setChoice('ja')")
-    check_bounds();page.screenshot(path=str(OUT/"discovered-320-ja.png"))
-    page.evaluate("ZZLocale.setChoice('en')")
-    page.set_viewport_size({"width":450,"height":710})
-    page.wait_for_timeout(250)
     for _ in range(2):page.locator("#zz-help-next").click()
     page.locator('[data-codex-id="E01"] canvas').wait_for(state="visible",timeout=30000)
     assert page.evaluate("""()=>{const c=document.querySelector('[data-codex-id="E01"] canvas');return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((n,i)=>i%4===3&&n>100)}""")
@@ -98,12 +90,24 @@ with sync_playwright() as pw:
     page.locator("#zz-checkpoint-dialog .checkpoint-primary").click(timeout=30000)
     arena_ready()
     assert page.evaluate("ZZEnemyCodex.snapshot()")==before
+    # Preserve the real saved state for a separate small-screen device context.
+    small_state=c.storage_state()
     # Role-free kill bookkeeping only: no physical device FPS claim.
     perf=page.evaluate("""()=>{const api=ZZEnemyCodex,start=performance.now();
       for(let i=0;i<144;i++){const z={hp:0,form:i%8};api.recordDefeat(z,'endless','playing',51);api.recordDefeat(z,'endless','playing',51);}
       const elapsed=performance.now()-start;api.flush();return elapsed;}""")
     assert perf<50,perf
+    # A real separate 320px mobile context avoids resizing an immersive
+    # fullscreen Chromium window. It opens the exact same persisted records.
+    c.close()
+    small=b.new_context(viewport={"width":320,"height":568},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers="block",locale="ja-JP",storage_state=small_state)
+    page=small.new_page();page.on("pageerror",lambda e:errors.append(str(e)))
+    boot();open_codex()
+    page.evaluate("ZZLocale.setChoice('ja')")
+    assert page.locator('[data-codex-id="green-zombie"] .zz-codex-count').inner_text()=="1"
+    check_bounds();page.screenshot(path=str(OUT/"discovered-320-ja.png"))
+    close_codex();small.close()
     assert not errors,errors
     (OUT/"report.json").write_text(json.dumps({"actual":before,"reload_and_checkpoint":True,"defeat_batch_ms":perf},indent=2))
     print("PASS: actual Campaign lethal event, locked 45-type codex, 3 languages, approved new elite/boss art, checkpoint reload, and 144-event accounting",flush=True)
-    c.close();b.close()
+    b.close()
