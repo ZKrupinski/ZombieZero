@@ -8,7 +8,7 @@
 #zz-checkpoint-dialog::backdrop{background:#081018bb}
 #zz-checkpoint-dialog .checkpoint-tag{margin:0 0 12px;font:10px/1.5 "Press Start 2P",monospace;letter-spacing:.02em;color:#e8f58b}
 #zz-checkpoint-dialog h2{font-size:23px;line-height:1.2;margin:0 0 14px;color:#fff}
-#zz-checkpoint-dialog .checkpoint-data{margin:0;padding:12px 7px;border:1px solid #526b7d;border-radius:7px;background:#0a141d;font-size:15px;font-weight:800;white-space:pre-line;word-break:keep-all;overflow-wrap:break-word}
+#zz-checkpoint-dialog .checkpoint-data{margin:0;padding:12px 7px;border:1px solid #526b7d;border-radius:7px;background:#0a141d;font-size:clamp(12px,4vw,15px);font-weight:800;white-space:pre-line;word-break:keep-all;overflow-wrap:break-word}
 #zz-checkpoint-dialog .checkpoint-note{font-size:12px;color:#b2c7d3;margin:12px 2px 14px;word-break:keep-all;overflow-wrap:break-word}
 #zz-checkpoint-dialog button{display:block;width:100%;min-height:42px;margin:8px 0 0;border-radius:7px;border:1px solid #7291a4;background:linear-gradient(#304e61,#203444);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
 #zz-checkpoint-dialog button.checkpoint-primary{background:linear-gradient(#e9ff97,#b0c95f);border-color:#f7ffca;color:#203010;box-shadow:0 3px #6b823f}
