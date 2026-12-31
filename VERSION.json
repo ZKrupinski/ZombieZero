@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Text-free Rally, synergy and boss hit feedback; feet-based painter ordering in all non-Soccer modes; previous skill, progression and APK recovery fixes preserved.",
+  "status": "Consecutive kill streak carries across cleared stages in Campaign, Swarm, Defense and Endless, including saved-stage resume. Active combat expiry and miss/reset unchanged; no new UI or Soccer changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v771",
+  "release_version": "v772",
   "release_date": "2027-01-01"
 }

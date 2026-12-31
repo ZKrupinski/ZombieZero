@@ -98,6 +98,10 @@
     const packed=JSON.stringify(x);if(packed.length<=(k==='fortress'?24000:1024))safeExtras[k]=JSON.parse(packed);
    }catch{}
   }
+  // Optional, bounded streak state; malformed or older extras cannot mint a combo.
+  const streak=v.extras?.killStreak;
+  if(Number.isSafeInteger(streak?.count)&&streak.count>0&&Number.isFinite(streak.remaining)&&streak.remaining>0&&streak.remaining<=8)
+   safeExtras.killStreak={count:streak.count,remaining:streak.remaining};
   const pending=Number.isInteger(v.pendingGrowth)&&mode==='endless'&&v.pendingGrowth===v.wave-51&&v.pendingGrowth>0?v.pendingGrowth:0;
   return {version:1,mode,hero:v.hero,runKey:v.runKey,wave:v.wave,lives:v.lives,score:num(v.score,1e12),
     seconds:num(v.seconds,1e9),citizens,menuChips:int(v.menuChips,0,1e9),supportAge:num(v.supportAge,1e7),
