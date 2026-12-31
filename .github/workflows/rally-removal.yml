@@ -1,18 +1,18 @@
-name: Rally ultimate browser QA
+name: Rally removal browser QA
 on:
   pull_request:
     branches: [main]
     paths:
       - 'dist/game.js'
       - 'dist/index.html'
-      - 'dist/rally-ultimate.*'
-      - 'tests/rally-ultimate*'
-      - '.github/workflows/rally-ultimate.yml'
+      - 'dist/progression.js'
+      - 'tests/rally-removal*'
+      - '.github/workflows/rally-removal.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  rally:
+  rollback:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -32,14 +32,14 @@ jobs:
           python tools/pack-contact-atlas-v457.py
           python -m playwright install --with-deps chromium
       - run: |
-          node tests/rally-ultimate.test.cjs
+          node tests/rally-removal.test.cjs
           python -m http.server 4173 --bind 127.0.0.1 --directory dist >"$RUNNER_TEMP/rally-http.log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4173/ -o /dev/null
-          python tests/rally-ultimate-browser.py
+          python tests/rally-removal-browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rally-ultimate-proof
-          path: rally-ultimate-qa
+          name: rally-removal-proof
+          path: rally-removal-qa

@@ -92,7 +92,7 @@
     guardSpent:c.guardSpent===true,guardRemaining:c.alive?num(c.guardRemaining,.6):0});
   }
   const safeExtras={};
-  for(const k of ['growth','rally','citizenSupport','fortress']){
+  for(const k of ['growth','citizenSupport','fortress']){
    const x=v.extras?.[k];
    if(x&&typeof x==='object'&&!Array.isArray(x))try{
     const packed=JSON.stringify(x);if(packed.length<=(k==='fortress'?24000:1024))safeExtras[k]=JSON.parse(packed);

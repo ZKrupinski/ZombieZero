@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Consecutive kill streak carries across cleared stages in Campaign, Swarm, Defense and Endless, including saved-stage resume. Active combat expiry and miss/reset unchanged; no new UI or Soccer changes.",
+  "status": "Removed the entire charged Rally ultimate and gauge; all existing game progression, saved-stage kill streaks, skill combinations, boss hit feedback, and depth ordering retained.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v772",
+  "release_version": "v773",
   "release_date": "2027-01-01"
 }

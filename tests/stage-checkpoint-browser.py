@@ -13,6 +13,16 @@ def menu(page,navigate):
     page.locator('#boot-start').click(timeout=90000)
     page.wait_for_function("document.getElementById('boot-screen')?.hidden&&window.ZZScreenFX?.phase()==='idle'",timeout=90000)
 
+def legacy_charge(page, mode, charge):
+    # Simulate a real pre-v773 saved checkpoint, only in disposable test storage.
+    page.evaluate("""([id,charge])=>{const key='zz-growth-v1',s=JSON.parse(localStorage.getItem(key));
+      if(!s.checkpoints[id])throw Error('Missing old checkpoint');
+      s.checkpoints[id].extras.rally={version:1,charge};localStorage.setItem(key,JSON.stringify(s));
+    }""", [mode,charge])
+
+def no_old_charge(page, mode):
+    assert page.evaluate("id=>typeof ZZRallyUltimate==='undefined'&&ZZProgression.checkpoint(id)?.extras?.rally===undefined",mode)
+
 def can_play(page):
     page.wait_for_function("mode==='playing'||(mode==='stageComic'&&campaignComicSession&&performance.now()>=campaignComicSession.readyAt)",timeout=90000)
     if page.evaluate("mode==='stageComic'"):
@@ -29,12 +39,14 @@ with sync_playwright() as pw:
     page.locator('#start').click(timeout=90000)
     can_play(page)
     assert page.evaluate("ZZProgression.checkpoint('campaign')?.wave")==1
-    page.evaluate("ZZRallyUltimate.restore({version:1,charge:76});score=950;lives=2;citizens[0].alive=false;citizens[0].absent=17;foes=[];beginClear()")
+    page.evaluate("score=950;lives=2;citizens[0].alive=false;citizens[0].absent=17;foes=[];beginClear()")
     snapshot=page.evaluate("ZZProgression.checkpoint('campaign')")
-    assert snapshot['extras']['rally']=={'version':1,'charge':76} and snapshot['wave']==2 and snapshot['score']==1450 and snapshot['lives']==2
+    assert 'rally' not in snapshot['extras'] and snapshot['wave']==2 and snapshot['score']==1450 and snapshot['lives']==2
     coins=page.evaluate("ZZProgression.garage().tickets")
-    # Interrupt after award but before any next-stage asset/transition.
+    # Interrupt after award, simulating a v772 legacy charge in the saved boundary.
+    legacy_charge(page,'campaign',76)
     menu(page,False)
+    no_old_charge(page,'campaign')
     page.locator('#start').click(timeout=30000)
     d=page.locator('#zz-checkpoint-dialog')
     d.wait_for(timeout=15000)
@@ -48,7 +60,7 @@ with sync_playwright() as pw:
     d.locator('.checkpoint-primary').click()
     can_play(page)
     assert page.evaluate("wave===2&&score===1450&&lives===2&&!citizens[0].alive&&ZZProgression.checkpoint('campaign').runKey")==snapshot['runKey']
-    assert page.evaluate("ZZRallyUltimate.snapshot().charge")==76
+    no_old_charge(page,'campaign')
     assert page.evaluate("ZZProgression.garage().tickets")==coins
     assert not page.evaluate("ZZProgression.grant('wave',1,10,selectedHero)")
     page.locator('#pause').click()
@@ -71,12 +83,14 @@ with sync_playwright() as pw:
     page.locator('#endless').click(timeout=30000)
     can_play(page)
     assert page.evaluate("ZZProgression.checkpoint('endless')?.wave")==51
-    page.evaluate("ZZRallyUltimate.restore({version:1,charge:92});ZZEndlessGrowth.offer(1,1,()=>0);lives=2;score=230;foes=[];beginClear()")
+    page.evaluate("ZZEndlessGrowth.offer(1,1,()=>0);lives=2;score=230;foes=[];beginClear()")
     growth=page.evaluate("ZZProgression.checkpoint('endless')")
-    assert growth['extras']['rally']=={'version':1,'charge':92} and growth['pendingGrowth']==1 and growth['extras']['growth']['pending']['ids']==['attack','guard','speed']
+    assert 'rally' not in growth['extras'] and growth['pendingGrowth']==1 and growth['extras']['growth']['pending']['ids']==['attack','guard','speed']
     economy=page.evaluate("[ZZProgression.garage().tickets,ZZProgression.garage().xp[0],ZZProgression.chips()]")
-    # Reload at the awarded-clear boundary, with the card still unresolved.
+    # Reload a v772 legacy charge with the growth card still unresolved.
+    legacy_charge(page,'endless',92)
     menu(page,False)
+    no_old_charge(page,'endless')
     page.locator('#endless').click(timeout=30000);d.wait_for(timeout=15000);d.locator('.checkpoint-primary').click()
     card=page.locator('#endless-growth-dialog')
     card.wait_for(timeout=90000)
@@ -85,7 +99,7 @@ with sync_playwright() as pw:
     card.locator('[data-perk="attack"]').click()
     can_play(page)
     assert page.evaluate("wave===52&&score===730&&lives===2&&ZZEndlessGrowth.level('attack')===1&&ZZFortress.getWallCount()===0")
-    assert page.evaluate("ZZRallyUltimate.snapshot().charge")==92
+    no_old_charge(page,'endless')
     assert page.evaluate("ZZProgression.checkpoint('endless').pendingGrowth")==0
     assert page.evaluate("[ZZProgression.garage().tickets,ZZProgression.garage().xp[0],ZZProgression.chips()]")==economy
     # A second reload preserves the chosen perk and never reopens that card.
@@ -93,7 +107,7 @@ with sync_playwright() as pw:
     page.locator('#endless').click(timeout=30000);d.wait_for(timeout=15000);d.locator('.checkpoint-primary').click()
     can_play(page)
     assert not card.count()
-    assert page.evaluate("ZZRallyUltimate.snapshot().charge")==92
+    no_old_charge(page,'endless')
     assert page.evaluate("wave===52&&ZZEndlessGrowth.level('attack')===1&&ZZProgression.checkpoint('endless').runKey")==growth['runKey']
     assert page.evaluate("[ZZProgression.garage().tickets,ZZProgression.garage().xp[0],ZZProgression.chips()]")==economy
     assert not page.evaluate("ZZProgression.grant('wave',1,10,0)")
@@ -111,14 +125,16 @@ with sync_playwright() as pw:
     page.locator('#fortress-ready').click(timeout=15000)
     page.wait_for_function("mode==='playing'",timeout=30000)
     assert page.evaluate("ZZProgression.checkpoint('fortress').extras.fortress.stock")==15
-    page.evaluate("ZZRallyUltimate.restore({version:1,charge:100});score=600;foes=[];beginClear()")
+    page.evaluate("score=600;foes=[];beginClear()")
     defense=page.evaluate("ZZProgression.checkpoint('fortress')")
-    assert defense['extras']['rally']=={'version':1,'charge':100} and defense['wave']==2 and defense['extras']['fortress']['stock']==23 and len(defense['extras']['fortress']['walls'])==1
+    assert 'rally' not in defense['extras'] and defense['wave']==2 and defense['extras']['fortress']['stock']==23 and len(defense['extras']['fortress']['walls'])==1
     economy=page.evaluate("[ZZProgression.garage().tickets,ZZProgression.garage().xp[0],ZZProgression.chips()]")
+    legacy_charge(page,'fortress',100)
     menu(page,False)
+    no_old_charge(page,'fortress')
     page.locator('#fortress-horde').click(timeout=30000);d.wait_for(timeout=15000);d.locator('.checkpoint-primary').click()
     page.wait_for_function("mode==='building'&&ZZScreenFX.phase()==='idle'",timeout=90000)
-    assert page.evaluate("ZZRallyUltimate.snapshot().charge")==100
+    no_old_charge(page,'fortress')
     assert page.evaluate("wave===2&&ZZFortress.getWallCount()===1&&ZZFortress.getStock()===23")
     assert page.evaluate("[ZZProgression.garage().tickets,ZZProgression.garage().xp[0],ZZProgression.chips()]")==economy
     assert not page.evaluate("ZZProgression.grant('wave',1,10,0)")
