@@ -3019,56 +3019,106 @@ function march(dt){
 const ENDLESS_SHIFT_SECONDS=1.8,ENDLESS_SHIFT_SPAWN_AT=.35;
 let endlessShiftTime=0,endlessShiftSpawned=false,endlessBackgroundWait=0;
 const WAVE_QUIPS=[
- '신입 좀비 “앞줄이 명당이라면서요?”',
- '빅좀비 “내 등 뒤에서 단체 사진 찍지 마.”',
- '흰 봉투 “50L요. 자꾸 몇 킬로냐고 묻지 마요.”',
- '검은 봉투 “다쳤는데 왜 묶어 주시는 거죠?”',
- '생수병 “나 맞고 기절했는데 다들 원샷이래.”',
- '대형 생수통 “살려 줘! 정수기가 날 알아봤어!”',
- '나무상자 “눈 마주쳤잖아요. 개봉하지 마세요.”',
- '쓰레기통 “입 벌리라더니 분리수거를 하네.”',
- '드럼통 “세 대까진 폭행인데 네 대부터 박자가 맞아.”',
- '반쯤 감긴 눈 “윙크 아니에요. 부었어요.”',
- '하트눈 좀비 “아까부터 날 노려. 우리 무슨 사이야?”',
- '금발 좀비 “탈색은 세 시간, 뚜껑 분리는 한 방.”',
- '빨간 머리 좀비 “내 뚜껑 누가 고추장 덮개로 썼냐.”',
- '좀비 미용사 “앞머리만요? 뚜껑 맡기고 가세요.”',
- '좀비 의사 “머리 여세요. 아, 벌써 열렸네요.”',
- '좀비 치과 “입만 벌리세요. 머리까지 말고요.”',
- '분실물 방송 “뇌 찾아가세요. 무슨 생각 했는지 대 보세요.”',
- '좀비 유언 “내 뚜껑… 반찬통에 쓰지 마…”',
- '좀비 보험 “사망 연도요? 가입 전이시네요.”',
- '좀비 인사팀 “평생직장 맞습니다. 죽고도 나오셨잖아요.”',
- '좀비 사장 “죽도록 일하랬지, 퇴근하랬어?”',
- '좀비 식당 “산 사람 둘이요.” 전원이 숟가락을 놨다.',
- '좀비 셀카 “하나, 둘, 뇌~ …야, 그걸 왜 꺼내.”',
- '좀비 명언 “머리를 맞대면 관통샷 한 방이다.”',
- '뒷줄 좀비 “관통이요? 앞줄 수당은 쟤가 받는데?”',
- '벽 옆 좀비 “저 공 피했어! …누가 벽 세웠냐.”',
- '좀비 심판 “라인에 닿았습니다. 제 헤어라인에.”',
- '좀비 코치 “공을 몸으로 막아!” 벤치가 텅 비었다.',
- '좀비 주장 “맨 앞은 나한테 맡겨. 난 오늘 연차야.”',
- '좀비 해설 “첫 안타입니다. 맞은 분은 안타깝고요.”',
- '에이스 “공에 사인해 줬더니 이마에 찍혔네.”',
- '루비 “포수 누구야?” 좀비들이 일제히 뒤를 봤다.',
- '리아 “삑 소리 나는 공인데 왜 네가 삑 해?”',
- '렌치 “머리에서 나사 빠진 분! …한 줄로 서세요.”',
- '스칼렛 “다이아가 가짜라고? 그럼 왜 주워서 튀어?”',
- '시민 “공 좀 주워 줘!” 좀비가 유언장을 접었다.',
- '시민 “누가 밥솥 던졌어? 아직 취사 중이야!”',
- '시민 “썩은 사과 던져!” 한 입 베어 문 놈 누구냐.',
- '시민 “냉장고 던질 땐 자석 떼! 치킨집 번호!”',
- '좀비 응원단 “머리 위로 박수!” 뚜껑 셋이 닫혔다.',
- '오리한테 밀린 좀비 “나 방금 가금류한테 졌어.”',
- '톱날 앞 좀비 “새치기하실 분? 오늘만 양보합니다.”',
- '얼어붙은 좀비 “나 녹으면… 저 오리부터 불러.”',
- '두더지 “누가 내 초인종 밟았냐.” 좀비가 날아갔다.',
- '방벽 뒤 좀비 “여기 안전해.” 방벽에 금이 갔다.',
- '불붙은 좀비 “생수병 어디 갔어!” 생수병이 뛰기 시작했다.',
- '좀비 안과 “공이 셋으로 보여요.” 의사도 피했다.',
- '좀비 점호 “머릿수는 맞는데 뚜껑이 하나 남습니다.”',
- '좀비 장례식 “고인이 지각하셔서 잠시만 기다릴게요.”',
- '마지막 좀비 “나 하나 남았는데 왜 복식으로 쳐요?”'
+ "좀비가 모기에 물렸다. 모기가 토했다.",
+ "좀비가 샤워했다. 물이 먼저 도망갔다.",
+ "좀비가 운동화 끈을 묶었다. 두 발을 같이.",
+ "좀비가 머리를 식혔다. 뚜껑을 열고.",
+ "좀비가 뇌를 꺼내 놨다. 깜빡할까 봐.",
+ "좀비가 셀카를 찍었다. 얼굴 인식 실패.",
+ "좀비가 향수를 뿌렸다. 향수가 기절했다.",
+ "좀비가 잠깐 누웠다. 장례식이 시작됐다.",
+ "좀비가 헬스장에 갔다. 근육 대신 팔이 빠졌다.",
+ "좀비가 이발했다. 머리 전체가 없어졌다.",
+ "좀비가 우산을 폈다. 바람에 뚜껑이 날았다.",
+ "좀비가 수영장에 갔다. 수영장이 비었다.",
+ "좀비 구두집: 한 켤레요? 왼발만 두 개 주세요.",
+ "좀비의 윙크? 눈이 부어서 안 떠진다.",
+ "좀비가 달리기 1등! 다른 선수는 도망 중.",
+ "좀비가 청소를 했다. 본인도 쓰레기통에 넣었다.",
+ "시계 좀비: 제시간에 출근했어요. 어제 시간인데.",
+ "좀비에게 악수를 청했다. 손만 받았다.",
+ "좀비가 다이어트했다. 몸무게보다 팔이 줄었다.",
+ "좀비가 마스크를 썼다. 이제 본인도 냄새를 맡는다.",
+ "좀비가 버스에 탔다. 전원 다음 정류장에 내렸다.",
+ "좀비가 지하철을 탔다. 빈 좌석이 생겼다.",
+ "좀비가 택시를 잡았다. 기사가 더 빨랐다.",
+ "좀비가 엘리베이터를 탔다. 비상벨이 울렸다.",
+ "드럼통 좀비: 다섯 번 맞으면 공연료 주세요.",
+ "좀비가 회식에 갔다. 모두 갑자기 금주했다.",
+ "좀비가 회사에 갔다. 사장도 재택근무를 했다.",
+ "좀비가 면접을 봤다. 죽도록 일하겠다고 했다.",
+ "좀비가 연차를 냈다. 사유: 유통기한.",
+ "좀비가 엽서를 보냈다. 우체부가 반송했다.",
+ "좀비가 책을 샀다. 표지만 읽고 머리에 꽂았다.",
+ "좀비가 숙제를 했다. 뇌를 집에 두고 왔다.",
+ "좀비가 시험을 봤다. 머릿속이 정말 비었다.",
+ "좀비가 일기를 썼다. 매일 똑같이 '으어'.",
+ "좀비가 졸업했다. 아직 교실에 서 있다.",
+ "좀비가 노래방에 갔다. 마이크가 꺼졌다.",
+ "좀비가 영화관에 갔다. 관객 모두 공포 체험.",
+ "좀비가 유령의 집에 갔다. 유령이 사직했다.",
+ "쓰레기통 좀비: 입 벌렸더니 분리수거를 하네.",
+ "생수병 좀비: 얼음은 빼 주세요. 추워요.",
+ "좀비가 빵을 샀다. 빵부터 곰팡이가 폈다.",
+ "우산 좀비: 비는 막아도 공은 못 막아요.",
+ "좀비가 고추를 먹었다. 눈에서 연기가 났다.",
+ "좀비가 커피를 마셨다. 그래도 멍했다.",
+ "좀비가 레몬을 먹었다. 레몬이 인상을 썼다.",
+ "좀비가 요리했다. 냉장고가 문을 잠갔다.",
+ "좀비가 김치찌개를 끓였다. 김치가 탈출했다.",
+ "좀비가 배달 앱을 켰다. 가게가 전부 닫혔다.",
+ "좀비가 케이크를 샀다. 초가 먼저 꺼졌다.",
+ "바나나 좀비: 밟지 마! 나도 미끄러워!",
+ "큰 좀비: 단체 사진 찍자. 전부 내 뒤로 숨어!",
+ "좀비가 치과에 갔다. 이빨보다 뚜껑을 고쳤다.",
+ "좀비가 안과에 갔다. 눈이 먼저 나왔다.",
+ "좀비가 의사에게 갔다. 의사가 휴가를 냈다.",
+ "냉장고 좀비: 문 닫아! 뇌가 녹잖아.",
+ "좀비가 물리치료를 받았다. 조립 설명서가 필요했다.",
+ "좀비가 건강검진을 받았다. 결과: 이미 늦음.",
+ "좀비가 약국에 갔다. 약사가 방부제를 건넸다.",
+ "좀비가 체조했다. 관절이 박수를 쳤다.",
+ "좀비가 뇌 운동을 했다. 뇌가 따로 뛰었다.",
+ "좀비가 축구를 했다. 머리를 공으로 찼다.",
+ "좀비가 테니스를 쳤다. 라켓이 먼저 기절했다.",
+ "좀비가 농구를 했다. 공 대신 뇌를 던졌다.",
+ "좀비가 볼링을 했다. 핀보다 먼저 넘어졌다.",
+ "좀비가 골프를 쳤다. 자기 뚜껑이 홀인원.",
+ "좀비가 야구를 했다. 포수가 도망갔다.",
+ "좀비가 줄넘기를 했다. 줄이 팔을 데려갔다.",
+ "좀비가 높이뛰기를 했다. 뇌만 기록을 세웠다.",
+ "좀비가 응원했다. 손이 관중석에 떨어졌다.",
+ "좀비가 심판을 봤다. 휘슬이 목에 걸렸다.",
+ "나무 상자 좀비: 열지 마! 나 아직 생각 중이야.",
+ "좀비가 문을 두드렸다. 손이 문 앞에 남았다.",
+ "좀비가 녹색 신호에 손을 흔들었다. 가족인 줄.",
+ "사진사: 웃으세요. 좀비: 뚜껑만 웃었다.",
+ "좀비가 우편함에 머리를 넣었다. 뇌가 배달됐다.",
+ "좀비가 안경을 샀다. 뇌가 어디 있는지 안 보였다.",
+ "좀비가 모자를 썼다. 모자랑 뚜껑이 같이 날았다.",
+ "좀비가 운동장을 돌았다. 마지막에 길을 물었다.",
+ "좀비가 경찰서를 갔다. 스스로 수갑을 찼다.",
+ "좀비가 머리를 찾는다. 옆 좀비가 반찬통으로 쓴다.",
+ "좀비가 게임을 시작했다. 본인이 적이었다.",
+ "좀비가 숨바꼭질했다. 냄새가 먼저 들켰다.",
+ "좀비가 가위바위보를 했다. 손이 떨어져 졌다.",
+ "좀비가 퍼즐을 맞췄다. 마지막 조각은 뚜껑.",
+ "좀비가 춤을 췄다. 관절이 먼저 박자를 탔다.",
+ "좀비가 오락실에 갔다. 기계도 게임 오버.",
+ "좀비가 인형뽑기를 했다. 본인이 잡혔다.",
+ "좀비가 일등상을 받았다. 상품은 새 뚜껑.",
+ "좀비가 큐브를 돌렸다. 머리도 같이 돌아갔다.",
+ "좀비가 로또를 샀다. 번호를 기억 못 했다.",
+ "좀비가 여행을 갔다. 가방 대신 머리를 들었다.",
+ "타이어 좀비: 굴러가다 집을 지나쳤어요.",
+ "좀비가 산에 갔다. 곰이 하산했다.",
+ "좀비가 캠핑했다. 모기가 텐트를 떠났다.",
+ "좀비가 눈사람을 만들었다. 눈사람이 녹자 도망쳤다.",
+ "선풍기 좀비: 시원하지? 나도 날아갈 것 같아.",
+ "검은 봉투 좀비: 잠깐, 그건 내 허리띠야!",
+ "좀비가 이불을 덮었다. 뇌만 밖에 나왔다.",
+ "좀비가 꿈을 꿨다. 꿈속에서도 멍했다.",
+ "좀비가 출석을 불렀다. 뇌 하나가 지각했다."
 ];
 let remainingWaveQuips=[],waveQuip='';
 let introFadeAt=-Infinity;
@@ -6581,13 +6631,37 @@ const CHEERS=['파이팅!','막아줘!','멋져!','최고야!','조심해!','가
  '실화냐?','이게 되네?','이거지 이거!','오우~ 예!',
  '대박 사건!','공 좀 친다!','얼씨구!','화끈하다!'];
 // V215: Only real gameplay events produce ambient-style short reactions.
-const CITIZEN_REACTIONS={
- critical:['쫌 치는데?','캬~ 시원해!','오늘 폼 뭐야?','나이스 샷!','대박 사건!','이게 되네?'],
- combo:['씩스쎄븐~!','확간다','통쾌!','이거지 이거!','짜릿하다!','오우~ 예!'],
- item:['오, 보급이다!','이 맛이지!','득템이다!','선물 왔어요!','아이템 좋다!'],
- boss:['보스 잡았다!','드디어 끝났어!','오늘 폼 뭐야?','대박 사건!']
-};
-function resetCitizenSpeech(){bubbles=[];bubbleTimer=0;lastCitizenLine=''}
+const CITIZEN_REACTIONS={"critical":["정통으로 맞았다!","깔끔한 한 방!","크게 맞았네!","한 번에 뻥!","어우, 세다!","제대로 터졌다!","날아라 좀비!","완벽한 타이밍!","명중이다!","이거 실력이지!","손맛 좋다!","한 방 더!","멋진 반격!","우와, 뚜껑!","공이 번쩍!","이야, 직격!","기막힌 샷!","박수 받아라!","한 방에 끝!","공이 다 했네!"],"combo":["계속 터진다!","끝까지 가!","연속 명중!","리듬 탄다!","좀비 줄줄이!","멈추지 마!","다 쓸어!","콤보 이어가!","한 놈 더!","공이 신났어!","속도 붙었다!","쉬지 않고 팡팡!","물 만났네!","다 같이 박수!","이대로 밀어!","분위기 최고!","다음 좀비!","또 맞았다!","흐름 좋다!","쭉쭉 간다!"],"item":["보급품이다!","아이템 도착!","힘이 솟는다!","오, 좋은 거!","선물 도착!","기운 충전!","오늘 운 좋네!","이제 반격이다!","기회 놓치지 마!","아껴서 쓰자!","지원 고마워!","파워 충전!","좋은 타이밍!","득템 성공!","이게 필요했어!","더 강해졌다!","쓸 만하겠어!","이번엔 우리 차례!","대형 찬스!","준비 끝!"],"boss":["보스 쓰러졌다!","해냈다!","우리가 이겼어!","거인도 별거 없네!","다들 무사해?","한 고비 넘겼다!","멋진 마무리!","드디어 잡았네!","큰 놈 끝!","이제 숨 좀 쉬자!","좀비도 놀랐겠다!","우와, 이겼다!","환호 준비!","오늘의 영웅!","저 큰 게 쓰러져!","막아냈어!","보스 안녕!","집에 갈 수 있겠다!","무서웠다, 휴!","다음도 부탁해!"]};
+const CITIZEN_PERSONAL_REACTIONS={"grandma":{"critical":["떼끼, 이놈!","아이고, 잘한다!","정신 차려라!","속이 다 시원해!","한방에 갔네!"],"combo":["기운도 좋지!","밥값 한다!","다 쓸어버려!","이래야 내 손주지!","쉬엄쉬엄 해!"],"item":["밥은 먹었냐?","이것도 먹어라!","잘 챙겨라!","복덩이 왔네!","얼른 주워!"],"boss":["이제 김장하자!","집에 가자!","이제 밥 먹자!","밥상 차려!","아이고, 살았다!"]},"grandpa":{"critical":["아직 현역이야!","이 정도는 껌이지!","나 때는 말이야!","제법 하는구먼!","잘 맞혔구먼!"],"combo":["다 덤벼!","이것도 운동이지!","젊은 기운 좋군!","아직 끄떡없어!","차례차례 가세!"],"item":["이게 횡재지!","아껴 쓰게!","내 몫도 있나?","좋은 물건이군!","보물 찾았네!"],"boss":["이제 장기 두자!","점심 먹으러 가세!","허리 좀 펴자!","한숨 돌리겠군!","오늘도 팔팔해!"]},"police":{"critical":["전원 체포!","현행범 잡았다!","움직이지 마!","딱 걸렸어!","완벽한 제압!"],"combo":["한 놈씩 와!","줄 서세요!","수갑이 부족해!","통제 중입니다!","새치기 금지!"],"item":["지원 도착!","장비 확보!","보급 확인!","증거품인가?","지원 요청 성공!"],"boss":["상황 종료!","사건 해결!","순찰 끝!","퇴근 좀 하자!","이상 무!"]},"chef":{"critical":["상했잖아!","주문 취소!","한 방에 다졌어!","잘 익었네!","위생 불량!"],"combo":["손님, 한 줄로!","주방 만석!","연속 주문이네!","요리 속도 좋아!","다 익혀 버려!"],"item":["재료 왔다!","소금 좀 뿌려!","특제 소스다!","오늘의 특선!","좋은 재료네!"],"boss":["식사 끝!","주방 마감!","밥값 내고 가!","오늘은 휴무야!","디저트는 없어요!"]},"office":{"critical":["성과 좋습니다!","이건 특근수당!","칼퇴 각이다!","보고 완료!","한 건 처리!"],"combo":["업무 속도 최고!","회의 취소!","줄줄이 처리!","월급 올려줘!","오늘 야근 없지?"],"item":["커피 좀 줘!","보너스인가요?","비품 추가!","이건 복지다!","지원 감사합니다!"],"boss":["퇴근시켜 줘!","사직서 어디 있지?","연차 쓸래!","저 먼저 갑니다!","내일도 출근이야?"]},"student":{"critical":["완전 대박!","게임보다 멋져!","저거 실화야?","찍어서 올려야지!","치트키 아니야?"],"combo":["콤보 시험 만점!","체육시간이냐?!","숙제 끝난 기분!","선생님도 봤죠?","기록 갱신!"],"item":["내 간식이다!","레어템이다!","이거 시험에 나와?","오, 선물!","나도 갖고 싶어!"],"boss":["휴교다!","급식 먹고 가자!","학원 안 갈래!","방학시켜 줘!","숙제는 내일!"]},"man":{"critical":["공 좀 친다!","이게 되네?","한방 제대로!","별점 다섯 개!","속 시원하다!"],"combo":["나 운동 안 해!","계속 가자!","저쪽도 부탁해!","다리 풀리겠어!","한꺼번에 가네!"],"item":["내 지갑인 줄!","나이스 득템!","이거 공짜야?","하나 더 부탁!","럭키 찬스!"],"boss":["집에 갈래!","꿈 아니지?","살려줘서 고마워!","살아서 다행!","이제 좀 쉬자!"]},"woman":{"critical":["어머, 멋져!","저거 날아갔어!","이건 찍어야 해!","진짜 통쾌해!","딱 한방이네!"],"combo":["가까이 오지 마!","줄 서서 와!","저쪽도 멋지다!","말도 안 돼!","내 머리 망했어!"],"item":["내 택배인가?","선물 고마워!","좋은 거 왔다!","나도 하나 줘!","기회다, 잡아!"],"boss":["오늘 약속 있는데!","다신 안 나올래!","휴, 끝났다!","이제 사진 찍자!","드디어 안심!"]}};
+// IDs are indexes into the approved 18-character atlas, NOT lineup slots.
+// 0 office, 1 schoolgirl, 9 grandfather, 13 chef, 15 grandmother, 16 officer.
+// Other visible adults/young citizens use neutral everyday reactions.
+const CITIZEN_REACTION_ROLES=['office','student','man','man','woman','woman','woman','man','man','grandpa','man','man','woman','chef','woman','grandma','police','man'];
+let recentCitizenReactions=[],lastReactionCitizen=null;
+function citizenReactionRole(p){
+ const id=p.identity,cast=typeof window!=='undefined'?window.ZZCitizenCast18:null;
+ // If even the approved preview is unavailable, the substitute art has
+ // different identities; never guess a matching profession.
+ return Number.isInteger(id)&&id>=0&&id<CITIZEN_REACTION_ROLES.length&&(cast?.sheets?.[id]||cast?.preview)?CITIZEN_REACTION_ROLES[id]:null;
+}
+function candidateCitizenLines(p,kind){
+ const common=CITIZEN_REACTIONS[kind]||[],personal=CITIZEN_PERSONAL_REACTIONS[citizenReactionRole(p)]?.[kind]||[];
+ const fresh=lines=>lines.filter(t=>t!==lastCitizenLine&&!recentCitizenReactions.includes(t));
+ const roleFirst=personal.length>0&&Math.random()<.6;
+ const primary=roleFirst?personal:common,secondary=roleFirst?common:personal;
+ const a=fresh(primary),b=fresh(secondary),fallback=common.filter(t=>t!==lastCitizenLine);
+ const result=a.length?a:b.length?b:fallback;
+ // Try a few shorter alternatives if the first translated bubble cannot fit.
+ if(!result.length)return [];
+ const index=Math.floor(Math.random()*result.length);
+ return [...result.slice(index),...result.slice(0,index)];
+}
+function commitCitizenReaction(p,text){
+ lastCitizenLine=text;lastReactionCitizen=p.identity;
+ recentCitizenReactions.push(text);
+ if(recentCitizenReactions.length>12)recentCitizenReactions.shift();
+}
+function resetCitizenSpeech(){bubbles=[];bubbleTimer=0;lastCitizenLine='';lastReactionCitizen=null}
 function citizenReaction(kind){if(mode==='playing')updateBubbles(0,kind)}
 // V129: Small vertical variation keeps spontaneous cheers from forming one
 // ruler-straight row. Check FINAL clamped/car-shifted rectangles, not raw x/y.
@@ -6609,25 +6683,30 @@ function updateBubbles(dt,reaction=null){
  if(bubbleTimer>0||bubbles.length>=2)return;
  const lines=CITIZEN_REACTIONS[reaction];
  if(!lines)return;
- const said=pickCitizenLine(lines),w=citizenBubbleWidth(said);
- const crowd=citizens.filter(p=>p.alive&&Math.abs(p.x-car)>76&&
+ const eligible=citizens.filter(p=>p.alive&&Math.abs(p.x-car)>76&&
   !bubbles.some(q=>q.citizen===p));
- if(!crowd.length)return;
+ if(!eligible.length)return;
+ const others=eligible.filter(p=>p.identity!==lastReactionCitizen);
+ const crowd=others.length?others:eligible;
  const stagger=[-8,-2,4,10,16,21];
  const firstCitizen=Math.floor(Math.random()*crowd.length);
  const firstOffset=Math.floor(Math.random()*stagger.length);
  let chosen=null;
  for(let i=0;i<crowd.length&&!chosen;i++){
   const p=crowd[(firstCitizen+i)%crowd.length];
-  const x=clamp(p.x-w/2,22,W-22-w);
-  for(let j=0;j<stagger.length;j++){
-   const y=p.y-61+stagger[(firstOffset+j)%stagger.length];
-   const q={citizen:p,x,y,w,carAtBirth:car};
-   if(citizenCheerFits(q)){chosen=q;break}
+  for(const said of candidateCitizenLines(p,reaction)){
+   const w=citizenBubbleWidth(said),x=clamp(p.x-w/2,22,W-22-w);
+   for(let j=0;j<stagger.length;j++){
+    const y=p.y-61+stagger[(firstOffset+j)%stagger.length];
+    const q={citizen:p,x,y,w,carAtBirth:car,text:said};
+    if(citizenCheerFits(q)){chosen=q;break}
+   }
+   if(chosen)break;
   }
  }
  if(!chosen)return;
- bubbles.push({...chosen,t:0,life:1.6,text:said});
+ commitCitizenReaction(chosen.citizen,chosen.text);
+ bubbles.push({...chosen,t:0,life:1.6});
  bubbleTimer=2.7; // 2.7s between comments even if many zombies fall at once.
  cheerTime=Math.max(cheerTime,1);
 }
