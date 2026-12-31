@@ -77,7 +77,7 @@ with sync_playwright() as pw:
         # Checkpoints deliberately require an explicit fresh-run decision now.
         checkpoint=page.locator('#zz-checkpoint-dialog')
         checkpoint.wait_for(timeout=15000)
-        expected={'ko':'새 게임','en':'NEW GAME','ja':'ニューゲーム'}
+        expected={'ko':'새 게임','en':'NEW GAME','ja':'はじめから'}
         assert checkpoint.locator('button').nth(1).inner_text()==expected[lang]
         checkpoint.locator('button').nth(1).click()
         page.wait_for_function("runMode==='endless'&&mode==='playing'&&wave===51&&!waitingForStart&&window.ZZScreenFX?.phase()==='idle'",timeout=120000)

@@ -3502,10 +3502,12 @@ function showCheckpointChoice(id,cp){
  const h=HEROES.find(h=>h.id===cp.hero);
  data.className='checkpoint-data';data.textContent=(h?.name||cp.hero.toUpperCase())+'  ·  STAGE '+String(id==='endless'?cp.wave-50:cp.wave).padStart(2,'0')+'\n'+String(cp.score)+
   '  ·  ♥ '+cp.lives+'  ·  '+checkpointText('시민','CITIZENS','市民')+' '+cp.citizens.filter(p=>p.alive).length+'/18';
- note.className='checkpoint-note';note.textContent=checkpointText('저장된 스테이지의 시작 지점부터 이어집니다. 새 게임은 이 모드의 저장만 대체합니다.',
-  'Resume at the saved stage opening. A new game replaces only this mode’s checkpoint.','保存済みステージの開始地点から再開します。新しいゲームはこのモードの保存だけを置き換えます。');
+ note.className='checkpoint-note';note.textContent=checkpointText('저장된 스테이지부터 이어집니다.\n새 게임은 이 모드의 저장만 초기화합니다.',
+  'Resume at the saved stage.\nNew Game resets this mode’s save.','セーブしたステージから再開。\nはじめから遊ぶと、このモードのセーブのみリセット。');
  resume.type=fresh.type=cancel.type='button';resume.className='checkpoint-primary';resume.autofocus=true;
- resume.textContent=checkpointText('이어하기','CONTINUE','再開');fresh.textContent=checkpointText('새 게임','NEW GAME','ニューゲーム');
+ const resumeLabel=document.createElement('span'),freshLabel=document.createElement('span');
+ resumeLabel.textContent=checkpointText('이어하기','CONTINUE','つづきから');freshLabel.textContent=checkpointText('새 게임','NEW GAME','はじめから');
+ resume.append(resumeLabel);fresh.append(freshLabel);
  cancel.textContent=checkpointText('취소','CANCEL','キャンセル');
  function close(){try{dialog.close()}catch{}dialog.remove();if(checkpointDialog===dialog)checkpointDialog=null;}
  dialog.addEventListener('close',()=>{dialog.remove();if(checkpointDialog===dialog)checkpointDialog=null;},{once:true});

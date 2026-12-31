@@ -8,6 +8,8 @@ on:
       - 'dist/checkpoint.css'
       - 'dist/index.html'
       - 'tests/stage-checkpoint-browser.py'
+      - 'tests/checkpoint-art-browser.py'
+      - 'dist/assets/ui/checkpoint-arcade/**'
       - '.github/workflows/stage-checkpoint.yml'
 jobs:
   mobile:
@@ -24,6 +26,7 @@ jobs:
       - run: |
           python -m http.server 4187 --directory dist >/tmp/zz-checkpoint-http.log 2>&1 &
           python tests/stage-checkpoint-browser.py
+          python tests/checkpoint-art-browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
