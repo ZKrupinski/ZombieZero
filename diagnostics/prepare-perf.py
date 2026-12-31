@@ -39,7 +39,10 @@ def generate(build):
     (out/"perf-app.js").write_text(app,encoding="utf8")
     game = (out/"game.js").read_text(encoding="utf8")
     game = replace_one(game,'function frame(t){','function frame(t){\n if(zzBenchBattle){zzBenchBattle.frame(t);requestAnimationFrame(frame);return}')
-    game = replace_one(game,'for(const z of foes)drawStruckZombie(z);drawBurningOverlays();','if(zzBenchBattle)zzBenchBattle.paintEnemies();else for(const z of foes)drawStruckZombie(z);drawBurningOverlays();')
+    # Route the actual sorted live/death body queue; preserve the separate
+    # bloom pass and fire waves exactly once in both benchmark arms.
+    game = replace_one(game,"drawEnemyDepth();drawBurningOverlays(null,'bloom');drawFireWaves();",
+        "if(zzBenchBattle)zzBenchBattle.paintEnemies();else drawEnemyDepth();drawBurningOverlays(null,'bloom');drawFireWaves();")
     game = replace_one(game,'if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());','if(fxEnabled&&fxRenderer){if(zzBenchBattle)zzBenchBattle.bloom();else fxRenderer.composite(g,stackedBallGlow());}')
     if native:
         game = replace_one(game,'const {width,height}=window.ZZNativePerf.backingSize(widthCss,heightCss,dpr);','const width=720,height=Math.round(width*H/W);')

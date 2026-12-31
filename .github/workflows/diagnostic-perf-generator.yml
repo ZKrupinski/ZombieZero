@@ -1,0 +1,30 @@
+name: Diagnostic performance generator QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/game.js'
+      - 'dist/app.js'
+      - 'dist/index.html'
+      - 'native/android-shell/prepare.py'
+      - 'native/android-shell/native-performance.js'
+      - 'diagnostics/**'
+      - 'tests/diagnostics-perf-generator.py'
+      - '.github/workflows/diagnostic-perf-generator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow>=10,<12'
+      - run: python tests/diagnostics-perf-generator.py
