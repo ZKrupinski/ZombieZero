@@ -73,7 +73,8 @@ function loadLiving(key,attempt=1){
  image.decoding='async';
  image.onload=()=>{entry.ready=image.naturalWidth===1024&&image.naturalHeight===512;entry.failed=!entry.ready};
  image.onerror=()=>{entry.failed=true};
- image.src=root+key+'.png'+(attempt>1?'?v=470-retry-'+attempt:'');
+ const livingSrc=root+key+'.png'+(attempt>1?'?v=470-retry-'+attempt:'');
+ if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(image,livingSrc);else image.src=livingSrc;
  // Dedicated high-density source frames. The original 128px animation
  // remains available until the 2048×1024 HD boss atlas finishes loading.
  if(highResBosses.has(key)){
@@ -90,7 +91,8 @@ function loadLiving(key,attempt=1){
    }
   };
   hiImage.onerror=()=>{hd.failed=true};
-  hiImage.src=root+key+'_hd.png'+(attempt>1?'?v=470-retry-'+attempt:'');
+  const hdSrc=root+key+'_hd.png'+(attempt>1?'?v=470-retry-'+attempt:'');
+  if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(hiImage,hdSrc);else hiImage.src=hdSrc;
  }
 }
 const keyFor=z=>z.boss?bosses[z.bossForm??0]:normal[z.form??0];
@@ -373,7 +375,7 @@ function loadP3(id){
    entry.failed=!entry.ready;
   };
   image.onerror=()=>{entry.failed=true;entry.ready=false};
-  const fallback=()=>{image.src='assets/ip/v2/p3-deaths/'+id+'-'+type+(id==='trash_can'?'-v106.png':'-v108.png');};
+  const fallback=()=>{const src='assets/ip/v2/p3-deaths/'+id+'-'+type+(id==='trash_can'?'-v106.png':'-v108.png');if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(image,src);else image.src=src;};
   if(window.ZZDeathStrips)window.ZZDeathStrips.load(entry,id+'-'+type,fallback);
   else fallback();
  }

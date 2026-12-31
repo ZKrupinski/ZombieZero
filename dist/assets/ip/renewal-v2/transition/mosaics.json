@@ -1,8 +1,8 @@
 {
   "source": {
-    "head": "29fdef5e261e77020b5c3371f92c9b5df08a6d01567bdcdc4f48de68ff2f7ba7",
-    "face": "f2420e8bd7fadb86863888a6ac030ed51eb9f510773689b8087210006d55e577",
-    "hair": "53a1ff38d8425bfdca8ea8da3be3b7e438a636e6070023e607505e2ae0aec2d1"
+    "head": "2b2d836c00de8d6c54943272986c801e9815e8c4b1c94fc3fa2d6637baa418fd",
+    "face": "716d378b5171356583228a02109eee5e7155a2fb86f87502b073d7d529093ad9",
+    "hair": "529d6afd1c3c6f9c702c011dff05377b24992cc81e6299d13509113e1d3c2440"
   },
   "looks": [
     [
@@ -227,8 +227,8 @@
   "patterns": [
     {
       "file": "face-mosaic-0.webp",
-      "size": 81130,
-      "sha256": "c93c03bd5b204808e9f666f13631f5a187e4288b0c948d647a93e5d016433e7a",
+      "size": 79542,
+      "sha256": "b15926917544bfa3842da3d4244f07264add58ffffa11c9c943123fd6b1aecc6",
       "order": [
         16,
         27,
@@ -298,8 +298,8 @@
     },
     {
       "file": "face-mosaic-1.webp",
-      "size": 81428,
-      "sha256": "1e4adaf1eba438d203b94368c42ec9265ba3fbcc87697312cdd0bf651ae09415",
+      "size": 79914,
+      "sha256": "de08a40507a346915c6630dba02c10de08eb69677f967b5c02d46a6023c41889",
       "order": [
         8,
         31,
@@ -369,8 +369,8 @@
     },
     {
       "file": "face-mosaic-2.webp",
-      "size": 82138,
-      "sha256": "f5400c813f8ce88049b17c5a59a4939769848d5c960ea1712423c1133f8a6ca7",
+      "size": 79536,
+      "sha256": "f27d885fb8db11ab2c9fb4c4dd5e5983410c0e8629f0b8fcbc35c979b7516406",
       "order": [
         10,
         30,

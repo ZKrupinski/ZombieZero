@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const src=fs.readFileSync('dist/new-enemy-runtime.js','utf8');
-function setup(){let api;class Image{set src(v){const c=Object.values(api.catalog).find(x=>Object.values(x.files).includes(v));const k=Object.keys(c.files).find(k=>c.files[k]===v);[this.naturalWidth,this.naturalHeight]=c.dims[k];queueMicrotask(()=>this.onload());}decode(){return Promise.resolve()}}
+function setup(){let api;class Image{set src(v){v=v.split("?")[0];const c=Object.values(api.catalog).find(x=>Object.values(x.files).includes(v));const k=Object.keys(c.files).find(k=>c.files[k]===v);[this.naturalWidth,this.naturalHeight]=c.dims[k];queueMicrotask(()=>this.onload());}decode(){return Promise.resolve()}}
 const box={window:{},Image,setTimeout,clearTimeout};vm.runInNewContext(src,box);api=box.window.ZZNewEnemySprites;return api;}
 function actor(c,mini=1){return {newEnemyId:c.id,x:180,y:90,w:c.baseWidth*mini,h:c.baseHeight*mini,miniBaseH:c.baseHeight,miniScale:mini,seed:0,row:0,col:1,newSignatureNext:0};}
 test('30 families: actual cel top/bottom, regular/mini scale and blank head gaps',async()=>{

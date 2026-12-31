@@ -5,9 +5,14 @@ Usage: blender -b -t 4 --python build_elites.py -- --out ./elite --ids 1,2 --pre
 import bpy, math, sys, os, argparse, random, json
 from mathutils import Vector
 from math import sin,cos,pi
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"tools/renewal"))
+from illustrative_material import npr,ENABLED as NPR_ENABLED
 p=argparse.ArgumentParser()
 p.add_argument('--out',required=True);p.add_argument('--ids',default='1,2,3,4,5,6');p.add_argument('--preview',action='store_true');p.add_argument('--samples',type=int,default=16);p.add_argument('--size',type=int,default=168);p.add_argument('--threads',type=int,default=3);p.add_argument('--blend',action='store_true');p.add_argument('--engine',default='CYCLES');p.add_argument('--rows',default='');p.add_argument('--force',action='store_true');a=p.parse_args(sys.argv[sys.argv.index('--')+1:])
 OUT=os.path.abspath(a.out);os.makedirs(OUT,exist_ok=True)
+NPR_PLAN_PATH=Path(OUT).parents[1]/'enemy-plan.json'
+NPR_PLAN=json.loads(NPR_PLAN_PATH.read_text())['plan'] if NPR_ENABLED and NPR_PLAN_PATH.exists() else None
 NAMES=['toaster','sneaker','battery','umbrella','radio','vacuum','milk-carton','tin-can','broken-fan','paint-bucket','tissue-box','banana-peel','tire','paper-bag','broken-clock','soda-cup','leaky-hose','gamepad']
 M={}
 def srgb(v):return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
@@ -20,6 +25,7 @@ def mat(n,h,rough=.65,metal=0):
   ao=nodes.new('ShaderNodeAmbientOcclusion');ao.inputs['Distance'].default_value=.14;ao.samples=8
   weight=nodes.new('ShaderNodeMath');weight.operation='MULTIPLY_ADD';weight.inputs[1].default_value=.24;weight.inputs[2].default_value=.76;links.new(ao.outputs['AO'],weight.inputs[0])
   mul=nodes.new('ShaderNodeMixRGB');mul.blend_type='MULTIPLY';mul.inputs[0].default_value=1;links.new(bc.outputs[0],mul.inputs[1]);links.new(weight.outputs[0],mul.inputs[2]);links.new(mul.outputs[0],bs.inputs['Base Color'])
+ npr(m,m.diffuse_color[:3],rough,metal)
  M[n]=m;return m
 def color(h,rough=.65,metal=0):return mat(h,h,rough,metal)
 def reset():
@@ -660,6 +666,7 @@ def pose(i,row,f,baselines):
    for child in root.children_recursive:child.hide_render=True
  bpy.context.view_layer.update()
 def render(file):
+ if NPR_PLAN is not None and Path(file).name not in NPR_PLAN.get(Path(file).parent.name[:3],[]):return
  if not a.force and os.path.exists(file) and os.path.getsize(file)>500:return
  scene.render.filepath=file+'.partial.png';bpy.ops.render.render(write_still=True)
  import subprocess

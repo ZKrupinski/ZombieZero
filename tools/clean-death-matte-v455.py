@@ -534,6 +534,53 @@ def main():
         preview=[(name,before,Image.open(ROOT/(name+'.webp')).convert('RGBA') if name in GREEN else after,fw,fh,count)
                  for name,before,after,fw,fh,count in preview]
     embed_boss_standby()
+    # V754: legacy illustrative variants are baked against immutable Git originals.
+    # Match the deployed, cleaned alpha exactly so the old matte cannot return.
+    import hashlib, subprocess
+    from PIL import ImageChops
+    dist=Path("dist")
+    variant_root=dist/"assets/ip/v2/legacy-illustrative-v754"
+    manifest_path=variant_root/"manifest.json"
+    if manifest_path.exists():
+        release=[]
+        legacy_js=variant_root.parent/"legacy-illustrative-v754.js"
+        routes=legacy_js.read_text()
+        final_geometry=json.loads(re.search(r"const geometry=(\{.*?\});",GEO.read_text(),re.S).group(1))
+        for row in json.loads(manifest_path.read_text())["files"]:
+            original=dist/row["source"]
+            variant=dist/row["variant"]
+            with Image.open(original) as a, Image.open(variant) as b:
+                a=a.convert("RGBA");b=b.convert("RGBA")
+            assert b.size==(row["width"],row["height"]),row["source"]
+            alpha=a.getchannel("A")
+            if a.size!=b.size:
+                # V363 restores genuinely missing cap/splash pixels and expands
+                # the crop before release. Repaint the corrected source as-is;
+                # never scale or discard its pixels to fit the obsolete crop.
+                _,_,_,cw,ch,count=final_geometry[original.stem]
+                assert a.size==(cw*count,ch),row["source"]
+                node=("const fs=require('fs'),{renderRGBA}=require('./tools/render-legacy-illustrative-v754.cjs');"
+                      "const [w,h,id,cw,ch]=process.argv.slice(1);"
+                      "process.stdout.write(Buffer.from(renderRGBA(fs.readFileSync(0),+w,+h,id,+cw,+ch)));")
+                rgba=subprocess.run(["node","-e",node,str(a.width),str(a.height),row["id"],str(cw),str(ch)],input=a.tobytes(),stdout=subprocess.PIPE,check=True).stdout
+                b=Image.frombytes("RGBA",a.size,rgba)
+                b.save(variant,"WEBP",lossless=True,method=4,exact=True)
+                old=f"['{row['source']}',{row['width']},{row['height']}]"
+                new=f"['{row['source']}',{a.width},{a.height}]"
+                assert old in routes,old
+                routes=routes.replace(old,new)
+            elif ImageChops.difference(alpha,b.getchannel("A")).getbbox():
+                b.putalpha(alpha)
+                b.save(variant,"WEBP",lossless=True,method=4,exact=True)
+            with Image.open(variant) as decoded:
+                assert decoded.convert("RGBA").getchannel("A").tobytes()==alpha.tobytes(),row["variant"]
+            release.append({"source":row["source"],"variant":row["variant"],
+                            "sourceSha256":hashlib.sha256(original.read_bytes()).hexdigest(),
+                            "sha256":hashlib.sha256(variant.read_bytes()).hexdigest(),
+                            "bytes":variant.stat().st_size})
+        legacy_js.write_text(routes)
+        (variant_root/"release-alpha.json").write_text(json.dumps({"files":release},indent=2)+"\n")
+        print(f"V754 legacy illustrative: {len(release)} deployed alpha masks match cleaned originals",flush=True)
     # V475 uses the committed, approved directional sprite atlas directly.
     with Image.open(Path('dist/assets/ip/v2/barricades/duck-approved-v475.webp')) as duck:
         assert duck.size==(1152,384) and duck.mode=='RGBA'

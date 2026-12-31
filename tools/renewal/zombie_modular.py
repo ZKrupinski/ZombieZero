@@ -5,9 +5,12 @@ Run: blender -b --factory-startup -t 4 --python zombie_modular.py -- --out ./ren
 import bpy, math, os, sys, argparse, json, shutil
 from mathutils import Vector
 from math import sin,cos,pi
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from illustrative_material import npr,ENABLED as NPR_ENABLED
 
 a=argparse.ArgumentParser();a.add_argument('--out',default='renders');a.add_argument('--size',type=int,default=256);a.add_argument('--mode',default='preview',choices=['preview','walk','brain','all','check','proof','layers','quality','catalog','death','deathcatalog','hitcatalog','braincatalog']);a.add_argument('--face',type=int,default=4);a.add_argument('--hair',type=int,default=1);a.add_argument('--outfit',type=int,default=1);a.add_argument('--skin',type=int,default=1);a.add_argument('--samples',type=int,default=48);a.add_argument('--death-wide',action='store_true');a.add_argument('--motion-reference',action='store_true');a.add_argument('--death-part',choices=['head','face','hair','body','brain'],default='body');a.add_argument('--catalog-part',choices=['all','static','face','hair','head','body'],default='all');a.add_argument('--start',type=int,default=1);a.add_argument('--end',type=int,default=36);a.add_argument('--ids',default='');a.add_argument('--polish',action='store_true');a.add_argument('--dirs',default='front,left,right');a.add_argument('--resume',action='store_true');args=a.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 OUT=os.path.abspath(args.out);os.makedirs(OUT,exist_ok=True)
+NPR_FRAME_PLAN=set(json.load(open(os.environ['ZZ_NPR_FRAME_PLAN']))) if NPR_ENABLED and os.environ.get('ZZ_NPR_FRAME_PLAN') else None
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for c in list(bpy.data.collections):
  if c.name!='Collection': bpy.data.collections.remove(c)
@@ -40,6 +43,7 @@ def material(name,h,rough=.67):
  links.new(geo.outputs['Pointiness'],curv.inputs[0])
  mul=nodes.new('ShaderNodeMixRGB');mul.blend_type='MULTIPLY';mul.inputs[0].default_value=1;links.new(base_tint.outputs[0],mul.inputs[1]);links.new(ao_weight.outputs[0],mul.inputs[2])
  shaded=nodes.new('ShaderNodeMixRGB');shaded.blend_type='MULTIPLY';shaded.inputs[0].default_value=1;links.new(mul.outputs[0],shaded.inputs[1]);links.new(curv.outputs[0],shaded.inputs[2]);links.new(shaded.outputs[0],bs.inputs['Base Color'])
+ npr(m,m.diffuse_color[:3],rough)
  M[name]=m;return m
 skin=material('P01 | grass green','68B745'); hair=material('H01 | dark warm charcoal','28221F'); ivory=material('Eye ivory','FFF9E8'); pupil=material('Pupil vermilion','D62B43'); nose=material('Nose red','E74A4B'); nostril=material('Nostril red shade','8C2028'); mouth=material('Mouth deep charcoal','211D17'); teeth=material('Small ivory fangs','FFF0D5'); red=material('C01 tomato red','C94339'); shorts=material('C01 charcoal','353333'); brain=material('BRAIN candy pink','F786AF'); brainline=material('Brain fold pink','D85E8E');
 PALETTE=['68B745','A7C443','6B8F3D','A5D39B','6CAE92','5B7D39','779C99','A99DB0'];SKIN_MATS=[material('P%02d'% (i+1),h) for i,h in enumerate(PALETTE)]
@@ -292,10 +296,16 @@ def make_hair(i):
 # The palette changes only shared skin material and groove tint; never RGB-shift the full frame.
 def set_skin(i):
  rgb=tuple(int(PALETTE[i-1][j:j+2],16)/255 for j in (0,2,4));rgba=tuple(srgb(v) for v in rgb)+(1,)
- skin.diffuse_color=rgba;n=skin.node_tree.nodes.get('Principled BSDF');n.inputs['Base Color'].default_value=rgba;n.inputs['Emission Color'].default_value=rgba;skin.node_tree.nodes['Base tint'].outputs[0].default_value=rgba
+ skin.diffuse_color=rgba
+ if NPR_ENABLED:npr(skin,rgba[:3])
+ else:
+  n=skin.node_tree.nodes.get('Principled BSDF');n.inputs['Base Color'].default_value=rgba;n.inputs['Emission Color'].default_value=rgba;skin.node_tree.nodes['Base tint'].outputs[0].default_value=rgba
  g=M.get('Skin groove');gv=tuple(srgb(v*.57) for v in rgb)+(1,)
  if g:
-  g.diffuse_color=gv;gn=g.node_tree.nodes.get('Principled BSDF');gn.inputs['Base Color'].default_value=gv;gn.inputs['Emission Color'].default_value=gv;g.node_tree.nodes['Base tint'].outputs[0].default_value=gv
+  g.diffuse_color=gv
+  if NPR_ENABLED:npr(g,gv[:3])
+  else:
+   gn=g.node_tree.nodes.get('Principled BSDF');gn.inputs['Base Color'].default_value=gv;gn.inputs['Emission Color'].default_value=gv;g.node_tree.nodes['Base tint'].outputs[0].default_value=gv
 
 # C01–C36 modular garment data: primary, secondary, trim, recognizable cut.
 # These are model approximations of the approved concept drawings; each style needs visual approval.
@@ -474,7 +484,7 @@ for val,maxval in [(args.face,36),(args.hair,12),(args.outfit,36),(args.skin,8)]
 make_face(args.face);make_hair(args.hair);make_outfit(args.outfit);set_skin(args.skin)
 # Camera fixed elevation 28 degrees, front-dominant orthographic with transparent background.
 scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=args.samples;scene.cycles.use_adaptive_sampling=True;scene.cycles.adaptive_threshold=.020 if args.size<300 else .012;scene.cycles.max_bounces=4;scene.cycles.diffuse_bounces=2;scene.cycles.use_denoising=False;scene.cycles.device='CPU'
-scene.render.threads_mode='FIXED';scene.render.threads=4
+scene.render.threads_mode='FIXED';scene.render.threads=int(os.environ.get('ZZ_RENDER_THREADS','4')) if NPR_ENABLED else 4
 scene.render.resolution_x=scene.render.resolution_y=args.size;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA';scene.render.film_transparent=True
 scene.view_settings.view_transform='Standard';scene.view_settings.look='Medium High Contrast' if 'Medium High Contrast' in [x.name for x in scene.bl_rna.properties if False] else 'None'
 scene.world.use_nodes=True; bg=scene.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.40,.42,.40,1); bg.inputs['Strength'].default_value=.48
@@ -515,6 +525,7 @@ def pose(frame=0,direction='front',action='walk'):
  bpy.context.view_layer.update()
 
 def render(path):
+ if NPR_FRAME_PLAN is not None and path not in NPR_FRAME_PLAN:return
  final=os.path.join(OUT,path)
  if args.resume and os.path.isfile(final) and os.path.getsize(final)>512:return
  # Atomic rename protects checkpoints if the process is interrupted.
@@ -523,7 +534,8 @@ def render(path):
  os.replace(tmp,final)
 
 # Save an editable pilot with neutral stance, all object collections and independent anchors.
-pose(0,'concept','idle');scene.frame_set(1);bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'ZombieZero_Renewal_Modular_Pilot.blend'))
+pose(0,'concept','idle');scene.frame_set(1)
+if NPR_FRAME_PLAN is None:bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'ZombieZero_Renewal_Modular_Pilot.blend'))
 if args.mode=='quality':
  cam.location=(0,-8,3.48);camdata.ortho_scale=3.12;aim(cam,(0,0,1.28));pose(0,'concept','idle');render('quality_concept.png');pose(0,'front','idle');render('quality_front.png')
 if args.mode=='check':

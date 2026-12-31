@@ -9,7 +9,7 @@ class AudioMock{constructor(){this.currentTime=0;this.sampleRate=44100;this.dest
 function setup(){
  const box={navigator:{},document:{getElementById:el,addEventListener:noop},window:{AudioContext:AudioMock,addEventListener:noop,ZZThrowablesV159:{request:noop,draw:()=>true}},localStorage:{getItem:()=>0,setItem:noop},Path2D:class{},requestAnimationFrame:noop,setTimeout:()=>0,clearTimeout:noop,Math:Object.create(Math),console,draws,audio,ZZAudioCue:(...a)=>audio.push(a),assert};
  vm.createContext(box);vm.runInContext(game+'\nstart();serve();',box);
- let api;box.Image=class{set src(v){this._src=v;const c=Object.values(api.catalog).find(x=>Object.values(x.files).includes(v));const k=Object.keys(c.files).find(k=>c.files[k]===v);[this.naturalWidth,this.naturalHeight]=c.dims[k];queueMicrotask(()=>this.onload());}decode(){return Promise.resolve()}};
+ let api;box.Image=class{set src(v){v=v.split("?")[0];this._src=v;const c=Object.values(api.catalog).find(x=>Object.values(x.files).includes(v));const k=Object.keys(c.files).find(k=>c.files[k]===v);[this.naturalWidth,this.naturalHeight]=c.dims[k];queueMicrotask(()=>this.onload());}decode(){return Promise.resolve()}};
  vm.runInContext(runtime,box);api=box.window.ZZNewEnemySprites;
  vm.runInContext(`
  const api=window.ZZNewEnemySprites;

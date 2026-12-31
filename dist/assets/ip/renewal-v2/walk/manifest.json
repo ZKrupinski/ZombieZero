@@ -233,7 +233,7 @@
       256,
       63
     ],
-    "sha256": "29fdef5e261e77020b5c3371f92c9b5df08a6d01567bdcdc4f48de68ff2f7ba7",
+    "sha256": "2b2d836c00de8d6c54943272986c801e9815e8c4b1c94fc3fa2d6637baa418fd",
     "entries": {
       "front": {
         "rect": [
@@ -271,7 +271,8 @@
           29
         ]
       }
-    }
+    },
+    "illustrative_source": "illustrative-npr-v4"
   },
   "face": {
     "file": "faces.webp",
@@ -279,7 +280,7 @@
       768,
       269
     ],
-    "sha256": "f2420e8bd7fadb86863888a6ac030ed51eb9f510773689b8087210006d55e577",
+    "sha256": "716d378b5171356583228a02109eee5e7155a2fb86f87502b073d7d529093ad9",
     "entries": {
       "A01/front": {
         "rect": [
@@ -1579,7 +1580,8 @@
       }
     },
     "mask_file": "faces_mask.webp",
-    "mask_sha256": "52a3f8485a3e4b92b6df4a527fd359ecfbe15e14c6fd6eb4e17abaac69cf764e"
+    "mask_sha256": "52a3f8485a3e4b92b6df4a527fd359ecfbe15e14c6fd6eb4e17abaac69cf764e",
+    "illustrative_source": "illustrative-npr-v4"
   },
   "hair": {
     "file": "hairs.webp",
@@ -1587,7 +1589,7 @@
       512,
       355
     ],
-    "sha256": "53a1ff38d8425bfdca8ea8da3be3b7e438a636e6070023e607505e2ae0aec2d1",
+    "sha256": "529d6afd1c3c6f9c702c011dff05377b24992cc81e6299d13509113e1d3c2440",
     "entries": {
       "H01/front": {
         "rect": [
@@ -2237,7 +2239,8 @@
           18
         ]
       }
-    }
+    },
+    "illustrative_source": "illustrative-npr-v4"
   },
   "body": {
     "C01": {
@@ -2246,7 +2249,7 @@
         192,
         247
       ],
-      "sha256": "b8556ddbcc978f9dbc8bf9de931a675a05307e5afe6ae81c9805ac16d87132cb",
+      "sha256": "0e3db4f904ca9cf420f04309cbb168d6192972374c287d336caeaf70ab58ba42",
       "entries": {
         "front/0": {
           "rect": [
@@ -2538,7 +2541,8 @@
         }
       },
       "mask_file": "C01_mask.webp",
-      "mask_sha256": "f3c22e2dca54c411d220d545997b73a5377c88cdfd6a9395b860e245fa78cc89"
+      "mask_sha256": "f3c22e2dca54c411d220d545997b73a5377c88cdfd6a9395b860e245fa78cc89",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C02": {
       "file": "C02_body.webp",
@@ -2546,7 +2550,7 @@
         192,
         247
       ],
-      "sha256": "cc4ddad07b5b170a641c6dff5272201d5bea0f0a057d03faf687b7e4b313dd14",
+      "sha256": "e42df7c483ee1e956ad255a387858dc16545b5aeb1a8c6911e6528dad67e0586",
       "entries": {
         "front/0": {
           "rect": [
@@ -2838,7 +2842,8 @@
         }
       },
       "mask_file": "C02_mask.webp",
-      "mask_sha256": "84a8af477d4e8e426fa326dfc73b5363d17d53009376b3871e656bfcc6a35003"
+      "mask_sha256": "84a8af477d4e8e426fa326dfc73b5363d17d53009376b3871e656bfcc6a35003",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C03": {
       "file": "C03_body.webp",
@@ -2846,7 +2851,7 @@
         192,
         247
       ],
-      "sha256": "f82c29fa3cf68427b92042d2d37cde67e7d3342e3263b90fad39b61f4bd03f33",
+      "sha256": "cca24bf7280265b94c5a14acc07a5591ae790076007ef9936ae4fa013bb67fea",
       "entries": {
         "front/0": {
           "rect": [
@@ -3138,7 +3143,8 @@
         }
       },
       "mask_file": "C03_mask.webp",
-      "mask_sha256": "7d09c34bb66c75c643a0a48283f89db7dd5e2b656cda133190a51e4c672b28a7"
+      "mask_sha256": "7d09c34bb66c75c643a0a48283f89db7dd5e2b656cda133190a51e4c672b28a7",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C04": {
       "file": "C04_body.webp",
@@ -3146,7 +3152,7 @@
         192,
         247
       ],
-      "sha256": "1e8ebe396c4eccbed3cb8b22d10b5a0af7f657950d71979b6bb5915bfc375dbc",
+      "sha256": "63b5bf0053952fb1668d82ea83c8f6022a07e6fbe2ae864b75b7a4f3bd5e549f",
       "entries": {
         "front/0": {
           "rect": [
@@ -3438,7 +3444,8 @@
         }
       },
       "mask_file": "C04_mask.webp",
-      "mask_sha256": "73749253492b93b013f87c01bcd3d0ce172717d4a591e81bd06b37791a558a3f"
+      "mask_sha256": "73749253492b93b013f87c01bcd3d0ce172717d4a591e81bd06b37791a558a3f",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C05": {
       "file": "C05_body.webp",
@@ -3446,7 +3453,7 @@
         192,
         247
       ],
-      "sha256": "f1b895b0b2c04d4316b60387e6e6373d36c72cbff293e538c16340520788aa96",
+      "sha256": "dfea4b7ee960df2363ccf3748a3052c43b60723cc4f24e53b30d523bd6dde5ae",
       "entries": {
         "front/0": {
           "rect": [
@@ -3738,7 +3745,8 @@
         }
       },
       "mask_file": "C05_mask.webp",
-      "mask_sha256": "e790f8ad0b255d34b37909b5cc8ba27280097797307009cecc8bf69f984a84b8"
+      "mask_sha256": "e790f8ad0b255d34b37909b5cc8ba27280097797307009cecc8bf69f984a84b8",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C06": {
       "file": "C06_body.webp",
@@ -3746,7 +3754,7 @@
         192,
         247
       ],
-      "sha256": "61eb23d8c128c7562bd68610d763a15e1b950a292f037db41ef804305e0ebe79",
+      "sha256": "ea04e7d54e2bb15e702c30f9942e4bc41bfa953e12489cf557629c6f530435e7",
       "entries": {
         "front/0": {
           "rect": [
@@ -4038,7 +4046,8 @@
         }
       },
       "mask_file": "C06_mask.webp",
-      "mask_sha256": "782fd1c7800a83f47546d92a6a8b0a1912906372342b10450c224c24edf66d7d"
+      "mask_sha256": "782fd1c7800a83f47546d92a6a8b0a1912906372342b10450c224c24edf66d7d",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C07": {
       "file": "C07_body.webp",
@@ -4046,7 +4055,7 @@
         192,
         247
       ],
-      "sha256": "90e37615ced6c61417d3b537d83e8bc9833ff1756f0478ef974266ec4ea09c63",
+      "sha256": "23af8e42671e3be43d340ea86c1015d551093bd1ab4bd9c08e767d7eb6c11d15",
       "entries": {
         "front/0": {
           "rect": [
@@ -4338,7 +4347,8 @@
         }
       },
       "mask_file": "C07_mask.webp",
-      "mask_sha256": "536873f09dba590d11b4f1e824b8121e91a62857aa73e78126c6f51b547258f1"
+      "mask_sha256": "536873f09dba590d11b4f1e824b8121e91a62857aa73e78126c6f51b547258f1",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C08": {
       "file": "C08_body.webp",
@@ -4346,7 +4356,7 @@
         192,
         247
       ],
-      "sha256": "75723fef38a646024e491161604d4053a2931d097791fa4571e7bc93cf16667e",
+      "sha256": "44c3cae184fda6c02766ef9cebbd04764fc525a6ab892c257f3b49f95c8a512c",
       "entries": {
         "front/0": {
           "rect": [
@@ -4638,7 +4648,8 @@
         }
       },
       "mask_file": "C08_mask.webp",
-      "mask_sha256": "9b80f465c01f94abe3e3f69364a761d88fae994897c7afcf7389ae6edcfce5b6"
+      "mask_sha256": "9b80f465c01f94abe3e3f69364a761d88fae994897c7afcf7389ae6edcfce5b6",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C09": {
       "file": "C09_body.webp",
@@ -4646,7 +4657,7 @@
         192,
         247
       ],
-      "sha256": "787dd5c5450f5143f058c9e28aa9343b33ccd336fd86af4af8e14dcecdfdc733",
+      "sha256": "f5e0b302d31cf467376170dd254acccf01988787c1af00dbcbe931d1fb095ca9",
       "entries": {
         "front/0": {
           "rect": [
@@ -4938,7 +4949,8 @@
         }
       },
       "mask_file": "C09_mask.webp",
-      "mask_sha256": "68e70ef519f661ee1aca877b4191002d5c2d449f97e4a0f8cb0e5f87eb9dc6d7"
+      "mask_sha256": "68e70ef519f661ee1aca877b4191002d5c2d449f97e4a0f8cb0e5f87eb9dc6d7",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C10": {
       "file": "C10_body.webp",
@@ -4946,7 +4958,7 @@
         192,
         252
       ],
-      "sha256": "6fcb6bd1c9577a787afafc1a3fd5e326d9dc80e28284fc6117ec30d61d919e68",
+      "sha256": "562eb1b0354c641f5cc59723c09c13514a53b0c1a5cef177e2bc5028f0cb8acb",
       "entries": {
         "front/0": {
           "rect": [
@@ -5238,7 +5250,8 @@
         }
       },
       "mask_file": "C10_mask.webp",
-      "mask_sha256": "f60540c815cb5b7d0b5b8281dbb747e034f022da7f4c1d44bf0e791af4e851d6"
+      "mask_sha256": "f60540c815cb5b7d0b5b8281dbb747e034f022da7f4c1d44bf0e791af4e851d6",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C11": {
       "file": "C11_body.webp",
@@ -5246,7 +5259,7 @@
         192,
         247
       ],
-      "sha256": "1f08195637c6622b97cce423a7d85d4f60a301f46a9bc0880c705ebb5deba44d",
+      "sha256": "eb7f9f18225af6879f9add1a59d9416ef5b2a4fe22f0da9c6b68d1d8c42d06d4",
       "entries": {
         "front/0": {
           "rect": [
@@ -5538,7 +5551,8 @@
         }
       },
       "mask_file": "C11_mask.webp",
-      "mask_sha256": "aba96b9976e206098659c2501943acaed7b4a66a4115aefbf5cdc281e4da8e2f"
+      "mask_sha256": "aba96b9976e206098659c2501943acaed7b4a66a4115aefbf5cdc281e4da8e2f",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C12": {
       "file": "C12_body.webp",
@@ -5546,7 +5560,7 @@
         192,
         247
       ],
-      "sha256": "a47d53ba8617bfe47301081b606e3fd644695ee86ae1a8f8feea88bc21e2ed04",
+      "sha256": "1ddc089d7b3225dc3fb39b7e566324fe904056206daf80d360942a29b1d33d84",
       "entries": {
         "front/0": {
           "rect": [
@@ -5838,7 +5852,8 @@
         }
       },
       "mask_file": "C12_mask.webp",
-      "mask_sha256": "9d97554661d7ad8a42c34d3f8f3fde22b532e6728f6e9d902034133768620e6b"
+      "mask_sha256": "9d97554661d7ad8a42c34d3f8f3fde22b532e6728f6e9d902034133768620e6b",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C13": {
       "file": "C13_body.webp",
@@ -5846,7 +5861,7 @@
         192,
         247
       ],
-      "sha256": "2b59e49c88e1c757c86db71663a7b6cb0de21ed0f4e864860e45af31e0198352",
+      "sha256": "adac539b2bdda51dbc06df35f77078c3259d128d22e2ddfd87511cedf1b830c5",
       "entries": {
         "front/0": {
           "rect": [
@@ -6138,7 +6153,8 @@
         }
       },
       "mask_file": "C13_mask.webp",
-      "mask_sha256": "5d80db78e5384c98a139742cb95e51c8042984e6ba5233ff51a7c3ba72acac11"
+      "mask_sha256": "5d80db78e5384c98a139742cb95e51c8042984e6ba5233ff51a7c3ba72acac11",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C14": {
       "file": "C14_body.webp",
@@ -6146,7 +6162,7 @@
         192,
         247
       ],
-      "sha256": "73a02ae96a97e3cc2b62943aa9615125f261c68554925703ed9c4edb4fdd9f0a",
+      "sha256": "6df24af7e5cdd2f7764fc82e3a2d186197e51ddcc0d3213a5d8e9ff9426e34bf",
       "entries": {
         "front/0": {
           "rect": [
@@ -6438,7 +6454,8 @@
         }
       },
       "mask_file": "C14_mask.webp",
-      "mask_sha256": "437be9987b95dc502c1f459b677d3cce42b9e9935493bd2864755432821fd967"
+      "mask_sha256": "437be9987b95dc502c1f459b677d3cce42b9e9935493bd2864755432821fd967",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C15": {
       "file": "C15_body.webp",
@@ -6446,7 +6463,7 @@
         192,
         247
       ],
-      "sha256": "a0fd84b3cb40311e97e084c9a9b13b1caca74156d617e6922724e27ab0b72c0c",
+      "sha256": "c0dc6d55edc724f73e3fd7a87676a4fc3b764863fc1d296545bb9456e34d5aaf",
       "entries": {
         "front/0": {
           "rect": [
@@ -6738,7 +6755,8 @@
         }
       },
       "mask_file": "C15_mask.webp",
-      "mask_sha256": "3631f700e87ffcb11c8e9b4e5972c2c323c456aa89d266fc19fb9a265f668b2a"
+      "mask_sha256": "3631f700e87ffcb11c8e9b4e5972c2c323c456aa89d266fc19fb9a265f668b2a",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C16": {
       "file": "C16_body.webp",
@@ -6746,7 +6764,7 @@
         192,
         247
       ],
-      "sha256": "1c85ed9b7c158031750ff4a5a59d9e359707f15b54b85aae12d6bca895ad54f3",
+      "sha256": "be1e9fce2420cfaef3502310cbeb3f98846b5e5488cb2360b373f347070ba661",
       "entries": {
         "front/0": {
           "rect": [
@@ -7038,7 +7056,8 @@
         }
       },
       "mask_file": "C16_mask.webp",
-      "mask_sha256": "eaa9dc748e2080f12424dcd55bff5c05114a2bef57bf916b1dbff6c2a2128f25"
+      "mask_sha256": "eaa9dc748e2080f12424dcd55bff5c05114a2bef57bf916b1dbff6c2a2128f25",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C17": {
       "file": "C17_body.webp",
@@ -7046,7 +7065,7 @@
         192,
         247
       ],
-      "sha256": "f3bd29b5fcfb83b5be5a646ce2158be14218ceaa8c844a26c7265bbfe2c540df",
+      "sha256": "1c74eedd02ff4740d39b61ba42ab34394b8081ce70645d38143e4495910fed37",
       "entries": {
         "front/0": {
           "rect": [
@@ -7338,7 +7357,8 @@
         }
       },
       "mask_file": "C17_mask.webp",
-      "mask_sha256": "02edd0b88ce1fe0d50d627fb8257bd1049eac90465166ad1d577251c2edfd3ab"
+      "mask_sha256": "02edd0b88ce1fe0d50d627fb8257bd1049eac90465166ad1d577251c2edfd3ab",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C18": {
       "file": "C18_body.webp",
@@ -7346,7 +7366,7 @@
         192,
         247
       ],
-      "sha256": "79f1fb704131645bc919832bb583e2986b03ea5841ac44c2fce2c06bafd88e07",
+      "sha256": "88f1196d98ec114ad6613b4dbf75b8622101bb2ed2f19ed50788ab6e372141be",
       "entries": {
         "front/0": {
           "rect": [
@@ -7638,7 +7658,8 @@
         }
       },
       "mask_file": "C18_mask.webp",
-      "mask_sha256": "28c3471d3b1520583a6d2ed9b31f449feb6d2f41f91d32371362e00e43dd7064"
+      "mask_sha256": "28c3471d3b1520583a6d2ed9b31f449feb6d2f41f91d32371362e00e43dd7064",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C19": {
       "file": "C19_body.webp",
@@ -7646,7 +7667,7 @@
         192,
         247
       ],
-      "sha256": "0efe5767ff82a9a41ff2a2732492e8b36212d06debcfd3b28104f09f18e7f85e",
+      "sha256": "36c72775dc23df5888b2c8c3e6f6432cb12ec9b004cf398d8702cd1c83939e2b",
       "entries": {
         "front/0": {
           "rect": [
@@ -7938,7 +7959,8 @@
         }
       },
       "mask_file": "C19_mask.webp",
-      "mask_sha256": "4a5204bf299a6442f0edd5626d379fd1599b87455d9658cf359335d147f7ceed"
+      "mask_sha256": "4a5204bf299a6442f0edd5626d379fd1599b87455d9658cf359335d147f7ceed",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C20": {
       "file": "C20_body.webp",
@@ -7946,7 +7968,7 @@
         192,
         247
       ],
-      "sha256": "9dde4957e76207b6fc610a467fd75d9124044d1f3ce9d0ff544fdc3a2d13edf6",
+      "sha256": "f53f8f92813d65817724a27bf42cce6dba1119a37115921e849c04707e479e13",
       "entries": {
         "front/0": {
           "rect": [
@@ -8238,7 +8260,8 @@
         }
       },
       "mask_file": "C20_mask.webp",
-      "mask_sha256": "02b48943183a41a93629e0b1386ed5900b844f2d7cf6c4da9bbeb91b6319edc4"
+      "mask_sha256": "02b48943183a41a93629e0b1386ed5900b844f2d7cf6c4da9bbeb91b6319edc4",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C21": {
       "file": "C21_body.webp",
@@ -8246,7 +8269,7 @@
         192,
         247
       ],
-      "sha256": "caf323fa5bff588118b86aca48f4f14e4035e882c3035b37ba7169d6b50e984f",
+      "sha256": "2835487d8d45ddc259851c97d15c50a9b7912f32b044e9cc3951d54c34c64d69",
       "entries": {
         "front/0": {
           "rect": [
@@ -8538,7 +8561,8 @@
         }
       },
       "mask_file": "C21_mask.webp",
-      "mask_sha256": "1db4cab49c3a92dcaac65ccdf7ca67d841caedfed6ac41fb7408ecf3077b01cb"
+      "mask_sha256": "1db4cab49c3a92dcaac65ccdf7ca67d841caedfed6ac41fb7408ecf3077b01cb",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C22": {
       "file": "C22_body.webp",
@@ -8546,7 +8570,7 @@
         192,
         247
       ],
-      "sha256": "9f1fa6f745751941513e852ce3c83df36ec4cb0afa7403b2ba4d11b5f51251d7",
+      "sha256": "1243650bddae3a437fa4be58cc90cc013e75f51bece0c02da78b103d7e5e2859",
       "entries": {
         "front/0": {
           "rect": [
@@ -8838,7 +8862,8 @@
         }
       },
       "mask_file": "C22_mask.webp",
-      "mask_sha256": "96416bd7f4760051b2ebdf0df17f2f468a5601b6773994a9c01820656e1f773d"
+      "mask_sha256": "96416bd7f4760051b2ebdf0df17f2f468a5601b6773994a9c01820656e1f773d",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C23": {
       "file": "C23_body.webp",
@@ -8846,7 +8871,7 @@
         192,
         247
       ],
-      "sha256": "ecf757a2de1f6190826d10160990618c740246ec672657d84950b49827832ec0",
+      "sha256": "112761902db6a5b8f8471bc2677a82d56d004e6f6d7d9622329e1e52357930ca",
       "entries": {
         "front/0": {
           "rect": [
@@ -9138,7 +9163,8 @@
         }
       },
       "mask_file": "C23_mask.webp",
-      "mask_sha256": "6a0ffc64ba8d1b37f20ea39a3e7b810739b4c3433552a531c7a1e91ff5fea8d6"
+      "mask_sha256": "6a0ffc64ba8d1b37f20ea39a3e7b810739b4c3433552a531c7a1e91ff5fea8d6",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C24": {
       "file": "C24_body.webp",
@@ -9146,7 +9172,7 @@
         192,
         247
       ],
-      "sha256": "4770a48e5389c4fa83c17cdb922f361599925f50cda44b1e0a328a2439af87e3",
+      "sha256": "b017f35d3618622435e463548b2fee8b572487d114f1d029d399e0437413e136",
       "entries": {
         "front/0": {
           "rect": [
@@ -9438,7 +9464,8 @@
         }
       },
       "mask_file": "C24_mask.webp",
-      "mask_sha256": "bed43de3284b208f7aa73a2bfb7db45067860930fcfa5d05f946e15aa54159f5"
+      "mask_sha256": "bed43de3284b208f7aa73a2bfb7db45067860930fcfa5d05f946e15aa54159f5",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C25": {
       "file": "C25_body.webp",
@@ -9446,7 +9473,7 @@
         192,
         247
       ],
-      "sha256": "25a8a3290e15768e81b8cbff4913c748fdccdc386dd2e6bcfcb6b80fa0ee40f7",
+      "sha256": "60713797662ac83e5ba10f18882a0dec90a3b1c2535eb78adaa4e9cea1f8faff",
       "entries": {
         "front/0": {
           "rect": [
@@ -9738,7 +9765,8 @@
         }
       },
       "mask_file": "C25_mask.webp",
-      "mask_sha256": "7a380c059ce460083af68c026bddc1f50ee00bec159f2f1e03c151b0fa9d41f4"
+      "mask_sha256": "7a380c059ce460083af68c026bddc1f50ee00bec159f2f1e03c151b0fa9d41f4",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C26": {
       "file": "C26_body.webp",
@@ -9746,7 +9774,7 @@
         192,
         247
       ],
-      "sha256": "a894abbce556141c0bc649616fa8f471f926eb4ddee5b2fc4d63dc96069c24e9",
+      "sha256": "8a317074c9ffbbbafe1f7affdaa049b23a75b131ead9063a7fe9ff38ef23d1e3",
       "entries": {
         "front/0": {
           "rect": [
@@ -10038,7 +10066,8 @@
         }
       },
       "mask_file": "C26_mask.webp",
-      "mask_sha256": "d8e428eb285b3b31d30814e984670723d6b9872b83a5c789f9e281e566661bac"
+      "mask_sha256": "d8e428eb285b3b31d30814e984670723d6b9872b83a5c789f9e281e566661bac",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C27": {
       "file": "C27_body.webp",
@@ -10046,7 +10075,7 @@
         192,
         247
       ],
-      "sha256": "d83ac64f8350282f578f3baf9b677a6561b4e647214d6ebf37d0afe5db34dcb2",
+      "sha256": "66fa90204cfb179a2292e0ddf152bdff766dee1f0a99b1fdbbd8966501b4b384",
       "entries": {
         "front/0": {
           "rect": [
@@ -10338,7 +10367,8 @@
         }
       },
       "mask_file": "C27_mask.webp",
-      "mask_sha256": "01239b132f90d2f496ab55fa49a19abaffde074baeebcbb4f3dab3a29452ce33"
+      "mask_sha256": "01239b132f90d2f496ab55fa49a19abaffde074baeebcbb4f3dab3a29452ce33",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C28": {
       "file": "C28_body.webp",
@@ -10346,7 +10376,7 @@
         192,
         247
       ],
-      "sha256": "aa96e2037119e2be8e322fbd268a6b3b5528265653e8361b6a1dfe74a2b11987",
+      "sha256": "470f7df8755dd4539fb2aba1c267731b7c824512ee320e3329d39c077a7616f0",
       "entries": {
         "front/0": {
           "rect": [
@@ -10638,7 +10668,8 @@
         }
       },
       "mask_file": "C28_mask.webp",
-      "mask_sha256": "142cb414660ccca881fa15282a06735e107a4df49a764390954dd0c655132a95"
+      "mask_sha256": "142cb414660ccca881fa15282a06735e107a4df49a764390954dd0c655132a95",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C29": {
       "file": "C29_body.webp",
@@ -10646,7 +10677,7 @@
         192,
         247
       ],
-      "sha256": "92d13d0dbc6a559158ef51033cb930fe30bbbf97ccc4b15161b0648cdee36cea",
+      "sha256": "92d146dd78d010f06454064d92c5acf524451729815bb26c5c345b282f77df15",
       "entries": {
         "front/0": {
           "rect": [
@@ -10938,7 +10969,8 @@
         }
       },
       "mask_file": "C29_mask.webp",
-      "mask_sha256": "28185c4842b23bc9398d4ac9750623b682d9027e0c0b440735166973d3ba0652"
+      "mask_sha256": "28185c4842b23bc9398d4ac9750623b682d9027e0c0b440735166973d3ba0652",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C30": {
       "file": "C30_body.webp",
@@ -10946,7 +10978,7 @@
         192,
         247
       ],
-      "sha256": "60de6b6beaf4b26a8a8dba77152e27ab4940d2f2d268244a406cd9cf1f29a72d",
+      "sha256": "784685a109b587cc217d28db57c9359d9d10df7c0fd98a2fb8dae84ed4793caa",
       "entries": {
         "front/0": {
           "rect": [
@@ -11238,7 +11270,8 @@
         }
       },
       "mask_file": "C30_mask.webp",
-      "mask_sha256": "45b6e2e92e07653e4e9f82ae8f8055eca9045c06bd84d82c95d1057d7c2c04e1"
+      "mask_sha256": "45b6e2e92e07653e4e9f82ae8f8055eca9045c06bd84d82c95d1057d7c2c04e1",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C31": {
       "file": "C31_body.webp",
@@ -11246,7 +11279,7 @@
         192,
         247
       ],
-      "sha256": "b0e9b9d6237a696d5539ce2a73eba23e5a6433ab644b62c77652c186b62227a0",
+      "sha256": "f8cec2a87499d26eba508d3d725c6ad5aa033600be43320bf48ceaf56f92bec5",
       "entries": {
         "front/0": {
           "rect": [
@@ -11538,7 +11571,8 @@
         }
       },
       "mask_file": "C31_mask.webp",
-      "mask_sha256": "1dd53863b9263ecf606afdc11a5d333ff004d5486a158b68b8e9068a75743b62"
+      "mask_sha256": "1dd53863b9263ecf606afdc11a5d333ff004d5486a158b68b8e9068a75743b62",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C32": {
       "file": "C32_body.webp",
@@ -11546,7 +11580,7 @@
         192,
         247
       ],
-      "sha256": "ebb2da2d0d0679feb33f94722e29c9c00c8b7b61dc9d7dbcc653933fa2b8bb72",
+      "sha256": "608081f60bd0f99012508c57548ab23d41f00648d6dee4dcd9d7eed6f8e75046",
       "entries": {
         "front/0": {
           "rect": [
@@ -11838,7 +11872,8 @@
         }
       },
       "mask_file": "C32_mask.webp",
-      "mask_sha256": "43d3cd4fedf8b11eaa191120be9e3e3457b1d880f90fbce1a14fb2b3ea17a1f2"
+      "mask_sha256": "43d3cd4fedf8b11eaa191120be9e3e3457b1d880f90fbce1a14fb2b3ea17a1f2",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C33": {
       "file": "C33_body.webp",
@@ -11846,7 +11881,7 @@
         192,
         247
       ],
-      "sha256": "5c4a21e958d40b4ee18849a9b487bed47a07755d76db59e511513278fb675de0",
+      "sha256": "c6c72221b4911e9cf0913fa692a3bb9e6dcb85e6e891202eeeb9b680fca97066",
       "entries": {
         "front/0": {
           "rect": [
@@ -12138,7 +12173,8 @@
         }
       },
       "mask_file": "C33_mask.webp",
-      "mask_sha256": "5d740f54ab77ebb0ff8b404874c5551041b3d18ee16114c917e9f37323f28a43"
+      "mask_sha256": "5d740f54ab77ebb0ff8b404874c5551041b3d18ee16114c917e9f37323f28a43",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C34": {
       "file": "C34_body.webp",
@@ -12146,7 +12182,7 @@
         192,
         247
       ],
-      "sha256": "c84f4ac86798edffa42bedc354e47a93b3fcab3eb4ff451bb680377fe41b7f8c",
+      "sha256": "86c956fbf0b2d0913543fb80ba94323b4cc596cd4c8b23b65b6beea69825c05e",
       "entries": {
         "front/0": {
           "rect": [
@@ -12438,7 +12474,8 @@
         }
       },
       "mask_file": "C34_mask.webp",
-      "mask_sha256": "0570eac6f0385ee77648402ba0c5d44534172ba06cb87ab97f87efdb295694b9"
+      "mask_sha256": "0570eac6f0385ee77648402ba0c5d44534172ba06cb87ab97f87efdb295694b9",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C35": {
       "file": "C35_body.webp",
@@ -12446,7 +12483,7 @@
         192,
         247
       ],
-      "sha256": "3d40ceeb430203ab26bedcae5ffdd0a07f81ffe3365fb0dbd6601eeceaa2bae8",
+      "sha256": "42d5ba725f83c77f49b5660b5ffe2bfe550b479a94e90c59b45a13b19957d362",
       "entries": {
         "front/0": {
           "rect": [
@@ -12738,7 +12775,8 @@
         }
       },
       "mask_file": "C35_mask.webp",
-      "mask_sha256": "d6ba0582d027dfce36b58377699735bcd30bd3f5fde685e2ea70855ee43c4c40"
+      "mask_sha256": "d6ba0582d027dfce36b58377699735bcd30bd3f5fde685e2ea70855ee43c4c40",
+      "illustrative_source": "illustrative-npr-v4"
     },
     "C36": {
       "file": "C36_body.webp",
@@ -12746,7 +12784,7 @@
         192,
         247
       ],
-      "sha256": "70a835437a874c385cde95bb1b35c52b9dbe6c8cd420e90a1d1397639a57045a",
+      "sha256": "20d70ea04f4d9f9d0d227ace202d6d1534c8365ffad96af9be2aff080044ddb2",
       "entries": {
         "front/0": {
           "rect": [
@@ -13038,7 +13076,8 @@
         }
       },
       "mask_file": "C36_mask.webp",
-      "mask_sha256": "b14069a5ca143ed6893922ea6b0c7fdb93f462c5db8e7f11f54bc885f36f1d58"
+      "mask_sha256": "b14069a5ca143ed6893922ea6b0c7fdb93f462c5db8e7f11f54bc885f36f1d58",
+      "illustrative_source": "illustrative-npr-v4"
     }
   },
   "notes": "Production-resource staging preview; not yet live-game art. Trim coordinates are relative to 128-cell anchor. Camera shared, no runtime geometry replaced.",
@@ -13059,5 +13098,6 @@
     111
   ],
   "recommended_game_scale": 0.58108,
-  "geometry_status": "fixed visible-foot union anchor, world-origin projection retained; live collider and mobile visual QA pending"
+  "geometry_status": "fixed visible-foot union anchor, world-origin projection retained; live collider and mobile visual QA pending",
+  "art_revision": "illustrative-npr-v4"
 }
