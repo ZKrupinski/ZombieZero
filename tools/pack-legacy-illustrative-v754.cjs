@@ -3,6 +3,8 @@
 // sprites and preserves the other two families in the mixed Soccer roster.
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),sharp=require('sharp');
 const {renderRGBA,SPECS}=require('./render-legacy-illustrative-v754.cjs');
+// Never permit libvips' filename operation cache to supply stale prior-art pixels after overwrite.
+sharp.cache(false);
 const root=path.resolve(__dirname,'..','dist'),dest=path.join(root,'assets/ip/v2/legacy-illustrative-v754');
 const specs=Object.entries(SPECS),walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -25,7 +27,7 @@ async function main(){
   if(targets&&(!prior||prior.sourceSha256!==priorSourceHash||!prior.alphaExact||prior.codecRGBRmse!==0||prior.sha256!==sha(fs.readFileSync(out))))throw Error('Prior exact baseline invalid '+name);
   const selected=!targets||targets.has(id)||(id==='roster'&&targets.has('volume_bag'));
   if(!selected){results.push(prior);reused.push({source:sourceRel,variant:prior.variant,sha256:prior.sha256});console.log('REUSE exact SHA',base,prior.sha256);continue;}
-  const priorDecoded=targets?(await sharp(out).ensureAlpha().raw().toBuffer()):null;
+  const priorDecoded=targets?(await sharp(fs.readFileSync(out)).ensureAlpha().raw().toBuffer()):null;
   const {data,info:{width:w,height:h}}=await sharp(file).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   const [cw,ch]=cellSize(name,w,h);if(w%cw||h%ch)throw Error('Bad atlas geometry '+name+': '+w+'x'+h+' expected '+cw+'x'+ch);let result;
   if(id==='roster'){result=new Uint8Array(data.length);const groupHeight=4*ch;
@@ -35,8 +37,9 @@ async function main(){
     else result.set(renderRGBA(src,w,groupHeight,family,cw,ch),i*rowBytes);
    }
   }else result=renderRGBA(data,w,h,id,cw,ch);
-  await sharp(Buffer.from(result),{raw:{width:w,height:h,channels:4}}).webp({lossless:true,quality:100,effort:5}).toFile(out);
-  const {data:decoded,info}=await sharp(out).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const encoded=await sharp(Buffer.from(result),{raw:{width:w,height:h,channels:4}}).webp({lossless:true,quality:100,effort:5}).toBuffer();
+  fs.writeFileSync(out,encoded);
+  const {data:decoded,info}=await sharp(encoded).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   if(info.width!==w||info.height!==h||decoded.length!==data.length)throw Error('Geometry change '+name);
   if(priorDecoded){
    if(priorDecoded.length!==decoded.length)throw Error('Prior geometry '+name);
@@ -58,6 +61,7 @@ async function main(){
   }
   for(let cy=0;cy<h;cy+=ch)for(let cx=0;cx<w;cx+=cw){let cellVisible=false;for(let y=cy;y<cy+ch&&!cellVisible;y++)for(let x=cx;x<cx+cw;x++)if(data[(y*w+x)*4+3]>0){cellVisible=true;break;}if(!cellVisible)blank++;}
   const rec={source:sourceRel,variant:rel(out),id,width:w,height:h,cellWidth:cw,cellHeight:ch,cells:w/cw*h/ch,blank,alphaExact:true,sourceBytes:fs.statSync(file).size,bytes:fs.statSync(out).size,decodedBytes:data.length,visible,changed,codecRGBRmse:+Math.sqrt(rmse/(3*visible)).toFixed(3),sourceSha256:priorSourceHash,sha256:sha(fs.readFileSync(out))};
+  if(rec.codecRGBRmse!==0)throw Error('Lossless visible RGB mismatch '+name+' '+rec.codecRGBRmse);
   results.push(rec);rendered.push(rec.variant);console.log(base,rec.cells,rec.bytes,rec.codecRGBRmse);
  }
  if(targets&&(reused.length!==52||rendered.length!==9))throw Error('Unexpected partial scope '+reused.length+' reused / '+rendered.length+' rendered');
