@@ -484,6 +484,36 @@ def embed_boss_standby():
     loader=root/"object-zombies.js"
     loader.write_text("window.ZZBossStandbyArt="+json.dumps(data,separators=(",",":"))+";\n"+loader.read_text())
     print("V470: four original-art standby boss frames embedded",flush=True)
+    # V758: fallback for every other living identity, including stage 7's
+    # yellow brain cube and first PET elite. One original front cel, not
+    # an invented placeholder. Data sits in the mandatory JS shell so a
+    # failed atlas request cannot also hide the emergency sprite.
+    geometry=json.loads(re.search(r"window\.ZZSpriteGeometry=(\{.*?\});", (root/"sprite-geometry.js").read_text(),re.S).group(1))
+    art={}
+    def add(key, path, box, width, height, ax, ay):
+        with Image.open(path) as source:
+            cell=source.convert("RGBA").crop(box)
+        assert cell.getchannel("A").getbbox(),(key,path)
+        cell.thumbnail((144,144), Image.Resampling.LANCZOS)
+        buf=io.BytesIO();cell.save(buf,"WEBP",lossless=True,method=6)
+        art[key]={"w":width,"h":height,"ax":ax,"ay":ay,"src":"data:image/webp;base64,"+base64.b64encode(buf.getvalue()).decode("ascii")}
+    variants=root/"legacy-illustrative-v754"
+    for key in ("green_zombie","red_barrel","black_barrel","red_brain_cube","cardboard_box","wooden_crate","black_brain_cube","yellow_brain_cube"):
+        g=geometry[key];x,y,w,h=g["down"];_,_,ww,wh=g["walkUnion"]
+        scale=min(55/wh,43/ww,66/wh if key=="green_zombie" else 61/ww)
+        file=variants/(key+".webp")
+        if not file.exists():file=root/(key+".png")
+        add(key,file,(x,y,x+w,y+h),w*scale,h*scale,w*scale/2,h*scale)
+    for i,name in enumerate(("trash-bag-v145","volume-bag-v145","water-bottle-v145")):
+        add("elite-"+str(i),variants/(name+".webp"),(0,168,168,336),56,56,28,56)
+    new_catalog=json.loads(re.search(r"const catalog=Object.freeze\((\{.*?\})\);",Path("dist/new-enemy-runtime.js").read_text(),re.S).group(1))
+    for key,c in new_catalog.items():
+        cell,size=c["cell"],c["size"];ax,ay=c["anchor"]
+        add(key,Path("dist")/c["files"]["main"],(0,cell,cell,cell*2),size,size,ax*size/cell,ay*size/cell)
+    assert len(art)==41
+    loader.write_text("window.ZZEnemyStandbyArt="+json.dumps(art,separators=(",",":"))+";\n"+loader.read_text())
+    print("V758: 41 exact-identity living standby cels embedded",flush=True)
+
 
 def main():
     parser=argparse.ArgumentParser()

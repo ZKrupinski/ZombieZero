@@ -1514,7 +1514,9 @@ function prepareStageArt(number,gameMode=runMode,warm=false){
  if(boss>=0&&boss<2&&sprites?.bosses)keys.push(sprites.bosses[boss]);
  const elites=rollEliteKinds(stage,(stage<5?1:stage<9?2:stage<18?3:4)*(mini?3:1));
  const newEnemies=window.ZZNewEnemySprites?.plan(number,gameMode,elites.length);
- preparedStage={number,gameMode,keys,boss,elites,newEnemies,renewal:window.ZZRenewalBridge?.requestStage(number,gameMode)};
+ const standbyKeys=[...new Set(['green_zombie',...keys,...elites.map(i=>'elite-'+i),...(newEnemies?.ids||[]),...(boss>=0?['boss-'+boss]:[])])];
+ sprites?.prefetchEnemyStandby?.(standbyKeys);
+ preparedStage={number,gameMode,keys,boss,elites,newEnemies,standbyKeys,renewal:window.ZZRenewalBridge?.requestStage(number,gameMode)};
  if(newEnemies){newEnemies.status='loading';window.ZZNewEnemySprites.request(newEnemies.ids,'battle-next').then(ok=>{newEnemies.status=ok?'ready':'failed';});}
  sprites?.prefetch?.(keys);
  for(const kind of new Set(elites))window.ZZEliteSprites?.request?.(kind);
@@ -1527,7 +1529,7 @@ function preparedArtLoading(plan,skipEffects=false){
  if(!plan)return false;
  if(!skipEffects&&plan.effects?.status==='loading')return true;
  if(plan.renewal?.status==='loading'||plan.newEnemies?.status==='loading')return true;
- if(window.ZZObjectSprite?.loading?.(plan.keys))return true;
+ if(window.ZZObjectSprite?.loading?.(plan.keys)||window.ZZObjectSprite?.enemyStandbyLoading?.(plan.standbyKeys))return true;
  for(const i of plan.elites){
   const e=window.ZZEliteSprites?.cache[i];
   if(e?.loading||e?.death?.loading)return true;
@@ -4920,9 +4922,12 @@ function zombie(z){
  try{return drawMiniEnemy(actor,paintOriginalZombie)}finally{g=live}
 }
 function paintOriginalZombie(z){
+ if(z.enemyStandbyRecovered&&window.ZZObjectSprite?.drawEnemyStandby?.(g,z))return;
  if(window.ZZNewEnemySprites?.draw(g,z,enemyAnimationClock))return;
+ if(z.newEnemyId&&window.ZZObjectSprite?.drawEnemyStandby?.(g,z))return;
  if(z.boss&&window.ZZLargeBossSprites?.draw(g,z,enemyAnimationClock))return;
  if(!z.boss&&window.ZZEliteSprites?.draw(g,z,enemyAnimationClock))return;
+ if(!z.boss&&Number.isInteger(z.eliteKind)&&window.ZZObjectSprite?.drawEnemyStandby?.(g,z))return;
  const originalObject=window.ZZObjectSprite;
  if(window.ZZRenewalBridge?.draw(g,z,enemyAnimationClock)||originalObject?.draw(g,z,enemyAnimationClock)){
   if(z.burn>0){
@@ -4933,9 +4938,39 @@ function paintOriginalZombie(z){
   return;
  }
  if(!z.boss&&(z.form??0)===0&&window.ZZGreenWalk?.draw(g,z,enemyAnimationClock))return;
+ if(window.ZZObjectSprite?.drawEnemyStandby?.(g,z))return;
  if(!z.boss&&(z.form??0)===0&&window.ZZGreenDeath?.ready===true)
   window.ZZGreenDeath.draw(g,z,false,0);
  // No generic rectangle/cube placeholder. The source sprite is mandatory.
+}
+// Some Android graphics contexts can silently return a transparent cached
+// bitmap without throwing. Only during the final few foes, audit ONE live
+// silhouette approximately once a second on a 48x48 CPU-backed canvas.
+// Never read the main game surface or scan an entire horde; the check does
+// not alter hitboxes, timing, health, position or stage progression.
+let enemyVisibilityProbe=null,enemyVisibilityNext=-Infinity,enemyVisibilityCursor=0;
+function auditEnemyVisibility(force=false){
+ if(!window.ZZObjectSprite?.drawEnemyStandby||(typeof document==='undefined'||typeof document.createElement!=='function')||
+    mode!=='playing'||foes.length<1||foes.length>4||(!force&&clock<enemyVisibilityNext))return;
+ enemyVisibilityNext=clock+0.95;
+ const candidates=foes.filter(z=>!z.enemyStandbyRecovered&&!(z.arrivalTime<.62)&&!(z.fortressFrozenUntil>clock));
+ if(!candidates.length)return;
+ const z=candidates[enemyVisibilityCursor++%candidates.length];
+ try{
+  if(!enemyVisibilityProbe){const cv=document.createElement('canvas');cv.width=cv.height=48;enemyVisibilityProbe=cv.getContext('2d',{willReadFrequently:true});}
+  const q=enemyVisibilityProbe;if(!q?.getImageData||!q.setTransform)return;
+  const real=g,visual={...z,burn:0,flash:0};
+  const setup=()=>{q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,48,48);q.setTransform(.2,0,0,.2,24-(z.x+z.w/2)*.2,41-(z.y+z.h+2)*.2);};
+  const hasBody=()=>{const rgba=q.getImageData(0,0,48,48).data;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>24)return true;return false;};
+  g=q;
+  try{
+   setup();drawMiniEnemy(visual,paintOriginalZombie);
+   if(hasBody())return;
+   // Switch only if the correct embedded backup itself paints real pixels.
+   setup();drawMiniEnemy(visual,a=>window.ZZObjectSprite.drawEnemyStandby(q,a));
+   if(hasBody())z.enemyStandbyRecovered=true;
+  }finally{g=real;q.setTransform(1,0,0,1,0,0);}
+ }catch{} // an unavailable probe never affects gameplay
 }
 const itemBirths=window.ZZItemDropFX?.createBirths();
 const ITEM_ICON_KEYS=['bazooka','dual','triple','power','fire','slow','pierce','shield'];
@@ -6073,7 +6108,7 @@ function rallyParticlePaintCount(count,shared){
 function useSharedParticleGlow(){
  return fxEnabled&&balls.length>=6&&(particles.length>=32||hitFlashes.length>=4||fx.length>=5);
 }
-function draw(){slowTintBeginFrame();trailRenderFrame++;
+function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility();slowTintBeginFrame();trailRenderFrame++;
  sharedParticleGlow=useSharedParticleGlow();
  if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
  const buildingStructures=mode==='building'||mode==='paused'&&resumeMode==='building';

@@ -171,7 +171,8 @@ function prefetchBossStandby(form){
  if(!spec)return null;
  const image=new Image(),entry={...spec,image,ready:false};
  standby.set(form,entry);
- image.onload=()=>{entry.ready=image.naturalWidth>0&&image.naturalHeight>0};
+ image.onload=()=>{entry.ready=image.naturalWidth>0&&image.naturalHeight>0;entry.failed=!entry.ready};
+ image.onerror=()=>{entry.failed=true};
  image.src=spec.src;
  return entry;
 }
@@ -185,6 +186,34 @@ function drawBossStandby(ctx,z){
  ctx.drawImage(entry.image,z.x+z.w/2-w/2,z.y+z.h+2-h,w,h);
  ctx.restore();return true;
 }
+// Independently decoded, exact original-art cels for all living identities.
+// The release build embeds them in this mandatory script; no extra fetch.
+// Decode on the loading screen and keep the small images for recovery.
+const enemyStandby=new Map();
+function prefetchEnemyStandby(keys){
+ for(const key of keys||[]){
+  if(/^boss-\d+$/.test(key)){prefetchBossStandby(+key.slice(5));continue;}
+  if(enemyStandby.has(key))continue;
+  const spec=window.ZZEnemyStandbyArt?.[key];if(!spec)continue;
+  const image=new Image(),e={...spec,image,ready:false,failed:false};
+  enemyStandby.set(key,e);image.onload=()=>{e.ready=image.naturalWidth>0&&image.naturalHeight>0;e.failed=!e.ready};image.onerror=()=>{e.failed=true};image.src=spec.src;
+ }
+}
+function enemyStandbyLoading(keys){
+ for(const key of keys||[]){const e=/^boss-\d+$/.test(key)?standby.get(+key.slice(5)):enemyStandby.get(key);if(e&&!e.ready&&!e.failed)return true;}
+ return false;
+}
+function drawEnemyStandby(ctx,z){
+ const key=z.newEnemyId||(z.boss?'boss-'+(z.bossForm??0):Number.isInteger(z.eliteKind)?'elite-'+z.eliteKind:normal[z.form??0]);
+ if(!key)return false;
+ if(/^boss-\d+$/.test(key))return drawBossStandby(ctx,z);
+ prefetchEnemyStandby([key]);
+ const e=enemyStandby.get(key);if(!e?.ready)return false;
+ const c=window.ZZNewEnemySprites?.catalog?.[key],scale=c?.boss?Math.min(1.45,(z.miniBaseH||z.h||88)/88):1;
+ ctx.save();if(z.flash>0)ctx.filter='brightness(1.7) saturate(1.1)';
+ ctx.drawImage(e.image,z.x+z.w/2-e.ax*scale,z.y+z.h+2-e.ay*scale,e.w*scale,e.h*scale);
+ ctx.restore();return true;
+}
 function draw(ctx,z,seconds){
  if(z.boss&&(z.bossForm??0)>=2)return drawBossStandby(ctx,z);
  if(z.boss){
@@ -194,7 +223,12 @@ function draw(ctx,z,seconds){
    loadLiving(key,entry.attempt+1);
  }
  const img=activeImage(z);
- if(!img)return z.boss?drawBossStandby(ctx,z):false;
+ if(!img){
+  // Previously only bosses retried missing sheets. A failed stage-7
+  // yellow brain atlas remained invisible for the entire fight.
+  if(!z.boss&&(z.form??0)>0){const key=keyFor(z),entry=images[key];if(!entry)request([key]);else if(entry.failed&&entry.attempt<3&&Date.now()>=entry.retryAt)loadLiving(key,entry.attempt+1);return drawEnemyStandby(ctx,z);}
+  return z.boss?drawBossStandby(ctx,z):false;
+ }
  drawFrame(ctx,img,z,getFrame(z,seconds));return true;
 }
 // v96 P1: ORIGINAL-ART-only eight-step death atlas for red/yellow brain cubes.
@@ -449,5 +483,5 @@ function loading(keys){
  }
  return false;
 }
-window.ZZObjectSprite={request,prefetch,retain,preview,loading,prefetchBossStandby,drawBossStandby,images,names,normal,bosses,frames,keyFor,available,draw,drawDeath,sourceRect,drawFrame,getFrame,walkTiming,activeImage,imageGeometry,frameImage,p1DeathAtlases,buildP1BrainDeathAtlas,p1FinishedDeaths,drawP1FinishedDeath,p2FinishedDeaths,drawP2FinishedDeath,p3AnatomicalDeaths,drawP3AnatomicalDeath};
+window.ZZObjectSprite={request,prefetch,retain,preview,loading,prefetchBossStandby,drawBossStandby,prefetchEnemyStandby,enemyStandbyLoading,drawEnemyStandby,images,names,normal,bosses,frames,keyFor,available,draw,drawDeath,sourceRect,drawFrame,getFrame,walkTiming,activeImage,imageGeometry,frameImage,p1DeathAtlases,buildP1BrainDeathAtlas,p1FinishedDeaths,drawP1FinishedDeath,p2FinishedDeaths,drawP2FinishedDeath,p3AnatomicalDeaths,drawP3AnatomicalDeath};
 })();
