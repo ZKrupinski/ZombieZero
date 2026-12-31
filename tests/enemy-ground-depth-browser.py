@@ -25,6 +25,10 @@ def run(browser,old):
     p.wait_for_function("ZZNewEnemySprites.ready('B06')&&ZZNewEnemySprites.ready('E16')&&ZZNewEnemySprites.ready('E01')&&ZZNewEnemySprites.ready('B09')&&ZZEliteSprites.available({eliteKind:0})&&ZZLargeBossSprites.available({boss:true,bossForm:3})",timeout=90000)
     cases=p.evaluate("""()=>{
       mode='paused';resumeMode='playing';clock=50;enemyAnimationClock=0.2;Math.random=()=>.42;clearSkills();fxEnabled=false;
+      // Isolate depth from the simultaneous boss-cue redesign. The old game
+      // renderer expects the now-removed badge API; neither A/B arm should
+      // render any boss counter marker or impact debris in this geometry test.
+      window.ZZBossCounter=null;
       const base=foes.find(z=>!z.boss&&z.form===0)||foes[0];const make=(id,x,y,w=33,h=44,extra={})=>({...base,depthName:id,x,y,w,h,kind:0,form:0,boss:false,miniScale:1,miniBaseW:w,miniBaseH:h,hp:100,max:100,seed:0,flash:0,burn:0,recoil:0,hitHold:0,knockTime:0,hitShakeFrom:0,hitShakeUntil:0,eliteKind:undefined,newEnemyId:undefined,arrivalTime:undefined,breakoutTime:undefined,eliteMotion:null,...extra});
       const originalLive=drawStruckZombie,originalDeath=drawEnemyDeaths,originalShadows=drawWorldGroundShadows;
       let order=[];

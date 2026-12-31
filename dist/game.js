@@ -6362,7 +6362,7 @@ function drawStruckZombie(z){
 }
 // Every approved enemy renderer (modular, legacy, renewed, standby and
 // death) uses a planted bottom pivot. The uniform mini transform preserves
-// that pivot at world y+h+2*scale, even when its painted body extends above/
+// that pivot at world y+h+2*scale, independent of boss impact effects, even when its painted body extends above/
 // below it. Legacy big trash bag has 18px clear padding below its actual feet.
 function enemyGroundDepth(z){
  const scale=z.miniScale||1;
