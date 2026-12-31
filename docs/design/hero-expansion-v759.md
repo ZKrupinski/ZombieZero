@@ -6,4 +6,6 @@ Each identity has its own 256px portrait, 3 genuinely distinct 192px hand-drawn/
 
 Stats and rarity are recorded in `dist/hero-expansion-v759.js` (24 independent profiles). Each includes movement, reach, damage, HP, poison resistance, skill duration, shot pace, impact force, response/curve and skill drop preference. Legendary characters have exceptional specialties with tradeoffs, not better stats across the board. Existing early common requirements and old rare acquisition chain remain; new eligible dolls appear progressively based on existing campaign progression, and the additional common dolls do not increase the original rarity gates. The original 11 character save slots are unchanged; duplicates retain the existing mastery and material reward.
 
+An existing valid Claw board and prizes already falling into the chute are preserved on upgrade; the new featured driver is guaranteed at the next naturally generated or manually refreshed stock, rather than immediately repacking a saved pile.
+
 Source character concepts and special ball sheets are independently saved. Runtime resources total ~4 MB lossless WebP before packing. Only selected driver's pose atlas/ball/portrait are decoded for gameplay; Claw generates exact alpha masks before operating.

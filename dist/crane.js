@@ -543,7 +543,7 @@ window.ZZCrane=(()=>{
    // identities so 24 additions never require completing an enormous tier.
    const first=common.find(id=>!expansion.get(id)&&!owned(d,id));
    const choices=ids.filter(id=>expansion.get(id)&&tier(id)<=expansionGrade&&!owned(d,id));
-   featured=first||choices[(Math.max(0,Number(d.crane?.round)||0))%Math.max(1,choices.length)]||null;
+   featured=first||choices[0]||null;
   }
   const eligibleHeroes=ids.filter(id=>tier(id)===0||(tier(id)<=grade&&owned(d,id))||id===featured||(hasExpansion&&expansion.get(id)&&tier(id)<=expansionGrade));
   const eligibleZombies=availableZombies().map(z=>z.id).filter(id=>stockTier(id)<=grade);
@@ -572,7 +572,11 @@ window.ZZCrane=(()=>{
  const needsPreviewRefresh=(board,d,roster)=>previewOutOfDate(board?.bodies||[],stockPolicy(d,roster));
  function needsStockRefresh(board,d,roster){
   const policy=stockPolicy(d,roster),bodies=board?.bodies||[];
-  return !stockAllowed(board,policy)||!!(policy.featured&&!bodies.some(v=>!v.preview&&v.id===policy.featured))||previewOutOfDate(bodies,policy);
+  // Newly introduced featured stock is guaranteed on a fresh/refilled board.
+  // Do not repack an existing valid cabinet merely to introduce it: an
+  // original saved prize may already be falling through the chute.
+  const ex=window.ZZHeroExpansion,expansionFeatured=!!(policy.featured&&roster.some(h=>ex?.get(h.id))&&(ex.get(policy.featured)||tier(policy.featured)===0));
+  return !stockAllowed(board,policy)||!!(policy.featured&&!expansionFeatured&&!bodies.some(v=>!v.preview&&v.id===policy.featured))||previewOutOfDate(bodies,policy);
  }
  function resetCommand(d,roster,x=43){
   const policy=stockPolicy(d,roster);
