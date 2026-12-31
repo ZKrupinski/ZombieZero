@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "All 100 stage-intro jokes rewritten in Korean, English and Japanese; shared English arcade stage and clear banners, Japanese campaign HUD. Citizen and checkpoint UI, gameplay, and Soccer unchanged.",
+  "status": "Bounded temporary skill combinations: fire + power splash, fire + piercing extra ignition, slow + multiball stagger; all combat modes except Soccer. Existing citizen, Endless and checkpoint systems retained.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v768",
+  "release_version": "v769",
   "release_date": "2027-01-01"
 }
