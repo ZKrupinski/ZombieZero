@@ -47,7 +47,7 @@ def stage(p,n):
     }""",n)
 def signature(p):
     return p.evaluate("""()=>{const a=foes.find(z=>z.newEnemyId);if(!a)return null;const S=ZZNewEnemySprites,c=S.catalog[a.newEnemyId];
-    const x=a.x,y=a.y;a.newSignatureNext=clock;for(let i=0;i<Math.ceil((c.timing[0]+.08)/.016);i++)S.stepSignature(a,.016,clock+i*.016,{foes,canMove:canKnockback,minX:zombieMinX(),maxX:zombieMaxX,bottom:DEFENSE_Y-18});draw();return {id:a.newEnemyId,frame:a.newSignature?.frame,effects:S.stats().effects,finite:Number.isFinite(a.x+a.y),delta:[a.x-x,a.y-y]};}""")
+    const x=a.x,y=a.y;a.newSignatureNext=clock;signatureSharedNextAt=0;for(let i=0;i<Math.ceil((c.timing[0]+.08)/.016);i++)S.stepSignature(a,.016,clock+i*.016,{foes,canMove:canKnockback,minX:zombieMinX(),maxX:zombieMaxX,bottom:DEFENSE_Y-18,canLaunch:canStartSignatureShot,launchHostile:launchSignatureShot});draw();return {id:a.newEnemyId,frame:a.newSignature?.frame,effects:bossTrashShots.filter(p=>p.type==='signature').length,finite:Number.isFinite(a.x+a.y),delta:[a.x-x,a.y-y]};}""")
 def collision_probe(p):
     # Enter the actual game loop, not just a synthetic geometry calculation.
     return p.evaluate("""async()=>{const api=ZZNewEnemySprites;await api.request(['B12'],'v752-probe');
@@ -62,6 +62,34 @@ def collision_probe(p):
       balls=[newBall(x,y,0,-450,false)];mode='playing';update(.002);mode='paused';
       if(a.hp>=blankHP)throw Error('Game-loop visible hit failed');
       draw();api.retain([],'v752-probe');return {gap,blankHP,visibleHP:a.hp};}""")
+def hostile_probe(p):
+    return p.evaluate("""async()=>{const api=ZZNewEnemySprites;await api.request(['E01'],'v753-probe');
+      const mini=isMiniHorde()?.5:1,c=api.catalog.E01;
+      const original=foes.find(z=>z.newEnemyId)||foes[0];
+      function launch(victim,intercept,shield=false){
+       mode='playing';clearSkills();if(shield)active={shield:5};
+       poison=poisonGrace=groggyTime=poisonFlash=0;car=target=intercept?victim.x:225;
+       for(const p of citizens){p.alive=p===victim;p.dying=0;p.guardSpent=false;p.guardUntil=0;p.absent=0;}
+       const a={...original,newEnemyId:'E01',boss:false,bossForm:0,x:intercept?car-16.5*mini:55,y:100,w:c.baseWidth*mini,h:c.baseHeight*mini,miniScale:mini,miniBaseW:c.baseWidth,miniBaseH:c.baseHeight,hp:50,max:50,knockTime:0,recoil:0,hitHold:0,newSignature:null,newSignatureSeq:0,newSignatureNext:clock,arrivalTime:undefined};
+       foes=[a];bossTrashShots.length=0;api.reset();signatureSharedNextAt=0;trashContactFX.length=0;
+       balls=[newBall(car,PY,0,0,true)];
+       const ctx={foes,canMove:()=>true,minX:16,maxX:()=>420,bottom:DEFENSE_Y-18,canLaunch:canStartSignatureShot,launchHostile:launchSignatureShot};
+       for(let i=0;i<Math.ceil((c.timing[0]+.06)/.016);i++)api.stepSignature(a,.016,clock+i*.016,ctx);
+       if(!bossTrashShots.length)throw Error('No actual shared hostile projectile');
+       return {shot:bossTrashShots[0],a};
+      }
+      const side=citizens[0],spawn=launch(side,false);
+      for(let i=0;i<36;i++)updateBossTrashShots(1/60);
+      if(!bossTrashShots.includes(spawn.shot)||!side.alive)throw Error('Premature disappearance or damage');
+      const midway=bossTrashProjectilePosition(spawn.shot);
+      for(let i=0;i<240;i++)updateBossTrashShots(1/60);
+      if(side.alive||!trashContactFX.some(f=>f.target===side))throw Error('No citizen impact');
+      const center=citizens[8];launch(center,true);
+      for(let i=0;i<240;i++)updateBossTrashShots(1/60);
+      const toxic=poison;if(!center.alive||toxic<=0||!trashContactFX.some(f=>f.target==='hero'))throw Error('No intercepted poison/impact');
+      launch(center,true,true);for(let i=0;i<240;i++)updateBossTrashShots(1/60);
+      if(!center.alive||poison!==0)throw Error('Shield regression');
+      mode='paused';api.retain([],'v753-probe');return {mini,midwayY:midway.y,deadCitizen:true,toxic,protected:true};}""")
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
@@ -82,7 +110,7 @@ with sync_playwright() as p:
                 else:page.screenshot(path=str(OUT/f"{name}-{n}.png"))
             if name=='campaign':
                 probe=collision_probe(page);print('V752 ACTUAL CONTACT',probe,flush=True);page.screenshot(path=str(OUT/'campaign-contact-v752.png'))
-            assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
+            hostile=hostile_probe(page);print('V753 ACTUAL HOSTILE',name,hostile,flush=True);assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
         if not selected or selected=="campaign":
             context,page,errors=setup(browser,True);enter(page,"#start","campaign");fallback=stage(page,4)
             assert fallback["status"]=="failed" and not fallback["actual"] and fallback["legacy"]>0,fallback

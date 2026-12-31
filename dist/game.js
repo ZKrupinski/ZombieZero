@@ -1614,7 +1614,7 @@ function rack(){
  if(window.ZZProgression){lastStandCount=0;lastStandUsed=false;lastStandLastAt=-1e9;}
  window.ZZNewEnemySprites?.reset();
  bossTrashShots.length=0;
- eliteTrashSharedReadyAt=clock+4.4;spitSharedNextAt=clock+4.8;
+ eliteTrashSharedReadyAt=clock+4.4;spitSharedNextAt=clock+4.8;signatureSharedNextAt=clock+3.5;
  poison=0;poisonGrace=0;groggyTime=0;poisonFlash=0;poisonGaugeAlpha=0;
  dodgeGhosts.length=0;
  foes=[];stageDelay=0;fireDropsThisWave=0;stageLootCount=0;stageLootKinds=[];
@@ -2940,7 +2940,7 @@ function march(dt){
    done.push(z);continue;
   }
   if(z.newEnemyId&&z.fortressFrozenUntil>clock){done.push(z);continue;}
-  if(z.newEnemyId&&window.ZZNewEnemySprites?.stepSignature(z,dt*enemySlowRate(),clock,{foes,canMove:canKnockback,minX:zombieMinX(),maxX:zombieMaxX,bottom:DEFENSE_Y-18,sound:()=>sfx('wall')})){done.push(z);continue;}
+  if(z.newEnemyId&&window.ZZNewEnemySprites?.stepSignature(z,dt*enemySlowRate(),clock,{foes,canMove:canKnockback,minX:zombieMinX(),maxX:zombieMaxX,bottom:DEFENSE_Y-18,canLaunch:canStartSignatureShot,launchHostile:launchSignatureShot})){done.push(z);continue;}
   if(z.boss){bossPatrolStep(z,dt);done.push(z);continue;}
   if(moveElite(z,dt*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1))){done.push(z);continue;}
   let extraY=0;
@@ -6768,7 +6768,7 @@ function drawBubbles(){for(const bubble of bubbles){const localized=typeof zzGam
 const trashThrowersInOrder=[];
 const THROWABLE_COUNT=36,THROWABLE_SIZE_SCALE=1.824,throwableBag=[],bossTrashShots=[];
 const TRASH_SHOT_CAP=2,ELITE_THROW_COOLDOWN=[10.5,13.5];
-let eliteTrashSharedReadyAt=0,spitSharedNextAt=0;
+let eliteTrashSharedReadyAt=0,spitSharedNextAt=0,signatureSharedNextAt=0;
 // Campaign grows from stage 3 to 50; endless starts gently, then ramps by wave.
 function projectilePressure(){
  const equivalent=runMode==='endless'?6+Math.max(0,endlessWaveNumber()-1)*1.05:wave;
@@ -6804,7 +6804,7 @@ function drawThrowable(kind,x,y,size,turn=0,hostile=false){
 }
 function bossTrashProjectilePosition(p){
  const t=clamp(p.t/p.duration,0,1);
- return {x:p.sx+(p.tx-p.sx)*t,
+ return {x:p.sx+(p.tx-p.sx)*t+Math.sin(Math.PI*t)*(p.curve||0),
    y:p.sy+(p.ty-p.sy)*t-Math.sin(Math.PI*t)*p.arc,t};
 }
 function defeatCitizenByTrash(p,kind='trash'){
@@ -6891,6 +6891,54 @@ function spitMouthAnchor(z){
 function spitBossPresentation(z){
  return {lift:z.boss?1.35:1,size:z.boss?1.30:1};
 }
+// New enemy prop atlas attacks travel to a locked living-citizen lane or
+// the hero's launch-time position. No artificial defense-line lifetime cutoff.
+function canLaunchSignatureShot(){return clock>=signatureSharedNextAt&&bossTrashShots.length<projectileFlightCap();}
+function canStartSignatureShot(){return canLaunchSignatureShot()&&!foes.some(z=>z.newSignature&&!z.newSignature.fired);}
+function launchSignatureShot(z,s,c,r,origin){
+ if(!canLaunchSignatureShot())return false;
+ const [,shape,,,,count,radius,,speed,angle,pow]=r,mini=z.miniScale||1;
+ const n=Math.min(count,projectileFlightCap()-bossTrashShots.length);
+ if(n<=0)return false;
+ const alive=citizens.filter(p=>p.alive).sort((a,b)=>a.x-b.x);
+ const seq=z.newSignatureSeq||1,seed=(Math.floor((z.seed||0)*997)+(z.row||0)*17+(z.col||0)*31+seq*7)>>>0;
+ // Separate targets in a volley; do not repeatedly aim at a fallen citizen.
+ const start=alive.length?seed%alive.length:0,seen=origin.seen||new WeakSet();
+ const forward={fan:250,dash:320,pulse:235,sweep:255,cone:260,patch:225,shield:245}[shape]||250;
+ const arcByShape={fan:30,dash:8,pulse:23,sweep:22,cone:16,patch:55,shield:35};
+ const size=Math.max(c.boss?36:29,radius*2.5)*Math.max(.68,mini);
+ for(let i=0;i<n;i++){
+  const direct=!alive.length||(i===0&&(shape==='dash'||shape==='cone')&&seq%3===0);
+  const target=direct?null:alive[(start+Math.floor(i*alive.length/Math.max(1,n)))%alive.length];
+  const tx=target?target.x:car,ty=target?target.y-13:PY-6;
+  const sx=origin.x,sy=origin.y;
+  const travel=Math.hypot(tx-sx,ty-sy),duration=clamp(travel/(forward*(mini<1?.92:1)),.95,3.0);
+  const fan=(i-(n-1)/2);
+  const curve=shape==='sweep'?s.sign*(36+Math.abs(fan)*12):shape==='pulse'?s.sign*(18+fan*10):shape==='fan'?fan*22:shape==='patch'?s.sign*12:shape==='cone'?fan*12:0;
+  bossTrashShots.push({type:'signature',newId:c.id,shape,variant:i%(c.propVariants||1),
+   sx,sy,tx,ty,citizen:target,duration,t:0,arc:arcByShape[shape]||20,curve,
+   enemyScale:mini,propSize:size,radius:size*.39,angle:angle*s.sign,pow,seen,boss:!!c.boss});
+ }
+ // The shared flight budget remains the original stage-scaled 2..5. Space
+ // volley starts rather than flooding the hero with the new larger roster.
+ signatureSharedNextAt=clock+1.65-.65*projectilePressure();
+ globalThis.ZZAudioCue?.('trashThrow',origin.x,c.boss?1:.85);
+ burst(origin.x,origin.y,'#ffc67e',c.boss?7:5);
+ return true;
+}
+function signatureBallContact(shot,from,to){
+ const dx=to.x-from.x,dy=to.y-from.y,den=dx*dx+dy*dy;
+ for(const b of balls){
+  if(b.held||shot.seen.has(b)||!Number.isFinite(b.vx)||!Number.isFinite(b.vy))continue;
+  const u=den?clamp(((b.x-from.x)*dx+(b.y-from.y)*dy)/den,0,1):0;
+  if(Math.hypot(b.x-from.x-dx*u,b.y-from.y-dy*u)>shot.radius*(1+.14*Math.sin(Math.PI*to.t))+heroBallRadius())continue;
+  shot.seen.add(b);
+  const raw=shot.shape==='sweep'?Math.abs(shot.angle)*(b.x<to.x?-1:1):shot.angle;
+  const a=clamp(raw*(shot.boss?1.85:1.65),-26,26)*Math.PI/180,vx=b.vx,vy=b.vy;
+  b.vx=(vx*Math.cos(a)-vy*Math.sin(a))*shot.pow;b.vy=(vx*Math.sin(a)+vy*Math.cos(a))*shot.pow;
+  spawnContact(b,b.x,b.y,Math.sign(b.x-to.x),Math.sign(b.y-to.y),'wall');sfx('wall');
+ }
+}
 function launchTrashShot(z,citizen){
  const elite=eliteTrashThrower(z),hand=heldTrashAnchor(z);
  // Launch precisely from the final held location: no one-frame pop between
@@ -6923,19 +6971,19 @@ function updatePoisonStatus(dt){
  poisonGaugeAlpha+=( (visible?1:0)-poisonGaugeAlpha)*(1-Math.exp(-dt*(visible?14:9)));
  if(!visible&&poisonGaugeAlpha<.015)poisonGaugeAlpha=0;
 }
-function shotTouchesHero(shot,from,to,oldCar=car){
+function shotTouchesHero(shot,from,to,oldCar=car,returnFraction=false){
  // Swept segment/AABB: fast projectiles and a rapidly moving car cannot tunnel.
- const r=(shot.type==='spit'?8:13)*(shot.enemyScale||1);
+ const r=shot.type==='signature'?shot.radius*(1+.14*Math.sin(Math.PI*clamp(shot.t/shot.duration,0,1))):(shot.type==='spit'?8:13)*(shot.enemyScale||1);
  const left=Math.min(car,oldCar)-38-r,right=Math.max(car,oldCar)+38+r;
  const top=PY-52-r,bottom=PY+54+r;
  let tMin=0,tMax=1;
  for(const [start,delta,min,max] of [[from.x,to.x-from.x,left,right],[from.y,to.y-from.y,top,bottom]]){
-  if(Math.abs(delta)<.00001){if(start<min||start>max)return false;continue}
+  if(Math.abs(delta)<.00001){if(start<min||start>max)return returnFraction?null:false;continue}
   const a=(min-start)/delta,b=(max-start)/delta;
   tMin=Math.max(tMin,Math.min(a,b));tMax=Math.min(tMax,Math.max(a,b));
-  if(tMin>tMax)return false;
+  if(tMin>tMax)return returnFraction?null:false;
  }
- return true;
+ return returnFraction?tMin:true;
 }
 function blockHostileShot(shot,x,y){
  const shielded=has('shield');
@@ -7018,13 +7066,17 @@ function updateBossTrashShots(dt,previousCar=car){
   const before=bossTrashProjectilePosition(shot);
   shot.t=Math.min(shot.duration,shot.t+dt*hostileShotSlowRate());
   const after=bossTrashProjectilePosition(shot);
-  if(shotTouchesHero(shot,before,after,previousCar)){
+  const signature=shot.type==='signature',impact=signature?shotTouchesHero(shot,before,after,previousCar,true):null;
+  if(signature?impact!==null:shotTouchesHero(shot,before,after,previousCar)){
    bossTrashShots.splice(i,1);
-   if(shot.type!=='spit')queueContact(trashContactFX,after.x,after.y,0,-1,'enemy',"hero",shot.enemyScale||1);
-   if(shot.type!=='spit')globalThis.ZZAudioCue?.('trashHit',after.x,.81);
-   blockHostileShot(shot,after.x,after.y);
+   const x=signature?before.x+(after.x-before.x)*impact:after.x,y=signature?before.y+(after.y-before.y)*impact:after.y;
+   const stamp=signature?Math.max(.7,(shot.enemyScale||1)*(shot.boss?1.26:1.12)):shot.enemyScale||1;
+   if(shot.type!=='spit')queueContact(trashContactFX,x,y,0,-1,'enemy',"hero",stamp);
+   if(shot.type!=='spit')globalThis.ZZAudioCue?.('trashHit',x,signature?.98:.81);
+   blockHostileShot(shot,x,y);
    continue;
   }
+  if(signature)signatureBallContact(shot,before,after);
   if(shot.t<shot.duration){i++;continue}
   bossTrashShots.splice(i,1);
   if(has('shield')){
@@ -7034,7 +7086,7 @@ function updateBossTrashShots(dt,previousCar=car){
   }else{
    const citizen=shot.citizen;
    if(citizen?.alive){
-    if(shot.type!=='spit')queueContact(trashContactFX,shot.tx,shot.ty,0,-1,'enemy',citizen,shot.enemyScale||1);
+    if(shot.type!=='spit')queueContact(trashContactFX,shot.tx,shot.ty,0,-1,'enemy',citizen,signature?Math.max(.7,(shot.enemyScale||1)*(shot.boss?1.26:1.12)):shot.enemyScale||1);
     if(shot.type!=='spit')globalThis.ZZAudioCue?.('trashHit',shot.tx,.93);
     defeatCitizenByTrash(citizen,shot.type==='spit'?'spit':'trash');
    }
@@ -7167,7 +7219,11 @@ function drawBossTrashShots(){
  }
  for(const p of bossTrashShots){
   const pos=bossTrashProjectilePosition(p);
-  if(p.type==='spit'){
+  if(p.type==='signature'){
+   const api=window.ZZNewEnemySprites,n=api?.catalog[p.newId]?.boss?8:4;
+   const frame=Math.floor(p.t*13)%n,scale=1+.14*Math.sin(Math.PI*pos.t);
+   api?.drawProp(g,p.newId,frame,pos.x,pos.y,p.propSize*scale,p.variant);
+  }else if(p.type==='spit'){
    const angle=Math.atan2(p.ty-p.sy,p.tx-p.sx);
    drawNeonSpit(pos.x,pos.y,pos.t,angle,1,p.spitScale||1);
   }else{
