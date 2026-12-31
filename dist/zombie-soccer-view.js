@@ -375,14 +375,20 @@ async function matchImage(im,retry=true){
  if(decodedAssets.has(im)&&sharpImage(im))return im;
  const original=window.ZZLegacyIllustrative?.original(im);
  const src=assetSources.get(im)||original||im.src;assetSources.set(im,src);
- for(let i=0;i<(retry?2:1);i++){
+ // A just-requested variant can report complete without decoded dimensions.
+ // Retry the same approved variant once; original art is only the last
+ // fallback after a definitive routed asset failure.
+ const attempts=retry?(original?3:2):1;
+ for(let i=0;i<attempts;i++){
   try{
    if(i||im.complete&&!sharpImage(im)){
-    const url=new URL(src,location.href);url.searchParams.set('socRetry','v684-'+Date.now()+'-'+(++assetRetry));im.src=url.href;
+    const fallback=original&&i>0&&i===attempts-1;
+    const retrySrc=original&&!fallback?window.ZZLegacyIllustrative.route(original):src;
+    const url=new URL(retrySrc,location.href);url.searchParams.set('socRetry','v684-'+Date.now()+'-'+(++assetRetry));im.src=url.href;
    }
    await waitImage(im);if(!sharpImage(im)||original&&!window.ZZLegacyIllustrative.valid(im,original))throw new Error(src);
    decodedAssets.add(im);return im;
-  }catch(err){if(!retry||i)throw err;}
+  }catch(err){if(i+1>=attempts)throw err;}
  }
 }
 function matchFont(){
