@@ -8,7 +8,7 @@ BASE="http://127.0.0.1:4173"
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     c=b.new_context(viewport={"width":450,"height":710},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers="block",locale="en-US")
-    c.add_init_script("""(()=>{window.__roleCues=[];window.__roleWords=[];const origText=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...args){if(/POWER TOSS|경찰 강투|警官 強投|OFFICE COVER|셰프 해독|BACKUP \+1/.test(String(t)))window.__roleWords.push(t);return origText.call(this,t,...args)};const orig=CanvasRenderingContext2D.prototype.drawImage;
+    c.add_init_script("""(()=>{window.__roleCues=[];window.__roleWords=[];const origText=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...args){if(/POWER TOSS|경찰 강투|警官 強投|OFFICE COVER|셰프 해독|BACKUP [+]1/.test(String(t)))window.__roleWords.push(t);return origText.call(this,t,...args)};const orig=CanvasRenderingContext2D.prototype.drawImage;
        CanvasRenderingContext2D.prototype.drawImage=function(t,...args){if(/passive-icons-v203|citizen-role-symbols-v766/.test(t?.src||'')&&args.length===8&&args[5]>650){window.__roleCues.push(t.src);if(window.__roleCues.length>24)window.__roleCues.shift()}return orig.call(this,t,...args)}})();""")
     page=c.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
@@ -21,18 +21,14 @@ with sync_playwright() as pw:
     # Render the actual guide from its shared pager and check all 18 entries fit.
     for lang, expected in [("ko","시민 지원"),("en","Citizen support"),("ja","市民援護")]:
         page.evaluate("lang=>{ZZLocale.setChoice(lang);ZZHelpPager.showCitizenSupport()}",lang)
-        assert expected in page.locator("#zz-help-title").inner_text()
-        assert page.locator("#zz-help-body .zz-help-instruction").count()==6
-        page.screenshot(path=str(OUT/f"role-guide-{lang}.png"))
-        page.evaluate("document.getElementById('help-dialog').close()")
-    page.evaluate("ZZLocale.setChoice('en');ZZHelpPager.showCitizenSupport()")
-    for i in range(3):
-        assert page.locator("#zz-help-body .zz-help-instruction").count()==6
-        assert page.locator("#zz-help-body .zz-help-instruction span").count()==6
-        assert page.evaluate("""()=>{const a=document.querySelector('#zz-help-body').getBoundingClientRect();return [...document.querySelectorAll('#zz-help-body .zz-help-instruction')].every(el=>{const r=el.getBoundingClientRect();return r.top>=a.top-1&&r.bottom<=a.bottom+1&&r.height>25})}""")
-        page.screenshot(path=str(OUT/f"role-guide-{i+1}.png"))
-        if i<2: page.locator("#zz-help-next").click()
-    page.evaluate("document.getElementById('help-dialog').close()")
+        for i in range(3):
+            assert expected in page.locator("#zz-help-title").inner_text()
+            assert page.locator("#zz-help-body .zz-help-instruction").count()==6
+            assert page.locator("#zz-help-body .zz-citizen-role-icon").count()==6, page.locator("#zz-help-body").inner_html()
+            assert page.evaluate("""()=>{const a=document.querySelector('#zz-help-body').getBoundingClientRect();return [...document.querySelectorAll('#zz-help-body .zz-help-instruction')].every(el=>{const r=el.getBoundingClientRect();return r.top>=a.top-1&&r.bottom<=a.bottom+1&&r.height>25})}""")
+            page.screenshot(path=str(OUT/f"role-guide-{lang}-{i+1}.png"))
+            if i<2: page.locator("#zz-help-next").click()
+    page.evaluate("ZZLocale.setChoice('en');document.getElementById('help-dialog').close()")
     page.locator("#start").click(timeout=60000)
     page.wait_for_function("['playing','stageComic','stageNumber'].includes(mode)",timeout=120000)
     end=time.monotonic()+100
