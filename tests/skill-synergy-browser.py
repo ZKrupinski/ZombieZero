@@ -103,7 +103,16 @@ with sync_playwright() as pw:
       const before=bankBoss.hp;hit(bankBoss,{x:0,y:-1,bossBank:true},true);const weak=before-bankBoss.hp;
       const next=bankBoss.hp;hit(bankBoss,{x:0,y:-1,bossBank:true},true);const cooldown=next-bankBoss.hp;
       if(Math.abs(weak-normal-Math.min(normal*.5,2))>.00001||Math.abs(cooldown-normal)>.00001)throw Error('Max stacked boss bonus exceeded cap or affected ordinary hit '+JSON.stringify({normal,weak,cooldown}));
-      return {rankCount:Object.keys(ZZProgression.endlessRanks()).length,allRanks:ZZEndlessGrowth.defs.every(d=>ZZProgression.endlessRank(d.id)===d.cap),allPermanent:ZZEndlessGrowth.defs.filter(d=>!d.asset).every(d=>growth(d.id)===5),roles:citizenProfessionStates.filter(r=>citizenProfessionActor(r)).length,roleHitUses:citizenRoleById[7].uses,...maxStack,bossStack:{normal,weak,cooldown},elapsed,ranksUnchanged:startRanks===JSON.stringify(ZZProgression.endlessRanks()),saveUnchanged:startSave===localStorage.getItem('zz-growth-v1'),image};
+      // Rally flat bonus is independent of the max-rank counter multiplier.
+      const rally=ZZRallyUltimate,ball=balls[0];
+      rally.restore({version:1,charge:100});
+      const weapon=rally.onReturn('endless','playing','zero',ball,clock,'#ffcf80');
+      const shot=rally.consume('endless','playing',ball,clock);
+      const beforeRally=bankBoss.hp;
+      hit(bankBoss,{x:0,y:-1,rallyDirect:true,rallyUltimate:shot,bossBank:true},true);
+      const rallyDelta=beforeRally-bankBoss.hp;
+      if(shot!==weapon||!shot||rally.consume('endless','playing',ball,clock)||Math.abs(rallyDelta-normal-shot.profile.bonus)>.00001||rally.snapshot().charge!==0)throw Error('Rally stack not bounded '+JSON.stringify({rallyDelta,normal,shot}));
+      return {rankCount:Object.keys(ZZProgression.endlessRanks()).length,allRanks:ZZEndlessGrowth.defs.every(d=>ZZProgression.endlessRank(d.id)===d.cap),allPermanent:ZZEndlessGrowth.defs.filter(d=>!d.asset).every(d=>growth(d.id)===5),roles:citizenProfessionStates.filter(r=>citizenProfessionActor(r)).length,roleHitUses:citizenRoleById[7].uses,...maxStack,bossStack:{normal,weak,cooldown,rallyDelta},elapsed,ranksUnchanged:startRanks===JSON.stringify(ZZProgression.endlessRanks()),saveUnchanged:startSave===localStorage.getItem('zz-growth-v1'),image};
     }""")
     (OUT/'all-max-stack.png').write_bytes(base64.b64decode(stress.pop('image')))
     assert stress['rankCount']==28 and stress['allRanks'] and stress['allPermanent'] and stress['roles']==18 and stress['roleHitUses']==1,stress

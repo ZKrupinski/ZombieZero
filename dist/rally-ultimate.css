@@ -1,0 +1,15 @@
+/* Rally gauge fits the empty space just below the existing hearts. */
+.machine>.hud>#rally-ultimate-meter{
+ position:absolute;z-index:1;left:calc(10px * var(--ui-scale,1));
+ top:calc(49px * var(--ui-scale,1) + var(--hud-safe-top,0px));
+ width:calc(94px * var(--ui-scale,1));max-width:23%;height:calc(12px * var(--ui-scale,1));
+ box-sizing:border-box;display:flex;align-items:center;gap:calc(3px * var(--ui-scale,1));
+ background:#152936dd;border:1px solid #83b4c37d;padding:1px calc(2px * var(--ui-scale,1));border-radius:2px;
+ color:#ecfbff;pointer-events:none;overflow:hidden;font:700 max(7px,calc(8px * var(--ui-scale,1)))/1 Arial,sans-serif;
+}
+.machine>.hud>#rally-ultimate-meter[hidden]{display:none!important}
+#rally-ultimate-meter>span:first-child{color:#ffe5a2;flex:none}
+#rally-ultimate-meter .rally-charge{min-width:14%;flex:1;height:60%;background:#070e18;overflow:hidden;border-radius:1px}
+#rally-ultimate-fill{display:block;height:100%;width:0}
+#rally-ultimate-value{font-variant-numeric:tabular-nums;flex:none}
+#rally-ultimate-meter[data-ready="1"]{color:#ffe5a2;border-color:#ffe27a;box-shadow:0 0 5px #ffe27a99}

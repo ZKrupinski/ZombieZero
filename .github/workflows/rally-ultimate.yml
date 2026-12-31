@@ -1,0 +1,45 @@
+name: Rally ultimate browser QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/game.js'
+      - 'dist/index.html'
+      - 'dist/rally-ultimate.*'
+      - 'tests/rally-ultimate*'
+      - '.github/workflows/rally-ultimate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rally:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node tools/rebuild-throwables-atlas-v237.cjs
+          node tools/polish-throwables-atlas-v238.cjs
+          python -m pip install 'Pillow>=10,<12' playwright
+          python tools/clean-green-death-fringe-v360.py
+          python tools/clean-death-matte-v455.py
+          python tools/pack-contact-atlas-v457.py
+          python -m playwright install --with-deps chromium
+      - run: |
+          node tests/rally-ultimate.test.cjs
+          python -m http.server 4173 --bind 127.0.0.1 --directory dist >"$RUNNER_TEMP/rally-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4173/ -o /dev/null
+          python tests/rally-ultimate-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rally-ultimate-proof
+          path: rally-ultimate-qa
