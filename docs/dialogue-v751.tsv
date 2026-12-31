@@ -1,0 +1,341 @@
+# pool|event|ko|en|ja
+grandma|critical|떼끼, 이놈!|Take that!|こらっ！
+grandma|critical|아이고, 잘한다!|That's my champ!|おお、上手だね！
+grandma|critical|정신 차려라!|Wake up, you!|目を覚ましな！
+grandma|critical|속이 다 시원해!|What a relief!|すっきりしたよ！
+grandma|critical|한방에 갔네!|One good whack!|一発だね！
+grandma|combo|기운도 좋지!|Full of beans!|元気だねえ！
+grandma|combo|밥값 한다!|Earned dinner!|ご飯の分だ！
+grandma|combo|다 쓸어버려!|Sweep them out!|みんな片付けな！
+grandma|combo|이래야 내 손주지!|My grandkid!|さすがだね！
+grandma|combo|쉬엄쉬엄 해!|Don't wear out!|無理するな！
+grandma|item|밥은 먹었냐?|Had dinner yet?|ご飯食べた？
+grandma|item|이것도 먹어라!|Have some more!|これも食べな！
+grandma|item|잘 챙겨라!|Keep that safe!|大事にしな！
+grandma|item|복덩이 왔네!|Lucky find!|福が来た！
+grandma|item|얼른 주워!|Pick it up!|早く拾いな！
+grandma|boss|이제 김장하자!|Back to cooking!|漬物でも作ろう！
+grandma|boss|집에 가자!|Time to go home!|家に帰ろう！
+grandma|boss|이제 밥 먹자!|Dinner time!|ご飯にしよう！
+grandma|boss|밥상 차려!|Set the table!|食卓の支度！
+grandma|boss|아이고, 살았다!|We're saved!|ああ、助かった！
+grandpa|critical|아직 현역이야!|Still got it!|まだ現役だ！
+grandpa|critical|이 정도는 껌이지!|Easy as pie!|朝飯前だ！
+grandpa|critical|나 때는 말이야!|Back in my day!|わしの頃はな！
+grandpa|critical|제법 하는구먼!|Not bad at all!|やるじゃないか！
+grandpa|critical|잘 맞혔구먼!|Right on target!|見事じゃ！
+grandpa|combo|다 덤벼!|Bring it on!|かかってこい！
+grandpa|combo|이것도 운동이지!|Good exercise!|いい運動だ！
+grandpa|combo|젊은 기운 좋군!|Youthful energy!|若さじゃな！
+grandpa|combo|아직 끄떡없어!|Still standing!|まだまだだ！
+grandpa|combo|차례차례 가세!|One by one!|順番にな！
+grandpa|item|이게 횡재지!|What a windfall!|こりゃ得した！
+grandpa|item|아껴 쓰게!|Use it wisely!|大事に使え！
+grandpa|item|내 몫도 있나?|Any for me?|わしの分は？
+grandpa|item|좋은 물건이군!|Fine equipment!|いい品だ！
+grandpa|item|보물 찾았네!|Found treasure!|宝物だ！
+grandpa|boss|이제 장기 두자!|Chess time!|将棋でも指そう！
+grandpa|boss|점심 먹으러 가세!|Let's get lunch!|昼飯にしよう！
+grandpa|boss|허리 좀 펴자!|Time to stretch!|腰を伸ばそう！
+grandpa|boss|한숨 돌리겠군!|Finally a break!|ひと休みだ！
+grandpa|boss|오늘도 팔팔해!|Fit as a fiddle!|今日も元気だ！
+police|critical|전원 체포!|All arrested!|全員逮捕！
+police|critical|현행범 잡았다!|Caught you!|現行犯だ！
+police|critical|움직이지 마!|Freeze!|動くな！
+police|critical|딱 걸렸어!|Got you!|確保だ！
+police|critical|완벽한 제압!|Suspect down!|制圧成功！
+police|combo|한 놈씩 와!|One at a time!|一人ずつ来い！
+police|combo|줄 서세요!|Single file!|一列に並べ！
+police|combo|수갑이 부족해!|Need more cuffs!|手錠が足りん！
+police|combo|통제 중입니다!|Under control!|制圧中！
+police|combo|새치기 금지!|No cutting in!|割り込み禁止！
+police|item|지원 도착!|Backup arrived!|援護到着！
+police|item|장비 확보!|Gear secured!|装備確保！
+police|item|보급 확인!|Supply confirmed!|補給確認！
+police|item|증거품인가?|Is that evidence?|証拠品か？
+police|item|지원 요청 성공!|Backup secured!|応援確保！
+police|boss|상황 종료!|All clear!|状況終了！
+police|boss|사건 해결!|Case closed!|事件解決！
+police|boss|순찰 끝!|Patrol complete!|巡回終了！
+police|boss|퇴근 좀 하자!|Off duty at last!|やっと退勤！
+police|boss|이상 무!|No further trouble!|異常なし！
+chef|critical|상했잖아!|That one's rotten!|腐ってるぞ！
+chef|critical|주문 취소!|Order canceled!|注文取消！
+chef|critical|한 방에 다졌어!|Finely chopped!|みじん切りだ！
+chef|critical|잘 익었네!|Perfectly cooked!|焼き加減よし！
+chef|critical|위생 불량!|Health code fail!|衛生違反！
+chef|combo|손님, 한 줄로!|Single file, folks!|お客さん、一列に！
+chef|combo|주방 만석!|Kitchen's packed!|厨房は満員！
+chef|combo|연속 주문이네!|Orders piling up!|注文が続く！
+chef|combo|요리 속도 좋아!|Chef's on fire!|手際がいい！
+chef|combo|다 익혀 버려!|Cook 'em all!|全部焼いちまえ！
+chef|item|재료 왔다!|Ingredients in!|食材が来た！
+chef|item|소금 좀 뿌려!|Add some salt!|塩をひと振り！
+chef|item|특제 소스다!|Secret sauce!|特製ソース！
+chef|item|오늘의 특선!|Today's special!|本日のおすすめ！
+chef|item|좋은 재료네!|Fresh ingredients!|いい食材だ！
+chef|boss|식사 끝!|Dinner's over!|お食事終了！
+chef|boss|주방 마감!|Kitchen closed!|厨房終了！
+chef|boss|밥값 내고 가!|Pay the bill!|お会計だ！
+chef|boss|오늘은 휴무야!|Closed for today!|本日休業！
+chef|boss|디저트는 없어요!|No dessert!|デザートなし！
+office|critical|성과 좋습니다!|Great results!|成果良好！
+office|critical|이건 특근수당!|Bonus pay, please!|特勤手当だ！
+office|critical|칼퇴 각이다!|Home on time!|定時で帰れる！
+office|critical|보고 완료!|Report done!|報告完了！
+office|critical|한 건 처리!|Task completed!|一件処理！
+office|combo|업무 속도 최고!|Peak productivity!|仕事が速い！
+office|combo|회의 취소!|Meeting canceled!|会議中止！
+office|combo|줄줄이 처리!|Queue cleared!|次々処理！
+office|combo|월급 올려줘!|Give us a raise!|給料上げて！
+office|combo|오늘 야근 없지?|No overtime?|残業なしだよね？
+office|item|커피 좀 줘!|Coffee, please!|コーヒーくれ！
+office|item|보너스인가요?|Is that a bonus?|ボーナスですか？
+office|item|비품 추가!|More supplies!|備品追加！
+office|item|이건 복지다!|Nice work perk!|福利厚生だ！
+office|item|지원 감사합니다!|Much appreciated!|支援感謝！
+office|boss|퇴근시켜 줘!|Let me clock out!|退勤させて！
+office|boss|사직서 어디 있지?|My notice?|辞表どこだ？
+office|boss|연차 쓸래!|Taking a day off!|有休取る！
+office|boss|저 먼저 갑니다!|I'm heading home!|お先に失礼！
+office|boss|내일도 출근이야?|Work tomorrow?|明日も出勤？
+student|critical|완전 대박!|That was epic!|マジすごい！
+student|critical|게임보다 멋져!|Game, but cooler!|ゲームよりすごい！
+student|critical|저거 실화야?|Was that real?|今の本物？
+student|critical|찍어서 올려야지!|Gotta post that!|動画に上げよ！
+student|critical|치트키 아니야?|Is that a cheat?|チートじゃん！
+student|combo|콤보 시험 만점!|Full combo marks!|コンボ満点！
+student|combo|체육시간이냐?!|Gym class?!|体育の時間？
+student|combo|숙제 끝난 기분!|Homework done!|宿題終わり気分！
+student|combo|선생님도 봤죠?|Teacher, see that?|先生、見た？
+student|combo|기록 갱신!|New high score!|記録更新！
+student|item|내 간식이다!|My snack!|おやつだ！
+student|item|레어템이다!|Rare loot!|レアアイテム！
+student|item|이거 시험에 나와?|On the test?|テストに出る？
+student|item|오, 선물!|Ooh, a gift!|わあ、プレゼント！
+student|item|나도 갖고 싶어!|I want one too!|私も欲しい！
+student|boss|휴교다!|School's out!|休校だ！
+student|boss|급식 먹고 가자!|School lunch time!|給食食べよう！
+student|boss|학원 안 갈래!|No cram school!|塾行かない！
+student|boss|방학시켜 줘!|Make it vacation!|夏休みにして！
+student|boss|숙제는 내일!|Homework later!|宿題は明日！
+man|critical|공 좀 친다!|You've got aim!|いい腕だ！
+man|critical|이게 되네?|That worked?|本当にできた！
+man|critical|한방 제대로!|What a hit!|いい一撃！
+man|critical|별점 다섯 개!|Five stars!|星五つ！
+man|critical|속 시원하다!|So satisfying!|気持ちいい！
+man|combo|나 운동 안 해!|Too much cardio!|運動は苦手だ！
+man|combo|계속 가자!|Keep it up!|その調子！
+man|combo|저쪽도 부탁해!|Over there too!|あっちも頼む！
+man|combo|다리 풀리겠어!|My legs are jelly!|足がガクガク！
+man|combo|한꺼번에 가네!|There they go!|まとめて飛んだ！
+man|item|내 지갑인 줄!|My wallet? Nope!|財布かと思った！
+man|item|나이스 득템!|Nice loot!|ナイスゲット！
+man|item|이거 공짜야?|Is that free?|これタダ？
+man|item|하나 더 부탁!|One more, please!|もう一つ頼む！
+man|item|럭키 찬스!|Lucky break!|ラッキー！
+man|boss|집에 갈래!|I'm going home!|家に帰る！
+man|boss|꿈 아니지?|Not a dream?|夢じゃないよな？
+man|boss|살려줘서 고마워!|Thanks, hero!|助かったよ！
+man|boss|살아서 다행!|Still alive!|生きててよかった！
+man|boss|이제 좀 쉬자!|Let's take a break!|少し休もう！
+woman|critical|어머, 멋져!|Oh, brilliant!|わあ、素敵！
+woman|critical|저거 날아갔어!|There it goes!|飛んでった！
+woman|critical|이건 찍어야 해!|Need a picture!|写真撮らなきゃ！
+woman|critical|진짜 통쾌해!|That felt great!|すっきりした！
+woman|critical|딱 한방이네!|Just one hit!|たった一発！
+woman|combo|가까이 오지 마!|Don't come closer!|近寄らないで！
+woman|combo|줄 서서 와!|Line up!|並んで来て！
+woman|combo|저쪽도 멋지다!|Nice work there!|あっちもすごい！
+woman|combo|말도 안 돼!|Unbelievable!|信じられない！
+woman|combo|내 머리 망했어!|My hair's a mess!|髪がボサボサ！
+woman|item|내 택배인가?|My package?|私の荷物？
+woman|item|선물 고마워!|Thanks for the gift!|プレゼントだ！
+woman|item|좋은 거 왔다!|Something good!|いいの来た！
+woman|item|나도 하나 줘!|One for me!|私にも一つ！
+woman|item|기회다, 잡아!|Grab it now!|今だ、取って！
+woman|boss|오늘 약속 있는데!|I've got plans!|今日予定あるの！
+woman|boss|다신 안 나올래!|I'm staying home!|もう外出しない！
+woman|boss|휴, 끝났다!|Phew, it's over!|ふう、終わった！
+woman|boss|이제 사진 찍자!|Now take a photo!|今なら写真撮れる！
+woman|boss|드디어 안심!|Safe at last!|やっと安心！
+shared|critical|정통으로 맞았다!|Direct hit!|直撃だ！
+shared|critical|깔끔한 한 방!|Clean hit!|きれいな一撃！
+shared|critical|크게 맞았네!|That had to hurt!|痛そう！
+shared|critical|한 번에 뻥!|One big pop!|一発でドカン！
+shared|critical|어우, 세다!|Whoa, powerful!|うわ、強い！
+shared|critical|제대로 터졌다!|That went boom!|派手に決まった！
+shared|critical|날아라 좀비!|Fly, zombie!|飛んでけゾンビ！
+shared|critical|완벽한 타이밍!|Perfect timing!|タイミング完璧！
+shared|critical|명중이다!|Bullseye!|命中！
+shared|critical|이거 실력이지!|That's skill!|実力だね！
+shared|critical|손맛 좋다!|What a smack!|いい手応え！
+shared|critical|한 방 더!|Another hit!|もう一発！
+shared|critical|멋진 반격!|Great counter!|いい反撃！
+shared|critical|우와, 뚜껑!|Whoa, the lid!|うわ、頭のフタ！
+shared|critical|공이 번쩍!|What a flash!|ボールが光った！
+shared|critical|이야, 직격!|Wow, spot on!|おお、直撃！
+shared|critical|기막힌 샷!|Amazing shot!|見事なショット！
+shared|critical|박수 받아라!|Take a bow!|拍手！
+shared|critical|한 방에 끝!|One and done!|一発で終了！
+shared|critical|공이 다 했네!|What a ball!|ボールが大活躍！
+shared|combo|계속 터진다!|Keep popping!|次々ドカン！
+shared|combo|끝까지 가!|All the way!|最後まで行け！
+shared|combo|연속 명중!|Hits in a row!|連続命中！
+shared|combo|리듬 탄다!|In the rhythm!|リズムに乗ってる！
+shared|combo|좀비 줄줄이!|Zombies in a row!|ゾンビが次々！
+shared|combo|멈추지 마!|Don't stop!|止まるな！
+shared|combo|다 쓸어!|Clear them out!|一掃だ！
+shared|combo|콤보 이어가!|Keep the combo!|コンボを続けて！
+shared|combo|한 놈 더!|One more!|もう一体！
+shared|combo|공이 신났어!|That ball's wild!|ボールがノリノリ！
+shared|combo|속도 붙었다!|Picking up speed!|勢いがついた！
+shared|combo|쉬지 않고 팡팡!|Pop, pop, pop!|ポンポンポン！
+shared|combo|물 만났네!|On a roll!|絶好調！
+shared|combo|다 같이 박수!|Everyone, clap!|みんな拍手！
+shared|combo|이대로 밀어!|Keep pushing!|このまま押せ！
+shared|combo|분위기 최고!|What a rush!|盛り上がってる！
+shared|combo|다음 좀비!|Next zombie!|次のゾンビ！
+shared|combo|또 맞았다!|Hit again!|また当たった！
+shared|combo|흐름 좋다!|Great streak!|いい流れ！
+shared|combo|쭉쭉 간다!|Rolling on!|どんどん行け！
+shared|item|보급품이다!|Supplies!|補給品だ！
+shared|item|아이템 도착!|Loot incoming!|アイテム到着！
+shared|item|힘이 솟는다!|More power!|力が湧く！
+shared|item|오, 좋은 거!|Oh, nice one!|お、いいやつ！
+shared|item|선물 도착!|Gift delivered!|プレゼント到着！
+shared|item|기운 충전!|Energy boost!|元気チャージ！
+shared|item|오늘 운 좋네!|Lucky day!|今日はツイてる！
+shared|item|이제 반격이다!|Time to fight back!|反撃だ！
+shared|item|기회 놓치지 마!|Don't miss this!|チャンスだ！
+shared|item|아껴서 쓰자!|Make it count!|うまく使おう！
+shared|item|지원 고마워!|Thanks, backup!|援護ありがとう！
+shared|item|파워 충전!|Power up!|パワー充電！
+shared|item|좋은 타이밍!|Right on time!|いいタイミング！
+shared|item|득템 성공!|Loot secured!|アイテム確保！
+shared|item|이게 필요했어!|Just what I need!|これが欲しかった！
+shared|item|더 강해졌다!|Stronger now!|強くなった！
+shared|item|쓸 만하겠어!|That'll help!|役に立ちそう！
+shared|item|이번엔 우리 차례!|Our turn now!|今度はこっちの番！
+shared|item|대형 찬스!|Big chance!|大チャンス！
+shared|item|준비 끝!|Ready to go!|準備完了！
+shared|boss|보스 쓰러졌다!|Boss down!|ボス撃破！
+shared|boss|해냈다!|We did it!|やった！
+shared|boss|우리가 이겼어!|We won!|勝った！
+shared|boss|거인도 별거 없네!|Giant? Easy!|巨体も怖くない！
+shared|boss|다들 무사해?|Everyone okay?|みんな無事？
+shared|boss|한 고비 넘겼다!|Made it through!|一山越えた！
+shared|boss|멋진 마무리!|Great finish!|見事な決着！
+shared|boss|드디어 잡았네!|Finally got it!|ついに倒した！
+shared|boss|큰 놈 끝!|Big guy down!|大物撃破！
+shared|boss|이제 숨 좀 쉬자!|Breathe at last!|やっと息つける！
+shared|boss|좀비도 놀랐겠다!|Zombies gasped!|ゾンビもびっくり！
+shared|boss|우와, 이겼다!|Wow, victory!|わあ、勝った！
+shared|boss|환호 준비!|Let's cheer!|歓声の準備！
+shared|boss|오늘의 영웅!|Hero of the day!|今日のヒーロー！
+shared|boss|저 큰 게 쓰러져!|Big guy fell!|あの巨体が倒れた！
+shared|boss|막아냈어!|We held them off!|守り切った！
+shared|boss|보스 안녕!|Bye, boss!|ボス、バイバイ！
+shared|boss|집에 갈 수 있겠다!|We can go home!|家に帰れそう！
+shared|boss|무서웠다, 휴!|Scary! Phew!|怖かった、ふう！
+shared|boss|다음도 부탁해!|Next one, too!|次も頼んだ！
+joke|stage|좀비가 모기에 물렸다. 모기가 토했다.|A mosquito bit a zombie. It threw up.|ゾンビを刺した蚊が吐いた。
+joke|stage|좀비가 샤워했다. 물이 먼저 도망갔다.|A zombie showered. The water ran away.|ゾンビがシャワー。水が逃げた。
+joke|stage|좀비가 운동화 끈을 묶었다. 두 발을 같이.|A zombie tied its shoes. Together.|ゾンビが靴ひもを結んだ。両足まとめて。
+joke|stage|좀비가 머리를 식혔다. 뚜껑을 열고.|A zombie cooled off. Lid open.|ゾンビが頭を冷やす。フタを開けて。
+joke|stage|좀비가 뇌를 꺼내 놨다. 깜빡할까 봐.|A zombie took its brain out. So it wouldn't forget.|ゾンビが脳を取り出した。忘れないように。
+joke|stage|좀비가 셀카를 찍었다. 얼굴 인식 실패.|A zombie took a selfie. Face not found.|ゾンビが自撮り。顔認識失敗。
+joke|stage|좀비가 향수를 뿌렸다. 향수가 기절했다.|A zombie wore perfume. The perfume fainted.|ゾンビが香水をつけた。香水が気絶した。
+joke|stage|좀비가 잠깐 누웠다. 장례식이 시작됐다.|A zombie took a nap. A funeral began.|ゾンビが昼寝。葬式が始まった。
+joke|stage|좀비가 헬스장에 갔다. 근육 대신 팔이 빠졌다.|A zombie hit the gym. Its arm fell off.|ゾンビがジムへ。筋肉より先に腕が取れた。
+joke|stage|좀비가 이발했다. 머리 전체가 없어졌다.|A zombie got a haircut. Lost the whole head.|ゾンビが散髪。頭ごとなくなった。
+joke|stage|좀비가 우산을 폈다. 바람에 뚜껑이 날았다.|A zombie opened an umbrella. Its lid flew away.|ゾンビが傘を開いた。フタも飛んだ。
+joke|stage|좀비가 수영장에 갔다. 수영장이 비었다.|A zombie went swimming. The pool emptied.|ゾンビがプールへ。全員上がった。
+joke|stage|좀비 구두집: 한 켤레요? 왼발만 두 개 주세요.|Shoe shop: One pair? Two left shoes, please.|靴屋で「一足？左足用を二つください」
+joke|stage|좀비의 윙크? 눈이 부어서 안 떠진다.|A zombie winked? No, its eye was swollen.|ゾンビのウインク？腫れて開かないだけ。
+joke|stage|좀비가 달리기 1등! 다른 선수는 도망 중.|A zombie won the race. Everyone else fled.|ゾンビが徒競走で一位。他は逃走中。
+joke|stage|좀비가 청소를 했다. 본인도 쓰레기통에 넣었다.|A zombie tidied up. Put itself in the bin.|ゾンビが掃除。自分もゴミ箱へ。
+joke|stage|시계 좀비: 제시간에 출근했어요. 어제 시간인데.|Clock zombie: I'm on time. For yesterday.|時計ゾンビ「時間通りです。昨日の」
+joke|stage|좀비에게 악수를 청했다. 손만 받았다.|I shook a zombie's hand. It kept coming off.|ゾンビと握手。手だけもらった。
+joke|stage|좀비가 다이어트했다. 몸무게보다 팔이 줄었다.|A zombie dieted. Lost an arm, not weight.|ゾンビがダイエット。体重より腕が減った。
+joke|stage|좀비가 마스크를 썼다. 이제 본인도 냄새를 맡는다.|A zombie wore a mask. Now it smells itself.|ゾンビがマスク。自分の臭いに気づいた。
+joke|stage|좀비가 버스에 탔다. 전원 다음 정류장에 내렸다.|A zombie boarded a bus. Everyone got off.|ゾンビがバスに乗った。全員次で降りた。
+joke|stage|좀비가 지하철을 탔다. 빈 좌석이 생겼다.|A zombie got on the subway. Seats opened up.|ゾンビが電車に乗った。席が空いた。
+joke|stage|좀비가 택시를 잡았다. 기사가 더 빨랐다.|A zombie hailed a cab. The driver was faster.|ゾンビがタクシーを止めた。運転手が逃げた。
+joke|stage|좀비가 엘리베이터를 탔다. 비상벨이 울렸다.|A zombie took the lift. The alarm went off.|ゾンビがエレベーターへ。非常ベルが鳴った。
+joke|stage|드럼통 좀비: 다섯 번 맞으면 공연료 주세요.|Drum zombie: Five hits? Pay me for the show.|ドラム缶ゾンビ「5発なら出演料ください」
+joke|stage|좀비가 회식에 갔다. 모두 갑자기 금주했다.|A zombie joined dinner. Everyone quit drinking.|ゾンビが飲み会へ。全員禁酒した。
+joke|stage|좀비가 회사에 갔다. 사장도 재택근무를 했다.|A zombie came to work. Even the boss went remote.|ゾンビが出社。社長も在宅勤務。
+joke|stage|좀비가 면접을 봤다. 죽도록 일하겠다고 했다.|A zombie got an interview. Devoted beyond death.|ゾンビが面接。死ぬ気で働くと言った。
+joke|stage|좀비가 연차를 냈다. 사유: 유통기한.|A zombie asked for leave. Reason: expired.|ゾンビが有休申請。理由は賞味期限。
+joke|stage|좀비가 엽서를 보냈다. 우체부가 반송했다.|A zombie mailed a postcard. Return to sender!|ゾンビがはがきを送った。差出人に返送。
+joke|stage|좀비가 책을 샀다. 표지만 읽고 머리에 꽂았다.|A zombie bought a book. Filed it in its head.|ゾンビが本を買った。頭にしまい込んだ。
+joke|stage|좀비가 숙제를 했다. 뇌를 집에 두고 왔다.|A zombie did homework. Left its brain at home.|ゾンビが宿題。脳を家に忘れた。
+joke|stage|좀비가 시험을 봤다. 머릿속이 정말 비었다.|A zombie took a test. Its mind was literally blank.|ゾンビが試験。頭の中は本当に空っぽ。
+joke|stage|좀비가 일기를 썼다. 매일 똑같이 '으어'.|A zombie kept a diary. Every day: 'Uuugh.'|ゾンビの日記。毎日「ううう」。
+joke|stage|좀비가 졸업했다. 아직 교실에 서 있다.|A zombie graduated. Still standing in class.|ゾンビが卒業。まだ教室に立っている。
+joke|stage|좀비가 노래방에 갔다. 마이크가 꺼졌다.|A zombie sang karaoke. The mic switched off.|ゾンビがカラオケへ。マイクが切れた。
+joke|stage|좀비가 영화관에 갔다. 관객 모두 공포 체험.|A zombie went to a movie. Free horror show.|ゾンビが映画館へ。全員ホラー体験。
+joke|stage|좀비가 유령의 집에 갔다. 유령이 사직했다.|A zombie visited a haunted house. Ghosts quit.|ゾンビがお化け屋敷へ。お化けが辞職。
+joke|stage|쓰레기통 좀비: 입 벌렸더니 분리수거를 하네.|Trash can zombie: I opened up. They sorted recycling.|ゴミ箱ゾンビ「口を開けたら分別された」
+joke|stage|생수병 좀비: 얼음은 빼 주세요. 추워요.|Bottle zombie: No ice, please. I'm cold.|ペットボトルゾンビ「氷抜きで。寒いです」
+joke|stage|좀비가 빵을 샀다. 빵부터 곰팡이가 폈다.|A zombie bought bread. It instantly went moldy.|ゾンビがパンを買った。すぐカビが生えた。
+joke|stage|우산 좀비: 비는 막아도 공은 못 막아요.|Umbrella zombie: Rain, yes. Balls, no.|傘ゾンビ「雨は防げる。ボールは無理」
+joke|stage|좀비가 고추를 먹었다. 눈에서 연기가 났다.|A zombie ate a chili. Smoke came from its eyes.|ゾンビが唐辛子を食べた。目から煙。
+joke|stage|좀비가 커피를 마셨다. 그래도 멍했다.|A zombie drank coffee. Still spaced out.|ゾンビがコーヒーを飲んだ。まだぼんやり。
+joke|stage|좀비가 레몬을 먹었다. 레몬이 인상을 썼다.|A zombie ate a lemon. The lemon made a face.|ゾンビがレモンを食べた。レモンが顔をしかめた。
+joke|stage|좀비가 요리했다. 냉장고가 문을 잠갔다.|A zombie cooked. The fridge locked itself.|ゾンビが料理。冷蔵庫が鍵をかけた。
+joke|stage|좀비가 김치찌개를 끓였다. 김치가 탈출했다.|A zombie made stew. The kimchi escaped.|ゾンビがキムチ鍋。キムチが脱走した。
+joke|stage|좀비가 배달 앱을 켰다. 가게가 전부 닫혔다.|A zombie opened a delivery app. Every shop closed.|ゾンビが出前アプリ。全店閉店。
+joke|stage|좀비가 케이크를 샀다. 초가 먼저 꺼졌다.|A zombie bought cake. The candles gave up.|ゾンビがケーキを買った。ろうそくが先に消えた。
+joke|stage|바나나 좀비: 밟지 마! 나도 미끄러워!|Banana zombie: Don't step on me! I slip too!|バナナゾンビ「踏まないで！僕も滑る！」
+joke|stage|큰 좀비: 단체 사진 찍자. 전부 내 뒤로 숨어!|Big zombie: Group photo! Everyone hide behind me!|ビッグゾンビ「集合写真だ。みんな後ろへ！」
+joke|stage|좀비가 치과에 갔다. 이빨보다 뚜껑을 고쳤다.|A zombie saw a dentist. Its lid got fixed instead.|ゾンビが歯医者へ。歯よりフタを修理。
+joke|stage|좀비가 안과에 갔다. 눈이 먼저 나왔다.|A zombie went to the eye doctor. Its eyes popped out.|ゾンビが眼科へ。目が先に飛び出た。
+joke|stage|좀비가 의사에게 갔다. 의사가 휴가를 냈다.|A zombie visited a doctor. The doctor took leave.|ゾンビが病院へ。医者が休暇を取った。
+joke|stage|냉장고 좀비: 문 닫아! 뇌가 녹잖아.|Fridge zombie: Shut the door! My brain's melting.|冷蔵庫ゾンビ「閉めて！脳が溶ける！」
+joke|stage|좀비가 물리치료를 받았다. 조립 설명서가 필요했다.|A zombie got therapy. Needed assembly instructions.|ゾンビがリハビリ。組立説明書が必要。
+joke|stage|좀비가 건강검진을 받았다. 결과: 이미 늦음.|A zombie got a checkup. Result: too late.|ゾンビが健康診断。結果は手遅れ。
+joke|stage|좀비가 약국에 갔다. 약사가 방부제를 건넸다.|A zombie went to a pharmacy. Got preservatives.|ゾンビが薬局へ。防腐剤を渡された。
+joke|stage|좀비가 체조했다. 관절이 박수를 쳤다.|A zombie did aerobics. Its joints applauded.|ゾンビが体操。関節が拍手した。
+joke|stage|좀비가 뇌 운동을 했다. 뇌가 따로 뛰었다.|A zombie trained its brain. The brain ran solo.|ゾンビが脳トレ。脳だけ走った。
+joke|stage|좀비가 축구를 했다. 머리를 공으로 찼다.|A zombie played soccer. Kicked its own head.|ゾンビがサッカー。自分の頭を蹴った。
+joke|stage|좀비가 테니스를 쳤다. 라켓이 먼저 기절했다.|A zombie played tennis. The racket fainted.|ゾンビがテニス。ラケットが先に気絶。
+joke|stage|좀비가 농구를 했다. 공 대신 뇌를 던졌다.|A zombie played basketball. Threw its brain instead.|ゾンビがバスケ。ボールの代わりに脳を投げた。
+joke|stage|좀비가 볼링을 했다. 핀보다 먼저 넘어졌다.|A zombie went bowling. Fell before the pins.|ゾンビがボウリング。ピンより先に倒れた。
+joke|stage|좀비가 골프를 쳤다. 자기 뚜껑이 홀인원.|A zombie played golf. Its lid scored a hole-in-one.|ゾンビがゴルフ。頭のフタがホールインワン。
+joke|stage|좀비가 야구를 했다. 포수가 도망갔다.|A zombie played baseball. The catcher fled.|ゾンビが野球。キャッチャーが逃げた。
+joke|stage|좀비가 줄넘기를 했다. 줄이 팔을 데려갔다.|A zombie jumped rope. The rope took its arm.|ゾンビが縄跳び。縄が腕を連れていった。
+joke|stage|좀비가 높이뛰기를 했다. 뇌만 기록을 세웠다.|A zombie tried high jump. Only its brain set a record.|ゾンビが走り高跳び。脳だけ新記録。
+joke|stage|좀비가 응원했다. 손이 관중석에 떨어졌다.|A zombie clapped. Its hand landed in the stands.|ゾンビが応援。手が客席に落ちた。
+joke|stage|좀비가 심판을 봤다. 휘슬이 목에 걸렸다.|A zombie refereed. The whistle got stuck.|ゾンビが審判。笛が喉に引っかかった。
+joke|stage|나무 상자 좀비: 열지 마! 나 아직 생각 중이야.|Crate zombie: Don't open me! I'm thinking.|木箱ゾンビ「開けるな！考え中だ」
+joke|stage|좀비가 문을 두드렸다. 손이 문 앞에 남았다.|A zombie knocked. Its hand stayed at the door.|ゾンビがノック。手だけ玄関に残った。
+joke|stage|좀비가 녹색 신호에 손을 흔들었다. 가족인 줄.|A zombie waved at a green light. Thought it was family.|ゾンビが青信号に手を振る。家族だと思った。
+joke|stage|사진사: 웃으세요. 좀비: 뚜껑만 웃었다.|Photographer: Smile! Only the zombie's lid did.|写真屋「笑って！」フタだけにっこり。
+joke|stage|좀비가 우편함에 머리를 넣었다. 뇌가 배달됐다.|A zombie leaned into a mailbox. Its brain got posted.|ゾンビがポストに頭を入れた。脳が郵送された。
+joke|stage|좀비가 안경을 샀다. 뇌가 어디 있는지 안 보였다.|A zombie bought glasses. Still couldn't find its brain.|ゾンビが眼鏡を買った。脳は見つからない。
+joke|stage|좀비가 모자를 썼다. 모자랑 뚜껑이 같이 날았다.|A zombie wore a hat. Hat and lid flew off.|ゾンビが帽子をかぶった。フタごと飛んだ。
+joke|stage|좀비가 운동장을 돌았다. 마지막에 길을 물었다.|A zombie ran a lap. Asked for directions.|ゾンビが校庭を一周。帰り道を聞いた。
+joke|stage|좀비가 경찰서를 갔다. 스스로 수갑을 찼다.|A zombie visited the station. Cuffed itself.|ゾンビが警察署へ。自分で手錠をかけた。
+joke|stage|좀비가 머리를 찾는다. 옆 좀비가 반찬통으로 쓴다.|A zombie lost its lid. A friend uses it as a lunchbox.|ゾンビがフタを探す。仲間が弁当箱にしていた。
+joke|stage|좀비가 게임을 시작했다. 본인이 적이었다.|A zombie started a game. It was the enemy.|ゾンビがゲーム開始。自分が敵だった。
+joke|stage|좀비가 숨바꼭질했다. 냄새가 먼저 들켰다.|A zombie played hide-and-seek. Its smell gave it away.|ゾンビがかくれんぼ。臭いでバレた。
+joke|stage|좀비가 가위바위보를 했다. 손이 떨어져 졌다.|A zombie played rock-paper-scissors. Lost its hand.|ゾンビがじゃんけん。手が取れて負けた。
+joke|stage|좀비가 퍼즐을 맞췄다. 마지막 조각은 뚜껑.|A zombie solved a puzzle. Final piece: its lid.|ゾンビがパズル。最後のピースは頭のフタ。
+joke|stage|좀비가 춤을 췄다. 관절이 먼저 박자를 탔다.|A zombie danced. Its joints kept the beat.|ゾンビがダンス。関節がリズムを刻んだ。
+joke|stage|좀비가 오락실에 갔다. 기계도 게임 오버.|A zombie entered an arcade. Machines said GAME OVER.|ゾンビがゲーセンへ。筐体もゲームオーバー。
+joke|stage|좀비가 인형뽑기를 했다. 본인이 잡혔다.|A zombie played the claw machine. Got picked up.|ゾンビがクレーンゲーム。自分が取られた。
+joke|stage|좀비가 일등상을 받았다. 상품은 새 뚜껑.|A zombie won first prize. A brand-new lid.|ゾンビが一等賞。賞品は新品のフタ。
+joke|stage|좀비가 큐브를 돌렸다. 머리도 같이 돌아갔다.|A zombie twisted a cube. Its head turned too.|ゾンビがキューブを回した。頭も回った。
+joke|stage|좀비가 로또를 샀다. 번호를 기억 못 했다.|A zombie bought a lottery ticket. Forgot the numbers.|ゾンビが宝くじを購入。番号を忘れた。
+joke|stage|좀비가 여행을 갔다. 가방 대신 머리를 들었다.|A zombie went traveling. Carried its head as luggage.|ゾンビが旅行。バッグの代わりに頭を持った。
+joke|stage|타이어 좀비: 굴러가다 집을 지나쳤어요.|Tire zombie: I rolled right past my house.|タイヤゾンビ「転がりすぎて家を通り過ぎた」
+joke|stage|좀비가 산에 갔다. 곰이 하산했다.|A zombie went hiking. The bear came down.|ゾンビが山へ。熊が下山した。
+joke|stage|좀비가 캠핑했다. 모기가 텐트를 떠났다.|A zombie went camping. Mosquitoes left the tent.|ゾンビがキャンプ。蚊がテントから逃げた。
+joke|stage|좀비가 눈사람을 만들었다. 눈사람이 녹자 도망쳤다.|A zombie made a snowman. Fled when it melted.|ゾンビが雪だるまを作った。溶けたら逃げた。
+joke|stage|선풍기 좀비: 시원하지? 나도 날아갈 것 같아.|Fan zombie: Nice breeze! I'm about to take off.|扇風機ゾンビ「涼しい？飛んでいきそうだ」
+joke|stage|검은 봉투 좀비: 잠깐, 그건 내 허리띠야!|Black bag zombie: Wait, that's my belt!|黒い袋ゾンビ「待て、それはベルトだ！」
+joke|stage|좀비가 이불을 덮었다. 뇌만 밖에 나왔다.|A zombie pulled up a blanket. Its brain peeked out.|ゾンビが布団をかぶった。脳だけ出ていた。
+joke|stage|좀비가 꿈을 꿨다. 꿈속에서도 멍했다.|A zombie dreamed. Zoned out even there.|ゾンビが夢を見た。夢でもぼんやり。
+joke|stage|좀비가 출석을 불렀다. 뇌 하나가 지각했다.|A zombie called roll. One brain was late.|ゾンビが点呼。脳が一つ遅刻した。

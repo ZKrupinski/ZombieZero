@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "renewal v750; desktop window scale and uniform lobby UI",
+  "status": "renewal v751; localized citizen reactions and stage jokes",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v750",
-  "release_date": "2026-12-30"
+  "release_version": "v751",
+  "release_date": "2026-12-31"
 }
