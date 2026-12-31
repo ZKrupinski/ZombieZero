@@ -63,6 +63,12 @@ with sync_playwright() as pw:
         page.wait_for_function("mode==='menu'&&window.ZZScreenFX?.phase()==='idle'",timeout=30000)
         assert page.evaluate("()=>Object.values(ZZEndlessGrowth.snapshot().levels).every(l=>l===0)")
         page.locator('#endless').click(timeout=30000)
+        # Checkpoints deliberately require an explicit fresh-run decision now.
+        checkpoint=page.locator('#zz-checkpoint-dialog')
+        checkpoint.wait_for(timeout=15000)
+        expected={'ko':'새 게임','en':'NEW GAME','ja':'ニューゲーム'}
+        assert checkpoint.locator('button').nth(1).inner_text()==expected[lang]
+        checkpoint.locator('button').nth(1).click()
         page.wait_for_function("runMode==='endless'&&mode==='playing'&&wave===51&&!waitingForStart&&window.ZZScreenFX?.phase()==='idle'",timeout=120000)
         assert page.evaluate("()=>fortress.getWallCount()===0&&Object.values(ZZEndlessGrowth.snapshot().levels).every(l=>l===0)")
         assert not errors,errors
