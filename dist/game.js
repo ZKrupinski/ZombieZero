@@ -1611,6 +1611,7 @@ function nextBossArtLoading(nextWave){
    sprites.cache?.[form-2]?.loading===true;
 }
 function rack(){
+ if(typeof resetCitizenProfessionSupport==='function')resetCitizenProfessionSupport();
  if(typeof resetLunaCitizenHurt==='function')resetLunaCitizenHurt();
  if(typeof riotHitCount!=='undefined')riotHitCount=0;
  yukiReadyAt=-Infinity;yukiBoostUntil=-Infinity;
@@ -6201,7 +6202,7 @@ drawKillCombo();drawBarrelBlasts();
  };luminous(()=>paintRallySparks(),()=>paintRallySparks(true));}
  
 drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true));if(trashContactFX.length)captureBloom(()=>drawContactFX(.26,trashContactFX,null,true));if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());drawEffectLightSpills();// Badges are above Bloom and shield, but citizen dialogue must be the front layer.
-drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();g.restore();drawDanger();drawOutcome();
+drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();if(typeof drawCitizenProfessionCue==='function')drawCitizenProfessionCue();g.restore();drawDanger();drawOutcome();
  drawStageIntro();
  if(runMode!=='endless'&&(mode==='clearing'||mode==='paused'&&resumeMode==='clearing'))drawClear();
 }
@@ -6378,7 +6379,7 @@ function tryCitizenGuard(p){
  if(!p?.alive)return false;
  if((p.guardUntil||0)>clock)return true;
  const rank=growth('citizenArmor');
- if(rank<=0||p.guardSpent||Math.random()>=rank*.2)return false;
+ if(rank<=0||p.guardSpent||Math.random()>=rank*.2)return typeof tryCitizenProfessionCover==='function'&&tryCitizenProfessionCover(p);
  p.guardSpent=true;p.guardUntil=clock+.6;p.supportTime=.46;
  effect(p.x,p.y-16,'#b4f7aa',34);burst(p.x,p.y-16,'#b4f7aa',7);
  sfx('shield');feedback('shield');return true;
@@ -6716,6 +6717,107 @@ const CITIZEN_PERSONAL_REACTIONS={"grandma":{"critical":["떼끼, 이놈!","아�
 // 0 office, 1 schoolgirl, 9 grandfather, 13 chef, 15 grandmother, 16 officer.
 // Other visible adults/young citizens use neutral everyday reactions.
 const CITIZEN_REACTION_ROLES=['office','student','man','man','woman','woman','woman','man','man','grandpa','man','man','woman','chef','woman','grandma','police','man'];
+
+// Profession support is a tiny stage-local layer over the approved 18-citizen cast.
+// IDs are the established artwork/dialogue roles, not the old 8-voxel fallback.
+// Only combat time after a serve charges skills. A missing profession keeps
+// its existing charge but can't spend it until that identity returns alive.
+const CITIZEN_PROFESSION_RULES=[
+ {role:'office',id:0,seconds:18,cap:2,color:'#a4defb',labels:['회사원 방어!','OFFICE COVER','会社員 ガード']},
+ {role:'chef',id:13,seconds:16,cap:3,color:'#a5f2b1',labels:['셰프 해독 -15','CHEF DETOX -15','シェフ 解毒 -15']},
+ {role:'grandma',id:15,seconds:26,cap:1,color:'#ffbcda',labels:['할머니 복귀 +1','BACKUP +1','おばあちゃん 復帰 +1']},
+ {role:'police',id:16,seconds:14,cap:3,color:'#ffd37b',labels:['경찰 강투!','POWER TOSS','警官 強投']}
+];
+const citizenProfessionStates=CITIZEN_PROFESSION_RULES.map(rule=>({rule,charge:0,uses:0}));
+let citizenProfessionCue=null;
+function resetCitizenProfessionSupport(){
+ for(const p of citizenProfessionStates){p.charge=0;p.uses=0}
+ citizenProfessionCue=null;
+}
+function citizenProfessionActive(){
+ return mode==='playing'&&(runMode==='campaign'||runMode==='mini'||runMode==='fortress'||runMode==='endless')&&
+  balls.length>0&&!balls[0]?.held&&foes.length>0;
+}
+function citizenProfessionActor(state){
+ const cast=window.ZZCitizenCast18,id=state.rule.id;
+ // If identity art is unavailable, don't silently assign a skill to the
+ // unrelated procedural fallback. An exact preview still identifies it.
+ if(!cast?.sheets?.[id]&&!cast?.preview)return null;
+ for(const p of citizens)if(p.alive&&p.identity===id)return p;
+ return null;
+}
+function citizenProfessionReady(state){
+ return citizenProfessionActive()&&state.uses<state.rule.cap&&
+  state.charge>=state.rule.seconds?citizenProfessionActor(state):null;
+}
+function useCitizenProfession(state,actor){
+ state.charge=0;state.uses++;actor.supportTime=Math.max(actor.supportTime||0,.62);
+ citizenProfessionCue={actor,rule:state.rule,life:1.1};
+}
+function updateCitizenProfessions(dt){
+ if(mode==='clearing'){citizenProfessionCue=null;return}
+ if(mode!=='playing')return;
+ if(citizenProfessionCue){
+  citizenProfessionCue.life-=dt;
+  if(citizenProfessionCue.life<=0)citizenProfessionCue=null;
+ }
+ if(!citizenProfessionActive())return;
+ for(const state of citizenProfessionStates){
+  if(state.uses>=state.rule.cap||!citizenProfessionActor(state))continue;
+  state.charge=Math.min(state.rule.seconds,state.charge+dt);
+ }
+ const chef=citizenProfessionStates[1],cook=citizenProfessionReady(chef);
+ // Preserve the existing poison resistance, decay and full groggy recovery.
+ // Detox is useful on a low bar but doesn't break an existing stun.
+ if(cook&&groggyTime<=0&&poison>=15){
+  poison=Math.max(0,poison-15);useCitizenProfession(chef,cook);sfx('item');
+ }
+ const backup=citizenProfessionStates[2],grandma=citizenProfessionReady(backup);
+ if(grandma){
+  const lost=citizens.filter(p=>!p.alive&&p.absent>=12).sort((a,b)=>(b.absent||0)-(a.absent||0))[0];
+  if(lost&&assignReturningCitizenIdentity(lost)){
+   lost.alive=true;lost.dying=0;lost.absent=0;lost.returning=1.1;
+   lost.shooting=0;lost.supportTime=0;lost.guardSpent=false;lost.guardUntil=0;
+   cheerTime=Math.max(cheerTime,1.4);useCitizenProfession(backup,grandma);
+   sfx('return');feedback('rescue');
+  }
+ }
+}
+function tryCitizenProfessionCover(p){
+ const state=citizenProfessionStates[0],actor=citizenProfessionReady(state);
+ if(!p?.alive||!actor)return false;
+ // A separate, bounded rescue charge, used only when existing armor did
+ // not protect the incoming contact. Never consumes the permanent armor.
+ useCitizenProfession(state,actor);p.guardUntil=clock+.35;p.supportTime=.46;
+ sfx('shield');feedback('shield');return true;
+}
+function citizenProfessionThrow(){
+ const state=citizenProfessionStates[3],actor=citizenProfessionReady(state);
+ if(!actor)return null;
+ // The existing single throw gets the bonus; never create extra projectiles.
+ // Choose the leading enemy at launch and respect normal in-flight misses.
+ let target=null;
+ for(const z of foes)if(z.hp>0&&(!target||z.y+z.h>target.y+target.h))target=z;
+ if(!target)return null;
+ useCitizenProfession(state,actor);return {actor,target,bonus:.75};
+}
+function drawCitizenProfessionCue(){
+ const q=citizenProfessionCue;
+ if(!q||q.life<=0||mode!=='playing')return;
+ // A single compact, non-additive cue remains legible in FX LIGHT.
+ const lang=window.ZZLocale?.language;
+ const text=q.rule.labels[lang==='ko'||!lang?0:lang==='ja'?2:1];
+ const x=clamp(q.actor.x,79,W-79),y=H-102;
+ const left=x<car?x-75:x+75;
+ const cx=Math.abs(x-car)<90&&left>=79&&left<=W-79?left:x;
+ g.save();
+ g.globalAlpha=Math.min(1,q.life/.25);
+ g.fillStyle='rgba(13,24,35,.84)';g.fillRect(cx-70,y-11,140,18);
+ g.fillStyle=q.rule.color;g.fillRect(cx-70,y-11,3,18);
+ g.font='bold 11px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
+ g.fillText(text,cx+2,y-2,132);g.restore();
+}
+
 let recentCitizenReactions=[],lastReactionCitizen=null;
 function citizenReactionRole(p){
  const id=p.identity,cast=typeof window!=='undefined'?window.ZZCitizenCast18:null;
@@ -7292,15 +7394,15 @@ function drawBossTrashShots(){
  }
  if(spitBloomDraws.length)captureBloom(drawSpitBloom);
 }
-function updateCrowd(dt){updateBubbles(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,1.4375);globalThis.ZZAudioCue?.('trashHit',j.tx,.82);const citizenCrit=Math.random()<growth('citizenCrit')*.03;
- const citizenDamage=(.25+growth('citizenPower')*.05)*(citizenCrit?3:1);
+function updateCrowd(dt){updateBubbles(dt);if(typeof updateCitizenProfessions==='function')updateCitizenProfessions(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,1.4375);globalThis.ZZAudioCue?.('trashHit',j.tx,.82);const citizenCrit=Math.random()<growth('citizenCrit')*.03;
+ const citizenDamage=(.25+growth('citizenPower')*.05)*(citizenCrit?3:1)+(j.professionBonus||0);
  damage(j.target,citizenDamage,true);
  if(citizenCrit){effect(j.tx,j.ty,'#fff5ad',31);burst(j.tx,j.ty,'#ffe899',7);sfx('hit');feedback('critical')}else feedback('junkHit');
  if(j.target.hp>0&&!(j.target.trashStopUntil>clock)){
   j.target.trashStopUntil=clock+.08;
   j.target.hitHold=Math.max(j.target.hitHold||0,.08);
  }
- if(mode!=='playing')return}else{queueContact(trashContactFX,j.tx,j.ty,0,1,'ground','world');globalThis.ZZAudioCue?.('trashBreak',j.tx,.71);feedback('junkGround')}}else i++}if(balls[0]?.held||!foes.length)return;crowdTimer-=dt;if(crowdTimer<=0){crowdTimer=3.5+Math.random()*2;const alive=citizens.filter(p=>p.alive);if(!alive.length)return;let citizen=alive[Math.floor(Math.random()*alive.length)],target=foes[Math.floor(Math.random()*foes.length)];junk.push({sx:citizen.x,sy:citizen.y-15,tx:target.x+target.w/2,ty:target.y+target.h/2,target,t:0,duration:1.4,kind:nextThrowableKind()});citizen.supportTime=.62;cheerTime=1.4;globalThis.ZZAudioCue?.('trashThrow',citizen.x,.74)}}
+ if(mode!=='playing')return}else{queueContact(trashContactFX,j.tx,j.ty,0,1,'ground','world');globalThis.ZZAudioCue?.('trashBreak',j.tx,.71);feedback('junkGround')}}else i++}if(balls[0]?.held||!foes.length)return;crowdTimer-=dt;if(crowdTimer<=0){crowdTimer=3.5+Math.random()*2;const alive=citizens.filter(p=>p.alive);if(!alive.length)return;let citizen=alive[Math.floor(Math.random()*alive.length)],target=foes[Math.floor(Math.random()*foes.length)];const profession=typeof citizenProfessionThrow==='function'?citizenProfessionThrow():null;if(profession){citizen=profession.actor;target=profession.target}junk.push({sx:citizen.x,sy:citizen.y-15,tx:target.x+target.w/2,ty:target.y+target.h/2,target,t:0,duration:1.4,kind:nextThrowableKind(),professionBonus:profession?.bonus||0});citizen.supportTime=.62;cheerTime=1.4;globalThis.ZZAudioCue?.('trashThrow',citizen.x,.74)}}
 // 8 distinct approved citizens × 4 frames each. Two separate alpha PNG
 // atlases share a fixed 128×128 cell grid: cheer vs counterattack/sacrifice.
 // Keep the old procedural artwork only as a non-blocking loading fallback.
