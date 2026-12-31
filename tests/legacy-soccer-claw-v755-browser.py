@@ -79,13 +79,14 @@ def soccer_classic(browser):
         assert target in src
         src=src.replace(target,'const pair=[4,5];',1)
         diag="""
-        window.__classicSoccerQA=()=>({hasMatch,playing,phase:state.phase,clubs:state.clubs,canvasVisible:root.dataset.socVisible==='true',draws:window.__classicDraws});
+        window.__classicSoccerQA=()=>({hasMatch,playing,paused,phase:state.phase,clubs:state.clubs,canvasVisible:root.dataset.socVisible==='true',draws:window.__classicDraws});
         window.__classicSoccerAll=async()=>{const results=[];
           for(let k=4;k<=10;k++){const id=S.clubFor(k).asset,im=clubImage(k);await matchImage(im);
             g.save();g.translate(60+(k-4)*80,200);drawClubZombie(state.z[0],k,id,0,state.time);g.restore();
             results.push({id,url:im.src,dimensions:[im.naturalWidth,im.naturalHeight],draws:window.__classicDraws[id+'.webp']||0});
           }return results;
         };
+        window.__classicSoccerRetryProbe=async()=>{const im=art('assets/ip/v2/wooden_crate.png');im.src=ZZLegacyIllustrative.route('assets/ip/v2/wooden_crate.png')+'&qaProbe='+Date.now();await matchImage(im);return {url:im.src,width:im.naturalWidth,height:im.naturalHeight};};
         window.__classicSoccerLegacyElites=async()=>{const results=[];for(let k=0;k<3;k++){const im=clubImage(k);await matchImage(im);g.save();g.translate(80+k*100,280);drawClubZombie(state.z[0],k,null,0,state.time);g.restore();const file=im.src.split('/').pop().split('?')[0];results.push({kind:k,url:im.src,dimensions:[im.naturalWidth,im.naturalHeight],draws:window.__classicDraws[file]||0});}return results;};
         """
         before,after=src.rsplit('})();',1);route.fulfill(response=res,body=before+diag+'})();'+after)
@@ -98,14 +99,24 @@ def soccer_classic(browser):
     natural=f.evaluate('window.__classicSoccerQA()')
     assert natural['clubs']==[4,5] and natural['draws'].get('red_barrel.webp',0)>0 and natural['draws'].get('black_barrel.webp',0)>0,natural
     p.screenshot(path=str(out/'soccer-classic-match.png'))
+    # Additional roster probe is a preloading-like fixture, not a live-frame load.
+    f.locator('#pause').click();f.wait_for_function('()=>window.__classicSoccerQA().paused',timeout=30000)
     all_rows=f.evaluate('window.__classicSoccerAll()')
     assert len(all_rows)==7 and set(row['id'] for row in all_rows)==set(CLASSIC),all_rows
     assert all('/legacy-illustrative-v754/' in row['url'] and row['dimensions']==[1024,512] and row['draws']>0 for row in all_rows),all_rows
     elite_rows=f.evaluate('window.__classicSoccerLegacyElites()')
     assert len(elite_rows)==3 and all('/legacy-illustrative-v754/' in row['url'] and row['draws']>0 for row in elite_rows),elite_rows
     assert [row['url'].split('/')[-1].split('?')[0] for row in elite_rows]==['soccer-roster.webp','soccer-white-bag-v660.webp','soccer-roster.webp'],elite_rows
+    blocked=[]
+    retry_pattern=re.compile(r'/legacy-illustrative-v754/wooden_crate\.webp')
+    def abort_variant(route):
+        blocked.append(route.request.url);route.abort()
+    ctx.route(retry_pattern,abort_variant)
+    fallback=f.evaluate('window.__classicSoccerRetryProbe()')
+    ctx.unroute(retry_pattern)
+    assert len(blocked)>=2 and '/assets/ip/v2/wooden_crate.png' in fallback['url'] and [fallback['width'],fallback['height']]==[1024,512],(blocked,fallback)
     assert not errors,errors
-    print('V755 ACTUAL SOCCER CLASSIC AND LEGACY ELITES',json.dumps({'match':natural,'all':all_rows,'elite':elite_rows}),flush=True)
+    print('V755 ACTUAL SOCCER CLASSIC AND LEGACY ELITES',json.dumps({'match':natural,'all':all_rows,'elite':elite_rows,'forcedFallback':fallback,'blockedVariantRequests':len(blocked)}),flush=True)
     ctx.close();return {'match':natural,'all':all_rows,'elite':elite_rows}
 def claw_classic(browser):
     ctx=browser.new_context(viewport={'width':393,'height':852},device_scale_factor=2.625,is_mobile=True,has_touch=True,service_workers='block')

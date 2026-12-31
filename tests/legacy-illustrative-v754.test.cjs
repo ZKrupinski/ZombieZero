@@ -5,6 +5,14 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,dir,'manifest.json')));
 const win={};vm.runInNewContext(fs.readFileSync(path.join(root,'assets/ip/v2/legacy-illustrative-v754.js'),'utf8'),{window:win});
 const api=win.ZZLegacyIllustrative,sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 assert.equal(manifest.totalFiles,61);assert.equal(manifest.totalCells,1040);
+if(manifest.partialFamilies){
+ assert.deepEqual(manifest.partialFamilies,['volume_bag','wooden_crate']);
+ assert.equal(manifest.reusedFiles,52);assert.equal(manifest.renderedFiles,9);
+ assert.equal(manifest.reused.length,52);assert.equal(manifest.partialAudit.length,9);
+ for(const r of manifest.reused){const f=manifest.files.find(v=>v.source===r.source);assert(f&&f.sha256===r.sha256);}
+ assert(manifest.partialAudit.filter(a=>a.id==='volume_bag'||a.id==='roster').every(a=>a.opaqueRGBDiff===0));
+ assert(manifest.partialAudit.some(a=>a.id==='roster'&&a.untargetedRowBytes===2*768*768*4));
+}
 assert.equal(manifest.files.reduce((a,r)=>a+r.bytes,0),manifest.totalBytes);
 assert(manifest.totalBytes<2*manifest.originalBytes); // compressed originals stay intact; no runtime allocation increase.
 for(const r of manifest.files){

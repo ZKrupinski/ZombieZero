@@ -55,7 +55,7 @@ const rows=[
 const table=new Map(rows.map(([p,w,h])=>[p,{w,h,path:root+p.split('/').at(-1).replace(/\.(png|webp)$/i,'.webp')}]));
 const original=new WeakMap();
 function entry(src){const [path]=String(src).split(/[?#]/);return table.get(path.replace(/^\.\//,''));}
-function route(src){const e=entry(src);return e?e.path+'?v=755-matte-plane-polish2':src}
+function route(src){const e=entry(src);return e?e.path+'?v=755-wood-white-edge3':src}
 function valid(img,src){const e=entry(src);return !e||img.naturalWidth===e.w&&img.naturalHeight===e.h}
 function assign(img,src){
  const e=entry(src);
