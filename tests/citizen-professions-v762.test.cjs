@@ -63,6 +63,13 @@ vm.runInContext(source+`
  // Ordinary throws still run without the role, bonus and projectile count unchanged.
  citizens[16].alive=false;crowdTimer=0;junk=[];police.charge=14;updateCrowd(.001);
  assert.equal(junk.length,1);assert.equal(junk[0].professionBonus,0);assert.equal(police.uses,1);
+ // New compact role cue is separate from legacy speech localization and
+ // remains readable with FX disabled in each of the three game languages.
+ const cueText=[];g.fillText=(text)=>cueText.push(text);fxEnabled=false;
+ citizenProfessionCue={actor:citizens[0],rule:office.rule,life:1};
+ for(const [language,want] of [['ko','회사원 방어!'],['en','OFFICE COVER'],['ja','会社員 ガード']]){
+  window.ZZLocale={language};drawCitizenProfessionCue();assert.equal(cueText.at(-1),want);
+ }
  const frozen=citizenProfessionStates.map(p=>p.charge);mode='paused';updateCitizenProfessions(9);
  assert.deepEqual(citizenProfessionStates.map(p=>p.charge),frozen);
  mode='playing';rack();assert(citizenProfessionStates.every(p=>p.charge===0&&p.uses===0));
