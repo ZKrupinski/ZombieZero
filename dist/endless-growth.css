@@ -31,9 +31,15 @@
 #endless-growth-dialog .eg-arrow{font:900 22px/1 Arial,sans-serif;color:var(--eg-color);justify-self:center}
 /* Rank chips are separate from transient on-character skill timers. */
 .eg-active{background-image:url('assets/ip/item-icons-v56.png');background-size:800% 100%}
-.eg-rank-hud{position:absolute;left:8px;right:auto;top:6%;z-index:8;display:flex;align-items:center;gap:3px;padding:2px 5px;min-height:0;height:21px;border:1px solid #98cf88;border-radius:7px;background:#152431db;color:#c8f7a6;font:800 10px/1 Arial,sans-serif;pointer-events:auto;max-width:145px}
+.eg-rank-hud{box-sizing:border-box;position:absolute;left:8px;right:auto;top:6%;z-index:8;display:flex;align-items:center;gap:0;padding:2px 5px;min-height:0;height:21px;border:1px solid #98cf88;border-radius:7px;background:#152431db;color:#c8f7a6;font:800 10px/1 Arial,sans-serif;pointer-events:auto;max-width:84px}
 .eg-rank-hud[hidden]{display:none!important}
-.eg-hud-item{display:flex;align-items:center;gap:1px}
+.eg-hud-lane{display:block;max-width:72px;width:max-content;min-width:0;overflow:hidden;pointer-events:none}
+.eg-hud-marquee,.eg-hud-set{display:flex;align-items:center;width:max-content;flex:none}
+.eg-hud-scroll{animation:eg-rank-scroll var(--eg-scroll-duration,8s) linear infinite}
+@keyframes eg-rank-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.eg-hud-scroll{animation:none;transform:none}}
+.eg-hud-item{display:flex;align-items:center;gap:1px;width:24px;flex:0 0 24px;box-sizing:border-box}
+.eg-exclusive{background-repeat:no-repeat;background-size:contain;background-position:center}
 .eg-rank-hud .eg-icon{width:15px;height:15px;display:block}
 .eg-rank-hud small{font:800 9px/1 Arial}
 .eg-passive{background-image:url('assets/ui/passive-icons-v203.webp');background-size:700% 200%;background-repeat:no-repeat}

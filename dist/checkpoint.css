@@ -1,25 +1,74 @@
-/* Save/continue: concise stage metadata and three unambiguous actions. */
-#zz-checkpoint-dialog{
- box-sizing:border-box;margin:auto;width:min(340px,calc(100vw - 26px));max-height:calc(100dvh - 24px);overflow:auto;padding:19px 19px 17px;
- border:1px solid #6c8f9f;border-radius:14px;background:linear-gradient(160deg,#25394b,#101c29 70%);
- box-shadow:inset 0 0 0 3px #101e2a,0 10px 40px #000b;color:#eef5f4;text-align:center;
- font:600 14px/1.45 system-ui,sans-serif
+/* Checkpoint arcade art: original generated transparent bitmap parts in
+   assets/ui/checkpoint-arcade. Keep all localized text live and selectable. */
+#zz-checkpoint-dialog {
+ --cp-pad:clamp(16px,5vw,26px);
+ --cp-art:url('assets/ui/checkpoint-arcade/frame.webp');
+ box-sizing:border-box;margin:auto;width:min(94vw,47dvh,480px);max-height:calc(100dvh - 20px);
+ overflow:auto;padding:clamp(10px,2.8vw,18px) clamp(6px,1.4vw,10px) 3px;
+ border:var(--cp-pad) solid transparent;border-image:var(--cp-art) 97 94 106 94 fill / var(--cp-pad) stretch;
+ background:none;filter:drop-shadow(0 12px 24px #000b);color:#eef5fa;text-align:center;
+ font:600 clamp(12px,3.6vw,17px)/1.4 system-ui,sans-serif;container-type:inline-size;
+ scrollbar-width:thin;scrollbar-color:#359ba9 #101a30
 }
-#zz-checkpoint-dialog::backdrop{background:#081018bb}
-#zz-checkpoint-dialog .checkpoint-tag{margin:0 0 12px;font:10px/1.5 "Press Start 2P",monospace;letter-spacing:.02em;color:#e8f58b}
-#zz-checkpoint-dialog h2{font-size:23px;line-height:1.2;margin:0 0 14px;color:#fff}
-#zz-checkpoint-dialog .checkpoint-data{margin:0;padding:12px 7px;border:1px solid #526b7d;border-radius:7px;background:#0a141d;font-size:clamp(12px,4vw,15px);font-weight:800;white-space:pre-line;word-break:keep-all;overflow-wrap:break-word}
-#zz-checkpoint-dialog .checkpoint-note{font-size:12px;color:#b2c7d3;margin:12px 2px 14px;word-break:keep-all;overflow-wrap:break-word}
-#zz-checkpoint-dialog button{display:block;width:100%;min-height:42px;margin:8px 0 0;border-radius:7px;border:1px solid #7291a4;background:linear-gradient(#304e61,#203444);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
-#zz-checkpoint-dialog button.checkpoint-primary{background:linear-gradient(#e9ff97,#b0c95f);border-color:#f7ffca;color:#203010;box-shadow:0 3px #6b823f}
-#zz-checkpoint-dialog button:active{transform:translateY(2px)}
-#zz-checkpoint-dialog button:focus-visible{outline:2px solid #f6ffbe;outline-offset:2px}
-#zz-checkpoint-dialog button:last-child{min-height:36px;background:none;border-color:transparent;color:#b5c5d0;font-size:13px}
+#zz-checkpoint-dialog::backdrop{background:#071019c9}
+#zz-checkpoint-dialog .checkpoint-tag{
+ margin:0 0 5px;color:#ffe063;font:clamp(8px,3cqi,13px)/1.5 "Press Start 2P",monospace;
+ letter-spacing:.035em;text-shadow:0 2px 2px #000
+}
+#zz-checkpoint-dialog h2{
+ font-size:clamp(18px,7.4cqi,31px);line-height:1.18;margin:0 0 13px;color:#fff;
+ letter-spacing:.015em;text-shadow:0 2px 0 #091220,0 0 9px #1d9cb55e
+}
+#zz-checkpoint-dialog .checkpoint-data{
+ margin:0;padding:9px 4px;border:1px solid #47718b;border-radius:7px;
+ background:linear-gradient(180deg,#0a1422,#0d2032);box-shadow:inset 0 0 0 2px #0b1521,inset 0 0 14px #20daed14;
+ font-size:clamp(11px,5.4cqi,20px);font-weight:800;line-height:1.65;
+ white-space:pre-line;word-break:keep-all;overflow-wrap:break-word;color:#dff9ff
+}
+#zz-checkpoint-dialog .checkpoint-note{
+ font-size:clamp(11px,4.35cqi,15px);color:#bad2df;margin:10px 0 12px;white-space:pre-line;
+ word-break:keep-all;overflow-wrap:break-word;line-height:1.5
+}
+#zz-checkpoint-dialog button{
+ --cp-button-art:url('assets/ui/checkpoint-arcade/blue.webp');
+ --cp-button-icon:url('assets/ui/checkpoint-arcade/new.webp');
+ box-sizing:border-box;position:relative;display:grid;grid-template-columns:36px 1fr 36px;align-items:center;
+ width:100%;min-height:clamp(46px,18cqi,70px);margin:5px 0 0;padding:0 8px;border:0;
+ border-radius:8px;background:var(--cp-button-art) center/100% 100% no-repeat;
+ color:#fff;font-size:clamp(14px,6.1cqi,23px);font-weight:900;line-height:1.2;
+ cursor:pointer;text-shadow:0 2px 2px #04112d;letter-spacing:.015em
+}
+#zz-checkpoint-dialog button::before{
+ content:"";width:clamp(24px,11cqi,40px);aspect-ratio:1;
+ justify-self:center;background:var(--cp-button-icon) center/contain no-repeat;
+ grid-column:1;grid-row:1
+}
+#zz-checkpoint-dialog button span{grid-column:2;grid-row:1;text-align:center}
+#zz-checkpoint-dialog button.checkpoint-primary{
+ --cp-button-art:url('assets/ui/checkpoint-arcade/gold.webp');
+ --cp-button-icon:url('assets/ui/checkpoint-arcade/resume.webp');
+ color:#452407;text-shadow:0 1px 0 #fff2a5
+}
+#zz-checkpoint-dialog button:active{transform:translateY(2px);filter:brightness(.85)}
+#zz-checkpoint-dialog button:focus-visible{outline:2px solid #a7faff;outline-offset:1px}
+#zz-checkpoint-dialog button:last-child{
+ display:block;min-height:38px;background:none;color:#acc7d7;
+ font-size:clamp(12px,4.5cqi,16px);margin-top:3px;font-weight:700;text-shadow:none
+}
+#zz-checkpoint-dialog button:last-child::before{display:none}
 
-/* A very small visible resume marker, never a new menu row or caption. */
+/* All markers are real transparent bitmap sprites inside their own button.
+   Reset the earlier campaign pseudo-element translateY(-50%) and inset
+   declarations; the old glyph was half outside the start button's clip. */
 html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>:is(#start,#endless,#mini-horde,#fortress-horde)[data-checkpoint="true"]::before{
- content:"↻"!important;display:grid!important;place-items:center!important;position:absolute!important;inset:3% 5% auto auto!important;
- width:clamp(14px,4vmin,22px)!important;height:clamp(14px,4vmin,22px)!important;border-radius:50%!important;
- background:#dfef9b!important;color:#162624!important;font:800 clamp(11px,3vmin,16px)/1 system-ui,sans-serif!important;
- box-shadow:0 1px 3px #07101d!important;z-index:3;pointer-events:none;
+ content:""!important;display:block!important;position:absolute!important;
+ inset:1% 1% auto auto!important;transform:none!important;
+ width:clamp(17px,29%,40px)!important;height:auto!important;aspect-ratio:1!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent url('assets/ui/checkpoint-arcade/resume.webp') center/contain no-repeat!important;
+ box-shadow:none!important;filter:drop-shadow(0 1px 1px #00121e)!important;
+ z-index:7!important;pointer-events:none!important;
+}
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>#start[data-checkpoint="true"]::before{
+ width:clamp(21px,11%,42px)!important;inset:3% 1% auto auto!important
 }

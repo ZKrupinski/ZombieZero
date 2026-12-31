@@ -19,6 +19,15 @@ vm.runInContext(fs.readFileSync('dist/fortress-mode.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync('dist/game.js','utf8'),sandbox);
 const r=expr=>vm.runInContext(expr,sandbox),G=sandbox.window.ZZEndlessGrowth;
 const plain=x=>JSON.parse(JSON.stringify(x));
+// Seven new original raster assets (six unique ranks plus heal), no reused
+// standard catalogue icon and no text/count on the compact marquee.
+assert.deepEqual(plain(G.defs.filter(d=>d.asset).map(d=>d.asset)),['strike','wide-racket','turbo','stopwatch','toxin-filter','extra-life']);
+for(const name of ['strike','wide-racket','turbo','stopwatch','toxin-filter','extra-life','recovery']){
+ const icon=fs.readFileSync('dist/assets/ui/endless-exclusive/'+name+'.webp');assert.equal(icon.toString('ascii',0,4),'RIFF');assert.equal(icon.toString('ascii',8,12),'WEBP');
+}
+const egSource=fs.readFileSync('dist/endless-growth.js','utf8'),egCss=fs.readFileSync('dist/endless-growth.css','utf8');
+assert(!egSource.includes("add(hud,'b','E+')")&&!egSource.includes("add(hud,'b','+'"));assert(egCss.includes('translateX(-50%)')&&egCss.includes('prefers-reduced-motion'));
+
 assert.deepEqual(plain(G.offer(1,0,()=>0)),['attack','guard','speed']);
 const unresolved=JSON.stringify(G.snapshot());
 assert.equal(G.choose('life',1),null,'unoffered option cannot be selected');
