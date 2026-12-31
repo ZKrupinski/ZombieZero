@@ -193,6 +193,7 @@ window.ZZGarage = (() => {
   if(hero===3)return Math.sign(offset)*Math.min(1.29,Math.pow(Math.abs(offset),.74)*1.34);
   if(hero===0)return offset*(edge?1.22:.93);
   if(hero===2)return offset*.95;
+  if(hero>=11&&roster[hero])return Math.sign(offset)*Math.min(1.29,Math.abs(offset)*(window.ZZHeroPlay?.get(roster[hero].id)?.curve??1.09));
   return offset*1.09;
  }
  function contact(ball,hero,impact){
@@ -206,6 +207,7 @@ window.ZZGarage = (() => {
   if(ball.precision){
    impact.power=(impact.power||1)*(1+(equipped.grip||0)/100);
   }
+  if(hero>=11&&roster[hero]&&ball.first!==false){const f=window.ZZHeroPlay?.get(roster[hero].id)?.force??1;impact.push=(impact.push||1)*f;}
   if(ball.slam){
    impact.push=(impact.push||1)*1.9;
    impact.power=(impact.power||1)*1.15;

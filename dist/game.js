@@ -44,8 +44,9 @@ if(window.ZZGarage)HEROES.push({id:'zero',name:'제로',role:'EXECUTIONER',class
 if(window.ZZGarage)HEROES.push({id:'riot',name:'라이엇',role:'ROCK STRIKER',className:'광역 넉백 특화',trait:'BASS IMPACT',accent:'#ff9b37',color:'#f57719',hair:'#ef3039',skin:'#ffcfb8',speed:550,paddle:62,damage:1.44,lives:4,resist:16,duration:1,desc:'5회 타격마다 광역 넉백',stats:'5회 타격마다 광역 넉백',art:{portrait:'assets/ip/riot-portrait-v512.webp',atlas:true},loot:{dual:18,triple:18,power:20,fire:16,slow:12,pierce:10,shield:6,support:1,pity:3}});
 if(window.ZZGarage)HEROES.push({id:'yuki',name:'유키',role:'SNOW RACER',className:'회피 기동 특화',trait:'NINJA PANIC',accent:'#51dfff',color:'#168be5',hair:'#e5e4f4',skin:'#ffcfb8',speed:790,paddle:44,damage:0.92,lives:2,resist:5,duration:1.05,desc:'최고 이동 속도 · 투사체 회피 가속',stats:'최고 이동 속도 · 투사체 회피 가속',art:{portrait:'assets/ip/yuki-portrait-v513.webp',atlas:true},loot:{dual:12,triple:12,power:10,fire:8,slow:39,pierce:10,shield:8,support:1,pity:3}});
 if(window.ZZGarage)HEROES.push({id:'peach',name:'피치',role:'BURGER CHEF',className:'감속·화염 특화',trait:'ALL YOU CAN EAT',accent:'#ffcc49',color:'#ffad35',hair:'#f59492',skin:'#ffdbc3',speed:440,paddle:84,damage:1.18,lives:5,resist:32,duration:1.1,desc:'가장 넓은 수비 · 높은 체력과 내성',stats:'가장 넓은 수비 · 높은 체력과 내성',art:{portrait:'assets/ip/peach-portrait-v516.webp',atlas:true},loot:{dual:10,triple:10,power:9,fire:35,slow:23,pierce:6,shield:7,support:1,pity:3}});
+if(window.ZZGarage&&window.ZZHeroExpansion)HEROES.push(...window.ZZHeroExpansion.roster());
 const originalHeroNames=HEROES.map(h=>h.name);
-function updateHeroNames(){HEROES.forEach((h,i)=>h.name=window.ZZLocale?.t(h.id,originalHeroNames[i])??originalHeroNames[i]);}
+function updateHeroNames(){const lang=window.ZZLocale?.language||'ko';HEROES.forEach((h,i)=>{const ex=window.ZZHeroExpansion?.get(h.id);if(ex){h.name=ex.names[lang]||ex.names.en;h.desc=h.stats=ex.descs[lang]||ex.descs.en;}else h.name=window.ZZLocale?.t(h.id,originalHeroNames[i])??originalHeroNames[i];});}
 updateHeroNames();
 // Register the live roster once. Append new heroes; stable IDs and slots are save contracts.
 window.ZZGarage?.configureRoster?.(HEROES);
@@ -144,7 +145,7 @@ const HELD_BALL_OFFSETS=[{x:-21,y:-30},{x:-23,y:-31},{x:25,y:-30}];
 // and leave the other three survivors and all live-ball physics untouched.
 const wrenchServeOffsets=[{x:-34,y:-34},{x:-34,y:-36},{x:-34,y:-39},{x:-35,y:-42},
  {x:-35,y:-39},{x:-34,y:-36},{x:-34,y:-35},{x:-35,y:-35}];
-const baseHeldBallOffset=()=>selectedHero===10?{x:-36,y:-34}:selectedHero===9?{x:-39,y:-34}:selectedHero===8?{x:-39,y:-34}:selectedHero===7?{x:-39,y:-34}:selectedHero===6?{x:-37,y:-40}:selectedHero===5?{x:-35,y:-27}:selectedHero===4?{x:-35,y:-27}:selectedHero===3?wrenchServeOffsets[Math.floor(clock*8)%8]:
+const baseHeldBallOffset=()=>selectedHero>=11&&window.ZZHeroExpansion?.rows[selectedHero-11]?window.ZZHeroExpansion.rows[selectedHero-11].held:selectedHero===10?{x:-36,y:-34}:selectedHero===9?{x:-39,y:-34}:selectedHero===8?{x:-39,y:-34}:selectedHero===7?{x:-39,y:-34}:selectedHero===6?{x:-37,y:-40}:selectedHero===5?{x:-35,y:-27}:selectedHero===4?{x:-35,y:-27}:selectedHero===3?wrenchServeOffsets[Math.floor(clock*8)%8]:
  HELD_BALL_OFFSETS[selectedHero]||HELD_BALL_OFFSETS[0];
 function heldBallOffset(){
  const base=baseHeldBallOffset();
@@ -428,6 +429,7 @@ function sampleHeroCarFoot(img,heroIndex){
  return baseline;
 }
 function heroCarShadowFoot(){
+ if(selectedHero>=11&&window.ZZHeroExpansion?.rows[selectedHero-11])return 627+VIEW_DELTA;
  if(selectedHero===10)return 627+VIEW_DELTA;
  if(selectedHero===9)return 627+VIEW_DELTA;
  if(selectedHero===8)return 627+VIEW_DELTA;
@@ -662,6 +664,7 @@ function trailFlameStamp(color){
  // A fast Start/Serve may occur before the expanded palette finishes
  // prewarming. Complete only the remaining masks while the ball is held.
  function finishTrailLightingWarmup(){
+ const ex=typeof selectedHero!=='undefined'&&selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]:null;if(ex&&fxEnabled){for(const hex of [ex.palette.main,ex.palette.accent])trailLightStamp([1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));}
   if(!fxEnabled||!balls[0]?.held||typeof document==='undefined'||typeof document.createElement!=='function')return;
   while(trailWarmIndex<TRAIL_WARM_COLORS.length){
    const previous=trailWarmIndex;warmTrailLighting();
@@ -677,7 +680,8 @@ function drawTrailGroundReflections(b,r,path){
  if(length<9)return;
  const fire=has('fire'),pierce=has('pierce'),power=has('power');
  const defaultColors=TRAIL_GROUND_HERO_COLORS;
- const heroRamp=typeof HERO_GROUND_RAMPS!=='undefined'?(HERO_GROUND_RAMPS[selectedHero]||HERO_GROUND_RAMPS[0]):[defaultColors[selectedHero]||defaultColors[0]];
+ const exPalette=selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]?.palette:null;
+ const heroRamp=exPalette?[exPalette.main,exPalette.accent].map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))):typeof HERO_GROUND_RAMPS!=='undefined'?(HERO_GROUND_RAMPS[selectedHero]||HERO_GROUND_RAMPS[0]):[defaultColors[selectedHero]||defaultColors[0]];
  const ramp=activeTrailRamp();
  const colors=ramp?ramp.ground:heroRamp;
  const baseAlpha=(fire||pierce?(power ? .43 : .39):(power ? .42 : .39))*(ramp ? .8 : .6);
@@ -1191,7 +1195,7 @@ function launchZombieSoccer(){
   power:h.damage*(1+(i===selectedHero?number(stats.attack)/100:0))
  }));
  const context={character:hero().id,roster,lang,sound};
- let query='?v=737&lang='+encodeURIComponent(lang);
+ let query='?v=759&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
  if(window.ZZOpenSoccer?.(query,sound))return;
  window.location.assign('./zombie-soccer.html'+query);
@@ -4558,6 +4562,17 @@ function player(){
  withHeroHordeArtScale(heroHordePivotY(),playerSprite);
 }
 function playerSprite(){
+ const ex=selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]:null;
+ if(ex){
+  const [sheet,,portrait]=window.ZZHeroExpansion.images(ex.id),size=108,foot=627+VIEW_DELTA;
+  const phase=heroAttackTime>0?Math.max(0,1-heroAttackTime/HERO_ATTACK_DURATION):0;
+  const frame=window.ZZHeroExpansion.frame(heroAttackTime>0,phase);
+  g.save();if(mode==='clearing'||mode==='paused'&&resumeMode==='clearing')g.translate(0,-Math.abs(Math.sin(clearTime*7))*4);
+  if(sheet?.naturalWidth===576&&sheet.naturalHeight===192)drawHeroBitmap(sheet,frame*192,0,192,192,car-size/2,foot-ex.geometry.foot*size/192,size,size);
+  else if(portrait?.naturalWidth)drawHeroBitmap(portrait,car-size/2,foot-249*size/256,size,size);
+  g.restore();return;
+ }
+
  if(selectedHero===5||selectedHero===6||selectedHero===7||selectedHero===8||selectedHero===9||selectedHero===10){
   const pose=lunaReactionPose({now:clock,citizenAt:lunaCitizenHurtAt,defeatAge:mode==='over'&&failureScene?failureScene.t:null,attackTime:heroAttackTime,groggy:groggyTime,poisonHit:poisonFlash});
   let {kind,frame}=pose;
@@ -5426,7 +5441,7 @@ function makeTaperedTrailRibbon(path,width){
 }
 function drawHeroBallTrail(b,r,path=buildBallTrailPath(b,r)){
  if(path.length<2)return;
- const col=HERO_BALL_TRAILS[selectedHero]||HERO_BALL_TRAILS[0];
+ const col=(selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]?.palette:null)||HERO_BALL_TRAILS[selectedHero]||HERO_BALL_TRAILS[0];
  const n=path.length-1,len=Math.max(1,path[n].s),tip=path[n];
  const grad=g.createLinearGradient?.(tip.x,tip.y,b.x,b.y);
  if(grad&&typeof grad.addColorStop==='function'){
@@ -5461,7 +5476,7 @@ function drawHeroBallTrail(b,r,path=buildBallTrailPath(b,r)){
 // existing FXRenderer bloom. No new full-screen shader or sprite sheet.
 function drawTrailEdgeHalo(b,r,path,bloomScale=1){
  if(!fxEnabled||b.held||!path||path.length<2)return;
- const col=HERO_BALL_TRAILS[selectedHero]||HERO_BALL_TRAILS[0];
+ const col=(selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]?.palette:null)||HERO_BALL_TRAILS[selectedHero]||HERO_BALL_TRAILS[0];
  const fire=has('fire'),pierce=has('pierce'),power=has('power');
  const glow=fire&&pierce?'#ed58df':pierce?'#468bff':
    fire?'#ff5543':power?'#ffe0a3':(col.head||col.main);
@@ -5944,11 +5959,12 @@ function warmSelectedBallTint(force=false){
  if(!fxEnabled||typeof document==='undefined'||!document.createElement)return;
  if(!force&&mode!=='menu'&&mode!=='building'&&!balls[0]?.held)return;
  const gem=selectedHero===4,steel=selectedHero===3,luna=selectedHero===5,bunny=selectedHero===6,zero=selectedHero===7,riot=selectedHero===8;
- const img=selectedHero===10?$('peach-ball-art'):selectedHero===9?$('yuki-ball-art'):riot?$('riot-ball-art'):zero?$('zero-ball-art'):bunny?$('bunny-ball-art'):luna?$('luna-ball-art'):gem?$('scarlet-ball-art'):steel?$('wrench-ball-art'):window.ZZHeroBallsV58?.images?.[selectedHero];
+ const ex=selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]:null;
+ const img=ex?window.ZZHeroExpansion.images(ex.id)[1]:selectedHero===10?$('peach-ball-art'):selectedHero===9?$('yuki-ball-art'):riot?$('riot-ball-art'):zero?$('zero-ball-art'):bunny?$('bunny-ball-art'):luna?$('luna-ball-art'):gem?$('scarlet-ball-art'):steel?$('wrench-ball-art'):window.ZZHeroBallsV58?.images?.[selectedHero];
  if(!img?.naturalWidth||!img.naturalHeight)return;
  const frames=gem?8:1,index=tintWarmProgress.get(img)||0;
  if(index>=frames*7)return;
- const sw=steel||luna||bunny||zero||riot||selectedHero===9||selectedHero===10?img.naturalWidth:img.naturalWidth/4,sh=steel||luna||bunny||zero||riot||selectedHero===9||selectedHero===10?img.naturalHeight:img.naturalHeight/2;
+ const sw=ex||steel||luna||bunny||zero||riot||selectedHero===9||selectedHero===10?img.naturalWidth:img.naturalWidth/4,sh=ex||steel||luna||bunny||zero||riot||selectedHero===9||selectedHero===10?img.naturalHeight:img.naturalHeight/2;
  const frame=index%frames,ramp=SKILL_TRAIL_RAMPS[1+Math.floor(index/frames)];
  if(skillTintFrame(img,frame%4*sw,Math.floor(frame/4)*sh,sw,sh,ramp)){tintWarmProgress.set(img,index+1);return true;}
 }
@@ -5987,9 +6003,11 @@ const HERO_BALL_BITMAP_GEOMETRY=[
 });
 function drawHeroBallSprite(b,r,col){
  if(b.held&&typeof heldBallRenderView==='function')b=heldBallRenderView(b,clock,typeof miniBallScale==='function'?miniBallScale():1);
- const spec=HERO_BALL_BITMAP_GEOMETRY[selectedHero]||HERO_BALL_BITMAP_GEOMETRY[0];
+ const ex=selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]:null;
+ const bounds=ex?.geometry.ballBounds;
+ const spec=ex?{key:'expansion-ball',scale:(3.1*1.18*239/256)/(Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1])/128),cx:(bounds[0]+bounds[2])/256,cy:(bounds[1]+bounds[3])/256}:HERO_BALL_BITMAP_GEOMETRY[selectedHero]||HERO_BALL_BITMAP_GEOMETRY[0];
  const sprites=window.ZZHeroBallsV58;
- const img=spec.key?$(spec.key):sprites?.images?.[selectedHero];
+ const img=ex?window.ZZHeroExpansion.images(ex.id)[1]:spec.key?$(spec.key):sprites?.images?.[selectedHero];
  const gem=selectedHero===4,pose=ballSpritePose(b,r);
  const ready=spec.key?(gem?img?.naturalWidth===384&&img.naturalHeight===192:!!img?.naturalWidth&&!!img?.naturalHeight):
   !!sprites?.ready?.[selectedHero]&&img?.naturalWidth===1774&&img.naturalHeight===887;
@@ -6146,7 +6164,7 @@ drawKillCombo();drawBarrelBlasts();
  const elementalTrail=fxEnabled&&activeTrailRamp();
  for(const b of balls){
   const r=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1));
-  const palette=HERO_BALL_TRAILS[selectedHero]||HERO_BALL_TRAILS[0];
+  const palette=(selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]?.palette:null)||HERO_BALL_TRAILS[selectedHero]||HERO_BALL_TRAILS[0];
   const trailPath=getBallRenderTrailPath(b,r);
   if(!elementalTrail){
    drawHeroBallTrail(b,r,trailPath);
@@ -6251,7 +6269,7 @@ function portrait(h){
   const posX=(i%4)*100/3,posY=Math.floor(i/4)*50;
   return '<span class="hero-portrait hero-vehicle-portrait row-'+i+' zz-face-portrait" role="img" aria-label="'+h.name+'" style="background-image:url(assets/ui/garage-v621/portraits-v757.webp?v=757)!important;background-size:400% 300%!important;background-position:'+posX+'% '+posY+'%!important;background-repeat:no-repeat!important;animation:none!important;scale:1!important;clip-path:none!important;"></span>';
  }
- if(h.art?.portrait)return '<img class="hero-portrait hero-vehicle-portrait" style="object-fit:contain;background:none!important" src="'+h.art.portrait+'" alt="'+h.name+'" draggable="false">';
+ if(h.art?.portrait)return '<img class="hero-portrait hero-vehicle-portrait" style="object-fit:contain;background:none!important" src="'+h.art.portrait+'" alt="'+h.name+'" draggable="false" loading="lazy">';
  if(i===5)return '<img class="hero-portrait hero-vehicle-portrait row-5" style="object-fit:contain;background:none!important" src="assets/ip/luna-portrait.webp" alt="'+zzGameText('루나 · 초승달 호버카와 별봉')+'" draggable="false">';
  if(i===4)return '<img class="hero-portrait hero-vehicle-portrait hero-vehicle-scarlet row-4" src="assets/ip/scarlet-portrait-v277.webp" alt="'+h.name+' · '+zzGameText('스포츠카와 명품백')+'" draggable="false">';
  return '<span class="hero-portrait hero-vehicle-portrait row-'+i+'" role="img" aria-label="'+h.name+' · '+zzGameText('차량과 전용 무기')+'"></span>';

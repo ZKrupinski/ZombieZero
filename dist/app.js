@@ -377,7 +377,7 @@ function updateLabels(){
  }
  // Only the selected driver's authored art can block the start of that run.
  const heroAssetIds=id=>id==='mechanic'?['wrench-idle','wrench-swing','mechanic-art','wrench-ball-art']:id==='scarlet'?['scarlet-idle','scarlet-attack','scarlet-ball-art','scarlet-portrait']:Array.from(document.images||[]).filter(img=>img.hidden&&img.id?.startsWith(id+'-')).map(img=>img.id);
- const selectedHeroImages=id=>heroAssetIds(id).map(id=>document.getElementById(id)).filter(img=>img?.src);
+ const selectedHeroImages=id=>window.ZZHeroExpansion?.get(id)?window.ZZHeroExpansion.images(id):heroAssetIds(id).map(id=>document.getElementById(id)).filter(img=>img?.src);
  window.ZZHeroArtReady=id=>selectedHeroImages(id).every(img=>img.complete&&img.naturalWidth>0);
  window.ZZEnsureHeroArt=id=>Promise.all(selectedHeroImages(id).map(awaitDecodedImage));
  const selectionStartUrl='assets/ui/start-v567/idle-v690.webp';
