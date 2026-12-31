@@ -150,7 +150,7 @@ function updateEffects(dt,balls,bottom=590,ballRadius=8,onContact=null,onShieldB
    // Optional, mode-gated B01 power counter. Remove this one local shield
    // without changing ball velocity or damaging the enemy here. Every
    // caller without the callback (including Soccer) keeps prior behavior.
-   if(e.shape==='shield'&&onShieldBreak?.(b,e.actor)===true){
+   if(e.shape==='shield'&&onShieldBreak?.(b,e.actor,e.x,e.y)===true){
     e.seen.add(b);e.group.completed=true;effects.splice(i,1);
     onContact?.(b,e.x,e.y);break;
    }

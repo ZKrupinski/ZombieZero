@@ -3440,7 +3440,7 @@ function resetBalls(){
  // stagger and knockback timers unchanged; only clear cosmetic flashes.
  for(const z of foes){z.flash=0;z.bankFlashUntil=0;z.fortressBossFlashUntil=0;delete z.fortressContactCel}
  if(typeof heroStrikeVisual!=='undefined')heroStrikeVisual=null;killCombo=0;killTimer=0;comboPop=0;comboDisplayTime=0;balls=[newBall()];combo=0;hud()}
-function clearSkills(keepRocketVisual=false){if(typeof skillSynergy!=='undefined')skillSynergy?.reset();active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
+function clearSkills(keepRocketVisual=false){globalThis.ZZBossCounter?.clear();if(typeof skillSynergy!=='undefined')skillSynergy?.reset();active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
 let checkpointDialog=null;
@@ -4512,7 +4512,7 @@ for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&cit
 // A held serve pauses enemy marching and new attacks. Shots already airborne
 // still reach the hero, citizens or ground while the next ball is held.
 if(!balls[0]?.held)march(dt);
-window.ZZNewEnemySprites?.updateEffects(dt*enemySlowRate(),balls,DEFENSE_Y-10,(has('power')?12:8)*miniBallScale(),(b,x,y)=>{globalThis.ZZBossCounter?.ballImpact(b,'shield');window.ZZRallyUltimate?.clearBall(b);spawnContact(b,b.x,b.y,Math.sign(b.x-x),Math.sign(b.y-y),'wall');sfx('wall');},(b,z)=>globalThis.ZZBossCounter?.breakShield(runMode,z,b,has('power'),clock));
+window.ZZNewEnemySprites?.updateEffects(dt*enemySlowRate(),balls,DEFENSE_Y-10,(has('power')?12:8)*miniBallScale(),(b,x,y)=>{globalThis.ZZBossCounter?.ballImpact(b,'shield');window.ZZRallyUltimate?.clearBall(b);spawnContact(b,b.x,b.y,Math.sign(b.x-x),Math.sign(b.y-y),'wall');sfx('wall');},(b,z,x,y)=>globalThis.ZZBossCounter?.breakShield(runMode,z,b,has('power'),clock,x,y));
 updateBossTrashShots(dt,previousCar);
 if(balls[0]?.held){
  const o=heldBallOffset();
@@ -4591,6 +4591,7 @@ for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b
    const impact={x:b.vx,y:b.vy,rallyDirect:true,...(rallyUltimate?{rallyUltimate}:null)};
    if(globalThis.ZZBossCounter)impact.bossBank=globalThis.ZZBossCounter.takeBank(b);
    b.pierceContacts.add(z);const f=precise||contactFace(b,z,radius,ox,oy);spawnContact(b,precise||piercing?f[0]:ox,precise||piercing?f[1]:oy,f[2],f[3],'enemy',piercing);
+   if(z.boss){impact.counterX=f[0];impact.counterY=f[1]}
    if(piercing){
     // A penetrating ball retains its velocity through unique targets.
    }else if(precise?f[2]!==0:ox+radius<=z.x||ox-radius>=z.x+z.w){b.vx*=-1;b.x=ox;ballImpact(b,'x',b.vx,'enemy')}
@@ -6359,14 +6360,51 @@ function drawStruckZombie(z){
  try{zombie(knockVisualPosition(z))}finally{enemyAnimationClock=liveCel;g.restore()}
  if(entering)g.restore();
 }
-// V494: use the rendered feet, not the top of a tall sprite or its airborne lift.
-function structureDepthFoot(z){
- const p=knockVisualPosition(z);
- return p.y+p.h;
+// Every approved enemy renderer (modular, legacy, renewed, standby and
+// death) uses a planted bottom pivot. The uniform mini transform preserves
+// that pivot at world y+h+2*scale, even when its painted body extends above/
+// below it. Legacy big trash bag has 18px clear padding below its actual feet.
+function enemyGroundDepth(z){
+ const scale=z.miniScale||1;
+ return z.y+z.h+2*scale-(!z.newEnemyId&&z.boss&&z.bossForm===3?18*scale:0);
+}
+function structureDepthFoot(z){return enemyGroundDepth(knockVisualPosition(z));}
+function deathDepthFoot(d){
+ // Dead actors are rendered from their stored pose, not the live tween.
+ // Only the rocket's ground displacement changes depth; airborne lift,
+ // jitter, bloom, and animation fragments must not reorder the bodies.
+ const rocket=d.rocketBlast;
+ const distance=rocket?1-Math.pow(1-Math.min(1,d.t/.32),3):0;
+ return enemyGroundDepth(d.z)+(rocket?rocket.dy*distance:0);
 }
 function drawDepthZombie(z){
  drawStruckZombie(z);
  drawBurningOverlays(z,'base');
+}
+// Same painter order outside builder modes. Decorate once per body (never
+// recompute the sprite position inside sort), reuse records, keep foes and
+// death queues unchanged for collision, AI and score. Equal feet keep their
+// original array order; like fortress, a death wins the exact live/dead tie.
+const enemyDepthQueue=[],enemyDepthPool=[];
+function enemyDepthCompare(a,b){return a.y-b.y||a.kind-b.kind||a.order-b.order;}
+function drawEnemyDepth(){
+ let count=0;
+ for(const z of foes){
+  const e=enemyDepthPool[count]||(enemyDepthPool[count]={});
+  e.value=z;e.y=structureDepthFoot(z);e.kind=1;e.order=count;
+  enemyDepthQueue[count++]=e;
+ }
+ for(const d of enemyDeaths){
+  const e=enemyDepthPool[count]||(enemyDepthPool[count]={});
+  e.value=d;e.y=deathDepthFoot(d);e.kind=2;e.order=count;
+  enemyDepthQueue[count++]=e;
+ }
+ enemyDepthQueue.length=count;enemyDepthQueue.sort(enemyDepthCompare);
+ for(const e of enemyDepthQueue){
+  if(e.kind===1)drawDepthZombie(e.value);else drawEnemyDeaths(e.value);
+  e.value=null;
+ }
+ enemyDepthQueue.length=0;
 }
 // Route only secondary bloom through the faster path. The bitmap, continuous
 // trail, contact effects, ground wake, collision and skill timers do not change.
@@ -6408,10 +6446,10 @@ function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility
   g.lineTo(visible.x+z.w/2,visible.y+z.h/2);g.stroke();g.restore();
  }
  if(depthSorted){
-  fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow);
+  fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow,deathDepthFoot);
   drawBurningOverlays(null,'bloom');drawFireWaves();
  }else{
-  for(const z of foes)drawStruckZombie(z);drawBurningOverlays();drawFireWaves();drawEnemyDeaths();
+  drawEnemyDepth();drawBurningOverlays(null,'bloom');drawFireWaves();
   if(structureMode&&!buildingStructures)fortress?.drawAttackForeground?.(g);
  }
  drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();itemBirths?.paint(g,clock,fxEnabled);for(const item of items)drawFallingItem(item);drawItemPickupFX();
@@ -6421,15 +6459,6 @@ drawKillCombo();drawBarrelBlasts();
  // Skill artwork is invariant across ball counts and measured frame load.
  // Elemental shots own one broad body at every detail level.
  window.ZZNewEnemySprites?.drawEffects(g,foes);
- // One tiny, board-space cue per boss. Foreground balls remain unobscured.
- if(globalThis.ZZBossCounter&&(mode==='playing'||mode==='paused'&&resumeMode==='playing')){
-  for(const z of foes)if(z.boss&&!Number.isFinite(z.arrivalTime)){
-   const p=knockVisualPosition(z);
-   const profile=z.newEnemyId?window.ZZNewEnemySprites?.contactProfile(p,enemyAnimationClock):null;
-   // Prefer the exact current visible body top for renewed bitmap actors.
-   globalThis.ZZBossCounter.draw(g,z,profile||p,runMode,clock);
-  }
- }
  const elementalTrail=fxEnabled&&activeTrailRamp();
  for(const b of balls){
   const r=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1));
@@ -6470,7 +6499,10 @@ drawKillCombo();drawBarrelBlasts();
   g.restore();
  };luminous(()=>paintRallySparks(),()=>paintRallySparks(true));}
  
-drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true));if(trashContactFX.length)captureBloom(()=>drawContactFX(.26,trashContactFX,null,true));if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());drawEffectLightSpills();// Badges are above Bloom and shield, but citizen dialogue must be the front layer.
+drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true));if(trashContactFX.length)captureBloom(()=>drawContactFX(.26,trashContactFX,null,true));if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());drawEffectLightSpills();
+// Boss counter debris is painted once above ordinary impact bloom, never into it. No passive HUD.
+if(fxEnabled&&(mode==='playing'||mode==='paused'&&resumeMode==='playing'))globalThis.ZZBossCounter?.paint(g,runMode,clock);
+// Citizen cues stay behind dialogue.
 if(typeof drawCitizenProfessionCue==='function')drawCitizenProfessionCue();
 drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();g.restore();drawDanger();drawOutcome();
  drawStageIntro();

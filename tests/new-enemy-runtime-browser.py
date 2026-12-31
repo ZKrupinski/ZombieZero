@@ -1,5 +1,5 @@
 """Real game mode entry, stage-scoped reload, bitmap rendering and fallback proof."""
-import json, os, time, re
+import json, os, time, re, base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 OUT=Path(os.environ.get("ENEMY_QA_OUT","enemy-runtime-qa"));OUT.mkdir(exist_ok=True)
@@ -112,9 +112,20 @@ def counter_probe(p):
  distance:0,hp:100,max:100,row:-1,col:4,knockTime:0,hitHold:0,recoil:0,burn:0,burnTick:0,spreadTick:0,seed:0,
  bossHomeY:120,bossNextMove:clock+99,newSignature:null,newSignatureNext:clock+99};
       }
+      const proof={};introFadeAt=-100;let visualDraws=0;
+      const orig=CanvasRenderingContext2D.prototype.fillText,origStroke=CanvasRenderingContext2D.prototype.strokeText,bad=[];
+      const trace=(fn)=>function(t,...args){if(/^(BANK|STOP|POWER|WEAK!|BREAK!)$/.test(String(t)))bad.push(String(t));return fn.call(this,t,...args)};
+      CanvasRenderingContext2D.prototype.fillText=trace(orig);CanvasRenderingContext2D.prototype.strokeText=trace(origStroke);
+      function photo(key,dt=0){
+       const at=clock,state=mode,origFx=hitFlashes.map(f=>f.t);
+       mode='paused';resumeMode='playing';clock=at+dt;for(const f of hitFlashes)f.t=Math.min(f.life-.001,f.t+dt);
+       draw();proof[key]=c.toDataURL('image/png').split(',')[1];
+       for(let i=0;i<hitFlashes.length;i++)hitFlashes[i].t=origFx[i];clock=at;mode=state;
+      }
       clearSkills();for(const r of citizenProfessionStates)r.charge=0;mode='playing';let z=boss(2);foes=[z];hit(z,{x:0,y:-350});const normal=100-z.hp;
-      if(!(normal>0&&normal<10))throw Error('Unexpected normal damage '+normal);
-      z=boss(2);foes=[z];
+      if(!(normal>0&&normal<10)||C.activeEffects(runMode,clock).length)throw Error('Unexpected normal damage or feedback '+normal);photo('normal',.20);
+      z=boss(2);foes=[z];photo('idle');
+      if(C.activeEffects(runMode,clock).length)throw Error('Passive boss marker');
       const b=newBall(225,300,0,-400,false);
       ballImpact(b,'x',1,'wall');
       if(!b.bossBankShot)throw Error('Real ball impact did not arm bank');
@@ -126,24 +137,26 @@ def counter_probe(p):
        let impact={x:0,y:-400,bossBank:C.takeBank(b)};hit(z,impact);
       }
       const bank=100-z.hp,expected=normal+Math.min(normal*.5,2);
+      if(C.activeEffects(runMode,clock).map(e=>e.type).join()!=='bank')throw Error('Bank spark missing');photo('bank',.24);
       if(Math.abs(bank-expected)>1e-6||b.bossBankShot)throw Error('Bank failed '+bank+' '+expected);
       const same=z.hp;hit(z,{x:0,y:-400,bossBank:true});
       if(Math.abs(same-z.hp-normal)>1e-6)throw Error('Cooldown affected ordinary damage');
       // Legacy boss with an actual queued spit/throw cannot launch it after a stop.
-      z=boss(3);foes=[z];z.throwWindup=.5;z.throwTarget=citizens[0];
+      C.clear();z=boss(3);foes=[z];z.throwWindup=.5;z.throwTarget=citizens[0];
       hit(z,{x:0,y:-350});const stopped=100-z.hp;
       if(z.throwWindup!==0||z.throwTarget!==null||!(z.throwAt>clock)||Math.abs(stopped-(normal+Math.min(normal*.5,1.5)))>1e-6)throw Error('Queued throw not interrupted');
+      if(C.activeEffects(runMode,clock).map(e=>e.type).join()!=='stop')throw Error('Interrupt spark missing');photo('interrupt',.22);
       z=boss(0);foes=[z];z.spitWindup=.5;z.spitTarget=citizens[0];
       hit(z,{x:0,y:-350});
       if(z.spitWindup!==0||z.spitTarget!==null||!(z.spitAt>clock))throw Error('Queued spit not interrupted');
       // Source-mounted shield: obtain the genuine signature from the existing runtime.
-      mode='paused';resumeMode='playing';await S.request(['B01'],'counter-proof');
+      C.clear();mode='paused';resumeMode='playing';await S.request(['B01'],'counter-proof');
       if(!S.ready('B01'))throw Error('Missing B01 actual art');
       z=boss(0,'B01');foes=[z];z.newSignatureNext=clock;z.newSignatureSeq=1;signatureSharedNextAt=0;bossTrashShots.length=0;S.reset();
       const ctx={foes,canMove:()=>true,minX:16,maxX:()=>420,bottom:DEFENSE_Y-18,canLaunch:()=>true,launchHostile:launchSignatureShot};
       for(let i=0;i<Math.ceil((S.catalog.B01.timing[0]+.03)/.016);i++)S.stepSignature(z,.016,clock+i*.016,ctx);
       if(z.newSignature?.clip!=='special_b'||!z.newSignature.fired||C.windowType(runMode,z,clock)!=='power')throw Error('Wrong actual guard window');
-      mode='paused';resumeMode='playing';draw();
+      mode='paused';resumeMode='playing';draw();photo('guard-before');
       const before=z.hp;mode='playing';active={power:4};
       // The real source-mounted guard must stop reflecting a power ball.
       const cd=S.catalog.B01,unit=cd.size/cd.cell*S.scaleFor(z,cd)*mini;
@@ -159,12 +172,19 @@ def counter_probe(p):
       for(let i=0;i<Math.ceil((S.catalog.B01.timing[0]+.03)/.016);i++)S.stepSignature(z,.016,clock+i*.016,ctx);
       if(z.newSignature?.clip!=='special_b'||!z.newSignature.fired||S.stats().effects!==1)throw Error('Fresh guard missing');
       const guardBall=newBall(shieldX,shieldY,0,-400,false);
-      S.updateEffects(.001,[guardBall],DEFENSE_Y-10,12*mini,null,(b,a)=>C.breakShield(runMode,a,b,true,clock));
+      S.updateEffects(.001,[guardBall],DEFENSE_Y-10,12*mini,null,(b,a,x,y)=>C.breakShield(runMode,a,b,true,clock,x,y));
       if(S.stats().effects!==0||guardBall.vy!==-400||!(z.counterShieldBreakUntil>clock))throw Error('Power failed to break active shield');
+      if(C.activeEffects(runMode,clock).map(e=>e.type).join()!=='break')throw Error('Guard debris missing');photo('guard-break',.22);
       hit(z,{x:0,y:-350});const power=before-z.hp;
       if(z.newSignature!==null||Math.abs(power-(normal*2+Math.min(normal,2.5)))>1e-6)throw Error('Guard weak hit failed '+power);
-      mode='paused';resumeMode='playing';draw();
-      return {mode:runMode,normal,bank,stopped,power,shieldCancelled:true};
+      mode='paused';resumeMode='playing';draw();photo('power-hit',.24);
+      if(C.activeEffects(runMode,clock).map(e=>e.type).join()!=='break,power')throw Error('Power hit feedback missing');
+      const probe=document.createElement('canvas').getContext('2d');
+      visualDraws=C.paint(probe,runMode,clock+.24);
+      if(visualDraws<10||visualDraws>14)throw Error('Bitmap draw budget '+visualDraws);
+      if(bad.length)throw Error('Battle head text: '+bad.join());
+      CanvasRenderingContext2D.prototype.fillText=orig;CanvasRenderingContext2D.prototype.strokeText=origStroke;
+      return {mode:runMode,normal,bank,stopped,power,shieldCancelled:true,visualDraws,noBossText:true,proof};
     }""")
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
@@ -188,7 +208,9 @@ with sync_playwright() as p:
                 legacy_probe(context,page)
                 probe=collision_probe(page);print('V752 ACTUAL CONTACT',probe,flush=True);page.screenshot(path=str(OUT/'campaign-contact-v752.png'))
             hostile=hostile_probe(page);print('V753 ACTUAL HOSTILE',name,hostile,flush=True)
-            counter=counter_probe(page);print('BOSS COUNTER ACTUAL',name,counter,flush=True);page.screenshot(path=str(OUT/f'{name}-boss-counter.png'))
+            counter=counter_probe(page)
+            for key,png in counter.pop('proof').items(): (OUT/f'{name}-counter-{key}.png').write_bytes(base64.b64decode(png))
+            print('BOSS COUNTER ACTUAL',name,counter,flush=True);page.screenshot(path=str(OUT/f'{name}-boss-counter.png'))
             assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
         if not selected or selected=="campaign":
             context,page,errors=setup(browser,True);enter(page,"#start","campaign");fallback=stage(page,4)

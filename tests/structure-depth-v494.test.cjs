@@ -18,7 +18,7 @@ assert.deepEqual(actors,before,'simulation order unchanged');
 log.length=0;actors[0].y=90;
 box.drawDepth(g,actors,[],z=>z.y+z.h,z=>log.push(z.name),()=>{});
 assert(log.indexOf('front')<log.indexOf('saw'),'walking back switches the layer');
-assert(game.includes('fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow)'));
+assert(game.includes('fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow,deathDepthFoot)'));
 assert(game.includes("drawBurningOverlays(z,'base')"));assert(game.includes("drawBurningOverlays(null,'bloom')"));
 assert(f.includes('drawDepth,drawAttackForeground'));
 console.log('PASS V494: rear/front actors, five structures, deaths, claw/cable order, ground-foot sorting, unchanged simulation order.');
