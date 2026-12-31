@@ -289,7 +289,7 @@ function loadP1(id){
    asset.failed=!asset.ready;
   };
   img.onerror=()=>{asset.failed=true;asset.ready=false};
-  const fallback=()=>{img.src='assets/ip/v2/p1-deaths/'+id+'-'+kind+'-v97.png';};
+  const fallback=()=>{const src='assets/ip/v2/p1-deaths/'+id+'-'+kind+'-v97.png';if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(img,src);else img.src=src;};
   if(window.ZZDeathStrips)window.ZZDeathStrips.load(asset,id+'-'+kind,fallback);
   else fallback();
  }
@@ -331,7 +331,7 @@ function loadP2(id){
    entry.failed=!entry.ready;
   };
   image.onerror=()=>{entry.ready=false;entry.failed=true};
-  const fallback=()=>{image.src='assets/ip/v2/p2-deaths/'+id+'-'+kind+'-v100.png';};
+  const fallback=()=>{const src='assets/ip/v2/p2-deaths/'+id+'-'+kind+'-v100.png';if(window.ZZLegacyIllustrative)window.ZZLegacyIllustrative.assign(image,src);else image.src=src;};
   if(window.ZZDeathStrips)window.ZZDeathStrips.load(entry,id+'-'+kind,fallback);
   else fallback();
  }

@@ -1,0 +1,53 @@
+name: Legacy v755 complete art bake
+on:
+  push:
+    branches: ['art/classic-enemy-illustrative-v755']
+permissions:
+  contents: write
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install offline-bake dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/legacy-npm" --no-save --no-package-lock sharp@0.34.3
+          echo "NODE_PATH=$RUNNER_TEMP/legacy-npm/node_modules" >> "$GITHUB_ENV"
+          python -m pip install "Pillow>=10,<12" playwright
+          python -m playwright install --with-deps chromium
+      - name: Bake complete legacy roster
+        run: |
+          node tools/pack-legacy-illustrative-v754.cjs
+          node tests/legacy-illustrative-v754.test.cjs
+      - name: Actual browser mode and image proof
+        run: |
+          python -m http.server 4173 --directory dist > /tmp/legacy-v755-server.log 2>&1 &
+          python tests/legacy-illustrative-v755-browser.py
+      - name: Regression checks
+        run: |
+          node tools/test.cjs
+      - name: Save proof images and atlas manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-v755-art-and-runtime-proof
+          path: |
+            legacy-v755-qa/
+            dist/assets/ip/v2/legacy-illustrative-v754/manifest.json
+          if-no-files-found: ignore
+      - name: Checkpoint verified bitmap output on isolated branch
+        if: success() && github.ref == 'refs/heads/art/classic-enemy-illustrative-v755'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/assets/ip/v2/legacy-illustrative-v754/
+          git diff --cached --quiet && exit 0
+          git commit -m "Bake all 61 legacy illustrated atlases; exact alpha verified"
+          git push origin HEAD:art/classic-enemy-illustrative-v755

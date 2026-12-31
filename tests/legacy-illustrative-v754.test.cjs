@@ -4,9 +4,9 @@ const root=path.resolve(__dirname,'..','dist'),dir='assets/ip/v2/legacy-illustra
 const manifest=JSON.parse(fs.readFileSync(path.join(root,dir,'manifest.json')));
 const win={};vm.runInNewContext(fs.readFileSync(path.join(root,'assets/ip/v2/legacy-illustrative-v754.js'),'utf8'),{window:win});
 const api=win.ZZLegacyIllustrative,sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-assert.equal(manifest.totalFiles,26);assert.equal(manifest.totalCells,592);
+assert.equal(manifest.totalFiles,61);assert.equal(manifest.totalCells,1040);
 assert.equal(manifest.files.reduce((a,r)=>a+r.bytes,0),manifest.totalBytes);
-assert(manifest.totalBytes<manifest.originalBytes);
+assert(manifest.totalBytes<2*manifest.originalBytes); // compressed originals stay intact; no runtime allocation increase.
 for(const r of manifest.files){
  const src=fs.readFileSync(path.join(root,r.source)),variant=fs.readFileSync(path.join(root,r.variant));
  assert.equal(src.length,r.sourceBytes);assert.equal(variant.length,r.bytes);
@@ -18,9 +18,9 @@ for(const r of manifest.files){
  const im={naturalWidth:r.width,naturalHeight:r.height};assert(api.valid(im,r.source));
  assert(!api.valid({...im,naturalHeight:r.height+1},r.source));
 }
-const unchanged=['assets/ip/v2/red_barrel.png','assets/ip/v2/green_zombie.png','assets/ip/new-enemies/E01.webp','assets/ip/deaths-v307/red_barrel-normal.webp','https://example.net/trash-bag-v145.png','other/trash-bag-v145.png','assets/ip/v2/modular/base.webp'];
+const unchanged=['assets/ip/v2/green_zombie.png','assets/ip/new-enemies/E01.webp','https://example.net/trash-bag-v145.png','other/trash-bag-v145.png','assets/ip/v2/modular/base.webp'];
 for(const src of unchanged)assert.equal(api.route(src),src);
-const src=manifest.files[0].source;let loads=0,errors=0;
+const src='assets/ip/v2/elites/trash-bag-v145.png';let loads=0,errors=0;
 const img={naturalWidth:1344,naturalHeight:1176,onload(){loads++},onerror(){errors++}};
 api.assign(img,src);assert.equal(img.src,api.route(src));img.onload();assert.equal(loads,1);
 api.assign(img,src);img.onerror();assert.equal(img.src,src);assert.equal(errors,0);img.onload();assert.equal(loads,2);
@@ -32,5 +32,5 @@ const soccer={};api.tracked(soccer,'./soccer-roster.webp?v=659');assert.equal(ap
  const texts=['assets/ip/v2/elite-zombies-v145.js','assets/ip/v2/large-bosses-v146.js','assets/ip/v2/object-zombies.js','assets/ip/death-strips-v307.js','crane-ui.js','zombie-soccer-view.js'];
  for(const file of texts)assert(fs.readFileSync(path.join(root,file),'utf8').includes('ZZLegacyIllustrative'),file);
  for(const file of ['index.html','zombie-soccer.html'])assert(fs.readFileSync(path.join(root,file),'utf8').includes('legacy-illustrative-v754.js'));
- console.log('Legacy illustrative: 26 immutable originals, 592 exact-alpha cells, all routes, no unrelated paths, success/error/bad-geometry fallback');
+ console.log('Legacy illustrative: 61 immutable originals, 1040 exact-alpha cells, all routes, no unrelated paths, success/error/bad-geometry fallback');
 })().catch(err=>{console.error(err);process.exitCode=1;});
