@@ -120,7 +120,7 @@ function paint(ctx,mode,now){
    let a=e.type==='bank'?e.angle+Math.PI+(u-.5)*2.9:e.type==='stop'?-Math.PI*(.16+.68*u):Math.PI*2*u;
    const radius=(16+spread*Math.min(1,progress*1.8))*e.scale;
    const x=e.x+Math.cos(a)*radius,y=e.y+Math.sin(a)*radius+(e.type==='stop'?23*progress*progress:0)*e.scale;
-   const size=(e.type==='break'?18:15)*(1-.28*progress)*e.scale*(i%2?.78:1);
+   const size=(e.type==='break'?24:20)*(1-.28*progress)*e.scale*(i%2?.84:1);
    ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(a+.8*progress*(i%2?1:-1));ctx.globalAlpha=fade;
    ctx.drawImage(img,-size/2,-size/2,size,size);ctx.restore();painted++;
   }
