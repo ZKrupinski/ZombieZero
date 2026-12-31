@@ -37,7 +37,7 @@ const tick=async()=>{for(let i=0;i<4;i++)await Promise.resolve();await new Promi
  assert.equal(env.get('upgrade-open').dataset.upgradeLoad,'loading');
  resolveFont();await tick();
  assert.equal(made.length,37,'original 36 assets and the new portrait atlas are queued');
- assert(made.some(im=>im.url.includes('portraits-v756.webp')),'new atlas decoded before upgrade UI');
+ assert(made.some(im=>im.url.includes('portraits-v757.webp')),'new atlas decoded before upgrade UI');
  assert.equal(env.get('upgrade-dialog').open,false,'images not loaded yet');
  made.forEach(img=>img.onload());await tick();
  assert.equal(env.get('upgrade-dialog').open,false,'network load is not enough until image decode');
