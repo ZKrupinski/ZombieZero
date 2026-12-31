@@ -158,6 +158,7 @@ function heldBallOffset(){
 function ballImpact(b,axis,dir=1,kind='wall'){
  if(b&&kind==='wall')b.bank=true;
  if(!b||b.held)return;
+ globalThis.ZZBossCounter?.ballImpact(b,kind);
  const normalSpeed=Math.abs(axis==='x'?b.vx:b.vy);
  const duration=kind==='paddle'?.19:kind==='enemy'?.17:
    kind==='shield'?.18:kind==='ceiling'?.155:.17;
@@ -4363,7 +4364,16 @@ function hit(z,impact=null,piercing=false){
  const echo=impact?.echo?fireTargetsNear(z,110).find(other=>other!==z):null;
  const bankTargets=impact?.ricochet?fireTargetsNear(z,84*(isMiniHorde()?MINI_HORDE_SCALE:1)).slice(0,2):[];
  const moduleAttack=1+garageCombat().attack/100;
- damage(z,hero().damage*moduleAttack*(1+endlessRunBonus('attack')/100)*lunaSkillBonus()*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1)*(typeof zeroExecutionMultiplier==='function'&&typeof selectedHero!=='undefined'?zeroExecutionMultiplier(selectedHero,z):1)+(typeof useRole==='function'&&useRole(7,!piercing&&!critical)?.4:0),false,impact,critical,piercing);
+ const directDamage=hero().damage*moduleAttack*(1+endlessRunBonus('attack')/100)*lunaSkillBonus()*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1)*(typeof zeroExecutionMultiplier==='function'&&typeof selectedHero!=='undefined'?zeroExecutionMultiplier(selectedHero,z):1)+(typeof useRole==='function'&&useRole(7,!piercing&&!critical)?.4:0);
+ // Weak points are optional bonuses, and only this direct-ball path may
+ // trigger them. Burning, rockets, devices, splash and citizen damage cannot.
+ const counter=z.boss&&globalThis.ZZBossCounter?.hit(runMode,z,impact,has('power'),clock,directDamage);
+ if(counter?.interrupt&&!z.newEnemyId){
+  // A successful stop uses the original cooldown after canceling the queued attack.
+  if(z.throwWindup>0){z.throwWindup=0;z.throwTarget=null;z.throwAt=clock+trashThrowCooldown(z)}
+  if(z.spitWindup>0){z.spitWindup=0;z.spitTarget=null;z.spitAt=clock+spitCooldown(z)}
+ }
+ damage(z,directDamage+(counter?.bonus||0),false,impact,critical,piercing);
  if(piercing)globalThis.ZZAudioCue?.('pierceHit',fireX,.76);
  if(typeof riotBassImpact==='function')riotBassImpact(fireX,fireY);
  if(echo&&foes.includes(echo)){spawnContact({vx:0,vy:-1},echo.x+echo.w/2,echo.y+echo.h/2,0,1,'enemy');damage(echo,1.35*moduleAttack,false,{x:0,y:-1})}
@@ -4484,7 +4494,7 @@ for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&cit
 // A held serve pauses enemy marching and new attacks. Shots already airborne
 // still reach the hero, citizens or ground while the next ball is held.
 if(!balls[0]?.held)march(dt);
-window.ZZNewEnemySprites?.updateEffects(dt*enemySlowRate(),balls,DEFENSE_Y-10,(has('power')?12:8)*miniBallScale(),(b,x,y)=>{spawnContact(b,b.x,b.y,Math.sign(b.x-x),Math.sign(b.y-y),'wall');sfx('wall');});
+window.ZZNewEnemySprites?.updateEffects(dt*enemySlowRate(),balls,DEFENSE_Y-10,(has('power')?12:8)*miniBallScale(),(b,x,y)=>{globalThis.ZZBossCounter?.ballImpact(b,'shield');spawnContact(b,b.x,b.y,Math.sign(b.x-x),Math.sign(b.y-y),'wall');sfx('wall');},(b,z)=>globalThis.ZZBossCounter?.breakShield(runMode,z,b,has('power'),clock));
 updateBossTrashShots(dt,previousCar);
 if(balls[0]?.held){
  const o=heldBallOffset();
@@ -4560,6 +4570,7 @@ for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b
   const profile=newEnemyBallProfiles.get(z),precise=profile?window.ZZNewEnemySprites.ballContact(profile,b.x,b.y,radius,ox,oy):null;
   if(profile?precise:b.x+radius>z.x&&b.x-radius<z.x+z.w&&b.y+radius>z.y&&b.y-radius<z.y+z.h){
    const impact={x:b.vx,y:b.vy};
+   if(globalThis.ZZBossCounter)impact.bossBank=globalThis.ZZBossCounter.takeBank(b);
    b.pierceContacts.add(z);const f=precise||contactFace(b,z,radius,ox,oy);spawnContact(b,precise||piercing?f[0]:ox,precise||piercing?f[1]:oy,f[2],f[3],'enemy',piercing);
    if(piercing){
     // A penetrating ball retains its velocity through unique targets.
@@ -6377,6 +6388,15 @@ drawKillCombo();drawBarrelBlasts();
  // Skill artwork is invariant across ball counts and measured frame load.
  // Elemental shots own one broad body at every detail level.
  window.ZZNewEnemySprites?.drawEffects(g,foes);
+ // One tiny, board-space cue per boss. Foreground balls remain unobscured.
+ if(globalThis.ZZBossCounter&&(mode==='playing'||mode==='paused'&&resumeMode==='playing')){
+  for(const z of foes)if(z.boss&&!Number.isFinite(z.arrivalTime)){
+   const p=knockVisualPosition(z);
+   const profile=z.newEnemyId?window.ZZNewEnemySprites?.contactProfile(p,enemyAnimationClock):null;
+   // Prefer the exact current visible body top for renewed bitmap actors.
+   globalThis.ZZBossCounter.draw(g,z,profile||p,runMode,clock);
+  }
+ }
  const elementalTrail=fxEnabled&&activeTrailRamp();
  for(const b of balls){
   const r=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1));

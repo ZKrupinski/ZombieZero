@@ -102,6 +102,65 @@ def hostile_probe(p):
       launch(center,true,true);for(let i=0;i<240;i++)updateBossTrashShots(1/60);
       if(!center.alive||poison!==0)throw Error('Shield regression');
       mode='paused';api.retain([],'v753-probe');return {mini,midwayY:midway.y,deadCitizen:true,toxic,protected:true};}""")
+def counter_probe(p):
+    # Verify the actual combat entrypoint in each mode, not a detached damage calculator.
+    return p.evaluate("""async()=>{const C=ZZBossCounter,S=ZZNewEnemySprites;
+      if(!C.allowed(runMode)||!C||!S)throw Error('Missing boss counterplay runtime');
+      const mini=isMiniHorde()?MINI_HORDE_SCALE:1;
+      function boss(form=0,id=null){
+       return {newEnemyId:id,boss:true,bossForm:form,form:3,kind:4,x:192,y:120,w:66*mini,h:88*mini,miniScale:mini,miniBaseW:66,miniBaseH:88,
+ distance:0,hp:100,max:100,row:-1,col:4,knockTime:0,hitHold:0,recoil:0,burn:0,burnTick:0,spreadTick:0,seed:0,
+ bossHomeY:120,bossNextMove:clock+99,newSignature:null,newSignatureNext:clock+99};
+      }
+      clearSkills();for(const r of citizenProfessionStates)r.charge=0;mode='playing';let z=boss(2);foes=[z];hit(z,{x:0,y:-350});const normal=100-z.hp;
+      if(!(normal>0&&normal<10))throw Error('Unexpected normal damage '+normal);
+      z=boss(2);foes=[z];
+      const b=newBall(225,300,0,-400,false);
+      ballImpact(b,'x',1,'wall');
+      if(!b.bossBankShot)throw Error('Real ball impact did not arm bank');
+      // In non-building Campaign, let the game's physical overlap and wall token
+      // consumption exercise the live collision path; no synthetic bonus invocation.
+      if(runMode==='campaign'){
+       b.x=z.x+z.w/2;b.y=z.y+z.h/2;balls=[b];update(.002);
+      }else{
+       let impact={x:0,y:-400,bossBank:C.takeBank(b)};hit(z,impact);
+      }
+      const bank=100-z.hp,expected=normal+Math.min(normal*.5,2);
+      if(Math.abs(bank-expected)>1e-6||b.bossBankShot)throw Error('Bank failed '+bank+' '+expected);
+      const same=z.hp;hit(z,{x:0,y:-400,bossBank:true});
+      if(Math.abs(same-z.hp-normal)>1e-6)throw Error('Cooldown affected ordinary damage');
+      // Legacy boss with an actual queued spit/throw cannot launch it after a stop.
+      z=boss(3);foes=[z];z.throwWindup=.5;z.throwTarget=citizens[0];
+      hit(z,{x:0,y:-350});const stopped=100-z.hp;
+      if(z.throwWindup!==0||z.throwTarget!==null||!(z.throwAt>clock)||Math.abs(stopped-(normal+Math.min(normal*.5,1.5)))>1e-6)throw Error('Queued throw not interrupted');
+      z=boss(0);foes=[z];z.spitWindup=.5;z.spitTarget=citizens[0];
+      hit(z,{x:0,y:-350});
+      if(z.spitWindup!==0||z.spitTarget!==null||!(z.spitAt>clock))throw Error('Queued spit not interrupted');
+      // Source-mounted shield: obtain the genuine signature from the existing runtime.
+      mode='paused';resumeMode='playing';await S.request(['B01'],'counter-proof');
+      if(!S.ready('B01'))throw Error('Missing B01 actual art');
+      z=boss(0,'B01');foes=[z];z.newSignatureNext=clock;z.newSignatureSeq=1;signatureSharedNextAt=0;bossTrashShots.length=0;S.reset();
+      const ctx={foes,canMove:()=>true,minX:16,maxX:()=>420,bottom:DEFENSE_Y-18,canLaunch:()=>true,launchHostile:launchSignatureShot};
+      for(let i=0;i<Math.ceil((S.catalog.B01.timing[0]+.03)/.016);i++)S.stepSignature(z,.016,clock+i*.016,ctx);
+      if(z.newSignature?.clip!=='special_b'||!z.newSignature.fired||C.windowType(runMode,z,clock)!=='power')throw Error('Wrong actual guard window');
+      mode='paused';resumeMode='playing';draw();
+      const before=z.hp;mode='playing';active={power:4};
+      // The real source-mounted guard must stop reflecting a power ball.
+      const cd=S.catalog.B01,unit=cd.size/cd.cell*S.scaleFor(z,cd)*mini;
+      const shieldX=z.x+z.w/2+(cd.socketB[0]-cd.anchor[0])*unit;
+      const shieldY=z.y+z.h+2*mini+(cd.socketB[1]-cd.anchor[1])*unit+8;
+      if(S.stats().effects!==1)throw Error('Actual shield missing');
+      const normalGuardBall=newBall(shieldX,shieldY,0,-400,false);
+      S.updateEffects(.001,[normalGuardBall],DEFENSE_Y-10,8*mini,null,(b,a)=>C.breakShield(runMode,a,b,false,clock));
+      if(S.stats().effects!==1||normalGuardBall.vy<=0)throw Error('Normal ball did not reflect from actual shield');
+      const guardBall=newBall(shieldX,shieldY,0,-400,false);
+      S.updateEffects(.001,[guardBall],DEFENSE_Y-10,12*mini,null,(b,a)=>C.breakShield(runMode,a,b,true,clock));
+      if(S.stats().effects!==0||guardBall.vy!==-400||!(z.counterShieldBreakUntil>clock))throw Error('Power failed to break active shield');
+      hit(z,{x:0,y:-350});const power=before-z.hp;
+      if(z.newSignature!==null||Math.abs(power-(normal*2+Math.min(normal,2.5)))>1e-6)throw Error('Guard weak hit failed '+power);
+      mode='paused';resumeMode='playing';draw();
+      return {mode:runMode,normal,bank,stopped,power,shieldCancelled:true};
+    }""")
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
@@ -123,7 +182,9 @@ with sync_playwright() as p:
             if name=='campaign':
                 legacy_probe(context,page)
                 probe=collision_probe(page);print('V752 ACTUAL CONTACT',probe,flush=True);page.screenshot(path=str(OUT/'campaign-contact-v752.png'))
-            hostile=hostile_probe(page);print('V753 ACTUAL HOSTILE',name,hostile,flush=True);assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
+            hostile=hostile_probe(page);print('V753 ACTUAL HOSTILE',name,hostile,flush=True)
+            counter=counter_probe(page);print('BOSS COUNTER ACTUAL',name,counter,flush=True);page.screenshot(path=str(OUT/f'{name}-boss-counter.png'))
+            assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
         if not selected or selected=="campaign":
             context,page,errors=setup(browser,True);enter(page,"#start","campaign");fallback=stage(page,4)
             assert fallback["status"]=="failed" and not fallback["actual"] and fallback["legacy"]>0,fallback

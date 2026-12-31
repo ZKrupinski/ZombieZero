@@ -126,7 +126,7 @@ const dt1=Math.min(.08,Math.max(0,dt));s.elapsed+=dt1;s.frame=phaseFrame(c,s);co
 if(s.elapsed>=tele&&s.elapsed<tele+active)move(a,s,r,dt1,ctx.canMove,ctx.minX,ctx.maxX(a),ctx.bottom-a.h);
 if(s.elapsed>=tele+active+rec){a.newSignature=null;a.newSignatureNext=t+cd;return false;}return true;}
 function effectScale(e){return e.shape==='pulse'?(.65+.35*Math.min(1,e.age/.65)):1;}
-function updateEffects(dt,balls,bottom=590,ballRadius=8,onContact=null){
+function updateEffects(dt,balls,bottom=590,ballRadius=8,onContact=null,onShieldBreak=null){
  for(let i=effects.length-1;i>=0;i--){
   const e=effects[i],px=e.x,py=e.y;e.age+=dt;
   if(e.shape==='shield'){
@@ -147,6 +147,13 @@ function updateEffects(dt,balls,bottom=590,ballRadius=8,onContact=null){
          u=den?clamp(((b.x-px)*dx+(b.y-py)*dy)/den,0,1):0;
    if(Math.hypot(b.x-(px+dx*u),b.y-(py+dy*u))>r)continue;
    if(e.shape==='shield'&&b.vy>0)continue;
+   // Optional, mode-gated B01 power counter. Remove this one local shield
+   // without changing ball velocity or damaging the enemy here. Every
+   // caller without the callback (including Soccer) keeps prior behavior.
+   if(e.shape==='shield'&&onShieldBreak?.(b,e.actor)===true){
+    e.seen.add(b);e.group.completed=true;effects.splice(i,1);
+    onContact?.(b,e.x,e.y);break;
+   }
    e.seen.add(b);if(e.once)e.group.completed=true;
    const raw=e.shape==='sweep'?Math.abs(e.angle)*(b.x<e.x?-1:1):e.angle,
          a=clamp(raw*(catalog[e.id].boss?1.85:1.65),-26,26)*Math.PI/180,vx=b.vx,vy=b.vy;
