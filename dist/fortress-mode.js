@@ -1640,7 +1640,7 @@ function drawWallSprite(g,w,tile,frame,bitmap){
 }
 const depthQueue=[],depthPool=[];
 function depthCompare(a,b){return a.y-b.y||a.kind-b.kind||a.order-b.order}
-function drawDepth(g,actors,deaths,footY,paintActor,paintDeath,glow=null){
+function drawDepth(g,actors,deaths,footY,paintActor,paintDeath,glow=null,deathFootY=null){
  const bitmap=bitmapTiles(),tile=bitmap||tiles(),frame=bitmap?BARRICADE_FRAME:MINI_TILE;
  let count=0;
  function add(value,y,kind){
@@ -1651,7 +1651,7 @@ function drawDepth(g,actors,deaths,footY,paintActor,paintDeath,glow=null){
  // Structure ground footprint is fixed even when the blade, duck or mole moves.
  for(const w of walls.values())add(w,w.y+structureHeight(w),0);
  for(const z of actors)add(z,footY(z),1);
- for(const d of deaths)add(d,footY(d.z),2);
+ for(const d of deaths)add(d,deathFootY?deathFootY(d):footY(d.z),2);
  depthQueue.length=count;depthQueue.sort(depthCompare);
  for(const entry of depthQueue){
   const w=entry.value;

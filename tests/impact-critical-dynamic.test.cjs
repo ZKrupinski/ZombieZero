@@ -85,8 +85,8 @@ check(z.x>=xx,'knockback moves only when clearance allows');
 let a={kind:0,seed:0},b={kind:0,seed:12.9};wave=10;clock=3;
 check(Math.abs(enemySpeed(a)-enemySpeed(b))>.05,'same-form zombies have different real descent rates');
 check(BREAKOUT_MAX_ACTIVE===3&&BREAKOUT_DENSITY>.80,'rogue AI can use 1–3 simultaneous frequent bursts');
-check(src.includes('function drawBurningOverlays()')&&src.includes('drawBurningOverlays();'),
- 'persistent attached flame sprites display above burning zombies');
+check(src.includes('function drawBurningOverlays()')&&src.includes("drawBurningOverlays(z,'base')")&&src.includes("drawBurningOverlays(null,'bloom')"),
+ 'persistent attached flame sprites display above their burning zombie, with global bloom preserved');
 check(src.includes('function drawImpactFlashes()')&&src.includes('drawImpactFlashes();'),
  'add/bloom hit streaks are drawn');
 check(src.includes('function drawBarrelBlasts()')&&src.includes("drawPixelBurst(b.x,b.y,t,RED_BARREL_RADIUS*1.08"),

@@ -47,11 +47,14 @@ function foe(x,y=100,boss=false){return {x,y,w:33,h:44,hp:18,max:20,kind:0,form:
 Math.random=()=>.5;mode='playing';runMode='campaign';wave=10;clock=100;fx=[];particles=[];
 clearSkills();fxEnabled=true;
 activate('fire',225,505);
-check(!fx.some(f=>f.text==='폭발볼'),'single skill no combo label');
+const pairNames=new Set(window.ZZSkillSynergy.recipes.flatMap(r=>[r.ko,r.en,r.ja]));
+const blastColor=window.ZZSkillSynergy.recipes.find(r=>r.id==='blast').color;
+const pairSparks=()=>particles.filter(p=>p.color===blastColor).length;
+check(!fx.some(f=>pairNames.has(f.text))&&pairSparks()===0,'single skill no combo label or spark');
 activate('power',225,505);
-check(fx.filter(f=>f.text==='폭발볼').length===1,'real pickup announces pair once');
+check(!fx.some(f=>pairNames.has(f.text))&&pairSparks()===6,'real pickup shows one graphic spark only');
 activate('power',225,505);
-check(fx.filter(f=>f.text==='폭발볼').length===1,'refresh cannot spam pair label');
+check(!fx.some(f=>pairNames.has(f.text))&&pairSparks()===6,'refresh cannot spam pair graphic or label');
 check(active.fire===SKILLS.fire.duration*hero().duration&&active.power===SKILLS.power.duration*hero().duration,'existing durations unchanged');
 fxEnabled=false;
 const primary=foe(88),nearLeft=foe(35),nearRight=foe(141),far=foe(280),boss=foe(88,43,true);

@@ -1,7 +1,8 @@
 # Skill combinations (main four arcade modes)
 Campaign, Swarm, Defense, Endless only; no Soccer change. Overlapping original
-pickups enables a recipe automatically. A short localized name appears only on
-first overlap; existing bitmap status icons and cooldown rings remain unchanged.
+pickups enables a recipe automatically. Six small recipe-colored sparks appear
+at the actual pickup only on first overlap, without a floating word or label;
+existing bitmap status icons and cooldown rings remain unchanged.
 No separate item, new skill lifetime, upgrade, drop weighting, or persistent save.
 
 | Pair | Extra at direct contact | Global cooldown |

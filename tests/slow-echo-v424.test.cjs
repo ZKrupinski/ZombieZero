@@ -18,8 +18,8 @@ h.set('clearing',true);assert(!h.active());h.set('menu',true);assert(!h.active()
 h.set('playing',false);assert(!h.active());
 assert(src.includes('const SLOW_ENEMY_SPEED_RATE=.10,SLOW_HOSTILE_SHOT_RATE=.10;'));
 assert(src.includes("slow:{name:'슬로우',duration:14"));
-assert(src.includes('for(const z of foes)drawStruckZombie(z)'));
-assert(src.includes('fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow)'));
+assert(src.includes('drawEnemyDepth();')&&src.includes('if(e.kind===1)drawDepthZombie(e.value)')&&src.includes('function drawDepthZombie(z){\n drawStruckZombie(z);'),'one live body draw via pooled depth painter; no historical body draw');
+assert(src.includes('fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow,deathDepthFoot)'));
 assert(src.includes('drawDodgeGhosts()'),'ordinary dodge/impact feedback preserved');
 assert(src.includes('zombie({...z,x:z.knockFromX'),'ordinary knockback feedback preserved');
 assert.equal((src.match(/if\(typeof resetSlowTintCache==='function'\)resetSlowTintCache\(\);/g)||[]).length,2);

@@ -156,6 +156,7 @@ function heldBallOffset(){
 }
 // Impact pose is cosmetic only; physics uses the unchanged 8/16px ball radius.
 function ballImpact(b,axis,dir=1,kind='wall'){
+ if(kind==='shield'||kind==='citizen')window.ZZRallyUltimate?.clearBall(b);
  if(b&&kind==='wall')b.bank=true;
  if(!b||b.held)return;
  globalThis.ZZBossCounter?.ballImpact(b,kind);
@@ -3153,6 +3154,7 @@ function prepareStageIntro(){
 }
 function beginEndlessShift(){
  if(runMode!=='endless'||mode!=='playing')return;
+ window.ZZRallyUltimate?.clearStage();
  // Roll the choices before the clear transaction so a future checkpoint can
  // preserve them even if the app closes before the reward panel opens.
  window.ZZEndlessGrowth?.offer(endlessWaveNumber(),Math.max(0,maxHeroLives()-lives));
@@ -3175,6 +3177,7 @@ function beginEndlessShift(){
 function beginClear(){
  if(runMode==='endless'){beginEndlessShift();return}
  if(mode!=='playing')return;
+ window.ZZRallyUltimate?.clearStage();
  resetCitizenSpeech();
  const progression=window.ZZProgression;
  const locked=progression?.modeUnlocked?Object.keys(MODE_UNLOCK_GUIDE).filter(id=>!progression.modeUnlocked(id)):[];
@@ -3437,7 +3440,7 @@ function resetBalls(){
  // stagger and knockback timers unchanged; only clear cosmetic flashes.
  for(const z of foes){z.flash=0;z.bankFlashUntil=0;z.fortressBossFlashUntil=0;delete z.fortressContactCel}
  if(typeof heroStrikeVisual!=='undefined')heroStrikeVisual=null;killCombo=0;killTimer=0;comboPop=0;comboDisplayTime=0;balls=[newBall()];combo=0;hud()}
-function clearSkills(keepRocketVisual=false){if(typeof skillSynergy!=='undefined')skillSynergy?.reset();active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
+function clearSkills(keepRocketVisual=false){globalThis.ZZBossCounter?.clear();if(typeof skillSynergy!=='undefined')skillSynergy?.reset();active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
 let checkpointDialog=null;
@@ -3585,7 +3588,7 @@ function startPrepared(selectedMode){
   $('message').textContent=checkpointText('저장 정보를 읽을 수 없습니다. 다시 선택하세요.','Checkpoint unavailable. Please select again.','保存データを読み込めません。選び直してください。');
   return;
  }
- nextStageLoad=null;window.ZZEndlessGrowth?.reset();
+ nextStageLoad=null;window.ZZEndlessGrowth?.reset();window.ZZRallyUltimate?.reset();
  window.ZZGarage?.load(selectedHero,progression?.garage());
  filterReady=0;menuRunChipsAtStart=progression?.chips?.()??0;if(!saved)window.ZZProgression?.startRun?.(selectedMode);
  runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;
@@ -3710,7 +3713,7 @@ $('result-options')?.addEventListener?.('click',()=>{
  toggle.setAttribute('aria-expanded',String(expanded));
  if(expanded){window.ZZRefreshHeroReel?.();toggle.scrollIntoView?.({block:'nearest'});}
 });
-function pause(){if(stageUnlockDialog?.open||window.ZZEndlessGrowth?.isOpen())return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED',()=>zzTranslate('paused','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.')+(window.ZZProgression?.hasActiveCheckpoint?.()?'<br>'+checkpointText('마지막 자동 저장 스테이지의 시작부터 이어집니다.','Resume at the last saved stage opening.','最後に保存したステージの開始地点から再開します。'):window.ZZProgression?.checkpoint?'<br>'+checkpointText('자동 저장을 사용할 수 없습니다.','Autosave is unavailable.','自動保存を利用できません。'):'') ,'RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
+function pause(){if(stageUnlockDialog?.open||window.ZZEndlessGrowth?.isOpen())return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED',()=>zzTranslate('paused','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.')+(window.ZZProgression?.hasActiveCheckpoint?.()?'<br>'+checkpointText('마지막 자동 저장 스테이지의 시작부터 이어집니다.','Resume at the last saved stage opening.','最後に保存したステージの開始地点から再開します。'):window.ZZProgression?.checkpoint?'<br>'+checkpointText('자동 저장을 사용할 수 없습니다.','Autosave is unavailable.','自動保存を利用できません。'):'') ,'RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0};renderRallyUltimateHud();}
 function end(reason,detail=null){
  if(mode==='over')return;
  bossTrashShots.length=0;
@@ -3736,6 +3739,7 @@ function end(reason,detail=null){
 // extra balls dissolve at their ACTUAL world positions rather than popping.
 function retireBall(b,reason='expire'){
  if(!b||b.held)return;
+ window.ZZRallyUltimate?.clearBall(b);
  ballVanish.push({x:b.x,y:clamp(b.y,18,H-14),trail:(b.trail||[]).slice(0,8),
    miniScale:(typeof miniBallScale==='function'?miniBallScale():1),reason,t:0,life:reason==='lost'?.65:.5});
  if(fxEnabled)burst(b.x,clamp(b.y,24,H-24),reason==='lost'?'#ff9d9f':'#b8f9ef',6);
@@ -3788,12 +3792,12 @@ function activate(k,x=car,y=PY-24){
  itemPickupFX.push({k,x,y,t:0,life:.62});
  effect(x,y,SKILLS[k].color,50);
  burst(x,y,SKILLS[k].color,10);
- // Pair names appear once when the two existing time-limited skills first
- // overlap, leaving the equipped icon row, timings and pickup positions intact.
+ // Graphic-only pair confirmation at the actual pickup. Each newly
+ // overlapping recipe adds one small colored spark burst, never a label.
+ // Refreshes do not repeat it; contact FX and actual synergy logic are unchanged.
  if(typeof skillSynergy!=='undefined'&&skillSynergy){
   const api=window.ZZSkillSynergy,added=api.announced(previousSynergy,api.mask(active,runMode));
-  added.forEach((r,i)=>effect(clamp(x,100,W-100),clamp(y-35-i*27,30,H-45),
-    r.color,22,api.name(r,window.ZZLocale?.language||'ko'),true,false,true));
+  for(const r of added)burst(x,y,r.color,6,true);
  }
  // No score, life or wave changes here. Multiball already updates HUD in syncMulti.
  skillUI();
@@ -4282,6 +4286,7 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   if(impact?.rocketBlast)enemyDeath(z,critical,impact.rocketBlast);else enemyDeath(z,critical);
    if(z.boss)window.ZZProgression?.grant?.('boss',wave,25);
   if(critical)burst(z.x+z.w/2,z.y+8,'#fff0ad',piercingCritical?5:17,piercingCritical);
+  if(impact?.rallyDirect&&!burning)window.ZZRallyUltimate?.onDirectKill(runMode,mode,clock,!!impact.rallyUltimate);
   recordKill();if(z.boss)citizenReaction('boss');foes.splice(foes.indexOf(z),1);
   if(!z.boss&&z.form===1)explodeRedBarrel(z);
   drop(z);sfx(z.boss?'boss':'kill');
@@ -4373,7 +4378,20 @@ function hit(z,impact=null,piercing=false){
   if(z.throwWindup>0){z.throwWindup=0;z.throwTarget=null;z.throwAt=clock+trashThrowCooldown(z)}
   if(z.spitWindup>0){z.spitWindup=0;z.spitTarget=null;z.spitAt=clock+spitCooldown(z)}
  }
- damage(z,directDamage+(counter?.bonus||0),false,impact,critical,piercing);
+ const ultimate=impact?.rallyUltimate;
+ const rallyTargets=ultimate?.profile.splash?foes.filter(other=>other!==z&&!other.boss&&Math.hypot(other.x+other.w/2-fireX,other.y+other.h/2-fireY)<=70*fireRangeScale()).sort((a,b)=>Math.hypot(a.x+a.w/2-fireX,a.y+a.h/2-fireY)-Math.hypot(b.x+b.w/2-fireX,b.y+b.h/2-fireY)).slice(0,2):[];
+ // Rally adds a flat bounded bonus AFTER the boss counter calculates its own
+ // cap: neither a skill stack nor a weak point multiplies the rally bonus.
+ // The boss bonus is therefore the same with or without a charged shot.
+ damage(z,directDamage+(counter?.bonus||0)+(ultimate?.profile.bonus||0),false,impact,critical,piercing);
+ if(ultimate){
+  if(mode==='playing'&&ultimate.profile.ignite&&!has('fire'))ignite(z,FIRE_SPREAD_DEPTH,0);
+  for(const other of rallyTargets){
+   if(mode!=='playing'||!foes.includes(other))continue;
+   damage(other,ultimate.profile.splash,false,{x:impact.x||0,y:-1,push:.45,bankSplash:true});
+  }
+  effect(fireX,fireY,ultimate.color,57,'',false,false);burst(fireX,fireY,ultimate.color,8);
+ }
  if(piercing)globalThis.ZZAudioCue?.('pierceHit',fireX,.76);
  if(typeof riotBassImpact==='function')riotBassImpact(fireX,fireY);
  if(echo&&foes.includes(echo)){spawnContact({vx:0,vy:-1},echo.x+echo.w/2,echo.y+echo.h/2,0,1,'enemy');damage(echo,1.35*moduleAttack,false,{x:0,y:-1})}
@@ -4494,7 +4512,7 @@ for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&cit
 // A held serve pauses enemy marching and new attacks. Shots already airborne
 // still reach the hero, citizens or ground while the next ball is held.
 if(!balls[0]?.held)march(dt);
-window.ZZNewEnemySprites?.updateEffects(dt*enemySlowRate(),balls,DEFENSE_Y-10,(has('power')?12:8)*miniBallScale(),(b,x,y)=>{globalThis.ZZBossCounter?.ballImpact(b,'shield');spawnContact(b,b.x,b.y,Math.sign(b.x-x),Math.sign(b.y-y),'wall');sfx('wall');},(b,z)=>globalThis.ZZBossCounter?.breakShield(runMode,z,b,has('power'),clock));
+window.ZZNewEnemySprites?.updateEffects(dt*enemySlowRate(),balls,DEFENSE_Y-10,(has('power')?12:8)*miniBallScale(),(b,x,y)=>{globalThis.ZZBossCounter?.ballImpact(b,'shield');window.ZZRallyUltimate?.clearBall(b);spawnContact(b,b.x,b.y,Math.sign(b.x-x),Math.sign(b.y-y),'wall');sfx('wall');},(b,z,x,y)=>globalThis.ZZBossCounter?.breakShield(runMode,z,b,has('power'),clock,x,y));
 updateBossTrashShots(dt,previousCar);
 if(balls[0]?.held){
  const o=heldBallOffset();
@@ -4569,14 +4587,18 @@ for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b
   if(b.pierceContacts.has(z)||(!piercing&&b.lastHit===z&&b.hitLock>0))continue;
   const profile=newEnemyBallProfiles.get(z),precise=profile?window.ZZNewEnemySprites.ballContact(profile,b.x,b.y,radius,ox,oy):null;
   if(profile?precise:b.x+radius>z.x&&b.x-radius<z.x+z.w&&b.y+radius>z.y&&b.y-radius<z.y+z.h){
-   const impact={x:b.vx,y:b.vy};
+   const rallyUltimate=window.ZZRallyUltimate?.consume(runMode,mode,b,clock);
+   const impact={x:b.vx,y:b.vy,rallyDirect:true,...(rallyUltimate?{rallyUltimate}:null)};
    if(globalThis.ZZBossCounter)impact.bossBank=globalThis.ZZBossCounter.takeBank(b);
    b.pierceContacts.add(z);const f=precise||contactFace(b,z,radius,ox,oy);spawnContact(b,precise||piercing?f[0]:ox,precise||piercing?f[1]:oy,f[2],f[3],'enemy',piercing);
+   if(z.boss){impact.counterX=f[0];impact.counterY=f[1]}
    if(piercing){
     // A penetrating ball retains its velocity through unique targets.
    }else if(precise?f[2]!==0:ox+radius<=z.x||ox-radius>=z.x+z.w){b.vx*=-1;b.x=ox;ballImpact(b,'x',b.vx,'enemy')}
    else{b.vy*=-1;b.y=oy;ballImpact(b,'y',b.vy,'enemy')}
-   b.lastHit=z;b.hitLock=.1;window.ZZGarage?.contact(b,selectedHero,impact);hit(z,impact,piercing);
+   b.lastHit=z;b.hitLock=.1;window.ZZGarage?.contact(b,selectedHero,impact);
+   if(rallyUltimate)impact.push=Math.max(impact.push||1,rallyUltimate.profile.push);
+   hit(z,impact,piercing);
    if(mode!=='playing')return;
    if(newEnemyBallProfiles.size)refreshNewEnemyBallProfiles();
    if(ballGrid)ballGrid=foes.length>=32?makeFoeGrid(foes,newEnemyBallProfiles):null;
@@ -4595,6 +4617,17 @@ if(b.vy>0&&oy+radius<=racketY&&b.y+radius>=racketY){
   b.x=contactX;b.vx=Math.sin(angle)*outgoing;b.vy=-Math.cos(angle)*outgoing;b.y=racketY-radius-1;
   ballImpact(b,'y',-1,'paddle');swing=.22;heroAttackTime=HERO_ATTACK_DURATION;
   if(typeof triggerHeroStrike==='function')triggerHeroStrike(b.x);
+  const rallyShot=window.ZZRallyUltimate?.onReturn(runMode,mode,hero().id,b,clock,hero().accent);
+  if(rallyShot){
+   effect(b.x,racketY-18,rallyShot.color,66,'',false,false);burst(b.x,racketY,rallyShot.color,8);
+   if(rallyShot.profile.rescue){
+    const returning=citizens.filter(p=>!p.alive&&p.absent>=8).sort((a,b)=>b.absent-a.absent)[0];
+    if(returning&&assignReturningCitizenIdentity(returning)){
+     returning.alive=true;returning.dying=0;returning.absent=0;returning.returning=1.1;returning.guardSpent=false;returning.guardUntil=0;
+     citizenCue(returning,true);effect(returning.x,returning.y-12,rallyShot.color,52,'',false,false);sfx('return');
+    }
+   }
+  }
   combo=0;effect(b.x,racketY,'#e8ff93',46);burst(b.x,racketY,'#e4ff9c',13);sfx('racket');feedback('racket',false,overhead);
  }
 }
@@ -4619,7 +4652,7 @@ if(pairStarts&&balls.length>1){
   if(pairFx===1)sfx('wall');
  });
 }
-if(!balls.length){if(lives===1&&typeof useRole==='function'&&useRole(9,true,true)){clearSkills();resetBalls();return}lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end(()=>zzTranslate('lostLives','No hearts remaining.'),{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
+if(!balls.length){if(lives===1&&typeof useRole==='function'&&useRole(9,true,true)){window.ZZRallyUltimate?.clearStage();clearSkills();resetBalls();return}window.ZZRallyUltimate?.miss();lives--;effect(car,PY,'#ff7089',85,'MISS');sfx('miss');feedback('miss');clearSkills();if(!lives){hud();end(()=>zzTranslate('lostLives','No hearts remaining.'),{type:'ball',x:lastLostBall?.x||car,y:H-11});return}resetBalls();toast('공 낙하! · 하트 '+lives+'개 남음 · 좌우 드래그 후 손을 떼면 서브');return}
 updateStandDanger(dt);
 }
 function proceduralBackground(){// Readability-first road tones: brighter, largely neutral gray with a restrained
@@ -6327,14 +6360,51 @@ function drawStruckZombie(z){
  try{zombie(knockVisualPosition(z))}finally{enemyAnimationClock=liveCel;g.restore()}
  if(entering)g.restore();
 }
-// V494: use the rendered feet, not the top of a tall sprite or its airborne lift.
-function structureDepthFoot(z){
- const p=knockVisualPosition(z);
- return p.y+p.h;
+// Every approved enemy renderer (modular, legacy, renewed, standby and
+// death) uses a planted bottom pivot. The uniform mini transform preserves
+// that pivot at world y+h+2*scale, independent of boss impact effects, even when its painted body extends above/
+// below it. Legacy big trash bag has 18px clear padding below its actual feet.
+function enemyGroundDepth(z){
+ const scale=z.miniScale||1;
+ return z.y+z.h+2*scale-(!z.newEnemyId&&z.boss&&z.bossForm===3?18*scale:0);
+}
+function structureDepthFoot(z){return enemyGroundDepth(knockVisualPosition(z));}
+function deathDepthFoot(d){
+ // Dead actors are rendered from their stored pose, not the live tween.
+ // Only the rocket's ground displacement changes depth; airborne lift,
+ // jitter, bloom, and animation fragments must not reorder the bodies.
+ const rocket=d.rocketBlast;
+ const distance=rocket?1-Math.pow(1-Math.min(1,d.t/.32),3):0;
+ return enemyGroundDepth(d.z)+(rocket?rocket.dy*distance:0);
 }
 function drawDepthZombie(z){
  drawStruckZombie(z);
  drawBurningOverlays(z,'base');
+}
+// Same painter order outside builder modes. Decorate once per body (never
+// recompute the sprite position inside sort), reuse records, keep foes and
+// death queues unchanged for collision, AI and score. Equal feet keep their
+// original array order; like fortress, a death wins the exact live/dead tie.
+const enemyDepthQueue=[],enemyDepthPool=[];
+function enemyDepthCompare(a,b){return a.y-b.y||a.kind-b.kind||a.order-b.order;}
+function drawEnemyDepth(){
+ let count=0;
+ for(const z of foes){
+  const e=enemyDepthPool[count]||(enemyDepthPool[count]={});
+  e.value=z;e.y=structureDepthFoot(z);e.kind=1;e.order=count;
+  enemyDepthQueue[count++]=e;
+ }
+ for(const d of enemyDeaths){
+  const e=enemyDepthPool[count]||(enemyDepthPool[count]={});
+  e.value=d;e.y=deathDepthFoot(d);e.kind=2;e.order=count;
+  enemyDepthQueue[count++]=e;
+ }
+ enemyDepthQueue.length=count;enemyDepthQueue.sort(enemyDepthCompare);
+ for(const e of enemyDepthQueue){
+  if(e.kind===1)drawDepthZombie(e.value);else drawEnemyDeaths(e.value);
+  e.value=null;
+ }
+ enemyDepthQueue.length=0;
 }
 // Route only secondary bloom through the faster path. The bitmap, continuous
 // trail, contact effects, ground wake, collision and skill timers do not change.
@@ -6353,7 +6423,8 @@ function rallyParticlePaintCount(count,shared){
 function useSharedParticleGlow(){
  return fxEnabled&&balls.length>=6&&(particles.length>=32||hitFlashes.length>=4||fx.length>=5);
 }
-function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility();slowTintBeginFrame();trailRenderFrame++;
+function renderRallyUltimateHud(){window.ZZRallyUltimate?.render(document,runMode,mode,hero().id,window.ZZLocale?.language||'ko',hero().accent);}
+function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility();slowTintBeginFrame();trailRenderFrame++;renderRallyUltimateHud();
  sharedParticleGlow=useSharedParticleGlow();
  if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
  const buildingStructures=mode==='building'||mode==='paused'&&resumeMode==='building';
@@ -6375,10 +6446,10 @@ function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility
   g.lineTo(visible.x+z.w/2,visible.y+z.h/2);g.stroke();g.restore();
  }
  if(depthSorted){
-  fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow);
+  fortress.drawDepth(g,foes,enemyDeaths,structureDepthFoot,drawDepthZombie,drawEnemyDeaths,structureGlow,deathDepthFoot);
   drawBurningOverlays(null,'bloom');drawFireWaves();
  }else{
-  for(const z of foes)drawStruckZombie(z);drawBurningOverlays();drawFireWaves();drawEnemyDeaths();
+  drawEnemyDepth();drawBurningOverlays(null,'bloom');drawFireWaves();
   if(structureMode&&!buildingStructures)fortress?.drawAttackForeground?.(g);
  }
  drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();itemBirths?.paint(g,clock,fxEnabled);for(const item of items)drawFallingItem(item);drawItemPickupFX();
@@ -6388,15 +6459,6 @@ drawKillCombo();drawBarrelBlasts();
  // Skill artwork is invariant across ball counts and measured frame load.
  // Elemental shots own one broad body at every detail level.
  window.ZZNewEnemySprites?.drawEffects(g,foes);
- // One tiny, board-space cue per boss. Foreground balls remain unobscured.
- if(globalThis.ZZBossCounter&&(mode==='playing'||mode==='paused'&&resumeMode==='playing')){
-  for(const z of foes)if(z.boss&&!Number.isFinite(z.arrivalTime)){
-   const p=knockVisualPosition(z);
-   const profile=z.newEnemyId?window.ZZNewEnemySprites?.contactProfile(p,enemyAnimationClock):null;
-   // Prefer the exact current visible body top for renewed bitmap actors.
-   globalThis.ZZBossCounter.draw(g,z,profile||p,runMode,clock);
-  }
- }
  const elementalTrail=fxEnabled&&activeTrailRamp();
  for(const b of balls){
   const r=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1));
@@ -6413,6 +6475,7 @@ drawKillCombo();drawBarrelBlasts();
   if(elementalTrail&&trailPath.length>=2)captureBloom(()=>drawElementalTrailBody(b,r,trailPath,has('fire'),has('pierce'),.46));
   if(elementalTrail)drawSimpleSkillTrailAccent(b,r,trailPath);
   drawHeroBallSprite(b,r,palette.main);
+  window.ZZRallyUltimate?.drawShot(g,b,r,clock,fxEnabled);
  }
  drawBallVanish();
   if(particles.length){const paintRallySparks=(captureOnly=false)=>{
@@ -6436,7 +6499,10 @@ drawKillCombo();drawBarrelBlasts();
   g.restore();
  };luminous(()=>paintRallySparks(),()=>paintRallySparks(true));}
  
-drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true));if(trashContactFX.length)captureBloom(()=>drawContactFX(.26,trashContactFX,null,true));if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());drawEffectLightSpills();// Badges are above Bloom and shield, but citizen dialogue must be the front layer.
+drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true));if(trashContactFX.length)captureBloom(()=>drawContactFX(.26,trashContactFX,null,true));if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());drawEffectLightSpills();
+// Boss counter debris is painted once above ordinary impact bloom, never into it. No passive HUD.
+if(fxEnabled&&(mode==='playing'||mode==='paused'&&resumeMode==='playing'))globalThis.ZZBossCounter?.paint(g,runMode,clock);
+// Citizen cues stay behind dialogue.
 if(typeof drawCitizenProfessionCue==='function')drawCitizenProfessionCue();
 drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();g.restore();drawDanger();drawOutcome();
  drawStageIntro();

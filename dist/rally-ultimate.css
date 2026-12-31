@@ -1,0 +1,25 @@
+/* A tiny, text-free Rally gauge fits the empty space beneath the hearts. */
+.machine>.hud>#rally-ultimate-meter{
+ position:absolute;z-index:1;left:calc(10px * var(--ui-scale,1));
+ top:calc(49px * var(--ui-scale,1) + var(--hud-safe-top,0px));
+ width:calc(94px * var(--ui-scale,1));max-width:23%;height:calc(12px * var(--ui-scale,1));
+ box-sizing:border-box;display:flex;align-items:center;gap:calc(3px * var(--ui-scale,1));
+ background:#152936dd;border:1px solid #83b4c37d;padding:1px calc(2px * var(--ui-scale,1));border-radius:2px;
+ pointer-events:none;overflow:visible
+}
+.machine>.hud>#rally-ultimate-meter[hidden]{display:none!important}
+#rally-ultimate-meter .rally-bolt{
+ flex:none;height:100%;aspect-ratio:1;min-width:5px;
+ background:#d7aa52;clip-path:polygon(52% 0,100% 0,70% 37%,96% 37%,36% 100%,52% 56%,8% 56%);
+}
+#rally-ultimate-meter .rally-charge{position:relative;min-width:14%;flex:1;height:74%;background:#070e18;overflow:hidden;border-radius:1px}
+#rally-ultimate-fill{display:block;height:100%;width:0}
+#rally-ultimate-meter .rally-charge::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#091827aa calc(20% - 1px),#091827aa 20%)
+}
+#rally-ultimate-meter[data-ready="1"]{border-color:#ffe27a;box-shadow:0 0 5px #ffe27a99}
+#rally-ultimate-meter[data-ready="1"] .rally-bolt{background:#fffbe2}
+#rally-ultimate-meter[data-ready="1"] .rally-charge{animation:rally-ready-pulse .7s ease-in-out infinite alternate}
+@keyframes rally-ready-pulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
+@media(prefers-reduced-motion:reduce){#rally-ultimate-meter[data-ready="1"] .rally-charge{animation:none}}
