@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Actual mobile cabinet, production sprite masks, legacy pile and paid grab."""
+import functools, http.server, json, re, threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+out=Path('crane-v761-proof');out.mkdir(exist_ok=True)
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(Path('dist').resolve())))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{server.server_port}'
+def doll(id,serial,x,y,a=0):return dict(id=id,serial=serial,x=x,y=y,a=a,vx=0,vy=0,w=0)
+# A real v7 saved prize is already below the chute. The rest must remain.
+garage=dict(best={'campaign':40,'mini':3,'fortress':3,'endless':3},levels={},loads=[],xp=[],mechanic=True,
+  tickets=10,craneStarterGrant=10,craneCredits=0,craneReserved=False,craneNuts=12,
+  craneOwned=['ace','ruby','liam','mechanic','luna','bunny','zero','riot','yuki','peach','scarlet'],
+  craneCaughtCounts={},crane=dict(version=7,round=2,kicks=3,attempts=0,last=None,bodies=[
+    doll('z_green_zombie','saved-chute',45,575),doll('z_red_barrel','target',240,510),
+    doll('z_black_barrel','neighbor',316,510),doll('z_cardboard_box','box',156,460),
+    doll('z_volume-bag','bag',415,480),doll('ace','ace',330,397)]))
+save={'version':1,'chips':5,'legacyUnlockedModes':[],'garage':garage}
+try:
+ with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+    ctx=browser.new_context(viewport={'width':450,'height':710},device_scale_factor=2.625,is_mobile=True,has_touch=True,service_workers='block')
+    ctx.add_init_script(f"""if(location.pathname==='/'&&!sessionStorage.getItem('v761-seeded')){{localStorage.setItem('zz-growth-v1',JSON.stringify({json.dumps(save)}));sessionStorage.setItem('v761-seeded','1');}}""")
+    def intercept(route):
+        response=route.fetch();s=response.text()
+        diag="""
+        window.__claw761=()=>{
+          const rows=[];
+          for(const z of C.ZOMBIES)rows.push([z.id,z.id]);
+          for(let i=0;i<C.MASCOT_LOOK_COUNT;i++)rows.push(['z_green_zombie',C.mascotLookKey(i)]);
+          return rows.map(([id,key])=>{
+            const im=zombieArt.get(key),p=C.shapes(key);
+            if(!im||!p.length)return {id,key,ready:false};
+            const b=spriteBounds(key,im,false,0),s=C.dollScale(id,b.w,b.h);
+            const w=Math.max(...p.map(v=>v[0]))-Math.min(...p.map(v=>v[0]))+1,h=Math.max(...p.map(v=>v[1]))-Math.min(...p.map(v=>v[1]))+1;
+            return {id,key,ready:true,mask:[w,h],render:[b.w*s,b.h*s],size:C.dollSize(id)};
+          });
+        };
+        // Only test harness sets a known aim; actual button, animation and save are unchanged.
+        window.__claw761Aim=at=>{x=aim=at;swing={x:at,v:0,tilt:0,w:0};};
+        """
+        before,after=s.rsplit('})();',1);route.fulfill(response=response,body=before+diag+'})();'+after)
+    ctx.route(re.compile(r'/crane-ui\.js(?:\?.*)?$'),intercept)
+    page=ctx.new_page();errors=[];page.on('pageerror',lambda exc:errors.append(str(exc)))
+    page.goto(url+'/?lang=en',wait_until='domcontentloaded',timeout=120000)
+    page.locator('#boot-start').tap(timeout=120000)
+    page.wait_for_selector('html.zz-boot-complete',timeout=120000,state='attached')
+    page.locator('#radio-open').click(timeout=90000)
+    page.locator('#radio-dialog[open]').wait_for(timeout=120000)
+    initial=page.evaluate("""()=>{const d=ZZProgression.garage();return {board:d.crane,tickets:d.tickets,nuts:d.craneNuts,owned:d.craneOwned,counts:d.craneCaughtCounts,rows:__claw761()}}""")
+    assert initial['board']['version']==8 and not initial['board'].get('sizeReflow'),initial
+    assert initial['tickets']==10 and initial['nuts']>=13 and initial['counts'].get('z_green_zombie')==1,initial
+    assert any(b['serial']=='target' for b in initial['board']['bodies']),initial
+    rows=initial['rows'];assert len(rows)==51 and all(r['ready'] for r in rows),rows
+    small=[r for r in rows if r['size'] in (84,88) and r['id']!='z_water_jug']
+    assert len(small)==47 and all(max(r['mask'])>=65 and r['mask'][0]<=76 for r in small),small
+    assert all(max(abs(a-b) for a,b in zip(r['render'],r['mask']))<=4 for r in rows),rows
+    page.screenshot(path=str(out/'cabinet.png'))
+    # Use real loaded masks to find an attainable aimed single catch in a two-doll
+    # fixture (no new masks or rules injected). A duplicate neighbor is retained.
+    probes=page.evaluate("""()=>{
+      const C=ZZCrane,make=(id,serial,x,y)=>({id,serial,x,y,a:0,vx:0,vy:0,w:0});
+      const report=[];
+      for(const id of ['z_red_barrel','z_black_barrel','z_cardboard_box','z_yellow_brain_cube','z_wooden_crate','z_green_zombie','z_trash-bag','z_volume-bag','z_water-bottle']){
+       const b={version:C.BOARD_VERSION,round:1,kicks:3,attempts:0,bodies:[make(id,'t-left',240,490),make(id,'t-right',330,490)]};C.settle(b.bodies,120);
+       const at=b.bodies[0].x;
+       const trials=[-8,0,8].map(dx=>C.simulate(b,{kind:'grab',x:at+dx,depth:520},true));
+       const win=trials.find(r=>r.caught.length===1&&r.frames.some(f=>f.claw.heldSerial==='t-left')&&r.board.bodies.some(v=>v.serial==='t-right'));
+       report.push({id,win:!!win,allSingle:trials.every(r=>r.frames.every(f=>!f.claw.heldSerial||f.claw.heldSerial==='t-left'||f.claw.heldSerial==='t-right')&&r.caught.length+r.board.bodies.length===2)});
+      }return report;
+    }""")
+    assert all(r['allSingle'] for r in probes) and sum(r['win'] for r in probes)>=7,probes
+    page.locator('#claw-coin-slot').tap()
+    page.wait_for_function("ZZProgression.garage().craneCredits===1",timeout=20000)
+    page.evaluate("__claw761Aim(240)")
+    page.locator('#claw-drop').tap()
+    page.wait_for_function("ZZProgression.garage().crane.attempts===1&&!ZZProgression.garage().craneReserved",timeout=120000)
+    final=page.evaluate("""()=>{const d=ZZProgression.garage();return {tickets:d.tickets,credits:d.craneCredits,board:d.crane,nuts:d.craneNuts}}""")
+    assert final['tickets']==9 and final['credits']==0 and final['board']['attempts']==1,final
+    assert not errors,errors
+    page.screenshot(path=str(out/'after-grab.png'))
+    (out/'report.json').write_text(json.dumps(dict(initial=initial,probes=probes,final=final),indent=2))
+    print('PASS v761 real cabinet: 51 production masks, bounded silhouette sizes, old chute prize, 9 paired capture probes, actual coin and grab',json.dumps(probes),flush=True)
+    browser.close()
+finally:
+ server.shutdown()

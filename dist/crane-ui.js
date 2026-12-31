@@ -165,7 +165,7 @@
     const key=C.mascotLookKey(i),tile=document.createElement('canvas');tile.width=tile.height=manifest.cell;
     if(!renderer.draw(tile.getContext('2d'),mascotLooks[i],'front',0,0,0))throw Error('Claw mascot layer '+i);
     const bounds=spriteBounds(key,tile,false,0),mask=document.createElement('canvas');mask.width=mask.height=C.MASK;
-    const q=mask.getContext('2d',{willReadFrequently:true}),scale=C.dollSize('z_green_zombie')/Math.max(bounds.w,bounds.h),dw=bounds.w*scale,dh=bounds.h*scale;
+    const q=mask.getContext('2d',{willReadFrequently:true}),scale=C.dollScale('z_green_zombie',bounds.w,bounds.h),dw=bounds.w*scale,dh=bounds.h*scale;
     q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(tile,bounds.x,bounds.y,bounds.w,bounds.h,(C.MASK-dw)/2,(C.MASK-dh)/2,dw,dh);
     const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
     let covered=0;for(let j=0;j<alpha.length;j++){alpha[j]=rgba[j*4+3];if(alpha[j]>=100)covered++;}
@@ -220,7 +220,7 @@
      tile.getContext('2d').drawImage(img,0,0,spec.cell,spec.cell,0,0,spec.cell,spec.cell);
      for(const entry of entries){
       const key=entry.key,b=spriteBounds(key,tile,false,0),c=document.createElement('canvas');c.width=c.height=C.MASK;
-      const q=c.getContext('2d',{willReadFrequently:true}),scale=C.dollSize(entry.id)/Math.max(b.w,b.h),dw=b.w*scale,dh=b.h*scale;
+      const q=c.getContext('2d',{willReadFrequently:true}),scale=C.dollScale(entry.id,b.w,b.h),dw=b.w*scale,dh=b.h*scale;
       q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';
       q.drawImage(tile,b.x,b.y,b.w,b.h,(C.MASK-dw)/2,(C.MASK-dh)/2,dw,dh);
       const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
@@ -264,7 +264,7 @@
     const tile=document.createElement('canvas');tile.width=w;tile.height=h;
     tile.getContext('2d').drawImage(img,0,0,w,h,0,0,w,h);
     const bounds=spriteBounds(z.id,tile,false,0),c=document.createElement('canvas');c.width=c.height=C.MASK;
-    const q=c.getContext('2d',{willReadFrequently:true}),scale=C.dollSize(z.id)/Math.max(bounds.w,bounds.h),dw=bounds.w*scale,dh=bounds.h*scale;
+    const q=c.getContext('2d',{willReadFrequently:true}),scale=C.dollScale(z.id,bounds.w,bounds.h),dw=bounds.w*scale,dh=bounds.h*scale;
     q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';
     q.drawImage(tile,bounds.x,bounds.y,bounds.w,bounds.h,(C.MASK-dw)/2,(C.MASK-dh)/2,dw,dh);
     const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
@@ -304,7 +304,7 @@
    if(data().craneReserved&&!P.garageAction('crane-cancel',null,0))throw Error('Credit recovery failed');
    if(!init()||!ready())throw Error('Crane board initialization failed');
    let arrivalRewards=[];
-   if(C.unsupported(board().bodies).length){
+   if(board().sizeReflow||C.unsupported(board().bodies).length){
     if(!P.garageAction('crane-settle',{kind:'settle',x:240},0))throw Error('Crane initial settling failed');
     arrivalRewards=board().last?.rewards||[];
     if(arrivalRewards.length&&hasStock()&&(C.empty(board())||C.needsPreviewRefresh(board(),data(),HEROES)))init();
@@ -441,7 +441,7 @@
    g.translate(dir*s*.035*rock,-s*.045*pulse);g.translate(0,s*.38);g.rotate(dir*.07*rock);g.translate(0,-s*.38);
   }
   if((img.complete&&img.naturalWidth)||zombieArt.has(visual)){
-   const b=spriteBounds(visual,img,atlas,row),scale=s/Math.max(b.w,b.h),dw=b.w*scale,dh=b.h*scale;
+   const b=spriteBounds(visual,img,atlas,row),scale=C.dollScale(d.id,b.w,b.h),dw=b.w*scale,dh=b.h*scale;
    // Keep original painted silhouette; normalized visible bounds remove unequal transparent padding.
    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
    g.shadowColor='rgba(5,11,19,.32)';g.shadowBlur=2;g.shadowOffsetY=2;
@@ -540,8 +540,8 @@
   if(!prizeQueue.length){pop.classList.remove('prize-visible');prizeTimer=0;return;}
   const {id,look}=prizeQueue.shift(),visual=zombieArt.has(look)?look:id,{img,atlas,row}=art(visual);
   if(!((img.complete&&img.naturalWidth)||zombieArt.has(visual))){nextPrize();return;}
-  // Preserve the exact physical doll proportions: basic zombie 42/84, hero 84/84.
-  const b=spriteBounds(visual,img,atlas,row),q=pop.getContext('2d'),s=150*prizeScale(id)/Math.max(b.w,b.h),dw=b.w*s,dh=b.h*s;
+  // Preserve the physical doll proportions, including the wide-doll chute limit.
+  const b=spriteBounds(visual,img,atlas,row),q=pop.getContext('2d'),s=150*prizeScale(id)/C.dollSize(id)*C.dollScale(id,b.w,b.h),dw=b.w*s,dh=b.h*s;
   q.clearRect(0,0,192,192);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(img,b.x,b.y,b.w,b.h,(192-dw)/2,(192-dh)/2,dw,dh);
   pop.classList.remove('prize-visible');void pop.offsetWidth;pop.classList.add('prize-visible');
   prizeTimer=setTimeout(()=>{prizeTimer=0;pop.classList.remove('prize-visible');nextPrize();},PRIZE_HOLD_MS);

@@ -36,6 +36,6 @@ test('serial appearance: 34 unique per fresh board; visual keys not stock IDs; e
  assert.equal(new Set(keys).size,34);assert.ok(keys.every(k=>!C.isZombie(k)));
  assert.equal(C.visualKey('z_red_barrel','1-mix-2'),'z_red_barrel');
  const d={best:{campaign:0},craneOwned:['ace'],craneCaughtCounts:{},tickets:10,crane:{version:7,round:1,attempts:0,kicks:3,stirs:0,bodies:[{id:'z_green_zombie',serial:'1-mix-2',x:44,y:560,a:0,vx:0,vy:180,w:0}]}};
- C.migrate(d,roster);assert.equal(C.modify(d,'crane-settle',{kind:'settle',x:240},roster),0);
+ C.migrate(d,roster);assert.equal(C.modify(d,'crane-init',null,roster),0);assert.equal(C.modify(d,'crane-settle',{kind:'settle',x:240},roster),0);
  const prize=d.crane.last.rewards[0];assert.equal(prize.id,'z_green_zombie');assert.equal(prize.look,keys[2]);assert.equal(prize.nuts,1);assert.equal(d.craneCaughtCounts.z_green_zombie,1);assert.equal(d.craneNuts,1);assert.equal(d.tickets,10);assert.equal(d.craneCredits,0);
 });
