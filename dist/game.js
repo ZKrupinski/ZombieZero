@@ -6214,7 +6214,7 @@ function portrait(h){
  // Public hero names: Ace / Ruby / Ria. The Liam sprite ID remains stable.
  if(window.ZZHeroPlay?.faceWidth&&i>=0&&i<11){
   const posX=(i%4)*100/3,posY=Math.floor(i/4)*50;
-  return '<span class="hero-portrait hero-vehicle-portrait row-'+i+' zz-face-portrait" role="img" aria-label="'+h.name+'" style="background-image:url(assets/ui/garage-v621/portraits-v756.webp?v=756)!important;background-size:400% 300%!important;background-position:'+posX+'% '+posY+'%!important;background-repeat:no-repeat!important;animation:none!important;scale:1!important;clip-path:none!important;"></span>';
+  return '<span class="hero-portrait hero-vehicle-portrait row-'+i+' zz-face-portrait" role="img" aria-label="'+h.name+'" style="background-image:url(assets/ui/garage-v621/portraits-v757.webp?v=757)!important;background-size:400% 300%!important;background-position:'+posX+'% '+posY+'%!important;background-repeat:no-repeat!important;animation:none!important;scale:1!important;clip-path:none!important;"></span>';
  }
  if(h.art?.portrait)return '<img class="hero-portrait hero-vehicle-portrait" style="object-fit:contain;background:none!important" src="'+h.art.portrait+'" alt="'+h.name+'" draggable="false">';
  if(i===5)return '<img class="hero-portrait hero-vehicle-portrait row-5" style="object-fit:contain;background:none!important" src="assets/ip/luna-portrait.webp" alt="'+zzGameText('루나 · 초승달 호버카와 별봉')+'" draggable="false">';

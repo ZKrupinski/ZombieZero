@@ -366,7 +366,7 @@
   'assets/ui/lamp-next-v206.webp',
   'assets/ip/item-icons-v56.png?v=56-clean-alpha-crates',
   'assets/ip/hero-idle-v55.png?v=55-approved-cast',
-  'assets/ui/garage-v621/portraits-v756.webp?v=756',
+  'assets/ui/garage-v621/portraits-v757.webp?v=757',
   'assets/ip/v2/green_zombie.png',
   'assets/ip/v2/red_brain_cube.png'
  ];

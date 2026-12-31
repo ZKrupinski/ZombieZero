@@ -2576,7 +2576,7 @@ html.landscape-game #overlay[data-screen="selection"]>#endless{
  transform-origin:center bottom!important;scale:1!important;clip-path:none!important;
 }
 #upgrade-dialog .zz-original-hero{
- background-image:url('assets/ui/garage-v621/portraits-v756.webp?v=756')!important;
+ background-image:url('assets/ui/garage-v621/portraits-v757.webp?v=757')!important;
  background-size:400% 300%!important;background-position-y:0%!important;
 }
 #upgrade-dialog .zz-original-ace{background-position-x:0%!important}

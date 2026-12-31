@@ -27,10 +27,10 @@ with sync_playwright() as pw:
     # loadouts; grant ownership only in this disposable browser fixture.
     p.evaluate("""ids=>{const d=ZZProgression.garage();d.craneOwned=ids.slice();Object.assign(d.best,{campaign:3,mini:3,fortress:3,endless:3});renderHeroes();}""",IDS)
     p.wait_for_function("HEROES.every((h,i)=>canUseHero(i))")
-    menu=p.evaluate("""async()=>{const im=new Image();im.src='assets/ui/garage-v621/portraits-v756.webp?v=756';await im.decode();
+    menu=p.evaluate("""async()=>{const im=new Image();im.src='assets/ui/garage-v621/portraits-v757.webp?v=757';await im.decode();
     const sample=document.querySelector('#heroes [data-reel-offset="0"] .zz-face-portrait');if(!sample)throw Error('No actual new portrait');
     return {image:[im.naturalWidth,im.naturalHeight],style:getComputedStyle(sample).backgroundImage,owned:HEROES.filter((h,i)=>canUseHero(i)).map(h=>h.id),width:sample.getBoundingClientRect().width,ratio:sample.getBoundingClientRect().height/sample.getBoundingClientRect().width};}""")
-    assert menu['image']==[1024,768] and 'portraits-v756.webp' in menu['style'] and len(menu['owned'])==11,menu
+    assert menu['image']==[1024,768] and 'portraits-v757.webp' in menu['style'] and len(menu['owned'])==11,menu
     assert abs(menu['ratio']-1)<.01,menu
     p.screenshot(path=str(OUT/'menu.png'))
     p.locator('#garage-open').click(timeout=30000)
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
         print('GARAGE OPEN DIAGNOSTIC',json.dumps({'mode':p.evaluate('mode'),'phase':p.evaluate('ZZScreenFX.phase()'),'warnings':warnings[-15:],'errors':errors,'failed':failures[-40:]}),flush=True)
         p.screenshot(path=str(OUT/'garage-timeout.png'));raise
     gar=p.locator('#garage-dialog .garage-aligned-portrait').first.evaluate('e=>getComputedStyle(e).backgroundImage')
-    assert 'portraits-v756.webp' in gar,gar
+    assert 'portraits-v757.webp' in gar,gar
     p.screenshot(path=str(OUT/'garage.png'));p.locator('#garage-close').click(timeout=30000)
     p.wait_for_function("ZZScreenFX.phase()==='idle'",timeout=30000)
     p.locator('#start').click(timeout=30000)
