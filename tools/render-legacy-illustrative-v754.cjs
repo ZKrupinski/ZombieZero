@@ -10,8 +10,8 @@ const RAMPS={
  cyan:[[0,0,0,0],[45,9,26,53],[85,18,48,94],[125,30,81,145],[165,47,119,177],[205,75,162,205],[235,136,204,230],[255,218,244,252]],
  blue:[[0,0,0,0],[45,4,20,63],[85,8,35,112],[125,16,67,167],[170,18,86,207],[210,32,124,235],[240,53,168,251],[255,133,217,255]],
  purple:[[0,0,0,0],[35,18,15,30],[55,37,28,51],[85,67,48,83],[125,109,77,126],[167,159,102,172],[209,202,157,211],[255,254,226,249]],
- darkbag:[[0,0,0,0],[27,17,14,23],[42,32,26,40],[58,48,38,57],[80,73,59,87],[110,112,93,128],[140,171,139,155],[180,217,174,144],[255,255,244,218]],
- whitebag:[[0,0,0,0],[60,42,39,57],[100,76,76,100],[150,136,131,151],[185,181,176,190],[216,222,213,205],[240,248,239,220],[255,255,251,236]],
+ darkbag:[[0,0,0,0],[27,14,12,19],[42,25,22,32],[58,37,31,46],[80,55,48,67],[110,86,73,98],[140,128,105,132],[180,182,145,144],[255,247,222,198]],
+ whitebag:[[0,0,0,0],[60,38,39,54],[100,66,72,95],[150,119,125,146],[185,163,168,186],[216,200,203,215],[240,228,228,233],[255,244,241,237]],
  metal:[[0,0,0,0],[45,31,24,31],[75,74,55,59],[108,126,93,79],[140,173,135,111],[173,211,170,132],[207,236,205,169],[240,255,238,199],[255,255,248,224]],
  brown:[[0,0,0,0],[48,33,18,20],[80,71,40,33],[125,119,75,53],[169,170,112,77],[209,215,161,106],[240,245,213,161],[255,255,246,214]],
  gold:[[0,0,0,0],[48,26,18,7],[85,63,43,10],[125,110,72,13],[170,172,110,15],[205,217,153,23],[238,245,201,59],[255,255,242,151]],
@@ -46,11 +46,11 @@ function color(r,g,b,id){
 // pink brain remain independent material masks based on source chroma.
 const CLASSIC=new Set(['red_barrel','black_barrel','red_brain_cube','cardboard_box','wooden_crate','black_brain_cube','yellow_brain_cube']);
 const CLASSIC_RAMPS={
- enamel:[[0,0,0,0],[30,39,13,24],[70,93,17,34],[115,151,30,36],[164,209,47,43],[202,245,71,52],[233,255,131,76],[255,255,197,130]],
- graphite:[[0,0,0,0],[16,18,17,27],[28,35,39,57],[43,63,72,91],[65,98,112,135],[96,140,151,169],[130,183,191,202],[180,226,229,231],[255,255,255,255]],
- goldShell:[[0,0,0,0],[46,46,28,14],[95,106,61,14],[144,179,109,17],[193,234,159,20],[226,255,202,50],[255,255,242,133]],
- paper:[[0,0,0,0],[42,52,34,35],[90,116,79,55],[135,176,129,83],[168,211,163,107],[209,239,202,148],[239,255,233,186],[255,255,246,213]],
- timber:[[0,0,0,0],[39,49,26,28],[72,81,42,34],[104,125,67,42],[140,175,107,62],[178,212,146,87],[216,239,181,117],[255,255,229,172]],
+ enamel:[[0,0,0,0],[30,36,10,18],[70,92,15,25],[115,150,24,29],[164,204,37,35],[202,234,48,41],[233,247,63,45],[255,253,83,48]],
+ graphite:[[0,0,0,0],[16,17,17,20],[28,30,30,35],[43,48,50,55],[65,72,74,80],[96,101,104,111],[130,130,133,139],[180,170,173,179],[255,235,236,238]],
+ goldShell:[[0,0,0,0],[46,46,25,8],[95,106,57,9],[144,177,102,12],[193,231,151,15],[226,246,187,24],[255,253,212,40]],
+ paper:[[0,0,0,0],[42,49,32,31],[90,111,75,49],[135,164,118,74],[168,197,150,95],[209,224,183,130],[239,241,208,158],[255,248,221,176]],
+ timber:[[0,0,0,0],[39,48,25,23],[72,78,39,29],[104,118,63,38],[140,161,96,53],[178,199,132,78],[216,225,167,102],[255,241,197,133]],
  brain:[[0,0,0,0],[55,77,21,43],[90,129,37,65],[135,188,65,102],[175,230,93,132],[220,255,146,163],[255,255,206,207]]
 };
 function classicColor(r,g,b,id){
@@ -77,9 +77,148 @@ function classicColor(r,g,b,id){
  return {c:t.map((x,i)=>[r,g,b][i]+(x-[r,g,b][i])*mix),surface:name,light:1};
 }
 
+
+// Denoise only flat source surfaces. Material labels protect actual geometry,
+// outlines, teeth, eyes, exposed brain and material boundaries. A median
+// source sample is used only inside a coherent plane, never over silhouette
+// or connected seam/crease. Original alpha is byte-exact.
+function flatLabel(r,g,b,id){
+ const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=(max-min)/(max||1),l=Y(r,g,b);
+ if(l<18)return 0;
+ const brain=id.includes('brain_cube')&&r>85&&r>g*1.22&&b>52&&b>g*1.06;
+ if(brain)return 0;
+ // White fabric and black bag cloth: preserve brightly lit teeth/eyes and
+ // all green limbs, eyebrows, ties and colored accessories.
+ if(id==='volume_bag'&&sat<.21&&l>130&&l<230)return 9;
+ if((id==='trash_bag'||id==='large_trash')&&sat<.29&&l>23&&l<160)return 10;
+ if(l>178&&sat<.20)return 0;
+ const isRed=r>g*1.30&&r>b*1.22&&sat>.28,isGold=r>90&&g>r*.55&&b<g*.70&&sat>.32;
+ if((id==='black_barrel'||id==='black_brain_cube')&&sat<.28&&l<168)return 1;
+ if((id==='red_barrel'||id==='red_brain_cube')&&isRed)return 2;
+ if(id==='yellow_brain_cube'&&isGold)return 3;
+ if(id==='cardboard_box'&&r>g*.98&&g>b*.97&&sat>.12)return 4;
+ if(id==='wooden_crate'&&r>g*1.02&&g>b*.95&&sat>.16)return 5;
+ if(id==='big_zombie'&&g>r*1.14&&b>r*1.08&&l>40)return 6;
+ if(id==='trash_can'&&sat<.39&&l>45&&l<178)return 7;
+ if(id==='water_jug'&&b>r*1.25&&b>g*1.08&&l>40)return 8;
+ return 0;
+}
+
+// Cardboard source used two nearby tan palette values as random blotches on
+// the broad face. Remove only enclosed, compact same-material islands,
+// leaving actual edge-connected side planes and elongated tape/crease seams.
+function cleanPaperIslands(input,w,h,cw,ch,id){
+ if(id!=='cardboard_box')return input;
+ const changed=new Uint8Array(input),seen=new Uint8Array(w*h),lab=new Uint8Array(w*h),lum=new Float32Array(w*h);
+ for(let i=0,p=0;i<lab.length;i++,p+=4){lum[i]=Y(input[p],input[p+1],input[p+2]);if(input[p+3]>=235)lab[i]=flatLabel(input[p],input[p+1],input[p+2],id);}
+ const cap=Math.min(420,Math.round(cw*ch*.021));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const seed=y*w+x; if(seen[seed]||lab[seed]!==4)continue;
+  const origin=lum[seed],baseX=x-x%cw,baseY=y-y%ch,queue=[seed],neighbors=new Map();seen[seed]=1;
+  let touched=false,x0=x,x1=x,y0=y,y1=y;
+  for(let k=0;k<queue.length;k++){
+   const i=queue[k],ix=i%w,iy=(i-ix)/w;
+   x0=Math.min(x0,ix);x1=Math.max(x1,ix);y0=Math.min(y0,iy);y1=Math.max(y1,iy);
+   for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    const nx=ix+dx,ny=iy+dy;if(nx<baseX||nx>=baseX+cw||ny<baseY||ny>=baseY+ch){touched=true;continue;}
+    const n=ny*w+nx;if(lab[n]!==4){touched=true;continue;}
+    if(Math.abs(lum[n]-origin)<2.2){if(!seen[n]){seen[n]=1;queue.push(n)};continue;}
+    const tone=Math.round(lum[n]);if(Math.abs(tone-origin)>31){touched=true;continue;}
+    const p=n*4,c=neighbors.get(tone)||[0,0,0,0];c[0]++;c[1]+=input[p];c[2]+=input[p+1];c[3]+=input[p+2];neighbors.set(tone,c);
+   }
+  }
+  const ww=x1-x0+1,hh=y1-y0+1;
+  if(touched||queue.length>cap||ww>hh*3.4||hh>ww*3.4||!neighbors.size)continue;
+  const items=[...neighbors.values()].sort((a,b)=>b[0]-a[0]),top=items[0],total=items.reduce((a,b)=>a+b[0],0);
+  if(top[0]<total*.66)continue;
+  for(const i of queue)for(let c=0;c<3;c++)changed[i*4+c]=Math.round(top[c+1]/top[0]);
+ }
+ return changed;
+}
+
+function cleanPlaneSpeckles(input,w,h,cw,ch,id){
+ input=cleanPaperIslands(input,w,h,cw,ch,id);
+ const out=new Uint8Array(input),labels=new Uint8Array(w*h),lum=new Float32Array(w*h);
+ for(let i=0,q=0;i<labels.length;i++,q+=4){lum[i]=Y(input[q],input[q+1],input[q+2]);if(input[q+3]>=235)labels[i]=flatLabel(input[q],input[q+1],input[q+2],id);}
+ const med=a=>{a.sort((x,y)=>x-y);return a[a.length>>1]};
+ for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+  const lx=x%cw,ly=y%ch;if(lx<2||ly<2||lx>=cw-2||ly>=ch-2)continue;
+  const i=y*w+x,q=i*4;let lab=labels[i],isolated=false;
+  if(!lab&&CLASSIC.has(id)&&input[q+3]>=235&&lum[i]>22&&lum[i]<178){const c=labels[i-1];if(c&&labels[i+1]===c&&labels[i-w]===c&&labels[i+w]===c&&labels[i-w-1]===c&&labels[i+w+1]===c){lab=c;isolated=true;}}
+  if(!lab)continue;
+  if(labels[i-1]!==lab||labels[i+1]!==lab||labels[i-w]!==lab||labels[i+w]!==lab)continue;
+  const local=[lum[i],lum[i-1],lum[i+1],lum[i-w],lum[i+w],lum[i-w-1],lum[i+w+1]];
+  if(!isolated&&Math.max(...local)-Math.min(...local)<3.2)continue;
+  const list=[[],[],[]],ys=[],left=[],right=[],top=[],bottom=[];
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+   const k=i+dy*w+dx;if(labels[k]!==lab)continue;const u=k*4;
+   ys.push(lum[k]);if(dx<0)left.push(lum[k]);if(dx>0)right.push(lum[k]);if(dy<0)top.push(lum[k]);if(dy>0)bottom.push(lum[k]);for(let c=0;c<3;c++)list[c].push(input[u+c]);
+  }
+  if(ys.length<19||left.length<5||right.length<5||top.length<5||bottom.length<5)continue;
+  const opposite=Math.abs(med(left)-med(right))+Math.abs(med(top)-med(bottom));
+  if(opposite>(lab===1||lab===10?18:lab===9?20:26))continue;
+  const tone=med(ys),low=ys[4],high=ys[ys.length-5],spread=high-low;
+  if(spread>(lab===1||lab===10?24:lab===9?25:45))continue;
+  const residual=Math.abs(lum[i]-tone);
+  const strength=isolated?1:CLASSIC.has(id)?(residual>6?.98:.90):(residual>8?.84:.58);
+  for(let c=0;c<3;c++)out[q+c]=Math.round(input[q+c]+(med(list[c])-input[q+c])*strength);
+ }
+ return out;
+}
+
+
+const BAG_TONES={
+ white:[[0,117,130,159],[.22,146,159,182],[.47,176,183,199],[.72,211,214,222],[1,238,235,230]],
+ black:[[0,14,13,19],[.22,29,26,38],[.47,55,48,67],[.72,101,89,111],[1,160,135,140]]
+};
+// Identify fabric facets from the original raster, with a small protected
+// region surrounding source-red pupils and mouth. This protects teeth and
+// eye whites even on the white bag; actual cloth folds retain source shape.
+function bagPlanes(input,w,h,cw,ch,id){
+ if(id!=='volume_bag'&&id!=='trash_bag'&&id!=='large_trash')return null;
+ const cols=w/cw,rows=h/ch,white=id==='volume_bag',mask=new Uint8Array(w*h),protectedFace=new Uint8Array(w*h);
+ const hist=Array.from({length:cols*rows},()=>new Uint32Array(256));const totals=new Uint32Array(hist.length);
+ const radius=Math.max(3,Math.round(cw*.075)),redMask=new Uint8Array(w*h),horizontal=new Uint8Array(w*h);
+ // Red source pupils/mouth protection via separable local dilation per cel.
+ // Same bounded neighborhood as a paint mask; linear-time on large strips.
+ for(let i=0,q=0;i<redMask.length;i++,q+=4){const r=input[q],g=input[q+1],b=input[q+2];if(input[q+3]>=150&&r>=90&&r>=g*1.65&&r>=b*1.35)redMask[i]=1;}
+ for(let y=0;y<h;y++)for(let base=0;base<w;base+=cw){
+  let n=0;for(let x=base;x<=Math.min(base+cw-1,base+radius);x++)n+=redMask[y*w+x];
+  for(let x=base;x<base+cw;x++){
+   horizontal[y*w+x]=n>0?1:0;
+   if(x-radius>=base)n-=redMask[y*w+x-radius];
+   if(x+radius+1<base+cw)n+=redMask[y*w+x+radius+1];
+  }
+ }
+ for(let x=0;x<w;x++)for(let base=0;base<h;base+=ch){
+  let n=0;for(let y=base;y<=Math.min(base+ch-1,base+radius);y++)n+=horizontal[y*w+x];
+  for(let y=base;y<base+ch;y++){
+   protectedFace[y*w+x]=n>0?1:0;
+   if(y-radius>=base)n-=horizontal[(y-radius)*w+x];
+   if(y+radius+1<base+ch)n+=horizontal[(y+radius+1)*w+x];
+  }
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,q=i*4,r=input[q],g=input[q+1],b=input[q+2],max=Math.max(r,g,b),min=Math.min(r,g,b),sat=(max-min)/(max||1),l=Y(r,g,b);
+  if(input[q+3]<135)continue;
+  const eye=protectedFace[i]&&l>192&&sat<.25;
+  if(eye){mask[i]=2;continue;}
+  if(protectedFace[i])continue;
+  const cloth=white?(l>133&&sat<.28):(l>25&&l<186&&sat<.37&&!(g>r*1.12&&g>b*1.12));
+  if(!cloth)continue;
+  mask[i]=1;const k=Math.floor(y/ch)*cols+Math.floor(x/cw);
+  hist[k][Math.round(l)]++;totals[k]++;
+ }
+ const q=(a,n,p)=>{let count=0;for(let i=0;i<a.length;i++){count+=a[i];if(count>=n*p)return i}return 255;};
+ const ranges=hist.map((a,i)=>{const n=totals[i];if(n<30)return white?[110,235]:[24,150];let lo=q(a,n,.045),hi=q(a,n,.94);if(hi-lo<31){lo=Math.max(0,lo-12);hi=Math.min(255,hi+19)}return[lo,hi]});
+ return {mask,ranges,white,cols};
+}
+
 function renderRGBA(input,width,height,id,cellW=width,cellH=height){
  if(!Object.values(SPECS).includes(id))throw Error('Unknown legacy material '+id);
  if(width%cellW||height%cellH||input.length!==width*height*4)throw Error('Bad atlas cells');
+ input=cleanPlaneSpeckles(input,width,height,cellW,cellH,id);
+ const fabric=bagPlanes(input,width,height,cellW,cellH,id);
  const dest=new Uint8Array(input.length),tones=new Float32Array(width*height);
  const cols=width/cellW,rows=height/cellH,boxes=Array.from({length:cols*rows},()=>[cellW,cellH,0,0]);
  for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(input[(y*width+x)*4+3]>160){
@@ -106,15 +245,15 @@ function renderRGBA(input,width,height,id,cellW=width,cellH=height){
   const max=Math.max(input[q],input[q+1],input[q+2]),min=Math.min(input[q],input[q+1],input[q+2]);
   const sheen=smooth(max,35,170)*smooth(a,90,230),k=key*sheen*(id==='big_zombie'?24:id==='trash_can'?25:id==='volume_bag'?20:22),f=fill*sheen*9;
   let warm=(max-min<42||id==='trash_can'||id==='trash_bag'||id==='large_trash')?1:.72;
-  r+=k*warm-f*.74;g+=k*.65-f*.62;b+=k*.25+f*.7;
-  let light=edge*(.32*Math.max(0,hp)+.09*Math.max(0,top+side));
+  if(!painted){const strength=id==='volume_bag'?.31:.64;r+=(k*warm-f*.74)*strength;g+=(k*.65-f*.62)*strength;b+=(k*.25+f*.7)*strength;}
+  let light=edge*(.19*Math.max(0,hp)+.05*Math.max(0,top+side))*(painted?.light??1);
   if(id==='big_zombie'||id==='trash_can'){
    const n=Math.max(1,Math.round(cellW/128));
    const rel=(dx,dy)=>{if(localX+dx<0||localX+dx>=cellW||localY+dy<0||localY+dy>=cellH)return 0;const z=i+dy*width+dx;return input[z*4+3]>=150?tones[z]:0;};
    const tl=Math.max(0,tone-Math.min(rel(-n,0),rel(0,-n))),br=Math.max(0,tone-Math.min(rel(n,0),rel(0,n)));
    const baseFace=smooth(tone,75,145)*smooth(a,180,245),clip=baseFace*(.35+.65*key);
-   const bevel=clip*smooth(tl,18,85)*39,shade=baseFace*smooth(br,35,100)*fill*12;
-   const lightPlane=(.4+.6*key)*baseFace*(id==='big_zombie'?26:30);
+   const bevel=clip*smooth(tl,18,85)*27,shade=baseFace*smooth(br,35,100)*fill*12;
+   const lightPlane=(.4+.6*key)*baseFace*(id==='big_zombie'?17:21);
    r+=(bevel+lightPlane)*1.12-shade*.80;g+=(bevel+lightPlane)*.90-shade*.65;b+=(bevel+lightPlane)*.45+shade*.28;
    light+=clip*Math.max(0,hp)*.16;
   }
@@ -133,15 +272,16 @@ function renderRGBA(input,width,height,id,cellW=width,cellH=height){
    const metal=painted.surface==='enamel'||painted.surface==='graphite'||painted.surface==='goldShell';
    const cylinder=id==='red_barrel'||id==='black_barrel';
    const stripe=cylinder?Math.exp(-Math.pow((nx-.23)/.15,2))*.8:0;
-   const broad=mask*((metal?29:20)*key+(metal?16:6)*stripe);
-   const bevel=mask*warmBevel*(metal?36:28)*(.40+.60*key);
-   const cool=mask*(fill*(metal?24:17)+shadowBevel*fill*11);
+   const graphite=painted.surface==='graphite';
+   const broad=mask*((graphite?20:metal?17:10)*key+(metal?8:3)*stripe);
+   const bevel=mask*warmBevel*(graphite?32:metal?23:15)*(.40+.60*key);
+   const cool=mask*(fill*(graphite?13:metal?16:11)+shadowBevel*fill*7);
    // Warm specular crest and broad soft side plane. Wood/paper remain matte,
    // the metal shells read as glossy painted enamel/graphite, not vector fill.
-   r+=broad*.96+bevel*1.22-cool*.89;g+=broad*.81+bevel*.82-cool*.67;b+=broad*.48+bevel*.44+cool*.27;
+   r+=broad*.90+bevel*1.04-cool*.73;g+=broad*.63+bevel*.58-cool*.60;b+=broad*.20+bevel*.24+cool*.07;
    if(painted.surface==='timber'||painted.surface==='paper'){
     // Amplify real source wood grain/tape folds only, no synthetic speckles.
-    r+=hp*.32;g+=hp*.25;b+=hp*.18;
+    r+=hp*.06;g+=hp*.045;b+=hp*.025;
    }
   }else{
    // Earlier painted object elites/bosses get a visibly clearer warm key,
@@ -149,12 +289,66 @@ function renderRGBA(input,width,height,id,cellW=width,cellH=height){
    const n=Math.max(1,Math.round(cellW/128));
    const rel=(dx,dy)=>{if(localX+dx<0||localX+dx>=cellW||localY+dy<0||localY+dy>=cellH)return 0;const j=i+dy*width+dx;return input[j*4+3]>=150?tones[j]:0;};
    const body=smooth(max,38,125)*smooth(a,140,240);
-   const warmEdge=body*smooth(tone-Math.min(rel(-n,0),rel(0,-n)),8,68)*(.25+.75*key)*18;
-   const extraKey=body*key*17,cool=body*fill*11;
+   const strength=id==='volume_bag'?.22:id==='trash_bag'? .44:.64;
+   const warmEdge=body*smooth(tone-Math.min(rel(-n,0),rel(0,-n)),8,68)*(.25+.75*key)*18*strength;
+   const extraKey=body*key*17*strength,cool=body*fill*11*strength;
    r+=extraKey+warmEdge*1.15-cool;g+=extraKey*.82+warmEdge*.92-cool*.70;b+=extraKey*.39+warmEdge*.42+cool*.18;
   }
-  const dark=edge*.36*Math.max(0,-hp);
-  r+=light*1.3-dark;g+=light*.96-dark*.87;b+=light*.44-dark*.51;
+  const dark=edge*.27*Math.max(0,-hp)*(painted?.light??1);
+  r+=light*1.13-dark;g+=light*.78-dark*.87;b+=light*.27-dark*.51;
+  
+// Material-specific saturation guards: colored planes must remain colored,
+// not drift toward chalk-white at the lit edge. Matte paper and timber
+// remain warmer on top, deep colored on the opposing plane.
+  if(painted){
+   if(painted.surface==='goldShell'){g=Math.min(g,220);b=Math.min(b,g*.36);}
+   if(painted.surface==='enamel'){g=Math.min(g,r*.53);b=Math.min(b,r*.32);}
+   if(painted.surface==='graphite'){const l=Y(r,g,b);r=r*.58+l*.42;g=g*.58+l*.42;b=b*.58+l*.42;const topPlane=painted.light*smooth(a,100,245)*key*smooth(tone,42,65)*11;r+=topPlane;g+=topPlane*.92;b+=topPlane*.74;}
+   if(painted.surface==='paper')b=Math.min(b,r*.79);
+   if(painted.surface==='timber')b=Math.min(b,r*.72);
+  }else if(id==='volume_bag'||id==='trash_bag'||id==='large_trash'){
+   // Actual bag facets are separated by source-tone contrast, not arbitrary
+   // gradients. White bag retains cool cloth shadows and pale cream top;
+   // black bag retains dark neutral-violet folds and a restrained warm peak.
+   const lab=flatLabel(input[q],input[q+1],input[q+2],id);
+   const cloth=lab===9||lab===10;
+   if(cloth){
+    const face=smooth(a,140,235);
+    // Opposing fold plane receives colored, not white, shading.
+    const shadow=face*fill*(lab===9?14:8);
+    const over=face*key*(lab===9?10:8);
+    const accent=face*smooth(Math.max(top,side),6,32)*(lab===9?9:12)*(.45+.55*key);
+    r+=over*.70+accent*.72-shadow*.92;
+    g+=over*.39+accent*.47-shadow*.65;
+    b+=over*.10+accent*.22+shadow*.20;
+    if(lab===9){r=Math.min(r,241);g=Math.min(g,239);b=Math.min(b,242);}
+    else{const l=Y(r,g,b);if(l<100){r=r*.72+l*.28;g=g*.72+l*.28;b=b*.78+l*.22;}}
+   }
+  }
+
+  // Sculpt cloth from the actual per-frame tonal planes. Four soft-edged
+  // cel bands enhance existing folds, rather than whitening entire faces.
+  if(fabric?.mask[i]===1){
+   const bounds=fabric.ranges[Math.floor(y/cellH)*fabric.cols+Math.floor(x/cellW)],v=clamp((tone-bounds[0])/Math.max(1,bounds[1]-bounds[0]),0,1);
+   const steps=5;
+   const vBand=.52*(Math.round(v*steps)/steps)+.48*v;
+   const c=ramp(vBand,fabric.white?BAG_TONES.white:BAG_TONES.black);
+   const weight=fabric.white?.72:.80;
+   r=r*(1-weight)+c[0]*weight;g=g*(1-weight)+c[1]*weight;b=b*(1-weight)+c[2]*weight;
+   // Warm painted crease highlight on existing upper-left facets only.
+   const warmEdge=smooth(Math.max(top,side),6,42)*smooth(a,135,235)*(fabric.white?8:13)*(.40+.6*key);
+   const foldShadow=Math.max(0,-hp)*(fabric.white?.65:.45)*smooth(a,135,235);
+   r+=warmEdge-foldShadow*.95;g+=warmEdge*.66-foldShadow*.72;b+=warmEdge*.20-foldShadow*.30;
+   // Local colored illumination stays saturated; opposing fabric planes are cool.
+   if(fabric.white){r+=key*6-fill*7;g+=key*2-fill*4;b-=key*6;}
+   else{r+=key*6-fill*5;g+=key*3-fill*4;b-=key*2;}
+   if(fabric.white){r=Math.min(r,244);g=Math.min(g,242);b=Math.min(b,244);}
+   else{r=Math.min(r,175);g=Math.min(g,166);b=Math.min(b,177);}
+  }else if(fabric?.mask[i]===2){
+   // The small face highlights stay crisp and separate from cloth material.
+   const c=ramp(tone,RAMPS.ivory);r=r*.40+c[0]*.60;g=g*.40+c[1]*.60;b=b*.40+c[2]*.60;
+  }
+
   dest[q]=Math.round(clamp(r));dest[q+1]=Math.round(clamp(g));dest[q+2]=Math.round(clamp(b));
  }return dest;
 }

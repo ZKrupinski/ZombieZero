@@ -46,6 +46,13 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4173/ -o /dev/null
           python tests/legacy-illustrative-v755-browser.py
+      - name: Actual legacy 50L black bag and bottle proof
+        run: |
+          python -m http.server 4174 --directory dist > "$RUNNER_TEMP/legacy-elites-v755-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4174/ -o /dev/null
+          python tests/legacy-elites-v755-browser.py
       - name: Actual Soccer and Claw artwork proof
         run: python tests/legacy-soccer-claw-v755-browser.py --out legacy-v755-qa
       - uses: actions/upload-artifact@v4

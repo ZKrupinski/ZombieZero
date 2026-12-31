@@ -1,11 +1,11 @@
 {
   "version": "legacy-illustrative-v755",
-  "rendererSha256": "7c9882187995161686d9d5727903467b6858efba4ee521b678c01d7e62fe40eb",
+  "rendererSha256": "3b08a0fa5c36516a1d64402861516c7afb32c6809bac429f75809954e963ede7",
   "packerSha256": "7c981361079bfdd7a8d2940b9f31d49c846bfa07a55577ea3f8e41f2832ee710",
   "render": "family-specific painted material planes and directional bevels; exact source-alpha offline bake",
   "totalFiles": 61,
   "totalCells": 1040,
-  "totalBytes": 33155530,
+  "totalBytes": 30749140,
   "originalBytes": 26094545,
   "files": [
     {
@@ -20,13 +20,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 36447,
-      "bytes": 187598,
+      "bytes": 152178,
       "decodedBytes": 2097152,
       "visible": 189681,
-      "changed": 186097,
+      "changed": 181925,
       "codecRGBRmse": 0,
       "sourceSha256": "44d3111bdc7a1aa7e8cff74a1beb16037fec29aaaff711e1434943ff83f37dff",
-      "sha256": "fff4a6ac0bf872e92cb5e15234838b7395a18e545ab2d585b2ca0c7c75433ca4"
+      "sha256": "f1a8654b39ee7d6c7b5a8b387205027b63b78331925b648103b228033d345367"
     },
     {
       "source": "assets/ip/deaths-v307/red_barrel-normal.webp",
@@ -40,13 +40,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 422306,
-      "bytes": 848614,
+      "bytes": 762432,
       "decodedBytes": 4112704,
       "visible": 452184,
-      "changed": 400621,
+      "changed": 395949,
       "codecRGBRmse": 0,
       "sourceSha256": "591893ac226553cc05de354a84ae6aee08d39e687f5d6f2fd5a89a4bc53234b7",
-      "sha256": "fb5cab034ede63580c052c1bfc15b89d9075cdb789a64544d444bdc232801310"
+      "sha256": "67247379c944a0d8f4d104b4077b8731e3257e84a874683ea8b8cb2017bd7f39"
     },
     {
       "source": "assets/ip/v2/p1-deaths/red_barrel-normal-v97.png",
@@ -60,13 +60,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 71146,
-      "bytes": 250950,
+      "bytes": 213912,
       "decodedBytes": 2097152,
       "visible": 144039,
-      "changed": 142345,
+      "changed": 140232,
       "codecRGBRmse": 0,
       "sourceSha256": "a2200489466213f31a4f0d1ec642055e1ad46425a2d6aa254affabb4109a24e3",
-      "sha256": "c47ff086881ba593c9e8de520c97c3810385c4a3dc3544ce70dd3bd8ee2ade00"
+      "sha256": "b51e17964ec9de41324c230a93cd05bdde68dd012b8b4caae83333b6204d6cca"
     },
     {
       "source": "assets/ip/deaths-v307/red_barrel-critical.webp",
@@ -80,13 +80,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 450998,
-      "bytes": 972042,
+      "bytes": 867918,
       "decodedBytes": 4112704,
       "visible": 481428,
-      "changed": 464429,
+      "changed": 460028,
       "codecRGBRmse": 0,
       "sourceSha256": "1321d3b954a39914127e80aed6167fd4f059638f3f1d8c885ed15fa66c320415",
-      "sha256": "157f891fe7a11f7e21cc24f8aaadd69114c12aed25564b8153db3bbaf4b91d77"
+      "sha256": "7b5c9c04c9811d9ed9ba074bd8b8794add100de93d575a32949e933330b1ea53"
     },
     {
       "source": "assets/ip/v2/p1-deaths/red_barrel-critical-v97.png",
@@ -100,13 +100,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 98468,
-      "bytes": 333406,
+      "bytes": 287934,
       "decodedBytes": 2097152,
       "visible": 177980,
-      "changed": 176294,
+      "changed": 174150,
       "codecRGBRmse": 0,
       "sourceSha256": "4a249a821a3e3be5de1ebc2d6bb61b0e3bf8db06721fb135afa26befd97fb326",
-      "sha256": "acec84b0eb120ebf89f1d720df9487daf3a95ab784d57dfd0b88650a909edb13"
+      "sha256": "6037def4d997cd7540dc51ce96c8252e0af2b31467fc0ebf4c5eae75fdaf8dff"
     },
     {
       "source": "assets/ip/v2/black_barrel.png",
@@ -120,13 +120,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 29412,
-      "bytes": 165134,
+      "bytes": 132538,
       "decodedBytes": 2097152,
       "visible": 173119,
-      "changed": 172977,
+      "changed": 171981,
       "codecRGBRmse": 0,
       "sourceSha256": "6c852a59bebd7a443309a7d4bcecf94d059274eb7b980fb89f533be109160b86",
-      "sha256": "b0255d303019b20f37c1edc060871f4b9747111d9b545b37076657429cecaf21"
+      "sha256": "5ddc72d66f1291c155ed35a293f91af2f07188983cf9838c3d353c5e515876fb"
     },
     {
       "source": "assets/ip/deaths-v307/black_barrel-normal.webp",
@@ -140,13 +140,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 325934,
-      "bytes": 643418,
+      "bytes": 562788,
       "decodedBytes": 4101248,
       "visible": 438134,
-      "changed": 320589,
+      "changed": 320189,
       "codecRGBRmse": 0,
       "sourceSha256": "ddb5ad258d9e8ca71511ac7687d72eee83191fcca7132b595f68066871742a42",
-      "sha256": "295def69823fcb50d975f90122891056deadea4c25b07b13b23c7805e1581c79"
+      "sha256": "98262d4e100dc198fbae6a612003b6486ec9157a281570977a112bb0faec6ee7"
     },
     {
       "source": "assets/ip/v2/p2-deaths/black_barrel-normal-v100.png",
@@ -160,13 +160,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 351286,
-      "bytes": 258788,
+      "bytes": 224622,
       "decodedBytes": 2097152,
       "visible": 140144,
-      "changed": 137635,
+      "changed": 137534,
       "codecRGBRmse": 0,
       "sourceSha256": "06b30ddd2cda136957dc44e2d149abe56360cc650128e04f3c0cd097aca41479",
-      "sha256": "874884e82c03b641de145ade2b2485689b272ccc131d94ff5e2fff60fd0a9caa"
+      "sha256": "7b3534d05e1e25400d2f8688e62356a7ff9554f434df5e2af89945f88ad14cd7"
     },
     {
       "source": "assets/ip/deaths-v307/black_barrel-critical.webp",
@@ -180,13 +180,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 392588,
-      "bytes": 818548,
+      "bytes": 732184,
       "decodedBytes": 4112704,
       "visible": 478465,
-      "changed": 367769,
+      "changed": 366858,
       "codecRGBRmse": 0,
       "sourceSha256": "9d95e19b291ec2420af2a5fb65f7d5ca1f24349357c748c9c2bddc3dcf8002b7",
-      "sha256": "9d7d2b721767caeaac618df82dde3c0288033ae0c57336edab7788bed4beaf03"
+      "sha256": "7add3085b530c4d7c6552d1fbfe6ef497e36da4c0f958381fa9ab7d5804b1a13"
     },
     {
       "source": "assets/ip/v2/p2-deaths/black_barrel-critical-v100.png",
@@ -200,13 +200,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 420190,
-      "bytes": 321378,
+      "bytes": 285778,
       "decodedBytes": 2097152,
       "visible": 156899,
-      "changed": 152188,
+      "changed": 151988,
       "codecRGBRmse": 0,
       "sourceSha256": "29b5f3a8e9b9b493bd1503410dcf4e181a4d5e65629599ccdc0418aff4981634",
-      "sha256": "387417f3dddfc1ecc6cbfd3b39e94bf542569090e612096ff8b3e19b71361ced"
+      "sha256": "e56e01d9ba32128dfc4cb9e02090233c953aba3a49024275e1dbe34f44b47a05"
     },
     {
       "source": "assets/ip/v2/red_brain_cube.png",
@@ -220,13 +220,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 149847,
-      "bytes": 243794,
+      "bytes": 211126,
       "decodedBytes": 2097152,
       "visible": 214923,
-      "changed": 214461,
+      "changed": 214239,
       "codecRGBRmse": 0,
       "sourceSha256": "ae4ed3135d71737ee12374a520362b433f6460c254c929816eff30a5ce478b77",
-      "sha256": "54989cfe2f8c667aefda2e6c42f9d12f20be26b7eb49b13c77f83e5c6ac496db"
+      "sha256": "653eab655ef6719a366c0f2464f88f764399c07f207091d58b25ebfa7f38a3e3"
     },
     {
       "source": "assets/ip/deaths-v307/red_brain_cube-normal.webp",
@@ -240,13 +240,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 336016,
-      "bytes": 676284,
+      "bytes": 636966,
       "decodedBytes": 4112704,
       "visible": 367705,
-      "changed": 332497,
+      "changed": 330704,
       "codecRGBRmse": 0,
       "sourceSha256": "286b7567a96996b2ce6574fb20b4ba9cc7c3790dc94c63e3b46ec7b4bd68efab",
-      "sha256": "6fda4642ff2dc51b6649a3afafc5217d93ef1ba2afe7fe731b57acae944c7016"
+      "sha256": "47eada9da859a16b0019d89a1dbca35234197ac3640648957caded88c8f6b664"
     },
     {
       "source": "assets/ip/v2/p1-deaths/red_brain_cube-normal-v97.png",
@@ -260,13 +260,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 60529,
-      "bytes": 199036,
+      "bytes": 173666,
       "decodedBytes": 2097152,
       "visible": 124075,
-      "changed": 123948,
+      "changed": 123363,
       "codecRGBRmse": 0,
       "sourceSha256": "784bfcb977e64f705aa54a659340af479305fe64e069cbb34f5506b9de257a17",
-      "sha256": "829e1d776548d83c864fa269167c3b86aca0cb3cc5680416d00d386450ece078"
+      "sha256": "647dcee075b9cc38cd55669f5db574daec345e2a794b3156cf37ee430986b731"
     },
     {
       "source": "assets/ip/deaths-v307/red_brain_cube-critical.webp",
@@ -280,13 +280,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 482996,
-      "bytes": 871598,
+      "bytes": 806418,
       "decodedBytes": 4101248,
       "visible": 480820,
-      "changed": 409311,
+      "changed": 409086,
       "codecRGBRmse": 0,
       "sourceSha256": "c458046387621551e57ca0bd64995dc6a75178a4d371abf9b25c644127551b26",
-      "sha256": "821425b9d53656c75fa6138a540baf78deecb268326d9eb4dcd5de29f21da745"
+      "sha256": "beb122f579428915b1ce53e4d3e8ec6cc68ce0b30ac9b867b8ec42c9601440c7"
     },
     {
       "source": "assets/ip/v2/p1-deaths/red_brain_cube-critical-v97.png",
@@ -300,13 +300,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 66915,
-      "bytes": 217542,
+      "bytes": 191636,
       "decodedBytes": 2097152,
       "visible": 122952,
       "changed": 122786,
       "codecRGBRmse": 0,
       "sourceSha256": "fef664f345339957d6e6cb1fab04a42a90ef6383273bd34372ba68bfe839dfb0",
-      "sha256": "651ed72836dfd7a386724e6c1e49ee12e4fa098e7740a3601f64b94bbf2b5ca9"
+      "sha256": "2ef9fc455994e96fb96be80a518b8749467c472b6e2c18025dec1774508e5bbd"
     },
     {
       "source": "assets/ip/v2/cardboard_box.png",
@@ -320,13 +320,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 50429,
-      "bytes": 248884,
+      "bytes": 181786,
       "decodedBytes": 2097152,
       "visible": 205328,
-      "changed": 205327,
+      "changed": 205328,
       "codecRGBRmse": 0,
       "sourceSha256": "d6caf20209497fdbd7350f122ea8881955c959020be9890f423de7b2c6281ca1",
-      "sha256": "3f9214da65b773ee835f88ee5aa5bf7aca6ffe43f521a4b1af6a5f00da228954"
+      "sha256": "8696671daa2c1d202190877667e58014bfd9ac6884b84020c49d531049449e74"
     },
     {
       "source": "assets/ip/deaths-v307/cardboard_box-normal.webp",
@@ -340,13 +340,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 590600,
-      "bytes": 1098828,
+      "bytes": 994072,
       "decodedBytes": 4101248,
       "visible": 607117,
-      "changed": 592745,
+      "changed": 592766,
       "codecRGBRmse": 0,
       "sourceSha256": "490a4935b4b338e500b6be6ad970c4821215d8c105aba15b7472fb5c0c372e3d",
-      "sha256": "d7f368b6b2565577f4dcf65328924104476378847985d45b52990e595022dd4f"
+      "sha256": "58ecb421839c2e6f3e108d819562f127e3a1205dba4c1ef83440029b229d52e6"
     },
     {
       "source": "assets/ip/v2/p2-deaths/cardboard_box-normal-v100.png",
@@ -360,13 +360,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 486326,
-      "bytes": 380140,
+      "bytes": 347334,
       "decodedBytes": 2097152,
       "visible": 194243,
-      "changed": 178170,
+      "changed": 178174,
       "codecRGBRmse": 0,
       "sourceSha256": "4be3bbb4c4a05b71145d8dc854423bacb3efdc60cb65eab686d9182a78000058",
-      "sha256": "49463ed16fe626f87fc457554ef6ad9effc2dd1ba9a7fe54ea6e4b0bc9c7a204"
+      "sha256": "babe40e1833decb160fe584e028d2285206e84d8859d37bd5ebe73cadb32a5c4"
     },
     {
       "source": "assets/ip/deaths-v307/cardboard_box-critical.webp",
@@ -380,13 +380,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 740196,
-      "bytes": 1482718,
+      "bytes": 1371248,
       "decodedBytes": 4044160,
       "visible": 926837,
-      "changed": 768355,
+      "changed": 768356,
       "codecRGBRmse": 0,
       "sourceSha256": "ca992c195f50454b61c31e1c92f189eba21e92e788a5a7cfeb3680590116e5b9",
-      "sha256": "052b5020c39d5d63578b13aa1396c130a6c367501bd23676253138141970a89e"
+      "sha256": "971f3b4a118280a51ac455a9b8b573ba8c9ad0ec71fe5a43f014b54acb998827"
     },
     {
       "source": "assets/ip/v2/p2-deaths/cardboard_box-critical-v100.png",
@@ -400,13 +400,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 432723,
-      "bytes": 340046,
+      "bytes": 313676,
       "decodedBytes": 2097152,
       "visible": 195532,
-      "changed": 162595,
+      "changed": 162596,
       "codecRGBRmse": 0,
       "sourceSha256": "5f72b772ea0b1be96fa4b68c4b033e47e43b1ca53896f2e174c227da21ec6ae7",
-      "sha256": "bc54a2a15b2a03621307b103907c04001266c8b1d892b00ff9deb89dd24f5f64"
+      "sha256": "8740c5541b0b8459f297f70f7be9dc5f747130daeb58897869a85ae4cace0b2e"
     },
     {
       "source": "assets/ip/v2/wooden_crate.png",
@@ -420,13 +420,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 51723,
-      "bytes": 264148,
+      "bytes": 209968,
       "decodedBytes": 2097152,
       "visible": 223828,
       "changed": 223814,
       "codecRGBRmse": 0,
       "sourceSha256": "253d54a5cb292bb164dc0cbf8f78fef977316a7121864adf940b979052e38eaa",
-      "sha256": "ad602f5e27180aab133fca6925206d0a3afe06ca8f968384da1839c6994e57a1"
+      "sha256": "b7d4349a4e1d0e68c651d63320b3180e306aeca38d9ac1804d99d94e67798fda"
     },
     {
       "source": "assets/ip/deaths-v307/wooden_crate-normal.webp",
@@ -440,13 +440,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 547520,
-      "bytes": 1075644,
+      "bytes": 981454,
       "decodedBytes": 4089792,
       "visible": 652709,
-      "changed": 544886,
+      "changed": 544863,
       "codecRGBRmse": 0,
       "sourceSha256": "92c7b271911e96e9b375b3e4d1c9f97240ead58d17e9b2243e2eaa9019a82614",
-      "sha256": "c4e17e3d600081a66ac3641acf26f9f87d261352ba54d13627397ae761048708"
+      "sha256": "b1f0569d6116679fd36b9b8bb4ddedf00a04f77a63606c92430e366b6f3d1ad2"
     },
     {
       "source": "assets/ip/v2/p2-deaths/wooden_crate-normal-v100.png",
@@ -460,13 +460,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 407278,
-      "bytes": 297042,
+      "bytes": 266874,
       "decodedBytes": 2097152,
       "visible": 167900,
-      "changed": 151429,
+      "changed": 151418,
       "codecRGBRmse": 0,
       "sourceSha256": "d2562cc8bcbb3528d3e3f0f112170109ec90aa19e4034ecd1efd601b44f8794f",
-      "sha256": "fe213a4213171cd615efe3cb1ebbe65a2199330c21f1e75d1f2aaaa8afced638"
+      "sha256": "b4e898e11e8b92bf20b926919b0acbf8ad913dae5a33d4bd4cfe92a4485dc09d"
     },
     {
       "source": "assets/ip/deaths-v307/wooden_crate-critical.webp",
@@ -480,13 +480,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 404156,
-      "bytes": 790064,
+      "bytes": 721618,
       "decodedBytes": 4112704,
       "visible": 465745,
-      "changed": 372501,
+      "changed": 372487,
       "codecRGBRmse": 0,
       "sourceSha256": "0e94a1521d5bae46b7b7dcddabc0f999d2fd5f19962a4973c26049abca136c7d",
-      "sha256": "9f858533d50403249698e4f8397760c85ce263da366d5b5c957d33ba5947ae3f"
+      "sha256": "e4cb2e031a3bef9c4d8da89d79f8b8e5fa32cd2c456ab9e4e72d370308f60eca"
     },
     {
       "source": "assets/ip/v2/p2-deaths/wooden_crate-critical-v100.png",
@@ -500,13 +500,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 389009,
-      "bytes": 288238,
+      "bytes": 261190,
       "decodedBytes": 2097152,
       "visible": 143488,
-      "changed": 138770,
+      "changed": 138769,
       "codecRGBRmse": 0,
       "sourceSha256": "5819c44349f9a8a91ca42dda33fc2a231370175914243ed04fe148ea24881ce5",
-      "sha256": "4acc9eeded9c5bbbf8008f3373fbf3896b3f8a874fa48a5961f051d11a1d3183"
+      "sha256": "fc57362abb628ed8f3cb4844845c5f3c5d0238355fbed9679ca67e30e8495f4e"
     },
     {
       "source": "assets/ip/v2/black_brain_cube.png",
@@ -520,13 +520,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 98405,
-      "bytes": 181170,
+      "bytes": 147548,
       "decodedBytes": 2097152,
       "visible": 213776,
-      "changed": 213341,
+      "changed": 213212,
       "codecRGBRmse": 0,
       "sourceSha256": "38d7496d75c1a970a32a4a23bf204da2ab0109dfb4ebb2df5a13097716fb7d95",
-      "sha256": "67fd4c0aa664c3ddd16d83ba098a16efca3f3212178b0c351ea0530c99b36925"
+      "sha256": "b1a4e82f9fb31b72df93d28cfd726836b256051809988f507749563cd8d5910b"
     },
     {
       "source": "assets/ip/deaths-v307/black_brain_cube-normal.webp",
@@ -540,13 +540,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 299060,
-      "bytes": 605802,
+      "bytes": 536724,
       "decodedBytes": 4101248,
       "visible": 393320,
-      "changed": 337294,
+      "changed": 336646,
       "codecRGBRmse": 0,
       "sourceSha256": "7037428b7a67bb3ce19ca0b8f563dada3a76c234fced9f8e3c845bdc54eb7f22",
-      "sha256": "8ddb07ad5242c6566294ed54dbd6e38d95ce08fa3758048ce5d153a77dc6ee5d"
+      "sha256": "b10ff191d9aa0a1bf26abfd8286a033a802648ef7bf644a3513142f49e9cda4d"
     },
     {
       "source": "assets/ip/v2/p2-deaths/black_brain_cube-normal-v100.png",
@@ -560,13 +560,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 347821,
-      "bytes": 256312,
+      "bytes": 224036,
       "decodedBytes": 2097152,
       "visible": 146613,
-      "changed": 144098,
+      "changed": 143990,
       "codecRGBRmse": 0,
       "sourceSha256": "f8e8f9b7d15c37eebd32d7f5c1753a9906a666b4c0f2d2a62dd2f65338e3c68b",
-      "sha256": "42d198e7c2c5ba3a676712f363e51ac825392952b0dadd07849be9f0574df07d"
+      "sha256": "1615d21d85c1e81a78456ce49c2552e5498a2aed74ef5b505d5ee5de551d6d38"
     },
     {
       "source": "assets/ip/deaths-v307/black_brain_cube-critical.webp",
@@ -580,13 +580,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 426262,
-      "bytes": 911870,
+      "bytes": 826728,
       "decodedBytes": 4101248,
       "visible": 650334,
-      "changed": 449215,
+      "changed": 448803,
       "codecRGBRmse": 0,
       "sourceSha256": "654a002c7e08e05aabeeeb1206e8d45a51569533bbff41265908ff15cb2a3941",
-      "sha256": "8f736112f704a637504a290201bb4fcee727ecf177fcd371259bb9e25494eb17"
+      "sha256": "b1608d088bad649445689775af71f300b604214cdc4a9cd535b8a238c02cf9e4"
     },
     {
       "source": "assets/ip/v2/p2-deaths/black_brain_cube-critical-v100.png",
@@ -600,13 +600,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 456924,
-      "bytes": 362348,
+      "bytes": 329702,
       "decodedBytes": 2097152,
       "visible": 188381,
-      "changed": 177184,
+      "changed": 177143,
       "codecRGBRmse": 0,
       "sourceSha256": "6f38d5908c1d5056b69d4e5377947a763a878981e31a8f4ae62765515b349be1",
-      "sha256": "084c569b2f845aea3b060e0333a3efa5d71186ee8fa91e42e178748b9ae8b6bf"
+      "sha256": "16fa50f145c602a4ce51ef47d8b033dd8ee0c0713c260704de233ac3098607b6"
     },
     {
       "source": "assets/ip/v2/yellow_brain_cube.png",
@@ -620,13 +620,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 181967,
-      "bytes": 298710,
+      "bytes": 256458,
       "decodedBytes": 2097152,
       "visible": 228834,
-      "changed": 218303,
+      "changed": 206647,
       "codecRGBRmse": 0,
       "sourceSha256": "b042a55888e22c3cb3c06c84d6193b8e6c4d9a616bef6271f33ba53eeddfc456",
-      "sha256": "1e2347dadcb018f7547b987a56421f93c6cc5171ab59ae4980b9ae22f1950e90"
+      "sha256": "7b2d33a4ad71cecb595c40252e5389b692aa9be3f57c50a320785a5aa6ce7940"
     },
     {
       "source": "assets/ip/deaths-v307/yellow_brain_cube-normal.webp",
@@ -640,13 +640,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 460634,
-      "bytes": 831000,
+      "bytes": 759030,
       "decodedBytes": 4078368,
       "visible": 570737,
-      "changed": 420864,
+      "changed": 418529,
       "codecRGBRmse": 0,
       "sourceSha256": "1e89e1b3d838985fec06334080fc5d169a0ae058de9ddc3f31a4149a6fc1ccf7",
-      "sha256": "8081d8bac9c9327dd7b8853e483dbd097870074df7572a704d661e8c6a7eb93a"
+      "sha256": "d2e7425148b3e8e22ef4c30f8fcf64cc29e2280d2e0d931ec02b1499eb5d7adb"
     },
     {
       "source": "assets/ip/v2/p1-deaths/yellow_brain_cube-normal-v97.png",
@@ -660,13 +660,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 59015,
-      "bytes": 214542,
+      "bytes": 183726,
       "decodedBytes": 2097152,
       "visible": 126613,
-      "changed": 126457,
+      "changed": 126276,
       "codecRGBRmse": 0,
       "sourceSha256": "0483d91c0c61381b868875d749acc62c4be63b2915aa6b1e8db660e15f4ff948",
-      "sha256": "add59dbfb66fc076925ca3410b0808175470b889e992fbd6e2ef50d28d1c609c"
+      "sha256": "f2237be1739984dd245c640c19aa52a104c718cd50d70eca1fb9b11e4d6307c8"
     },
     {
       "source": "assets/ip/deaths-v307/yellow_brain_cube-critical.webp",
@@ -680,13 +680,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 541158,
-      "bytes": 960306,
+      "bytes": 884774,
       "decodedBytes": 4089792,
       "visible": 493151,
-      "changed": 439354,
+      "changed": 439281,
       "codecRGBRmse": 0,
       "sourceSha256": "af0a9efabd95ef248ea91e9a88f5703e05efaf407b1cf4e9fdcb0dd621b19ceb",
-      "sha256": "a7f3d452c58eec7873470e1ce9a7b9b80e2e3c91d4bb0b863dc1af8e60efae16"
+      "sha256": "c3e3ab2efacc42a0995931f100aa346fb1dc5978e6ae056bb5b59cbf5f5a302c"
     },
     {
       "source": "assets/ip/v2/p1-deaths/yellow_brain_cube-critical-v97.png",
@@ -700,13 +700,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 73969,
-      "bytes": 250152,
+      "bytes": 219316,
       "decodedBytes": 2097152,
       "visible": 129865,
       "changed": 129485,
       "codecRGBRmse": 0,
       "sourceSha256": "01b405e47bb639996e2f9b73ff94d6c61a152e4c204c5b35f343b75bbcb18833",
-      "sha256": "e7822893a480547269cbb030a5d63130258b69fc2f3197187ed2799f0bfe386f"
+      "sha256": "96e2d1bab98abc79baeb0ba2e91eab8950a1842e7f6b855ab39d079f1ed3b06e"
     },
     {
       "source": "assets/ip/v2/elites/trash-bag-v145.png",
@@ -720,13 +720,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 1537571,
-      "bytes": 1161974,
+      "bytes": 1092658,
       "decodedBytes": 6322176,
       "visible": 697362,
-      "changed": 697353,
+      "changed": 697354,
       "codecRGBRmse": 0,
       "sourceSha256": "c1b7b5cb2cfe1fc5454e36b05a5306875c8049338e76fa5cc213d324b6ac5051",
-      "sha256": "17ce076ff29f671acf86423037361602495bfa998f0ca5ea64e231dcc54740b3"
+      "sha256": "ee238dfb1557f7948f5e92a950472bbfafe621458e12132e930a0707bed7b915"
     },
     {
       "source": "assets/ip/v2/elites/volume-bag-v145.png",
@@ -740,13 +740,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 1693436,
-      "bytes": 1240014,
+      "bytes": 1233358,
       "decodedBytes": 6322176,
       "visible": 783040,
-      "changed": 783027,
+      "changed": 782966,
       "codecRGBRmse": 0,
       "sourceSha256": "188c274aa0387dc533af31557d15f7a645f983d59b5df9ee6273da41ef7cb3f8",
-      "sha256": "ee0b366ba07c061fc75adc1d6d71355523ac1cfb9869cc9bcb64f820562f1b04"
+      "sha256": "e36473d2440a0c21c80b4c364c1dec04c034d15a899622ccc16fde8071ebe8f2"
     },
     {
       "source": "assets/ip/v2/elites/water-bottle-v145.png",
@@ -760,13 +760,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 1529756,
-      "bytes": 1170230,
+      "bytes": 1150602,
       "decodedBytes": 6322176,
       "visible": 631095,
       "changed": 631093,
       "codecRGBRmse": 0,
       "sourceSha256": "94426cbd4fe5872836b7316d5a46395c1c2daefda8b879a411f799f571e1c45e",
-      "sha256": "579d50415ec4a49b9e48a2f1d4220e441aba410dc6ded436feb529b4e8f056a0"
+      "sha256": "67a40258876bef3fbc5e91f0f85dd7ea788afc819c5cee990e88c4cf117d408b"
     },
     {
       "source": "assets/ip/v2/big_zombie.png",
@@ -780,13 +780,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 182523,
-      "bytes": 252446,
+      "bytes": 243532,
       "decodedBytes": 2097152,
       "visible": 218835,
-      "changed": 218666,
+      "changed": 218668,
       "codecRGBRmse": 0,
       "sourceSha256": "47e4fdae1b51e89d10270b23c45f4da453310828432ee4efe87d444fa78902e6",
-      "sha256": "9538baa7045ff2a4bcfd342d695cff260d56dbdd8570fa38b18e21a614d210ee"
+      "sha256": "ec031955129455d46ce62537a4281dd563a468e7009886cd0cf1d0f56109fcb8"
     },
     {
       "source": "assets/ip/v2/big_zombie_hd.png",
@@ -800,13 +800,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 1110186,
-      "bytes": 852022,
+      "bytes": 814278,
       "decodedBytes": 8388608,
       "visible": 650769,
-      "changed": 650191,
+      "changed": 650664,
       "codecRGBRmse": 0,
       "sourceSha256": "bda8e802cdc72334e5a9cdacf19db5494bf6fe0d45cf5b3283dba9d0a47d3c74",
-      "sha256": "03b3e3dc9282d47955577d970662c30370c3e866b2fd75b98d960c448f9b02d5"
+      "sha256": "f07ba6a2710648b89d2c7daffb2c1d48aa515eca6a41d6f153b78a13d9cc0670"
     },
     {
       "source": "assets/ip/v2/trash_can.png",
@@ -820,13 +820,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 49733,
-      "bytes": 227310,
+      "bytes": 212756,
       "decodedBytes": 2097152,
       "visible": 186676,
       "changed": 186676,
       "codecRGBRmse": 0,
       "sourceSha256": "8c8f39c510d66a3891ddd24f744453fdb09b7f2c0d2ddd14968559bb5df899d0",
-      "sha256": "ae8a3ec202e6aee2b2a4449b7bd9884f7dedb359ff00d7b646227f6490480c34"
+      "sha256": "a1272cc3592773deec7e30a8c4b7751867042353562725f97bb4b0a8035841d4"
     },
     {
       "source": "assets/ip/v2/trash_can_hd.png",
@@ -840,13 +840,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 1049283,
-      "bytes": 769716,
+      "bytes": 734814,
       "decodedBytes": 8388608,
       "visible": 557070,
-      "changed": 556386,
+      "changed": 557008,
       "codecRGBRmse": 0,
       "sourceSha256": "3e1259d6af112f6736db332bc063ce5cdd02a05368f0b85686c3d3337ee2b8cf",
-      "sha256": "c5dd5b6bb36145b1e09c86cdac59f470edc041075c2cf56220152f8aa51cfe59"
+      "sha256": "3b7d109ae156a5049d70e94827e9e8e17f825395731da97cd10106e8a42823f2"
     },
     {
       "source": "assets/ip/v2/bosses/water_jug-v146.png",
@@ -860,13 +860,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 2038731,
-      "bytes": 1625032,
+      "bytes": 1565336,
       "decodedBytes": 10485760,
       "visible": 931501,
-      "changed": 930286,
+      "changed": 930291,
       "codecRGBRmse": 0,
       "sourceSha256": "2f395ea8f85951ed547e08f31dda5ba5b3626a475706fb31ddbcef2764a744d5",
-      "sha256": "5053e74fb3a05697d1d374b426f7648b785cfdcf384c7810346f13ae352ba74f"
+      "sha256": "3a72b9ba70553b10040998e1ea8e3e4a4775882ab9805503266ca8a4d61e3da4"
     },
     {
       "source": "assets/ip/v2/bosses/water_jug-right-v147.webp",
@@ -880,13 +880,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 106888,
-      "bytes": 319822,
+      "bytes": 303826,
       "decodedBytes": 2097152,
       "visible": 192366,
-      "changed": 192316,
+      "changed": 192312,
       "codecRGBRmse": 0,
       "sourceSha256": "115e5886cfd879aa1a0fcc32aeb4778b4b7594257c982e0f5e0d1f20cc30df6e",
-      "sha256": "6dfd3cb4d4fbb2164662fc8cf47bc687a3716b905ed40c14dd861cbfa89f46c5"
+      "sha256": "6238c1a8d8c32ab090bc52b30aa2e183b3a5e904548dc9f203acabde1e221944"
     },
     {
       "source": "assets/ip/v2/bosses/large_trash-v146.png",
@@ -900,13 +900,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 2677045,
-      "bytes": 2121164,
+      "bytes": 2074584,
       "decodedBytes": 10485760,
       "visible": 1140464,
-      "changed": 1134491,
+      "changed": 1134504,
       "codecRGBRmse": 0,
       "sourceSha256": "0445be24f481cd8bcc47181d519ed6aba183d68a0e8791886ada630d6ce49397",
-      "sha256": "06377af86af5d78e88529008ac20e550353897a85fa51761b175d8c685158bf4"
+      "sha256": "7f260531f1da0711a6da49e16881f48036eadd3e69fff49ee013ae781c5377a8"
     },
     {
       "source": "assets/ip/v2/bosses/large_trash-right-v147.webp",
@@ -920,13 +920,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 118550,
-      "bytes": 334166,
+      "bytes": 326888,
       "decodedBytes": 2097152,
       "visible": 198841,
-      "changed": 198392,
+      "changed": 198383,
       "codecRGBRmse": 0,
       "sourceSha256": "04982f7d43f2912af7cd492667aafe633edfb0798e19decbc1414ae89a0edd53",
-      "sha256": "ba838290d7b305b1df2927872fb7a1434eab512aefe5e5c3186e1b2de9429bd3"
+      "sha256": "05c9d25187f297eae158b101cbc241de796345344ec4c2b80f6fda0e074b1992"
     },
     {
       "source": "assets/ip/deaths-v307/trash_bag-death.webp",
@@ -940,13 +940,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 82202,
-      "bytes": 172252,
+      "bytes": 161984,
       "decodedBytes": 745888,
       "visible": 89831,
-      "changed": 89826,
+      "changed": 89828,
       "codecRGBRmse": 0,
       "sourceSha256": "2dfb3a9792c1c454ca986566426d88156690a30a20aa7020cb54110949aa1c0f",
-      "sha256": "900d1fc403f4a554fe80499a2096704120e24993ea9c759f4ff28a0fcbf88762"
+      "sha256": "a6b3581d7bb9b388f3e46ad47c48ef5dc490eee157fa58f5caa6288b9aee0131"
     },
     {
       "source": "assets/ip/deaths-v307/volume_bag-death.webp",
@@ -960,13 +960,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 73522,
-      "bytes": 147028,
+      "bytes": 143670,
       "decodedBytes": 702784,
       "visible": 88528,
-      "changed": 88528,
+      "changed": 88522,
       "codecRGBRmse": 0,
       "sourceSha256": "e39ff46e2cc6f5526f277775333dc985a826cdaf3a821749f3102d69965f716b",
-      "sha256": "95f9156eeeb9c297b2d65c46b4376385a75d369ce29b36e3c169bd776445ffa6"
+      "sha256": "61a06c9f3beafab9e4be2670c686a92e0ba2232d7c6b967816d1d8ecb32ed01f"
     },
     {
       "source": "assets/ip/deaths-v307/water_bottle-death.webp",
@@ -980,13 +980,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 81400,
-      "bytes": 165458,
+      "bytes": 162400,
       "decodedBytes": 649760,
       "visible": 82932,
-      "changed": 82932,
+      "changed": 82931,
       "codecRGBRmse": 0,
       "sourceSha256": "b3a0c11093493f199302d04d7ba0ad1f44ff1c8f72860f2fff49aa55b0b68ad4",
-      "sha256": "02e35eb82049063d7b35880c8ccf5dedbe47907f17362e3c3898f61881de8719"
+      "sha256": "d1d5a8c1c656a9b7305e3eea78caed01b442d065ed767cc7826cc078390a3db4"
     },
     {
       "source": "assets/ip/deaths-v307/water_jug-death.webp",
@@ -1000,13 +1000,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 202926,
-      "bytes": 480060,
+      "bytes": 464628,
       "decodedBytes": 2064384,
       "visible": 236059,
-      "changed": 236050,
+      "changed": 236044,
       "codecRGBRmse": 0,
       "sourceSha256": "c89b143466da256566ce1645c1460f027583f12ea79e94a486f0a1f869f927e3",
-      "sha256": "4d5e62f0f1bee83d9404b181ef6df96bbc20da3760660d9d933fa2710e82bbe8"
+      "sha256": "84a4af4eb3f011560d76fdc5cbdab7b9a0d786a5c3d98d177f04f633cb96ee9c"
     },
     {
       "source": "assets/ip/deaths-v307/large_trash-death.webp",
@@ -1020,13 +1020,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 244862,
-      "bytes": 570324,
+      "bytes": 563180,
       "decodedBytes": 2097152,
       "visible": 283762,
-      "changed": 283578,
+      "changed": 283573,
       "codecRGBRmse": 0,
       "sourceSha256": "13f04563dc629a913ef0606dc6a9444bff58ae5f7af4ef3834f94b8387ead477",
-      "sha256": "9854b16b2c62b2aac51fe39f4b370454d8e2426bd41190c7d76203e94b830f87"
+      "sha256": "374e09055a4e5e76a64e98b8569c9341489fb3f842feab27344c5331b8c3a9e8"
     },
     {
       "source": "assets/ip/deaths-v307/big_zombie-normal.webp",
@@ -1040,13 +1040,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 122630,
-      "bytes": 328308,
+      "bytes": 308992,
       "decodedBytes": 2852928,
       "visible": 224920,
-      "changed": 224686,
+      "changed": 224917,
       "codecRGBRmse": 0,
       "sourceSha256": "f16625a22f82284545f541705f744673f0583a967bc8cddef8735fe2e13ba26b",
-      "sha256": "767688e144c1cbe4ddcbb7266012fd1a8b5001026eb98af7874f1f89c74de778"
+      "sha256": "690a8c7184d0c73a64d2cc2dcd90f9136830a5298ca54dd50e22fc791f207650"
     },
     {
       "source": "assets/ip/deaths-v307/big_zombie-critical.webp",
@@ -1060,13 +1060,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 160744,
-      "bytes": 452034,
+      "bytes": 429122,
       "decodedBytes": 3709200,
       "visible": 291401,
-      "changed": 291018,
+      "changed": 291242,
       "codecRGBRmse": 0,
       "sourceSha256": "dd0f98240e367363d4b4e48cdf04543bbc99d8b405901b0edd8423fc415ab5f8",
-      "sha256": "3994310d7ec511d29af4ab0e672cb533dd86148e1ca369d09f942f2e0f8fbb7f"
+      "sha256": "e50e42b0469d8f627283f300f521d89ae5674f63db8f715b12947642899e1b17"
     },
     {
       "source": "assets/ip/deaths-v307/trash_can-normal.webp",
@@ -1080,13 +1080,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 96904,
-      "bytes": 282272,
+      "bytes": 265624,
       "decodedBytes": 1632480,
       "visible": 196303,
-      "changed": 196199,
+      "changed": 196297,
       "codecRGBRmse": 0,
       "sourceSha256": "fb533ccca7ec6d84e76433ec61e0dbaf25f12691244edddea0007450ce724031",
-      "sha256": "3515033680a49a470903e0956ba338c5ed0166afad0bf1010d8f8d7475a89b8a"
+      "sha256": "a8406b6f602fadfbe261a56c71461f3a85b4f67c39516f38a9fbc894407006ee"
     },
     {
       "source": "assets/ip/deaths-v307/trash_can-critical.webp",
@@ -1100,13 +1100,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 104094,
-      "bytes": 309850,
+      "bytes": 294908,
       "decodedBytes": 1697280,
       "visible": 202448,
-      "changed": 202303,
+      "changed": 202429,
       "codecRGBRmse": 0,
       "sourceSha256": "6dec06ffa1155daa31aacd7cb1ff322840b9658ca1938f274d0c47d3d64e055d",
-      "sha256": "cdab212717f0971e00fcb1d00f7837149271fbef0cbbf515d387b187798edf89"
+      "sha256": "0f26b339ee72d2166859c17b7cc6962f2e50f972461119e391881ed764d79303"
     },
     {
       "source": "assets/ip/v2/p3-deaths/big_zombie-normal-v108.png",
@@ -1120,13 +1120,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 397184,
-      "bytes": 242840,
+      "bytes": 228284,
       "decodedBytes": 12582912,
       "visible": 224920,
-      "changed": 224623,
+      "changed": 224909,
       "codecRGBRmse": 0,
       "sourceSha256": "5b6968ad5e227951f8f90b2374b2f3b7762d420cec49e912fefc34e5e593d682",
-      "sha256": "7961fa4cda48b9ea87349946db37b1a26f494fc94c2c19f0d01839237f2affa6"
+      "sha256": "27e6c5a0ab8187fd2bc82e6b9c6aae7549e250aa8797e9665ff9bac676480c10"
     },
     {
       "source": "assets/ip/v2/p3-deaths/big_zombie-critical-v108.png",
@@ -1140,13 +1140,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 480882,
-      "bytes": 388320,
+      "bytes": 370096,
       "decodedBytes": 12582912,
       "visible": 291401,
-      "changed": 290859,
+      "changed": 291190,
       "codecRGBRmse": 0,
       "sourceSha256": "cefb7291fcaaac4a1682d95f0b753abfb540bec93c94d0b1558e81228bdf26b5",
-      "sha256": "de3128984af1ab1cdedf1eb71e34a590ad0a955de49b9a1fba5d9a9ffba445d1"
+      "sha256": "752e62cce4c638cb7b74effb9c8756880872b35905be582df38794b3a7b88df8"
     },
     {
       "source": "assets/ip/v2/p3-deaths/trash_can-normal-v106.png",
@@ -1160,13 +1160,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 289483,
-      "bytes": 181840,
+      "bytes": 170288,
       "decodedBytes": 12582912,
       "visible": 196303,
-      "changed": 196113,
+      "changed": 196303,
       "codecRGBRmse": 0,
       "sourceSha256": "37e11a35eb48ca5e31ebbf49764a2e8d8bdf22c02886c9530db53df9bbe1d902",
-      "sha256": "c915067c67bf88c43af470a5373f7662f13126f5415f163951c2818bdb1d9910"
+      "sha256": "98effbb1446cbdd05d3a6acf918118cd638183e1b6ebefbb9053e2738194a263"
     },
     {
       "source": "assets/ip/v2/p3-deaths/trash_can-critical-v106.png",
@@ -1180,13 +1180,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 307785,
-      "bytes": 181724,
+      "bytes": 172544,
       "decodedBytes": 12582912,
       "visible": 202448,
-      "changed": 202228,
+      "changed": 202448,
       "codecRGBRmse": 0,
       "sourceSha256": "9d9afa6f6f99bdc6e04e382b25853808adb5afb036b96dae5f2a2cee84914786",
-      "sha256": "337daf481e834a1b4fbde950093088d85bdb168252fdf233bf98ac8913efdd37"
+      "sha256": "ff20c917a4ee064ae239f55bc8d5c48ff34a75be3ad930659a179cc2504658c3"
     },
     {
       "source": "soccer-white-bag-v660.webp",
@@ -1200,13 +1200,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 231574,
-      "bytes": 227156,
+      "bytes": 221142,
       "decodedBytes": 2359296,
       "visible": 130017,
-      "changed": 129484,
+      "changed": 129473,
       "codecRGBRmse": 0,
       "sourceSha256": "a3ee5547b1250d473c9616f5df84a999b8af61881bef78bc3bf4f06189f6db7d",
-      "sha256": "17958f7c4f388cb31f564fc09552046c22dc87d0c7be8db95efad2b7223d12bf"
+      "sha256": "cb408550135eebc21206964911814e99cea882378729715731f9bce8a7411190"
     },
     {
       "source": "soccer-roster.webp",
@@ -1220,13 +1220,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 384398,
-      "bytes": 806074,
+      "bytes": 780288,
       "decodedBytes": 7077888,
       "visible": 420708,
-      "changed": 418533,
+      "changed": 418515,
       "codecRGBRmse": 0,
       "sourceSha256": "a6dca78478979bf25876f671686fbcf05a8fa77d697650e72052d1a35751347a",
-      "sha256": "79492adee9bc71e1863b2bccbf0db9cb33ae29510c1f493629346fa9e418534b"
+      "sha256": "b907805aa20300b5d6c874e9134435ee1fdee19ef6e6af9759b6014181c7afd6"
     }
   ]
 }
