@@ -45,6 +45,10 @@ jobs:
         run: |
           python -m http.server 4173 --directory dist > /tmp/legacy-v755-server.log 2>&1 &
           python tests/legacy-illustrative-v755-browser.py
+      - name: Actual legacy 50L black bag and bottle draw/cleanup proof
+        run: |
+          python -m http.server 4174 --directory dist > /tmp/legacy-elite-v755-server.log 2>&1 &
+          python tests/legacy-elites-v755-browser.py
       - name: Actual Soccer and Claw classic route proof
         run: python tests/legacy-soccer-claw-v755-browser.py --out legacy-v755-qa
       - name: Checkpoint browser proof on separate non-production branch
@@ -60,7 +64,13 @@ jobs:
             git -C "$RUNNER_TEMP/legacy-proof" push origin HEAD:art/legacy-v755-proof
           fi
       - name: Regression checks
-        run: node tools/test.cjs
+        run: |
+          python tools/renewal/build_enemy_contact_profiles.py --verify
+          python tools/generate_p3_boss_deaths.py --verify
+          python tools/generate_p3_trash_v106.py --verify
+          node tools/rebuild-throwables-atlas-v237.cjs
+          node tools/polish-throwables-atlas-v238.cjs
+          node tools/test.cjs
       - name: Save proof images and exact baked atlas outputs
         if: always()
         uses: actions/upload-artifact@v4
