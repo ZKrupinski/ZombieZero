@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Premium illustrated checkpoint markers and dialogs; icon-only scrolling Endless ranks with seven unique bitmap skill icons and localized labels. Save, rewards and Soccer unchanged.",
+  "status": "All 100 stage-intro jokes rewritten in Korean, English and Japanese; shared English arcade stage and clear banners, Japanese campaign HUD. Citizen and checkpoint UI, gameplay, and Soccer unchanged.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v767",
+  "release_version": "v768",
   "release_date": "2027-01-01"
 }
