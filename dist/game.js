@@ -337,6 +337,7 @@ const ZOMBIE_FORMS=[{name:'그린 좀비',unlock:1},{name:'드럼통 좀비 · �
 const BOSS_FORMS=['빅 좀비','쓰레기통 좀비','대형 생수통 좀비','큰 쓰레기 좀비'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const has=k=>(active[k]||0)>0;
+const skillSynergy=window.ZZSkillSynergy?.create();
 // V84: hard-edge, low-poly contact shadows. All ground actors use polygon
 // footprints; no blur, texture outlines, or baked shadows on approved sprites.
 // V85: visible, pixel-sharp low-poly shadows with a shared upper-left light.
@@ -3435,7 +3436,7 @@ function resetBalls(){
  // stagger and knockback timers unchanged; only clear cosmetic flashes.
  for(const z of foes){z.flash=0;z.bankFlashUntil=0;z.fortressBossFlashUntil=0;delete z.fortressContactCel}
  if(typeof heroStrikeVisual!=='undefined')heroStrikeVisual=null;killCombo=0;killTimer=0;comboPop=0;comboDisplayTime=0;balls=[newBall()];combo=0;hud()}
-function clearSkills(keepRocketVisual=false){active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
+function clearSkills(keepRocketVisual=false){if(typeof skillSynergy!=='undefined')skillSynergy?.reset();active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
 let checkpointDialog=null;
@@ -3772,6 +3773,7 @@ function syncMulti(fromHero=false){if(!balls.length||balls[0].held)return;const 
  while(balls.length<n){const angles=[-1.1,...balls.map(b=>clamp(Math.atan2(b.vx,Math.abs(b.vy)),-1.1,1.1)),1.1].sort((a,b)=>a-b);let gap=0,a=0;for(let i=1;i<angles.length;i++)if(angles[i]-angles[i-1]>gap){gap=angles[i]-angles[i-1];a=(angles[i]+angles[i-1])/2}const sp=Math.max(350,typeof unboostedSplitSpeed==='function'?unboostedSplitSpeed(src,Math.hypot(src.vx,src.vy)):Math.hypot(src.vx,src.vy));const split=newBall(src.x,src.y,Math.sin(a)*sp,-Math.cos(a)*sp,false);split.cruiseFloor=(window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED,garageCombat().shot||0)??BASE_BALL_CRUISE_SPEED);balls.push(split)}if(balls.length>n){for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}hud()}
 function citizenPickupRange(item){const d=Math.abs(item.x-car),r=65+growth('itemMagnet')*4+(typeof endlessSkillRank==='function'?endlessSkillRank('itemMagnet'):0)*3;return d<r||(d<r+14&&useRole(2));}
 function activate(k,x=car,y=PY-24){
+ const previousSynergy=typeof skillSynergy!=='undefined'&&skillSynergy?window.ZZSkillSynergy.mask(active,runMode):0;
  if(k==='slow'&&typeof citizenTempoRate!=='undefined')citizenTempoRate=1;
  const runDuration=1+(typeof endlessRunBonus==='function'?endlessRunBonus('duration'):0)/100;
  active[k]=SKILLS[k].duration*hero().duration*(1+growth(k)*.06)*(runDuration+(typeof endlessSkillRank==='function'?endlessSkillRank(k):0)*.03);
@@ -3785,6 +3787,13 @@ function activate(k,x=car,y=PY-24){
  itemPickupFX.push({k,x,y,t:0,life:.62});
  effect(x,y,SKILLS[k].color,50);
  burst(x,y,SKILLS[k].color,10);
+ // Pair names appear once when the two existing time-limited skills first
+ // overlap, leaving the equipped icon row, timings and pickup positions intact.
+ if(typeof skillSynergy!=='undefined'&&skillSynergy){
+  const api=window.ZZSkillSynergy,added=api.announced(previousSynergy,api.mask(active,runMode));
+  added.forEach((r,i)=>effect(clamp(x,100,W-100),clamp(y-35-i*27,30,H-45),
+    r.color,22,api.name(r,window.ZZLocale?.language||'ko'),true,false,true));
+ }
  // No score, life or wave changes here. Multiball already updates HUD in syncMulti.
  skillUI();
 }
@@ -4223,6 +4232,7 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
  const fullHP=z.hp>=z.max,criticalKnockout=!burning&&!!criticalHit&&fullHP&&!z.boss;
  const critical=criticalKnockout||(!burning&&piercingCritical);
  const amount=criticalKnockout?z.hp:n;
+ const extraColor=impact?.synergyColor;
  z.hp-=amount;
  z.flash=burning?.12:.22;
  enemyReaction(z,amount,impact,!burning&&!impact?.bankSplash);
@@ -4254,14 +4264,14 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
  }
  if(burning){if(z.hp<=0)feedback('fireKill')}
  else feedback(critical?'critical':z.boss?(z.hp<=0?'bossKill':'bossHit'):(z.hp<=0?'kill':amount>=2?'powerHit':'hit'),criticalLabel);
- effect(hitPosition.x+z.w/2,hitPosition.y+z.h/2,burning?'#ffac48':critical?'#fff3b2':TYPES[z.kind].color,
+ effect(hitPosition.x+z.w/2,hitPosition.y+z.h/2,extraColor||(burning?'#ffac48':critical?'#fff3b2':TYPES[z.kind].color),
   z.hp<=0?(z.boss?150:55):burning?20:38,
   // Hit and kill values belong to the score calculation, not floating text.
   z.hp<=0?(z.boss?'BOSS BREAK!':critical&&!piercingCritical?'CRITICAL!':''):'',
   !burning&&(piercingCritical||z.hp>0&&!critical),false,!!impact?.rocketBlast);
  score+=z.hp<=0?(z.boss?1500:100*z.max)+Math.min(combo,10)*10:25;
  if(!impact?.rocketBlast&&(z.hp<=0||critical||burning))burst(hitPosition.x+z.w/2,hitPosition.y+z.h/2,
-  burning?'#ff985f':critical?'#fff6be':TYPES[z.kind].color,piercingCritical?6:z.boss?20:burning?3:12,piercingCritical);
+  extraColor||(burning?'#ff985f':critical?'#fff6be':TYPES[z.kind].color),piercingCritical?6:z.boss?20:burning?3:12,piercingCritical);
  if(!burning&&amount>=2&&!z.boss)sfx('powerhit');
  if(!burning&&z.hp>0){
   if(z.boss)sfx('bosshit');
@@ -4368,6 +4378,37 @@ function hit(z,impact=null,piercing=false){
  if(has('fire')){
   if(applyFireImpact(z,fireX,fireY,growth('fire')))sfx('fire');
  }
+ if(typeof applyBallSynergy==='function')applyBallSynergy(z,fireX,fireY,piercing);
+}
+// Only a physical ball contact can enter a synergy. Existing DOT, citizen
+// damage, traps and the secondary hits below never call hit() recursively.
+function applyBallSynergy(primary,x,y,piercing){
+ if(typeof skillSynergy==='undefined'||!skillSynergy||mode!=='playing')return 0;
+ const bits=window.ZZSkillSynergy.mask(active,runMode);
+ if(!bits)return 0;
+ const level=growth('fire'),scale=fireRangeScale();
+ return skillSynergy.hit(bits,clock,foes,primary,x,y,scale,piercing,
+  ()=>mode==='playing',(r,z)=>{
+   if(r.id==='flame'){
+    // Preserve the existing global burn count/duration. This additional
+    // target is already depth 1, so it cannot propagate a second time.
+    if(!ignite(z,1,level,.025))return false;
+   }else{
+    // DOT-style secondary damage grants real ordinary kills but never
+    // bumps the direct-contact combo or issues a second large hit-flash.
+    damage(z,r.damage,true,{synergyColor:r.color});
+    if(r.id==='static'&&z.hp>0&&foes.includes(z)){
+     z.trashStopUntil=Math.max(z.trashStopUntil||0,clock+r.hold);
+     z.hitHold=Math.max(z.hitHold||0,r.hold);
+    }
+   }
+   if(fxEnabled)burst(z.x+z.w*.5,z.y+z.h*.5,r.color,r.id==='blast'?4:3,true);
+   return true;
+  },r=>{
+   // Existing square-spark rendering, not another glow canvas or large
+   // camera burst. One small accent per cooldown (not per ball or enemy).
+   if(fxEnabled)burst(x,y,r.color,r.id==='blast'?7:5,true);
+  });
 }
 // Stable in-place removal avoids allocating short-lived effect arrays each tick.
 function compactVisualQueue(queue,keep){
