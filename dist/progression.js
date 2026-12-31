@@ -63,8 +63,41 @@
  const skillJokes={dual:'공이 하나 더!',triple:'공이 세 개!',power:'한 방이 묵직!',fire:'좀비 구이!',slow:'좀비 느릿!',pierce:'줄줄이 뻥!',shield:'잠깐 무적!',bazooka:'바주카 오래!',rescue:'시민 후다닥!',citizenArmor:'한 번 더!',citizenCrit:'가끔 대박!',citizenPower:'투척 더 아프게!',bazookaPower:'더 세고 넓게!',bazookaReload:'장전 후딱!',lastStand:'아직 안 끝났어!',poisonResist:'침 맞아도 버텨!',detox:'독이 쏙쏙!',recover:'회복 재빨리!',mental:'그로기 짧게!',comboFocus:'콤보 끊지 마!',itemMagnet:'멀리서도 줍줍!',sweetSpot:'라켓 더 넓게!'};
 
  const map=Object.fromEntries(defs.map(d=>[d.id,d]));
- let state={version:1,chips:0,levels:{},claims:{},runSeq:0,legacyUnlockedModes:[]};
+ let state={version:1,chips:0,levels:{},claims:{},runSeq:0,legacyUnlockedModes:[],checkpoints:{}};
+ let persistedCheckpoints={};
  function int(x,min,max){return Number.isFinite(Number(x))?Math.max(min,Math.min(max,Math.trunc(Number(x)))):min}
+ // This is a stage opening, never a serialized live physics frame. Storage
+ // remains in the original progression record so rewards and advancement share
+ // a single localStorage transaction. Unknown fields are not trusted.
+ const checkpointModes=['campaign','mini','fortress','endless'];
+ function sanitizeCheckpoint(mode,v){
+  if(!checkpointModes.includes(mode)||v?.version!==1||v.mode!==mode||
+    typeof v.hero!=='string'||!/^[a-z][a-z0-9-]{0,48}$/.test(v.hero)||
+    typeof v.runKey!=='string'||!/^[a-z0-9]+-[0-9]+-[a-z0-9]+$/.test(v.runKey)||
+    !Number.isInteger(v.wave)||v.wave<(mode==='endless'?51:1)||v.wave>(mode==='endless'?100050:50)||
+    !Number.isInteger(v.lives)||v.lives<1||v.lives>30||
+    !Number.isFinite(v.score)||v.score<0||!Array.isArray(v.citizens)||v.citizens.length!==18||
+    !v.career||v.career.mode!==mode)return null;
+  const num=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(v,max)):0,used=new Set(),citizens=[];
+  for(const c of v.citizens){
+   if(!c||!Number.isInteger(c.identity)||c.identity<0||c.identity>=18||typeof c.alive!=='boolean'||c.alive&&used.has(c.identity))return null;
+   if(c.alive)used.add(c.identity);
+   citizens.push({identity:c.identity,alive:c.alive,absent:c.alive?0:num(c.absent,1e7),
+    guardSpent:c.guardSpent===true,guardRemaining:c.alive?num(c.guardRemaining,.6):0});
+  }
+  const safeExtras={};
+  for(const k of ['growth','rally','citizenSupport','fortress']){
+   const x=v.extras?.[k];
+   if(x&&typeof x==='object'&&!Array.isArray(x))try{
+    const packed=JSON.stringify(x);if(packed.length<=(k==='fortress'?24000:1024))safeExtras[k]=JSON.parse(packed);
+   }catch{}
+  }
+  const pending=Number.isInteger(v.pendingGrowth)&&mode==='endless'&&v.pendingGrowth===v.wave-51&&v.pendingGrowth>0?v.pendingGrowth:0;
+  return {version:1,mode,hero:v.hero,runKey:v.runKey,wave:v.wave,lives:v.lives,score:num(v.score,1e12),
+    seconds:num(v.seconds,1e9),citizens,menuChips:int(v.menuChips,0,1e9),supportAge:num(v.supportAge,1e7),
+    filterRemaining:num(v.filterRemaining,60),pendingGrowth:pending,extras:safeExtras,
+    career:{mode,clears:int(v.career.clears,0,100000),coins:int(v.career.coins,0,1e9),rank:0}};
+ }
  function read(){
   try{
    const raw=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
@@ -78,6 +111,7 @@
     :['mini','fortress','endless'].filter((_,i)=>legacyWave>=(i+1)*10);
    state.chips=int(raw.chips,0,1e9);
    state.runSeq=int(raw.runSeq,0,1e9);
+   for(const mode of checkpointModes){const entry=sanitizeCheckpoint(mode,raw.checkpoints?.[mode]);if(entry)state.checkpoints[mode]=entry;}
    for(const d of defs)state.levels[d.id]=int(raw.levels&&raw.levels[d.id],0,5);
    if(raw.claims&&typeof raw.claims==='object'){
     const entries=Object.keys(raw.claims).slice(-1600);
@@ -91,10 +125,10 @@
   }catch{}
  }
  function save(){
-  try{localStorage.setItem(STORE_KEY,JSON.stringify(state));return true}
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(state));persistedCheckpoints=JSON.parse(JSON.stringify(state.checkpoints));return true}
   catch{return false}
  }
- read();
+ read();persistedCheckpoints=JSON.parse(JSON.stringify(state.checkpoints));
  let runKey='',runMode='',selectedSkill='dual';
  // All 22 upgrades are visible in one fixed 9:16 catalogue. Selecting an
  // entry opens its effects and one generously sized purchase button below.
@@ -139,7 +173,32 @@
   if(!save()){state.garage=d;state.chips=before;return false}
   refresh();return true;
  }
- let run=null;
+ let run=null,pendingCheckpoint=null;
+ function checkpoint(mode){
+  const cp=checkpointModes.includes(mode)?persistedCheckpoints[mode]:null;return cp?JSON.parse(JSON.stringify(cp)):null;
+ }
+ function makeCheckpoint(payload){
+  if(!run||!runKey||!payload||payload.mode!==runMode)return null;
+  return sanitizeCheckpoint(runMode,{...payload,version:1,runKey,career:run});
+ }
+ function saveCheckpoint(payload){
+  const cp=makeCheckpoint(payload);if(!cp)return false;
+  const old=state.checkpoints[runMode];state.checkpoints[runMode]=cp;
+  if(save())return true;
+  if(old)state.checkpoints[runMode]=old;else delete state.checkpoints[runMode];return false;
+ }
+ function resumeRun(mode,key){
+  const cp=checkpoint(mode);
+  if(!cp||cp.runKey!==key)return false;
+  runKey=cp.runKey;runMode=mode;run={...cp.career};
+  return true;
+ }
+ function suspendRun(){runKey='';runMode='';run=null;pendingCheckpoint=null;}
+ function queueClearCheckpoint(payload){pendingCheckpoint=payload||null;}
+ function hasActiveCheckpoint(){
+  return !!runKey&&persistedCheckpoints[runMode]?.runKey===runKey;
+ }
+
  function records(mode){
   if(!careerModes.includes(mode))return [];
   const rows=garage().records?.[mode];
@@ -150,6 +209,7 @@
  function finishRun(score,seconds,hero){
   if(!run)return null;
   const result={...run,hero};run=null;
+  if(state.checkpoints[runMode]?.runKey===runKey)delete state.checkpoints[runMode];
   const d=garage(),rows=records(runMode);
   const row={hero:result.hero,score:int(score,0,1e12),seconds:int(seconds,0,1e9),clears:result.clears};
   if(row.score||row.clears||row.seconds){
@@ -165,17 +225,23 @@
   return result;
  }
  function startRun(mode){
-  state.runSeq=(state.runSeq+1)%1e9;
+  state.runSeq=(state.runSeq+1)%1e9;pendingCheckpoint=null;
+  if(checkpointModes.includes(mode))delete state.checkpoints[mode];
   runMode=mode;
   run=careerModes.includes(mode)?{mode,clears:0,coins:0,rank:0}:null;
   runKey=Date.now().toString(36)+'-'+state.runSeq+'-'+Math.floor(Math.random()*1e8).toString(36);
   save();refresh();
  }
- function grant(kind,wave,amount,heroIndex=0){
+ function grant(kind,wave,amount,heroIndex=0,nextCheckpoint=null){
+  if(kind==='wave'){nextCheckpoint=nextCheckpoint||pendingCheckpoint;pendingCheckpoint=null;}
   if(!runKey||!['campaign','endless','mini','fortress'].includes(runMode))return false;
   const stage=int(wave,1,100000);
   const key=runKey+':'+kind+':'+stage;
-  if(state.claims[key])return false;
+  if(state.claims[key]){
+   // Replay of a previously granted clear can only roll forward the same run.
+   if(nextCheckpoint)saveCheckpoint(nextCheckpoint);
+   return false;
+  }
   state.claims[key]=1;
   if(window.ZZSeason&&window.ZZGarage)window.ZZSeason.track(garage(),kind);
   if(kind==='wave'&&window.ZZGarage){
@@ -186,7 +252,21 @@
   state.chips=int(state.chips+int(amount,0,1000),0,1e9);
   // Keep the newest 1600 awards. Run keys never recycle, so older runs are safe.
   const keys=Object.keys(state.claims);
-  if(keys.length>1600)for(const old of keys.slice(0,keys.length-1600))delete state.claims[old];
+  if(keys.length>1600){
+   const pinned=new Set();
+   for(const cp of Object.values(state.checkpoints)){
+    pinned.add(cp.runKey+':boss:'+cp.wave);
+    pinned.add(cp.runKey+':wave:'+(cp.mode==='endless'?cp.wave-50:cp.wave));
+   }
+   let excess=keys.length-1600;
+   for(const old of keys){if(excess<=0)break;if(pinned.has(old))continue;delete state.claims[old];excess--;}
+  }
+  // An awarded clear can never persist without its corresponding boundary.
+  // Boss-only awards keep the same boundary; update the career counts there
+  // too so repeated partial-stage attempts do not duplicate rewards.
+  const cp=makeCheckpoint(nextCheckpoint);
+  if(cp)state.checkpoints[runMode]=cp;
+  else if(state.checkpoints[runMode]?.runKey===runKey&&run)state.checkpoints[runMode].career={...run};
   save();refresh();
   return true;
  }
@@ -480,7 +560,7 @@
  }
  if(typeof document!=='undefined')initUI();
  window.ZZProgression={
-  goals,missions,claimGoal,records,finishRun,
+  goals,missions,claimGoal,records,finishRun,checkpoint,saveCheckpoint,resumeRun,suspendRun,hasActiveCheckpoint,queueClearCheckpoint,
   version:1,garage,garageAction,modeUnlocked,MODE_UNLOCK_STAGE,MODE_UNLOCK_FROM,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
   duration,fireProfile,rescueKills,rescueAbsent,citizenGuardChance,citizenCriticalChance,citizenDamage,
   bazookaDamage,bazookaRadiusBonus,bazookaInterval,lastStandDistance,lastStandUses,

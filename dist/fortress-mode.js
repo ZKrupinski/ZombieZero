@@ -394,6 +394,41 @@ function begin(enemies,wave){
  }
  active=true;dragging=false;pointer=null;last=null;touchStroke=null;pending.clear();refresh();
 }
+// Stage-opening checkpoint omits moving devices, targets and transient FX.
+ // Project the next stage's exact regular supply and survivors during the
+ // atomic clear transaction; an already-open builder must not grant twice.
+function checkpoint(nextWave=stage,cleared=false){
+ if(X!==38||nextWave<1||nextWave>50)return null;
+ const refund=cleared?destroyedThisStage:lastRefund;
+ const bonus=cleared?Math.min(14,8+Math.floor(nextWave/5)):lastBonus;
+ return {version:1,stage:nextWave,stock:stock+(cleared?refund+bonus:0),
+  selectedBuild,refund,bonus,healed:cleared?walls.size:lastHealed,
+  walls:Array.from(walls.values(),w=>[w.kind||'wall',w.col,w.row])};
+}
+function restoreCheckpoint(enemies,wave,snapshot){
+ if(!snapshot||snapshot.version!==1||snapshot.stage!==wave||!Array.isArray(snapshot.walls)||
+  snapshot.walls.length>MAX_WALLS||!Number.isInteger(snapshot.stock)||snapshot.stock<0||snapshot.stock>100000)return false;
+ const taken=new Set(),entries=[];
+ for(const item of snapshot.walls){
+  if(!Array.isArray(item)||item.length!==3)return false;
+  const [kind,col,row]=item;
+  if(!Object.prototype.hasOwnProperty.call(BUILD_TYPES,kind)||!Number.isFinite(col)||!Number.isFinite(row)||!Number.isInteger(col*2)||!Number.isInteger(row*2)||
+   col<0||row<0||col+span({kind})>17||row+rowSpan({kind})>20)return false;
+  for(let y=row;y<row+rowSpan({kind});y+=.5)for(let x=col;x<col+span({kind});x+=.5){
+   const key=Math.round(y*2)*34+Math.round(x*2);if(taken.has(key))return false;taken.add(key);
+  }
+  entries.push({kind,col,row});
+ }
+ reset();stage=wave;stock=snapshot.stock;
+ const safeCount=n=>Number.isInteger(n)?Math.min(100000,Math.max(0,n)):0;
+ lastRefund=safeCount(snapshot.refund);lastBonus=safeCount(snapshot.bonus);lastHealed=safeCount(snapshot.healed);
+ selectedBuild=Object.prototype.hasOwnProperty.call(BUILD_TYPES,snapshot.selectedBuild)?snapshot.selectedBuild:'wall';
+ for(const e of entries){
+  const w={...cell(e.col,e.row),kind:e.kind,hp:BUILD_TYPES[e.kind].hp,hit:0,cooldown:0,pulse:0};
+  walls.set(w.id,w);footprint(w,key=>occupied.set(key,w));
+ }
+ queued=enemies.splice(0,enemies.length);active=true;refresh();return true;
+}
 function intersects(x,y,w,h,other,margin=0){
  return x<other.x+T*span(other)+margin&&x+w>other.x-margin&&y<other.y+structureHeight(other)+margin&&y+h>other.y-margin;
 }
@@ -1693,7 +1728,7 @@ function tick(dt){tickStructureDebris(dt);for(const w of walls.values()){
 if(confirmButton)confirmButton.addEventListener('click',confirm);
 if(cancelButton)cancelButton.addEventListener('click',cancel);
 if(readyButton)readyButton.addEventListener('click',startWithFeedback);
-window.ZZFortress={structureSize,structureHeight,duckKnockPlan,reset,setupEndless,begin,deploy,resolve,selectBuild,tickDevices,getBuildType:()=>selectedBuild,getStructure:(col,row)=>valid(col,row)?occupied.get(id(col,row)):undefined,isOpen,isPathClear,escapeWall,bounceBall,draw,drawDepth,drawAttackForeground,tick,down,iconDown,move,up,finish,cancel,ready,startWithFeedback,
+window.ZZFortress={structureSize,structureHeight,duckKnockPlan,reset,setupEndless,begin,checkpoint,restoreCheckpoint,deploy,resolve,selectBuild,tickDevices,getBuildType:()=>selectedBuild,getStructure:(col,row)=>valid(col,row)?occupied.get(id(col,row)):undefined,isOpen,isPathClear,escapeWall,bounceBall,draw,drawDepth,drawAttackForeground,tick,down,iconDown,move,up,finish,cancel,ready,startWithFeedback,
  bind(fn,feedback){onReady=fn;onStartFeedback=feedback},getStock:()=>stock,getWallCount:()=>walls.size,
  getQueueCount:()=>queued.length,getPendingRefund:()=>destroyedThisStage,
  getSupply:()=>({refund:lastRefund,bonus:lastBonus,healed:lastHealed}),

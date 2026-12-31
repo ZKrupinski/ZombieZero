@@ -1,0 +1,25 @@
+/* Save/continue: concise stage metadata and three unambiguous actions. */
+#zz-checkpoint-dialog{
+ box-sizing:border-box;margin:auto;width:min(340px,calc(100vw - 26px));max-height:calc(100dvh - 24px);overflow:auto;padding:19px 19px 17px;
+ border:1px solid #6c8f9f;border-radius:14px;background:linear-gradient(160deg,#25394b,#101c29 70%);
+ box-shadow:inset 0 0 0 3px #101e2a,0 10px 40px #000b;color:#eef5f4;text-align:center;
+ font:600 14px/1.45 system-ui,sans-serif
+}
+#zz-checkpoint-dialog::backdrop{background:#081018bb}
+#zz-checkpoint-dialog .checkpoint-tag{margin:0 0 12px;font:10px/1.5 "Press Start 2P",monospace;letter-spacing:.02em;color:#e8f58b}
+#zz-checkpoint-dialog h2{font-size:23px;line-height:1.2;margin:0 0 14px;color:#fff}
+#zz-checkpoint-dialog .checkpoint-data{margin:0;padding:12px 7px;border:1px solid #526b7d;border-radius:7px;background:#0a141d;font-size:15px;font-weight:800;overflow-wrap:anywhere}
+#zz-checkpoint-dialog .checkpoint-note{font-size:12px;color:#b2c7d3;margin:12px 2px 14px}
+#zz-checkpoint-dialog button{display:block;width:100%;min-height:42px;margin:8px 0 0;border-radius:7px;border:1px solid #7291a4;background:linear-gradient(#304e61,#203444);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+#zz-checkpoint-dialog button.checkpoint-primary{background:linear-gradient(#e9ff97,#b0c95f);border-color:#f7ffca;color:#203010;box-shadow:0 3px #6b823f}
+#zz-checkpoint-dialog button:active{transform:translateY(2px)}
+#zz-checkpoint-dialog button:focus-visible{outline:2px solid #f6ffbe;outline-offset:2px}
+#zz-checkpoint-dialog button:last-child{min-height:36px;background:none;border-color:transparent;color:#b5c5d0;font-size:13px}
+
+/* A very small visible resume marker, never a new menu row or caption. */
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>:is(#start,#endless,#mini-horde,#fortress-horde)[data-checkpoint="true"]::before{
+ content:"↻"!important;display:grid!important;place-items:center!important;position:absolute!important;inset:3% 5% auto auto!important;
+ width:clamp(14px,4vmin,22px)!important;height:clamp(14px,4vmin,22px)!important;border-radius:50%!important;
+ background:#dfef9b!important;color:#162624!important;font:800 clamp(11px,3vmin,16px)/1 system-ui,sans-serif!important;
+ box-shadow:0 1px 3px #07101d!important;z-index:3;pointer-events:none;
+}
