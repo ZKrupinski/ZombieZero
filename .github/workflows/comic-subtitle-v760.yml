@@ -1,0 +1,29 @@
+name: Stage comic subtitle typography QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/comic-layer.js'
+      - 'dist/comic-layer.css'
+      - 'dist/comic-layout.js'
+      - 'dist/comic-copy.js'
+      - 'tests/comic-subtitle-v760-browser.py'
+      - '.github/workflows/comic-subtitle-v760.yml'
+jobs:
+  comic-subtitle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-cjk
+      - run: python tests/comic-subtitle-v760-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comic-subtitle-proof
+          path: comic-subtitle-proof
