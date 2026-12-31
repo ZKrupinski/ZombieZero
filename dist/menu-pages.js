@@ -13,7 +13,7 @@
  const body=host.querySelector('#zz-help-body'),title=host.querySelector('#zz-help-title');
  const label=host.querySelector('#zz-help-page-label');
  const prev=host.querySelector('#zz-help-prev'),next=host.querySelector('#zz-help-next');
- let pages=[],page=0;
+ let pages=[],page=0,scope='all',codexStart=0,codexEnd=0;
  const card=(lines)=>{
   const node=document.createElement('div');node.className='zz-help-instructions';
   for(const [head,value] of lines){
@@ -24,7 +24,7 @@
   }
   return node;
  };
- function add(title,section){pages.push({title,section})}
+ function add(title,section,codex=false){pages.push({title,section,codex})}
  function build(){
   pages=[];
   add('조작 · 플레이',card([
@@ -62,18 +62,11 @@
    skills.slice(offset,offset+4).forEach(el=>container.append(el.cloneNode(true)));
    add('액티브 스킬 '+(Math.floor(offset/4)+1)+' / '+Math.ceil(skills.length/4),container);
   }
-  const gallery=document.getElementById('canon-gallery');
-  const atlas=document.getElementById('canon-collection');
-  const collection=Array.from(gallery?.children||[]);
-  for(let offset=0;offset<collection.length;offset+=4){
-   const container=document.createElement('div');container.className='zz-help-canon';
-   // Original encyclopedia has the approved bitmap atlas custom property.
-   if(atlas&&typeof getComputedStyle==='function')
-    container.style.setProperty('--object-atlas',getComputedStyle(atlas).getPropertyValue('--object-atlas'));
-   collection.slice(offset,offset+4).forEach(el=>container.append(el.cloneNode(true)));
-   add('좀비 도감 '+(Math.floor(offset/4)+1)+' / '+Math.ceil(collection.length/4),container);
-  }
-  if(!collection.length)add('좀비 도감',card([['원작 캐릭터','좀비·보스 및 생존자 일러스트가 준비되면 이곳에 표시됩니다.']]));
+  // Use the existing encyclopedia pager, not a new menu or play HUD.
+  const codex=window.ZZEnemyCodex?.buildPages(document,lang);codexStart=pages.length;
+  if(codex)for(const section of codex.pages)add(local('좀비 도감','Zombie codex','ゾンビ図鑑')+' · '+codex.discovered+'/'+codex.total,section,true);
+  else add(local('좀비 도감','Zombie codex','ゾンビ図鑑'),card([[local('기록','Records','記録'),local('도감을 불러올 수 없습니다.','Codex is unavailable.','図鑑を読み込めません。')]]),true);
+  codexEnd=pages.length-1;
   const demos=document.createElement('div');demos.className='zz-help-demos';
   for(const [id,name,desc] of [
    ['object-cast-demo-open','원작 사물 좀비 10종','정면·좌하·우하 이동 / 피격 / 사망'],
@@ -88,18 +81,26 @@
  }
  function render(){
   if(!pages.length)build();
-  page=Math.max(0,Math.min(pages.length-1,page));
+  const lo=scope==='codex'?codexStart:0,hi=scope==='codex'?codexEnd:pages.length-1;
+  page=Math.max(lo,Math.min(hi,page));
   const current=pages[page];
   title.textContent=current.title;
   body.replaceChildren(current.section);
-  label.textContent=(page+1)+' / '+pages.length;
-  prev.disabled=page===0;
-  next.disabled=page===pages.length-1;
+  label.textContent=(page-lo+1)+' / '+(hi-lo+1);
+  prev.disabled=page===lo;
+  next.disabled=page===hi;
+  window.ZZEnemyCodex?.invalidateArt();
+  if(current.codex)window.ZZEnemyCodex?.renderPage(current.section);
+  const lang=window.ZZLocale?.language||'ko';
+  const upper=host.querySelector('header small');if(upper)upper.textContent=current.codex?(lang==='ko'?'누적 처치 · 업데이트 이후':lang==='ja'?'累計撃破 · 更新後の記録':'TOTAL DEFEATS · SINCE UPDATE'):'ARCADE / MANUAL';
+  const prevLabel=lang==='ko'?'이전':lang==='ja'?'前へ':'PREV',nextLabel=lang==='ko'?'다음':lang==='ja'?'次へ':'NEXT';
+  prev.textContent='◀ '+prevLabel;next.textContent=nextLabel+' ▶';prev.setAttribute('aria-label',prevLabel);next.setAttribute('aria-label',nextLabel);
  }
  prev.addEventListener('click',()=>{page--;render()});
  next.addEventListener('click',()=>{page++;render()});
- document.getElementById('help')?.addEventListener('click',()=>{page=0;build();render()});
- dialog.addEventListener('close',()=>{if(!dialog.open)page=0});
+ document.getElementById('help')?.addEventListener('click',()=>{scope='all';page=0;build();render()});
+ dialog.addEventListener('close',()=>{if(!dialog.open){page=0;scope='all';window.ZZEnemyCodex?.invalidateArt()}});
+ document.addEventListener('zz-language-change',()=>{if(dialog.open&&scope==='codex'){const offset=page-codexStart;build();page=codexStart+offset;render()}});
  build();render();
- window.ZZHelpPager={showCitizenSupport:()=>{build();page=pages.findIndex(p=>/시민 지원|Citizen support|市民援護/.test(p.title));render();(document.fullscreenElement||document.body).append(dialog);if(!dialog.open)dialog.showModal()},next:()=>{page++;render()},previous:()=>{page--;render()},getCount:()=>pages.length};
+ window.ZZHelpPager={showEnemyCodex:()=>{window.ZZEnemyCodex?.flush();scope='codex';build();page=codexStart;(document.fullscreenElement||document.body).append(dialog);if(!dialog.open)dialog.showModal();render()},showCitizenSupport:()=>{scope='all';build();page=pages.findIndex(p=>/시민 지원|Citizen support|市民援護/.test(p.title));render();(document.fullscreenElement||document.body).append(dialog);if(!dialog.open)dialog.showModal()},next:()=>{page++;render()},previous:()=>{page--;render()},getCount:()=>pages.length};
 })();

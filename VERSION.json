@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Consecutive kill streak carries across cleared stages in Campaign, Swarm, Defense and Endless, including saved-stage resume. Active combat expiry and miss/reset unchanged; no new UI or Soccer changes.",
+  "status": "Enemy codex tracks 45 actual zombie families from first defeat, cumulative counts and recorded mode/stage. Original approved artwork, locked undiscovered silhouettes, KO/EN/JA, no Soccer or progression changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v772",
+  "release_version": "v773",
   "release_date": "2027-01-01"
 }

@@ -3665,7 +3665,7 @@ function backToSelection(){
    try{localStorage.setItem('zz-endless-best-seconds',String(bestEndlessSurvival))}catch{}
   }
  }
- releaseInput();keys={};fortress?.reset();window.ZZEndlessGrowth?.reset();window.ZZEndlessGrowth?.updateHud?.(false);mode='menu';runMode='campaign';resumeMode='playing';
+ window.ZZEnemyCodex?.flush();releaseInput();keys={};fortress?.reset();window.ZZEndlessGrowth?.reset();window.ZZEndlessGrowth?.updateHud?.(false);mode='menu';runMode='campaign';resumeMode='playing';
  endlessRunStarted=false;endlessSurvival=0;endlessShiftTime=0;endlessShiftSpawned=false;
  bossTrashShots.length=0;
  $('pause-main-menu').hidden=true;
@@ -3729,7 +3729,7 @@ function pause(){if(stageUnlockDialog?.open||window.ZZEndlessGrowth?.isOpen())re
 function end(reason,detail=null){
  if(mode==='over')return;
  bossTrashShots.length=0;
- releaseInput();mode='over';window.ZZEndlessGrowth?.updateHud?.(false);best=Math.max(best,score);
+ window.ZZEnemyCodex?.flush();releaseInput();mode='over';window.ZZEndlessGrowth?.updateHud?.(false);best=Math.max(best,score);
  try{localStorage.setItem('zr-best',best)}catch{}
  if(runMode==='endless'){
   bestEndlessSurvival=Math.max(bestEndlessSurvival,endlessSurvival);
@@ -4300,6 +4300,7 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   if(critical)burst(z.x+z.w/2,z.y+8,'#fff0ad',piercingCritical?5:17,piercingCritical);
   if(impact?.rallyDirect&&!burning)window.ZZRallyUltimate?.onDirectKill(runMode,mode,clock,!!impact.rallyUltimate);
   recordKill();if(z.boss)citizenReaction('boss');foes.splice(foes.indexOf(z),1);
+  window.ZZEnemyCodex?.recordDefeat(z,runMode,mode,wave);
   if(!z.boss&&z.form===1)explodeRedBarrel(z);
   drop(z);sfx(z.boss?'boss':'kill');
   if(z.boss)toast('BOSS DOWN · +1500');

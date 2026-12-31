@@ -1,0 +1,18 @@
+/* Small 2 × 2 discovery records inside the existing fixed-ratio guide. */
+.zz-codex-career-links{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
+#career-dialog .zz-codex-career-links button{min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;font-size:clamp(10px,2.6vw,12px);min-height:38px;white-space:normal}
+.zz-codex-career-links .arc-art{width:18px;height:18px;flex:none}
+.zz-help-canon.zz-codex-page .zz-codex-card{position:relative;display:flex;flex-direction:column;gap:3px;padding:7px 5px!important;justify-content:center;overflow:hidden;border:1px solid #60726b;background:linear-gradient(180deg,#314a47,#1a2b35);box-sizing:border-box}
+.zz-help-canon.zz-codex-page .zz-codex-visual{position:relative;flex:0 0 auto;display:grid;place-items:center;width:min(90px,20dvh);height:min(90px,20dvh)}
+.zz-help-canon.zz-codex-page .zz-codex-reference,.zz-codex-portrait{width:100%;height:100%;image-rendering:auto;display:block;object-fit:contain}
+.zz-help-canon.zz-codex-page .zz-codex-reference{background-size:400% 400%;background-repeat:no-repeat}
+.zz-codex-visual [hidden]{display:none!important}
+.zz-help-canon.zz-codex-page .zz-codex-silhouette{filter:brightness(.06) saturate(0);opacity:.7}
+.zz-codex-unknown{position:absolute;inset:0;display:grid;place-items:center;color:#b3c5ba;font:bold clamp(24px,6vw,34px)/1 Arial,sans-serif;text-shadow:0 2px 1px #000b}
+.zz-help-canon.zz-codex-page .zz-codex-locked{border-color:#3f504d;background:#1c2c31;color:#b9c7c3}
+.zz-help-canon.zz-codex-page .zz-codex-card strong{font:800 clamp(11px,3vw,15px)/1.16 Arial,sans-serif!important;color:#f4f0d9;text-align:center;word-break:normal;overflow-wrap:anywhere;max-width:100%}
+.zz-codex-count{font-size:min(var(--codex-count-size,26px),6vw);font-weight:900;line-height:1;color:#fce494;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.zz-codex-card small{font:600 clamp(9px,2.15vw,11px)/1.15 Arial,sans-serif;text-align:center;color:#b8cfc9;max-width:100%;overflow-wrap:anywhere}
+@media(max-height:480px){.zz-help-canon.zz-codex-page .zz-codex-visual{width:48px;height:48px}.zz-help-canon.zz-codex-page .zz-codex-card{gap:1px;padding:3px!important}.zz-codex-count{font-size:min(15px,var(--codex-count-size,26px))!important}}
+
+@media(max-width:360px){.zz-help-canon.zz-codex-page .zz-codex-visual{width:64px;height:64px}.zz-help-canon.zz-codex-page .zz-codex-card{gap:2px;padding:4px!important}.zz-help-canon.zz-codex-page .zz-codex-card strong{font-size:11px!important}}
