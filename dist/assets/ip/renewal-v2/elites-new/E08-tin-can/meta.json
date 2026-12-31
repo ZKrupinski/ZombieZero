@@ -17,7 +17,7 @@
   ],
   "critical": "separate",
   "source": "editable Blender parametric geometry",
-  "camera": "V26-derived front perspective, elevation 26.5\u00b0, 72mm",
+  "camera": "V26-derived front perspective, elevation 26.5°, 72mm",
   "angle_left_right": [
     -27.5,
     27.5
@@ -66,7 +66,7 @@
     "lock_facing_during_telegraph": true,
     "apply_once_per_ball": true,
     "runtime_status": "not implemented",
-    "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+    "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
     "effect_strip": {
       "file": "signature-props.png",
       "cols": 4,
@@ -74,30 +74,32 @@
       "event_frame": 3,
       "bounds": [
         [
-          23,
-          29,
-          72,
-          69
+          11,
+          11,
+          85,
+          85
         ],
         [
-          24,
-          27,
-          71,
-          71
+          9,
+          11,
+          88,
+          85
         ],
         [
-          25,
-          26,
-          69,
-          72
+          9,
+          11,
+          87,
+          85
         ],
         [
-          28,
-          25,
-          66,
-          72
+          9,
+          11,
+          87,
+          85
         ]
-      ]
+      ],
+      "art_revision": "v752",
+      "unique_pixel_frames": 4
     },
     "active_pose_sockets": [
       {
@@ -764,7 +766,7 @@
   "sha256": {
     "atlas.png": "749600a47c8d0cb68acd3d1e8217007468666962216339ca5be652372c9e8c3e",
     "critical.png": "ed97d3005214cae605abc00aab74fc94746ee2ada7eec3147549baa9b6f4a938",
-    "signature-props.png": "45ec65cf5ec0f770282904c6a4d0d043f3cee0709987e9e4cf4d76c08603ff3b"
+    "signature-props.png": "73f080dc4e1ac53760148c5504cf89af0eae950ad7a2268b0b0caf8baf865192"
   },
   "ground_contact_px": [
     84.0,

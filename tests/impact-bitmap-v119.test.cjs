@@ -76,7 +76,7 @@ assert(!source.includes('CONTACT_ATLAS_FRAMES'),'remove old color/state-specific
 assert(source.includes("spawnContact(b,b.x,b.y,1,0,'wall')"),'left wall anchors to the actual corner');
 assert(source.includes("spawnContact(b,b.x,b.y,-1,0,'wall')"),'right wall anchors to the actual corner');
 assert(source.includes("spawnContact(b,b.x,b.y,0,1,'ceiling')"),'ceiling corner is ball center');
-assert(source.includes("spawnContact(b,piercing?f[0]:ox,piercing?f[1]:oy"),'enemy bounce covers trail vertex');
+assert(source.includes("spawnContact(b,precise||piercing?f[0]:ox,precise||piercing?f[1]:oy"),'precise new contact, legacy bounce covers trail vertex');
 assert(source.includes("if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true))"),'restrained neutral bloom pass');
 assert(!source.includes('g.rotate(angle*.22)'),'no special collision-facing rotation');
 console.log('PASS v123: 12 grayscale silhouette frames, transparent PNG, no skill tint or directional spin; V462 hard-cut shake and rotated snap-out verified.');

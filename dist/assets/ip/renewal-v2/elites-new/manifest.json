@@ -61,7 +61,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -70,29 +70,31 @@
           "bounds": [
             [
               15,
-              24,
-              82,
-              60
-            ],
-            [
               10,
-              19,
+              76,
+              87
+            ],
+            [
+              11,
+              11,
               86,
-              57
+              81
             ],
             [
-              6,
-              23,
-              90,
-              61
+              12,
+              13,
+              80,
+              79
             ],
             [
-              3,
-              33,
-              94,
-              70
+              9,
+              9,
+              88,
+              86
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -771,7 +773,7 @@
       "sha256": {
         "atlas.png": "4c93d9628bed617d9b5ddebad66ca958fb0e9ae7e3be4e32087eb3ad9b1c559c",
         "critical.png": "7a37a288c43ff7544cc684cbea844e7f1f2411b16cefbc050488f83afbc7311e",
-        "signature-props.png": "08ea037650be8ae39dc2f7f347d4090c0e4b0e5b3d76b7abce0f4e28fd0d6a14"
+        "signature-props.png": "a3acc99922b012fe4abb3ad35d4d840a26c29fbba39d897ac9351495411eea4d"
       },
       "ground_contact_px": [
         84,
@@ -837,7 +839,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -845,30 +847,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              24,
-              44,
-              72,
-              62
-            ],
-            [
-              21,
-              44,
-              74,
-              63
-            ],
-            [
-              19,
-              43,
-              77,
-              64
-            ],
-            [
               16,
-              43,
-              80,
-              64
+              15,
+              78,
+              84
+            ],
+            [
+              9,
+              25,
+              83,
+              78
+            ],
+            [
+              15,
+              20,
+              81,
+              75
+            ],
+            [
+              24,
+              10,
+              88,
+              85
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -1535,7 +1539,7 @@
       "sha256": {
         "atlas.png": "77c31bdbd29b42065bab3acc40ca753b4ca60906615de6631750a47ae5ea95d9",
         "critical.png": "bbc071bc4af3ab6f39840c16e5ffa9e5ee7377b04d02e16f0a2d671fed494235",
-        "signature-props.png": "376747b9dc75c976cc58662bb97d0c55495e6378b270d78884be7d5a8c31dd51"
+        "signature-props.png": "8ad2397f222b74e4652da586749a26e85abf59b403a57fc620be9f824886f8fb"
       },
       "ground_contact_px": [
         84,
@@ -1601,7 +1605,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -1609,30 +1613,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              26,
-              32,
-              70,
-              63
-            ],
-            [
-              24,
-              32,
-              73,
-              63
-            ],
-            [
-              22,
-              32,
-              74,
-              63
-            ],
-            [
-              20,
-              32,
+              15,
+              8,
               77,
-              63
+              86
+            ],
+            [
+              18,
+              11,
+              85,
+              84
+            ],
+            [
+              14,
+              9,
+              79,
+              86
+            ],
+            [
+              11,
+              9,
+              74,
+              87
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -2311,7 +2317,7 @@
       "sha256": {
         "atlas.png": "2b6534651c575463f342113ee0e593e46bafe0b6a872a6537738ab3f7354378e",
         "critical.png": "85d1e49c0962d2bf1532e2ed95fc9cb80d49c9d6bd67311b06f95689808b8bdf",
-        "signature-props.png": "ce93522dcc3db1464ec1d380b21bf01058ad5096168576e9361eafc3ad195cfa"
+        "signature-props.png": "e548a7d73a87cfc332b00fa3d9cbdfcfd5f08939d6adf1d898499ecfc4293986"
       },
       "ground_contact_px": [
         84,
@@ -2377,7 +2383,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -2385,30 +2391,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              25,
-              34,
-              78,
-              61
-            ],
-            [
-              23,
-              33,
-              81,
-              62
-            ],
-            [
-              21,
-              32,
+              10,
+              13,
               84,
-              62
+              82
             ],
             [
-              20,
-              31,
-              86,
-              63
+              9,
+              13,
+              85,
+              81
+            ],
+            [
+              9,
+              12,
+              87,
+              82
+            ],
+            [
+              11,
+              12,
+              84,
+              84
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -3159,7 +3167,7 @@
       "sha256": {
         "atlas.png": "499cb368344d03fb6c6ce65fd30198dcd731eec1f1a8543f95a7ef411730d040",
         "critical.png": "d40b59922eaaf6c69b5464cfd1c6b5b344d0671ce05d42d6a6b31c770aba6f82",
-        "signature-props.png": "9bd6f6c26b5b575229b606cd65ef2ed6ecf62f64aab556ca95971023e88d6299"
+        "signature-props.png": "7e7edc0ac7076396249cb273da50b4e4a0d45e45a704e1f78e7c9b69661aff2a"
       },
       "ground_contact_px": [
         84,
@@ -3225,7 +3233,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -3233,30 +3241,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              23,
-              39,
-              73,
-              66
-            ],
-            [
-              20,
-              38,
-              76,
-              68
-            ],
-            [
-              16,
-              37,
-              79,
-              70
-            ],
-            [
+              11,
               13,
-              36,
-              82,
-              72
+              80,
+              81
+            ],
+            [
+              8,
+              14,
+              87,
+              82
+            ],
+            [
+              12,
+              13,
+              84,
+              82
+            ],
+            [
+              10,
+              12,
+              83,
+              83
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -3935,7 +3945,7 @@
       "sha256": {
         "atlas.png": "f432d8bd8400c2caeee6bbe63c36ae696ccd3be85c01e08f81fc35df5e7420dc",
         "critical.png": "c2a1c1af04a8c0d447e522845be10099eb4545d58a01ba908552cd43235018c1",
-        "signature-props.png": "641a47bb1640f8494bff1378c997d6a1932f43705de67c0e54839bd2483634a8"
+        "signature-props.png": "843309468421fea0a1926453021bdd3f5858e1a237fc08de1ba588466abb03a2"
       },
       "ground_contact_px": [
         84,
@@ -4001,7 +4011,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -4009,30 +4019,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              26,
-              46,
+              12,
+              18,
+              78,
+              81
+            ],
+            [
+              14,
+              23,
+              87,
+              83
+            ],
+            [
+              11,
+              20,
+              81,
+              82
+            ],
+            [
+              8,
+              13,
               70,
-              56
-            ],
-            [
-              24,
-              46,
-              72,
-              56
-            ],
-            [
-              22,
-              46,
-              74,
-              56
-            ],
-            [
-              19,
-              46,
-              77,
-              56
+              80
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -4711,7 +4723,7 @@
       "sha256": {
         "atlas.png": "c380249603e605ea0f51cc150abf5c6ce7ce3e0fdf47f917bd300a8e9f27e2ed",
         "critical.png": "a10ce870dc2c8ff45a59fa1551bcaf106490e45af6d06b4d933019d65dc68756",
-        "signature-props.png": "840ee574727cda202cfe7510adb711054f9aa3c1e8208676d3d82c1805f5285f"
+        "signature-props.png": "ea4f2ee5ad681486e321a80ec0bac5dd5c91dea98484ac3c5c6ad6af9cdc97c8"
       },
       "ground_contact_px": [
         84,
@@ -4777,7 +4789,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -4785,30 +4797,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              35,
-              40,
-              62,
-              55
+              12,
+              21,
+              83,
+              78
             ],
             [
-              26,
-              37,
-              71,
-              60
+              15,
+              28,
+              83,
+              76
             ],
             [
-              17,
-              34,
-              80,
-              66
+              10,
+              23,
+              86,
+              77
             ],
             [
               9,
-              32,
-              90,
-              72
+              18,
+              88,
+              78
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -5475,7 +5489,7 @@
       "sha256": {
         "atlas.png": "d7cb44738e1af5f90627e7d48100494984e8363a0658dfe8056a9fd27aad0145",
         "critical.png": "a334bbedf07bc7fe9d1f7c0e68b72d647be98a3dd8e0c74ea2aeedba43675ef1",
-        "signature-props.png": "0658a92eea1fab3b5f5d9e7c3b88d6e6920fa5dee19c06a08053ae40d9f27018"
+        "signature-props.png": "b48c0523ad521d98f253ac678ed87c3d4f53efb65592a80d7091ba2f7434d42a"
       },
       "ground_contact_px": [
         84,
@@ -5541,7 +5555,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -5549,30 +5563,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              23,
-              29,
-              72,
-              69
+              11,
+              11,
+              85,
+              85
             ],
             [
-              24,
-              27,
-              71,
-              71
+              9,
+              11,
+              88,
+              85
             ],
             [
-              25,
-              26,
-              69,
-              72
+              9,
+              11,
+              87,
+              85
             ],
             [
-              28,
-              25,
-              66,
-              72
+              9,
+              11,
+              87,
+              85
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -6239,7 +6255,7 @@
       "sha256": {
         "atlas.png": "749600a47c8d0cb68acd3d1e8217007468666962216339ca5be652372c9e8c3e",
         "critical.png": "ed97d3005214cae605abc00aab74fc94746ee2ada7eec3147549baa9b6f4a938",
-        "signature-props.png": "45ec65cf5ec0f770282904c6a4d0d043f3cee0709987e9e4cf4d76c08603ff3b"
+        "signature-props.png": "73f080dc4e1ac53760148c5504cf89af0eae950ad7a2268b0b0caf8baf865192"
       },
       "ground_contact_px": [
         84,
@@ -6305,7 +6321,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -6313,30 +6329,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              24,
-              26,
-              74,
-              59
+              14,
+              11,
+              84,
+              84
             ],
             [
-              24,
-              26,
-              74,
-              59
+              15,
+              16,
+              88,
+              85
             ],
             [
-              24,
-              26,
-              74,
-              59
+              9,
+              16,
+              85,
+              86
             ],
             [
-              24,
-              26,
-              74,
-              59
+              9,
+              10,
+              80,
+              80
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -7003,7 +7021,7 @@
       "sha256": {
         "atlas.png": "b508c146d54b3c4989c70be4bfe1b1aa8fcee717f2504f83d07533b245368740",
         "critical.png": "dd48835ccf039ccfb787110026e660b42a20e7e6c687edf28649bf292bd1a204",
-        "signature-props.png": "12f58bb422554dd6960103d95947e91f01754ee7397d9153b5837a509a49277d"
+        "signature-props.png": "95f040c11557658c95d355f0ade4d8028a734d677f39d5f3f4c986751f29f9a9"
       },
       "ground_contact_px": [
         84,
@@ -7069,7 +7087,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -7077,30 +7095,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              26,
-              29,
-              70,
-              61
+              12,
+              21,
+              83,
+              78
             ],
             [
-              24,
-              26,
-              72,
-              61
+              15,
+              28,
+              83,
+              76
             ],
             [
-              22,
-              29,
-              74,
-              61
+              10,
+              23,
+              86,
+              77
             ],
             [
-              20,
-              36,
-              76,
-              61
+              9,
+              18,
+              88,
+              78
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -7767,7 +7787,7 @@
       "sha256": {
         "atlas.png": "c96d7ce9a6d34c8af1fd8d0fc612a2815ea4d3fecc4844d99f6f06de9cb0151d",
         "critical.png": "c7bc945e3f175a973da577f04c4f214a6c29d73ef2dff84d81dc37313356726a",
-        "signature-props.png": "b8de29ba12f1f9748a9e66959282a405cc1f26c188ba3afd885bd9dd88224271"
+        "signature-props.png": "6527ee53f31c2cbb2d56dfb355ae40a2d6a4e778f00a9e2f0ec070ae34616b11"
       },
       "ground_contact_px": [
         84,
@@ -7833,7 +7853,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -7841,30 +7861,32 @@
           "event_frame": 3,
           "bounds": [
             [
+              16,
               18,
-              31,
-              78,
-              70
+              73,
+              85
             ],
             [
-              18,
-              31,
-              79,
-              70
-            ],
-            [
+              8,
               17,
-              31,
-              78,
-              70
+              87,
+              73
             ],
             [
-              17,
-              31,
-              78,
-              70
+              16,
+              25,
+              86,
+              74
+            ],
+            [
+              10,
+              9,
+              82,
+              87
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -8531,7 +8553,7 @@
       "sha256": {
         "atlas.png": "d6e13ea8101e9494077ec590993f909bb474bfdfc586a0ec2f1b42bb67c3e8bb",
         "critical.png": "7f1b0494bfc135778673e633582740b6c7d62f2875f53da5e3668914512888a9",
-        "signature-props.png": "9330d47d62a0aef268e69d0cd1067c855a29568982a0cc6d7c323d7c62aadcd6"
+        "signature-props.png": "529387b6ea8f633a26fbb35a7f42f78d4901616623e8e09bd946cbe1a48690e7"
       },
       "ground_contact_px": [
         84,
@@ -8597,7 +8619,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -8605,30 +8627,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              24,
-              44,
-              72,
-              62
-            ],
-            [
-              21,
-              44,
-              74,
-              63
-            ],
-            [
+              15,
               19,
-              43,
-              77,
-              64
+              81,
+              78
             ],
             [
-              16,
-              43,
-              80,
-              64
+              18,
+              23,
+              87,
+              78
+            ],
+            [
+              9,
+              19,
+              87,
+              79
+            ],
+            [
+              12,
+              18,
+              73,
+              78
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -9343,7 +9367,7 @@
       "sha256": {
         "atlas.png": "fbd90b1bc0877eff55756013ed75909231478387cd0d6f2845f650cc079c95be",
         "critical.png": "960a603f214e7279e833fc50f23e114fd13bf72669a5bc6f12fab751316654b6",
-        "signature-props.png": "3007c2bcb7fee02252a4f5e22032cd67333763e3f285fab4e28775a80945ddef"
+        "signature-props.png": "42a6fd0ac7aaa1ba489cf75c96f7def2492da4a75a028658755331bdf5158f76"
       },
       "ground_contact_px": [
         84,
@@ -9409,7 +9433,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -9417,30 +9441,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              24,
-              44,
-              72,
-              62
+              8,
+              11,
+              84,
+              86
             ],
             [
-              21,
-              44,
-              74,
-              63
+              9,
+              10,
+              87,
+              85
             ],
             [
-              19,
-              43,
-              77,
-              64
+              9,
+              10,
+              87,
+              86
             ],
             [
-              16,
-              43,
-              80,
-              64
+              9,
+              11,
+              87,
+              86
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -10107,7 +10133,7 @@
       "sha256": {
         "atlas.png": "93d2d4cc8a1cc162bea95190a96efbc6732619b1e31d533b640f7f884b8a7b77",
         "critical.png": "9947393094d2c4f07fb03ceabb30a2c8672220d8e91ce4e44529edf569269aa0",
-        "signature-props.png": "08c0522dc8fb916efb0445defaeab00504a01507ad64714cdac41c64fc0b7e72"
+        "signature-props.png": "ae8e699887177a1aa30d53acc644439139265d34da3ef4a95e0931ae9c08f5b0"
       },
       "ground_contact_px": [
         84,
@@ -10173,7 +10199,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -10181,30 +10207,32 @@
           "event_frame": 3,
           "bounds": [
             [
+              16,
               18,
-              32,
-              75,
-              60
+              73,
+              85
             ],
             [
+              8,
               17,
-              32,
-              76,
-              61
+              87,
+              73
             ],
             [
-              15,
-              31,
-              78,
-              61
+              16,
+              25,
+              86,
+              74
             ],
             [
-              14,
-              31,
-              79,
-              62
+              10,
+              9,
+              82,
+              87
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -10871,7 +10899,7 @@
       "sha256": {
         "atlas.png": "0cd20ce2e1274aed3b130be2a493a8ac7d572ba476a547f083443a9545d8ddc7",
         "critical.png": "9a629c3890d772b03a85b8755a8798bb2eefe197d02927158cbf836eaef4348a",
-        "signature-props.png": "797912e3212bf87ca4918780e09e34c1f96300aeb7130cec8f1a0c0377efd60d"
+        "signature-props.png": "8be17cc43fdbbed6bb823942f5789b1725e2bba5dbee9cf1a53c27499db16115"
       },
       "ground_contact_px": [
         84,
@@ -10937,7 +10965,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -10945,30 +10973,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              19,
-              32,
-              76,
-              59
+              21,
+              13,
+              80,
+              84
             ],
             [
-              19,
-              32,
-              76,
-              59
+              20,
+              14,
+              87,
+              83
             ],
             [
-              19,
-              32,
-              76,
-              59
+              18,
+              16,
+              80,
+              83
             ],
             [
-              19,
-              32,
-              76,
-              59
+              9,
+              12,
+              81,
+              84
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -11647,7 +11677,7 @@
       "sha256": {
         "atlas.png": "617e2ffa564f0007bc40328e1df84ec3262fc90092f3bd54c50741c43ba938eb",
         "critical.png": "92a7712d150cad88a0d01175cccf2e4932fea74a5f6c97903df99363572f120a",
-        "signature-props.png": "b050629c955bad6dbd2673c669b3b6d722e35c822a1ba946707543b253fef88f"
+        "signature-props.png": "5b7251f479a557b05dc16cd1de4dad7053df9095d5e9d7bd7d788cf541ce2042"
       },
       "ground_contact_px": [
         84,
@@ -11713,7 +11743,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -11721,30 +11751,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              30,
-              41,
-              66,
-              61
+              19,
+              10,
+              80,
+              87
             ],
             [
-              29,
-              37,
-              67,
-              57
+              14,
+              9,
+              86,
+              87
             ],
             [
-              27,
-              32,
-              69,
-              52
+              17,
+              10,
+              77,
+              87
             ],
             [
-              25,
-              28,
-              71,
-              48
+              9,
+              8,
+              87,
+              86
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -12411,7 +12443,7 @@
       "sha256": {
         "atlas.png": "cd8c0b3da8db2c481e35455c6d9b547eb9281d4769e809d7d61c2db8f0afa773",
         "critical.png": "9d895e104335bd4a38712342599051dfa0eda32ed78e1a5dfd81d0181a96a71d",
-        "signature-props.png": "3218155606e1435d7dc5dfa17a5737903651b9712785ef204c4d03fc99fb4c93"
+        "signature-props.png": "d5046dedb260db48ef3bc2d5b2d9dced0169a9150499eccfeb13c9212646b06f"
       },
       "ground_contact_px": [
         84,
@@ -12477,7 +12509,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -12485,30 +12517,32 @@
           "event_frame": 3,
           "bounds": [
             [
+              12,
               21,
-              39,
-              74,
-              58
+              83,
+              78
             ],
             [
-              21,
-              40,
-              74,
-              59
+              15,
+              28,
+              83,
+              76
             ],
             [
-              21,
-              40,
-              74,
-              60
+              10,
+              23,
+              86,
+              77
             ],
             [
-              21,
-              40,
-              74,
-              60
+              9,
+              18,
+              88,
+              78
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -13175,7 +13209,7 @@
       "sha256": {
         "atlas.png": "51889adbdf6131fecd9a059729661a43c80ea587a3990597a9817502b0174918",
         "critical.png": "912d30320708b73e91f2b6264412d913259c1b4bdc0eee72d79213586b9d4237",
-        "signature-props.png": "bced9d7a70b33b54b9da11fe1b5def31b8f9a4792fb0a8e3a56548239b1b0a65"
+        "signature-props.png": "1e3f3c52490ce9d1e841bb3e0a6f18ef18042c877d5e91113a4c66e8b64e0081"
       },
       "ground_contact_px": [
         84,
@@ -13241,7 +13275,7 @@
         "lock_facing_during_telegraph": true,
         "apply_once_per_ball": true,
         "runtime_status": "not implemented",
-        "effect_asset_status": "separate 4-frame 96px RGBA 3D prop strip; runtime not implemented",
+        "effect_asset_status": "v752 independently 3D-rendered concept-specific projectile; 4-frame 96px RGBA strip",
         "effect_strip": {
           "file": "signature-props.png",
           "cols": 4,
@@ -13249,30 +13283,32 @@
           "event_frame": 3,
           "bounds": [
             [
-              27,
-              30,
-              69,
-              68
+              15,
+              17,
+              79,
+              83
             ],
             [
-              26,
-              28,
-              70,
-              70
+              8,
+              17,
+              82,
+              77
             ],
             [
-              24,
-              26,
-              72,
-              71
-            ],
-            [
+              14,
               22,
-              25,
-              74,
-              72
+              80,
+              75
+            ],
+            [
+              14,
+              11,
+              87,
+              84
             ]
-          ]
+          ],
+          "art_revision": "v752",
+          "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
           {
@@ -13975,7 +14011,7 @@
       "sha256": {
         "atlas.png": "02d8ed8c51bb80098fb3b29cac37e2c5b86a76ebe8a8e0ad2b498130cc9322a1",
         "critical.png": "07aa13ea0685328528314afc7e3ca4f9436f5907dda0f586aeedff47b4676dd8",
-        "signature-props.png": "8eb0ccf92f7e1c8904b741db91cfd670e51f1e841e6e8205cb0a83ba49e7ee8c"
+        "signature-props.png": "2d497243b296c8c95d23d9dffb38bc475a8d900902ba5709959dd7e145da232a"
       },
       "ground_contact_px": [
         84,

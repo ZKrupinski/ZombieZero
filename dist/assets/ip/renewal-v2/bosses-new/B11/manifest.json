@@ -807,75 +807,76 @@
       "rows": [
         "prop0"
       ],
-      "sha256": "ba9c0a00b4cb7dd24f51df49233a7291e73750864ad6ad07d852c03dc3ada258",
-      "png_sha256": "427ada0d9298e4476adc38a87ecdcaa2934778072a3158b8937b3afb05a7e3ee",
-      "bytes": 22270,
-      "alpha_min_margin": 21,
+      "sha256": "927c2ae85166dc905333431762387344d7ecac78b90cbf2141fea52a55c5e97d",
+      "png_sha256": "73781f594e6a13fa3738cd6c002c478c84e465c569ce80704806cbe2144c12a7",
+      "bytes": 46374,
+      "alpha_min_margin": 12,
       "frame_bbox": {
         "prop0:0": [
-          29,
-          31,
-          99,
-          102
+          15,
+          15,
+          110,
+          113
         ],
         "prop0:1": [
-          24,
-          28,
-          103,
-          105
+          14,
+          17,
+          116,
+          102
         ],
         "prop0:2": [
-          35,
-          32,
-          102,
-          104
-        ],
-        "prop0:3": [
-          31,
-          29,
-          99,
-          104
-        ],
-        "prop0:4": [
-          33,
-          37,
-          103,
-          99
-        ],
-        "prop0:5": [
-          26,
-          31,
-          104,
-          101
-        ],
-        "prop0:6": [
-          40,
-          30,
-          87,
+          13,
+          18,
+          116,
           107
         ],
-        "prop0:7": [
-          24,
-          30,
+        "prop0:3": [
+          15,
+          17,
+          111,
+          107
+        ],
+        "prop0:4": [
+          13,
+          17,
           105,
-          100
+          103
+        ],
+        "prop0:5": [
+          12,
+          15,
+          112,
+          113
+        ],
+        "prop0:6": [
+          13,
+          12,
+          116,
+          116
+        ],
+        "prop0:7": [
+          12,
+          13,
+          116,
+          116
         ]
       },
       "unique_pixel_frames": {
         "prop0": 8
       },
       "frame_pixel_hashes": {
-        "prop0:0": "54dea6fc3aa43f973ed86d054fadddc48681be1a1cafdcaa0a2fc183faf4ff8b",
-        "prop0:1": "ed8c721b61a744bd7119df0c0025d9b9ea0ff6fc325893c7b27c92c72fe18654",
-        "prop0:2": "2a6603e6c58631808c3a763cf87029455cc996af36fb91226a4c0fdced030827",
-        "prop0:3": "f4eabd3f54366a3d3a39033d2e8735b2d1acac36657cdb68551bdf84c6a9a3c1",
-        "prop0:4": "1af9273bc158ac31662cf882680d7aad60a520b17f6e726f13b952f78163bd33",
-        "prop0:5": "82a9e9a7fbbc416a489f502eddb7f9bcefc36003df7f0125552c6c839190fb3b",
-        "prop0:6": "22a0c29d2e981bc5749c11db947ed713a63e002f9064c8da706b35290048c485",
-        "prop0:7": "94f98a227b3d20af2553170725a9ebc5a3021076dcebcffa376f7097e49d07c0"
+        "prop0:0": "a7653003f468af96e9945411eacc4df0ae7e760df5803d852fbd53cd25e1bf87",
+        "prop0:1": "e82111687603b97f29eb68876c350fd4c38a5d7e12791d70988865cfaf07de88",
+        "prop0:2": "c1bdf71cf5bbcddac96e860deda1323e13115bd486c0e106cdaf722f9673ec05",
+        "prop0:3": "3815934a556e6bec6a1b666ac061d8e2422392b9440c19ff159fffdf6ca839fe",
+        "prop0:4": "fbedd08e8f13dd2b1f3f1cb998ce13ecc90394fbf4021bbcb3de2582ca690360",
+        "prop0:5": "e4337bf5af30622feacee98aef99430026da7a920ea97b5a8d0a85ee10938048",
+        "prop0:6": "3f090b6e479991f942349a31fdf879a1a2a2f4d76d12f0bc533432e98ec9d903",
+        "prop0:7": "c8b611ed7b614e078af4d433e173709a1770c700166772485d54f79aaabdd701"
       },
-      "foreground_rgb_mae": 1.498,
-      "foreground_rgb_psnr_db": 41.8
+      "foreground_rgb_mae": 2.147,
+      "foreground_rgb_psnr_db": 35.9,
+      "art_revision": "v752"
     }
   },
   "proposed_game_height_px": 133,

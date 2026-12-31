@@ -2881,11 +2881,11 @@ function swarmMarchRippleOffset(z){
  return -7.2*crest*crest*(.54+.46*Math.sin(Math.PI*t));
 }
 // V349: conservative broad phase, preserves original foe order.
-function makeFoeGrid(actors){
+function makeFoeGrid(actors,contactProfiles=null){
  const cell=48,buckets=new Map(),seen=new Set();
  const key=(x,y)=>y*4096+x;
  for(let i=0;i<actors.length;i++){
-  const z=actors[i];
+  const z=contactProfiles?.get(actors[i])||actors[i];
   for(let y=Math.floor(z.y/cell);y<=Math.floor((z.y+z.h)/cell);y++)
    for(let x=Math.floor(z.x/cell);x<=Math.floor((z.x+z.w)/cell);x++){
     const k=key(x,y);let list=buckets.get(k);if(!list)buckets.set(k,list=[]);list.push(i);
@@ -4261,7 +4261,7 @@ for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&Mat
 // A held serve pauses enemy marching and new attacks. Shots already airborne
 // still reach the hero, citizens or ground while the next ball is held.
 if(!balls[0]?.held)march(dt);
-window.ZZNewEnemySprites?.updateEffects(dt,balls,DEFENSE_Y-10);
+window.ZZNewEnemySprites?.updateEffects(dt*enemySlowRate(),balls,DEFENSE_Y-10,(has('power')?12:8)*miniBallScale(),(b,x,y)=>{spawnContact(b,b.x,b.y,Math.sign(b.x-x),Math.sign(b.y-y),'wall');sfx('wall');});
 updateBossTrashShots(dt,previousCar);
 if(balls[0]?.held){
  const o=heldBallOffset();
@@ -4286,7 +4286,25 @@ for(const z of [...foes]){if(z.burn>0){
 }if(foes.includes(z)&&z.y+z.h>=DEFENSE_Y){if(wave>=20&&standReady()){z.y=DEFENSE_Y-z.h-1;continue}end(()=>z.boss?zzTranslate('lostBoss','The boss breached the defense line.'):zzTranslate('lostHorde','Zombies breached the defense line.'),{type:'breach',x:z.x+z.w/2,y:z.y+z.h/2});return}}
 // Resolve real-time avoidance before the ball's existing substep collider tests.
 tryReactiveDodges(dt);
-let ballGrid=foes.length>=32&&typeof makeFoeGrid==='function'?makeFoeGrid(foes):null;
+// Match each renewed elite/boss's real current cel (including mini world scale).
+// Keep the original formation/barricade rectangles and all legacy hitboxes.
+const newEnemyBallProfiles=new Map();
+function refreshNewEnemyBallProfiles(){
+ newEnemyBallProfiles.clear();const api=window.ZZNewEnemySprites;
+ if(!api?.contactProfile)return;
+ for(const z of foes)if(z.newEnemyId){
+  let p=knockVisualPosition(z),t=enemyAnimationClock,lift=0;
+  if(z.moleLaunch&&z.knockTime>0)lift=12*Math.sin(Math.PI*knockMotionProgress(z));
+  else if(z.moleHop)lift=10*Math.sin(Math.PI*clamp(z.moleHop.travel/Math.max(1,z.moleHop.total),0,1));
+  if(z.fortressFrozenUntil>clock&&Number.isFinite(z.fortressFrozenFrame))t=z.fortressFrozenFrame;
+  else if(Number.isFinite(z.fortressContactCel))t=z.fortressContactCel;
+  const ripple=!(z.hitShakeUntil>clock)&&!(z.fortressFrozenUntil>clock)?swarmMarchRippleOffset(z):0;
+  if(lift||ripple)p={...p,y:p.y-lift+ripple};
+  const profile=api.contactProfile(p,t);if(profile)newEnemyBallProfiles.set(z,profile);
+ }
+}
+refreshNewEnemyBallProfiles();
+let ballGrid=foes.length>=32&&typeof makeFoeGrid==='function'?makeFoeGrid(foes,newEnemyBallProfiles):null;
 const racketY=heroRacketY();
 const pairPhysics=window.ZZBallPairs,pairStarts=pairPhysics?.capture(balls,dt);
 for(const b of [...balls]){updateBallSpin(b,dt);const cruise=ensureBallCruiseSpeed(b);b.bounceTime=Math.max(0,(b.bounceTime||0)-dt);const radius=((has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1)),steps=Math.max(1,Math.ceil(Math.max(cruise*dt,Math.abs(car-previousCar))/4)),d=dt/steps;
@@ -4309,22 +4327,25 @@ for(let s=0;s<steps;s++){const ox=b.x,oy=b.y;b.hitLock=Math.max(0,b.hitLock-d);b
  // Track physical overlap for both regular and piercing shots. One hit per
  // continuous touch even on the boss's 66x88 collider; not a .10s damage loop.
  for(const z of b.pierceContacts){
-  if(!foes.includes(z)||b.x+radius<=z.x||b.x-radius>=z.x+z.w||
-     b.y+radius<=z.y||b.y-radius>=z.y+z.h)b.pierceContacts.delete(z);
+  const profile=newEnemyBallProfiles.get(z);
+  if(!foes.includes(z)||(profile?!window.ZZNewEnemySprites.ballContact(profile,b.x,b.y,radius):
+     b.x+radius<=z.x||b.x-radius>=z.x+z.w||b.y+radius<=z.y||b.y-radius>=z.y+z.h))b.pierceContacts.delete(z);
  }
  const ballCandidates=ballGrid?ballGrid.query(b.x-radius,b.y-radius,radius*2,radius*2).map(i=>foes[i]):foes;
  for(const z of ballCandidates){
   if(b.pierceContacts.has(z)||(!piercing&&b.lastHit===z&&b.hitLock>0))continue;
-  if(b.x+radius>z.x&&b.x-radius<z.x+z.w&&b.y+radius>z.y&&b.y-radius<z.y+z.h){
+  const profile=newEnemyBallProfiles.get(z),precise=profile?window.ZZNewEnemySprites.ballContact(profile,b.x,b.y,radius,ox,oy):null;
+  if(profile?precise:b.x+radius>z.x&&b.x-radius<z.x+z.w&&b.y+radius>z.y&&b.y-radius<z.y+z.h){
    const impact={x:b.vx,y:b.vy};
-   b.pierceContacts.add(z);const f=contactFace(b,z,radius,ox,oy);spawnContact(b,piercing?f[0]:ox,piercing?f[1]:oy,f[2],f[3],'enemy',piercing);
+   b.pierceContacts.add(z);const f=precise||contactFace(b,z,radius,ox,oy);spawnContact(b,precise||piercing?f[0]:ox,precise||piercing?f[1]:oy,f[2],f[3],'enemy',piercing);
    if(piercing){
     // A penetrating ball retains its velocity through unique targets.
-   }else if(ox+radius<=z.x||ox-radius>=z.x+z.w){b.vx*=-1;b.x=ox;ballImpact(b,'x',b.vx,'enemy')}
+   }else if(precise?f[2]!==0:ox+radius<=z.x||ox-radius>=z.x+z.w){b.vx*=-1;b.x=ox;ballImpact(b,'x',b.vx,'enemy')}
    else{b.vy*=-1;b.y=oy;ballImpact(b,'y',b.vy,'enemy')}
    b.lastHit=z;b.hitLock=.1;window.ZZGarage?.contact(b,selectedHero,impact);hit(z,impact,piercing);
    if(mode!=='playing')return;
-   if(ballGrid)ballGrid=foes.length>=32?makeFoeGrid(foes):null;
+   if(newEnemyBallProfiles.size)refreshNewEnemyBallProfiles();
+   if(ballGrid)ballGrid=foes.length>=32?makeFoeGrid(foes,newEnemyBallProfiles):null;
    break;
   }
  }

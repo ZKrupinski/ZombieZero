@@ -807,75 +807,76 @@
       "rows": [
         "prop0"
       ],
-      "sha256": "777484f708eefdcc4722f6f3a17dde6b6a1bd680ef064ba199eccb4bb69fd1d8",
-      "png_sha256": "ca9974ff25f6138df96191801fb8dd3b4711612f1e0f310d7fee61fede42895d",
-      "bytes": 15724,
-      "alpha_min_margin": 23,
+      "sha256": "2c9b5433ad0b24561aaad1c2f9e77d63757928af5eb6988874f6cf57ae637be6",
+      "png_sha256": "3204dfd20d11913029058dc589b488356105042ab2e4fa86a80e729c6bf83c3a",
+      "bytes": 41014,
+      "alpha_min_margin": 12,
       "frame_bbox": {
         "prop0:0": [
-          41,
-          38,
-          102,
-          97
+          17,
+          28,
+          109,
+          92
         ],
         "prop0:1": [
-          36,
-          39,
-          94,
-          102
+          25,
+          20,
+          106,
+          103
         ],
         "prop0:2": [
-          37,
-          44,
-          93,
-          105
+          29,
+          18,
+          104,
+          111
         ],
         "prop0:3": [
-          30,
-          41,
-          94,
-          105
+          22,
+          19,
+          108,
+          111
         ],
         "prop0:4": [
-          38,
-          47,
-          94,
-          97
+          13,
+          23,
+          112,
+          103
         ],
         "prop0:5": [
-          35,
-          40,
-          93,
-          96
+          12,
+          33,
+          114,
+          92
         ],
         "prop0:6": [
-          43,
-          33,
-          87,
-          96
+          13,
+          26,
+          116,
+          90
         ],
         "prop0:7": [
-          32,
-          30,
-          93,
-          88
+          13,
+          29,
+          113,
+          91
         ]
       },
       "unique_pixel_frames": {
         "prop0": 8
       },
       "frame_pixel_hashes": {
-        "prop0:0": "8f304d5dbcdc8ad3741680a7c0b24c1220c74a3ebb8f710edae9f8d598171ecb",
-        "prop0:1": "30e2430508dc4f3d0c38807934ad79c06fe32e257d4045c77ed345f6067cadf8",
-        "prop0:2": "ffae6521720d9d13b7527f8b85bcce8fd9a85c6400f1b71593b36ef17e536c87",
-        "prop0:3": "dd58ab36fa90a9d079d8fd1fca960c3c0460170a7d8fa7a69b5dda6f1535426f",
-        "prop0:4": "19b5a18feb0b9c595f3262cf7656feda37f8d46300de1f29decd1361ed8d2c11",
-        "prop0:5": "eab89bd03f625c8411e90bdb2ae78f2f798bad81598327eb7d48f9f2543b9fb4",
-        "prop0:6": "2f3a10c0ef28bacb0e40530435499023ad1c21a5f60fc82cb8172dbce8c302a7",
-        "prop0:7": "20a599deaf91cdf279b286f84d19315583695b1720f35f3cd50ec60dd18187be"
+        "prop0:0": "a2adeddde7720f11d2e22fcc63984089fc2c7452fd2be84db8e1dd7180c9f281",
+        "prop0:1": "f1bfaddf08aed2a7eb32957d70a05a03559d67890e602e4e054ba930b1a82ef4",
+        "prop0:2": "1646a674405d272ccf06d4fb646099ac6e064e865650215565d4af0db3c94e61",
+        "prop0:3": "b8cff93f25a1fe010db43834cd617bfda42f507052b7baf1e2b8bfdf546a9868",
+        "prop0:4": "5a237bd46000829274f4ac94a3f4eaa3d92cddde89c061b6257b06926212b35a",
+        "prop0:5": "d2f2e8e18a74ad859e2852dd66f20c0a8a5a531e90cbe4167163e1313360b32a",
+        "prop0:6": "1fd085456377af9657feaa02351633fcd2b2674934819840fa3df4b27bf0c485",
+        "prop0:7": "7a745a05a6993420886d4bcfb55713556ac60219fca85e1f43fee5f2710534cd"
       },
-      "foreground_rgb_mae": 2.527,
-      "foreground_rgb_psnr_db": 35.11
+      "foreground_rgb_mae": 3.353,
+      "foreground_rgb_psnr_db": 33.0,
+      "art_revision": "v752"
     }
   },
   "proposed_game_height_px": 149,

@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "renewal v751; localized citizen reactions and stage jokes",
+  "status": "renewal v752; alpha-derived new-enemy collision and signature attacks",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v751",
+  "release_version": "v752",
   "release_date": "2026-12-31"
 }

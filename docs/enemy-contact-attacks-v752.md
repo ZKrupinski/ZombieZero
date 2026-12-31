@@ -1,0 +1,7 @@
+# v752 — Renewal elite/boss hit and attack polish
+
+- 18 elite + 12 boss live sprites: bake 1,536 animation cels into compact alpha contact strips (threshold 128; 8/10 source-pixel bands). The ball broad phase uses the visible bounds, then a circular contact test per band. Formation and structure movement boxes remain unchanged. Exact mini scale, anchor, hit/attack/directional pose and knockback position shared with the renderer.
+- Removed vector direction chevrons. Anticipation uses the actual action pose and socket-mounted prop.
+- Signature attacks use 42 concept-specific A/B patterns: forward volleys, diagonal sweeps, pulses, delayed ground patches, moving dash debris, and attached local shields. Sustained ~2s projectile flight, actual prop contact feedback, visible boundary landing fade, single contact per ball per attack; launched mobile props survive attacker recoil. As before, effects perturb balls rather than introducing arbitrary new HP damage.
+- Re-rendered 30 isolated prop atlases (232 separately posed 3D frames); preserved dimensions, pivots, variants and transparent cell gutters. Staged preload decodes only the active cohort; no live canvas alpha readbacks.
+- Tests: contact profile generator exact regenerate/verify, 30-family regular and mini contact and ghost-margin checks, 42 attack pattern travel/hold checks, live game loop B12 phantom-hit and visible-hit probe, existing legacy regression and mode smoke tests.
