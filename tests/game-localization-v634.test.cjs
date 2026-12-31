@@ -28,9 +28,12 @@ const quips=run('WAVE_QUIPS');
 const citizenArea=cut('function citizenCue(', '// V129:')+
  cut('function drawBubbles(){', '// V159:')+
  ['으악! 독침이야!','으악! 쓰레기다!','한 방 간다!'].map(s=>"'"+s+"'").join(',');
-const citizenLines=[...new Set([...citizenArea.matchAll(/'([^'\r\n]+)'/g)].map(m=>m[1]).filter(x=>/[가-힣]/.test(x)))];
-assert.equal(quips.length,50);
-assert.equal(citizenLines.length,51);
+const legacyCitizenLines=[...new Set([...citizenArea.matchAll(/'([^'\r\n]+)'/g)].map(m=>m[1]).filter(x=>/[가-힣]/.test(x)))];
+const liveReactions=run('Object.values(CITIZEN_REACTIONS).flat().concat(Object.values(CITIZEN_PERSONAL_REACTIONS).flatMap(role=>Object.values(role).flat()))');
+assert.equal(quips.length,100);
+assert.equal(new Set(liveReactions).size,240);
+assert.equal(legacyCitizenLines.length,45);
+const citizenLines=[...new Set([...legacyCitizenLines,...liveReactions])];
 for(const language of ['ko','ja','en']){
  ctx.window.ZZLocale.language=language;
  for(const line of quips){
@@ -63,4 +66,4 @@ for(const language of ['ko','ja','en']){
   assert.equal(ctx.bubbles[0].text,line,'keep the raw Korean line as the stable anti-repeat key');
  }
 }
-console.log('PASS: all 50 stage quips and 51 citizen lines use the active language in the real canvas functions, including live changes.');
+console.log('PASS: all 100 stage quips, 240 reactions and retained citizen cues use the active language in the real canvas functions, including live changes.');
