@@ -4,7 +4,7 @@ const ids=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot'
 function fixture(team,friend,id='ace',at=0){
  const s=S.make(51,90,[{id},{id}]),k=s.keep[team],z=s.z.find(q=>q.team===(friend?team:1-team));
  s.phase='play';s.z=[z];s.volleyAt=1000;
- Object.assign(z,{x:k.x+at,y:k.y+(team?45:-77),stun:0,kx:0,ky:0});
+ Object.assign(z,{x:k.x+at,y:k.y+13+(team?S.AWAY_ANCHOR+(45-13-S.AWAY_ANCHOR)*k.artScale:-90*k.artScale),stun:0,kx:0,ky:0});
  Object.assign(s.balls[0],{x:60,y:370,vx:0,vy:240,inv:9});
  return{s,k,z,b:s.balls[0]};
 }

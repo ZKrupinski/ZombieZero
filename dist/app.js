@@ -382,7 +382,7 @@ function updateLabels(){
  window.ZZEnsureHeroArt=id=>Promise.all(selectedHeroImages(id).map(awaitDecodedImage));
  const selectionStartUrl='assets/ui/start-v567/idle-v690.webp';
  const selectionCritical=[
-  selectionStartUrl,'assets/ui/mode-icons-v654.webp',
+  selectionStartUrl,'assets/ui/mode-icons-v654.webp','assets/ui/garage-v621/portraits-v756.webp?v=756',
   ...['garage','upgrade','claw'].map(name=>'assets/ui/dock-v556/'+name+'.webp')
  ];
  const uiImages=new Map();

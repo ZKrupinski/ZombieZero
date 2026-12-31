@@ -739,7 +739,7 @@ function actor(p,keeper,t,pose=null){
    if(p.team)g.scale(-1,1);
    const sx=(row>=0?frame:frame%4)*192,sy=(row>=0?(busy?1:0):Math.floor(frame/4))*192;
    const [w,h,base]=(keeperPose[id]||keeperPose.ace)[busy?1:0][frame];
-   const n=Math.min(S.KEEPER_HEIGHT*p.artScale/h,p.widthCap/w);
+   const n=p.faceScale??Math.min(S.KEEPER_HEIGHT*p.artScale/h,p.widthCap/w);
    const draw=192*n,origin=(p.team?S.AWAY_ANCHOR:0)-base*n;
    g.drawImage(im,sx,sy,192,192,-draw/2,origin,draw,draw);
    if(p.team)g.scale(-1,1);

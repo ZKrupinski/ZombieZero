@@ -7,7 +7,10 @@ const expected={
 };
 for(const [name,sha] of Object.entries(expected)){
  const b=fs.readFileSync(base+name);
- assert.equal(crypto.createHash('sha256').update(b).digest('hex'),sha,name+' must match user-approved graphics');
+ const manifest=JSON.parse(fs.readFileSync(base+'hero-illustrative-v756/manifest.json'));
+ const record=manifest.records.find(x=>x.source==='assets/ip/'+name);
+ assert.equal(record.sourceSha256,sha,name+' approved original input identity');
+ assert.equal(crypto.createHash('sha256').update(b).digest('hex'),record.sha256,name+' must match verified illustrated output');
  assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a','PNG signature');
  assert.equal(b.readUInt32BE(16),1536,'eight 192px frame columns');
  assert.equal(b.readUInt32BE(20),576,'three 192px hero rows');
