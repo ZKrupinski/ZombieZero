@@ -1,0 +1,64 @@
+name: Classic enemy illustrated art runtime QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/assets/ip/v2/legacy-illustrative-v754*'
+      - 'dist/assets/ip/v2/legacy-illustrative-v754/**'
+      - 'dist/assets/ip/v2/object-zombies.js'
+      - 'dist/game.js'
+      - 'dist/index.html'
+      - 'dist/zombie-soccer*'
+      - 'dist/crane*'
+      - 'tools/clean-death-matte-v455.py'
+      - 'tests/legacy-*v755*'
+      - '.github/workflows/legacy-v755-runtime-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  production-art:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify immutable authored atlases
+        run: node tests/legacy-illustrative-v754.test.cjs
+      - name: Prepare the same cleaned sprites as public web and APK
+        run: |
+          node tools/rebuild-throwables-atlas-v237.cjs
+          node tools/polish-throwables-atlas-v238.cjs
+          python -m pip install "Pillow>=10,<12" playwright
+          python tools/clean-green-death-fringe-v360.py
+          python tools/clean-death-matte-v455.py
+          python tools/pack-contact-atlas-v457.py
+          python -m playwright install --with-deps chromium
+      - name: Actual battle mode artwork proof
+        run: |
+          python -m http.server 4173 --directory dist > "$RUNNER_TEMP/legacy-v755-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4173/ -o /dev/null
+          python tests/legacy-illustrative-v755-browser.py
+      - name: Actual legacy 50L black bag and bottle proof
+        run: |
+          python -m http.server 4174 --directory dist > "$RUNNER_TEMP/legacy-elites-v755-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4174/ -o /dev/null
+          python tests/legacy-elites-v755-browser.py
+      - name: Actual Soccer and Claw artwork proof
+        run: python tests/legacy-soccer-claw-v755-browser.py --out legacy-v755-qa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-v755-production-runtime-proof
+          path: |
+            legacy-v755-qa/
+            dist/assets/ip/v2/legacy-illustrative-v754/release-alpha.json

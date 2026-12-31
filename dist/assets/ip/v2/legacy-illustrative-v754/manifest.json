@@ -1,11 +1,1073 @@
 {
-  "version": "legacy-illustrative-v754",
-  "render": "family material-aware palette and warm directional key; exact source-alpha offline bake",
-  "totalFiles": 26,
-  "totalCells": 592,
-  "totalBytes": 14823790,
-  "originalBytes": 15354292,
+  "version": "legacy-illustrative-v755",
+  "partialFamilies": [
+    "volume_bag",
+    "wooden_crate"
+  ],
+  "reusedFiles": 52,
+  "renderedFiles": 9,
+  "reused": [
+    {
+      "source": "assets/ip/v2/red_barrel.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel.webp",
+      "sha256": "f1a8654b39ee7d6c7b5a8b387205027b63b78331925b648103b228033d345367"
+    },
+    {
+      "source": "assets/ip/deaths-v307/red_barrel-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel-normal.webp",
+      "sha256": "67247379c944a0d8f4d104b4077b8731e3257e84a874683ea8b8cb2017bd7f39"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/red_barrel-normal-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel-normal-v97.webp",
+      "sha256": "b51e17964ec9de41324c230a93cd05bdde68dd012b8b4caae83333b6204d6cca"
+    },
+    {
+      "source": "assets/ip/deaths-v307/red_barrel-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel-critical.webp",
+      "sha256": "7b5c9c04c9811d9ed9ba074bd8b8794add100de93d575a32949e933330b1ea53"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/red_barrel-critical-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel-critical-v97.webp",
+      "sha256": "6037def4d997cd7540dc51ce96c8252e0af2b31467fc0ebf4c5eae75fdaf8dff"
+    },
+    {
+      "source": "assets/ip/v2/black_barrel.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel.webp",
+      "sha256": "5ddc72d66f1291c155ed35a293f91af2f07188983cf9838c3d353c5e515876fb"
+    },
+    {
+      "source": "assets/ip/deaths-v307/black_barrel-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel-normal.webp",
+      "sha256": "98262d4e100dc198fbae6a612003b6486ec9157a281570977a112bb0faec6ee7"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/black_barrel-normal-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel-normal-v100.webp",
+      "sha256": "7b3534d05e1e25400d2f8688e62356a7ff9554f434df5e2af89945f88ad14cd7"
+    },
+    {
+      "source": "assets/ip/deaths-v307/black_barrel-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel-critical.webp",
+      "sha256": "7add3085b530c4d7c6552d1fbfe6ef497e36da4c0f958381fa9ab7d5804b1a13"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/black_barrel-critical-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel-critical-v100.webp",
+      "sha256": "e56e01d9ba32128dfc4cb9e02090233c953aba3a49024275e1dbe34f44b47a05"
+    },
+    {
+      "source": "assets/ip/v2/red_brain_cube.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube.webp",
+      "sha256": "653eab655ef6719a366c0f2464f88f764399c07f207091d58b25ebfa7f38a3e3"
+    },
+    {
+      "source": "assets/ip/deaths-v307/red_brain_cube-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube-normal.webp",
+      "sha256": "47eada9da859a16b0019d89a1dbca35234197ac3640648957caded88c8f6b664"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/red_brain_cube-normal-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube-normal-v97.webp",
+      "sha256": "647dcee075b9cc38cd55669f5db574daec345e2a794b3156cf37ee430986b731"
+    },
+    {
+      "source": "assets/ip/deaths-v307/red_brain_cube-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube-critical.webp",
+      "sha256": "beb122f579428915b1ce53e4d3e8ec6cc68ce0b30ac9b867b8ec42c9601440c7"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/red_brain_cube-critical-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube-critical-v97.webp",
+      "sha256": "2ef9fc455994e96fb96be80a518b8749467c472b6e2c18025dec1774508e5bbd"
+    },
+    {
+      "source": "assets/ip/v2/cardboard_box.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box.webp",
+      "sha256": "8696671daa2c1d202190877667e58014bfd9ac6884b84020c49d531049449e74"
+    },
+    {
+      "source": "assets/ip/deaths-v307/cardboard_box-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box-normal.webp",
+      "sha256": "58ecb421839c2e6f3e108d819562f127e3a1205dba4c1ef83440029b229d52e6"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/cardboard_box-normal-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box-normal-v100.webp",
+      "sha256": "babe40e1833decb160fe584e028d2285206e84d8859d37bd5ebe73cadb32a5c4"
+    },
+    {
+      "source": "assets/ip/deaths-v307/cardboard_box-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box-critical.webp",
+      "sha256": "971f3b4a118280a51ac455a9b8b573ba8c9ad0ec71fe5a43f014b54acb998827"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/cardboard_box-critical-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box-critical-v100.webp",
+      "sha256": "8740c5541b0b8459f297f70f7be9dc5f747130daeb58897869a85ae4cace0b2e"
+    },
+    {
+      "source": "assets/ip/v2/black_brain_cube.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube.webp",
+      "sha256": "b1a4e82f9fb31b72df93d28cfd726836b256051809988f507749563cd8d5910b"
+    },
+    {
+      "source": "assets/ip/deaths-v307/black_brain_cube-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube-normal.webp",
+      "sha256": "b10ff191d9aa0a1bf26abfd8286a033a802648ef7bf644a3513142f49e9cda4d"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/black_brain_cube-normal-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube-normal-v100.webp",
+      "sha256": "1615d21d85c1e81a78456ce49c2552e5498a2aed74ef5b505d5ee5de551d6d38"
+    },
+    {
+      "source": "assets/ip/deaths-v307/black_brain_cube-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube-critical.webp",
+      "sha256": "b1608d088bad649445689775af71f300b604214cdc4a9cd535b8a238c02cf9e4"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/black_brain_cube-critical-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube-critical-v100.webp",
+      "sha256": "16fa50f145c602a4ce51ef47d8b033dd8ee0c0713c260704de233ac3098607b6"
+    },
+    {
+      "source": "assets/ip/v2/yellow_brain_cube.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube.webp",
+      "sha256": "7b2d33a4ad71cecb595c40252e5389b692aa9be3f57c50a320785a5aa6ce7940"
+    },
+    {
+      "source": "assets/ip/deaths-v307/yellow_brain_cube-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-normal.webp",
+      "sha256": "d2e7425148b3e8e22ef4c30f8fcf64cc29e2280d2e0d931ec02b1499eb5d7adb"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/yellow_brain_cube-normal-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-normal-v97.webp",
+      "sha256": "f2237be1739984dd245c640c19aa52a104c718cd50d70eca1fb9b11e4d6307c8"
+    },
+    {
+      "source": "assets/ip/deaths-v307/yellow_brain_cube-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-critical.webp",
+      "sha256": "c3e3ab2efacc42a0995931f100aa346fb1dc5978e6ae056bb5b59cbf5f5a302c"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/yellow_brain_cube-critical-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-critical-v97.webp",
+      "sha256": "96e2d1bab98abc79baeb0ba2e91eab8950a1842e7f6b855ab39d079f1ed3b06e"
+    },
+    {
+      "source": "assets/ip/v2/elites/trash-bag-v145.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/trash-bag-v145.webp",
+      "sha256": "ee238dfb1557f7948f5e92a950472bbfafe621458e12132e930a0707bed7b915"
+    },
+    {
+      "source": "assets/ip/v2/elites/water-bottle-v145.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/water-bottle-v145.webp",
+      "sha256": "67a40258876bef3fbc5e91f0f85dd7ea788afc819c5cee990e88c4cf117d408b"
+    },
+    {
+      "source": "assets/ip/v2/big_zombie.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/big_zombie.webp",
+      "sha256": "ec031955129455d46ce62537a4281dd563a468e7009886cd0cf1d0f56109fcb8"
+    },
+    {
+      "source": "assets/ip/v2/big_zombie_hd.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/big_zombie_hd.webp",
+      "sha256": "f07ba6a2710648b89d2c7daffb2c1d48aa515eca6a41d6f153b78a13d9cc0670"
+    },
+    {
+      "source": "assets/ip/v2/trash_can.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/trash_can.webp",
+      "sha256": "a1272cc3592773deec7e30a8c4b7751867042353562725f97bb4b0a8035841d4"
+    },
+    {
+      "source": "assets/ip/v2/trash_can_hd.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/trash_can_hd.webp",
+      "sha256": "3b7d109ae156a5049d70e94827e9e8e17f825395731da97cd10106e8a42823f2"
+    },
+    {
+      "source": "assets/ip/v2/bosses/water_jug-v146.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/water_jug-v146.webp",
+      "sha256": "3a72b9ba70553b10040998e1ea8e3e4a4775882ab9805503266ca8a4d61e3da4"
+    },
+    {
+      "source": "assets/ip/v2/bosses/water_jug-right-v147.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/water_jug-right-v147.webp",
+      "sha256": "6238c1a8d8c32ab090bc52b30aa2e183b3a5e904548dc9f203acabde1e221944"
+    },
+    {
+      "source": "assets/ip/v2/bosses/large_trash-v146.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/large_trash-v146.webp",
+      "sha256": "7f260531f1da0711a6da49e16881f48036eadd3e69fff49ee013ae781c5377a8"
+    },
+    {
+      "source": "assets/ip/v2/bosses/large_trash-right-v147.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/large_trash-right-v147.webp",
+      "sha256": "05c9d25187f297eae158b101cbc241de796345344ec4c2b80f6fda0e074b1992"
+    },
+    {
+      "source": "assets/ip/deaths-v307/trash_bag-death.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/trash_bag-death.webp",
+      "sha256": "a6b3581d7bb9b388f3e46ad47c48ef5dc490eee157fa58f5caa6288b9aee0131"
+    },
+    {
+      "source": "assets/ip/deaths-v307/water_bottle-death.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/water_bottle-death.webp",
+      "sha256": "d1d5a8c1c656a9b7305e3eea78caed01b442d065ed767cc7826cc078390a3db4"
+    },
+    {
+      "source": "assets/ip/deaths-v307/water_jug-death.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/water_jug-death.webp",
+      "sha256": "84a4af4eb3f011560d76fdc5cbdab7b9a0d786a5c3d98d177f04f633cb96ee9c"
+    },
+    {
+      "source": "assets/ip/deaths-v307/large_trash-death.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/large_trash-death.webp",
+      "sha256": "374e09055a4e5e76a64e98b8569c9341489fb3f842feab27344c5331b8c3a9e8"
+    },
+    {
+      "source": "assets/ip/deaths-v307/big_zombie-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/big_zombie-normal.webp",
+      "sha256": "690a8c7184d0c73a64d2cc2dcd90f9136830a5298ca54dd50e22fc791f207650"
+    },
+    {
+      "source": "assets/ip/deaths-v307/big_zombie-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/big_zombie-critical.webp",
+      "sha256": "e50e42b0469d8f627283f300f521d89ae5674f63db8f715b12947642899e1b17"
+    },
+    {
+      "source": "assets/ip/deaths-v307/trash_can-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/trash_can-normal.webp",
+      "sha256": "a8406b6f602fadfbe261a56c71461f3a85b4f67c39516f38a9fbc894407006ee"
+    },
+    {
+      "source": "assets/ip/deaths-v307/trash_can-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/trash_can-critical.webp",
+      "sha256": "0f26b339ee72d2166859c17b7cc6962f2e50f972461119e391881ed764d79303"
+    },
+    {
+      "source": "assets/ip/v2/p3-deaths/big_zombie-normal-v108.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/big_zombie-normal-v108.webp",
+      "sha256": "27e6c5a0ab8187fd2bc82e6b9c6aae7549e250aa8797e9665ff9bac676480c10"
+    },
+    {
+      "source": "assets/ip/v2/p3-deaths/big_zombie-critical-v108.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/big_zombie-critical-v108.webp",
+      "sha256": "752e62cce4c638cb7b74effb9c8756880872b35905be582df38794b3a7b88df8"
+    },
+    {
+      "source": "assets/ip/v2/p3-deaths/trash_can-normal-v106.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/trash_can-normal-v106.webp",
+      "sha256": "98effbb1446cbdd05d3a6acf918118cd638183e1b6ebefbb9053e2738194a263"
+    },
+    {
+      "source": "assets/ip/v2/p3-deaths/trash_can-critical-v106.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/trash_can-critical-v106.webp",
+      "sha256": "ff20c917a4ee064ae239f55bc8d5c48ff34a75be3ad930659a179cc2504658c3"
+    }
+  ],
+  "partialAudit": [
+    {
+      "source": "assets/ip/v2/wooden_crate.png",
+      "id": "wooden_crate",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 0,
+      "visibleRGBChange": 202241,
+      "untargetedRowBytes": 0,
+      "untargetedInvisibleRGBDiff": 0,
+      "untargetedVisibleRGBDiff": 0
+    },
+    {
+      "source": "assets/ip/deaths-v307/wooden_crate-normal.webp",
+      "id": "wooden_crate",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 0,
+      "visibleRGBChange": 433390,
+      "untargetedRowBytes": 0,
+      "untargetedInvisibleRGBDiff": 0,
+      "untargetedVisibleRGBDiff": 0
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/wooden_crate-normal-v100.png",
+      "id": "wooden_crate",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 0,
+      "visibleRGBChange": 132356,
+      "untargetedRowBytes": 0,
+      "untargetedInvisibleRGBDiff": 0,
+      "untargetedVisibleRGBDiff": 0
+    },
+    {
+      "source": "assets/ip/deaths-v307/wooden_crate-critical.webp",
+      "id": "wooden_crate",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 0,
+      "visibleRGBChange": 298764,
+      "untargetedRowBytes": 0,
+      "untargetedInvisibleRGBDiff": 0,
+      "untargetedVisibleRGBDiff": 0
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/wooden_crate-critical-v100.png",
+      "id": "wooden_crate",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 0,
+      "visibleRGBChange": 114085,
+      "untargetedRowBytes": 0,
+      "untargetedInvisibleRGBDiff": 0,
+      "untargetedVisibleRGBDiff": 0
+    },
+    {
+      "source": "assets/ip/v2/elites/volume-bag-v145.png",
+      "id": "volume_bag",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 78858,
+      "visibleRGBChange": 78858,
+      "untargetedRowBytes": 0,
+      "untargetedInvisibleRGBDiff": 0,
+      "untargetedVisibleRGBDiff": 0
+    },
+    {
+      "source": "assets/ip/deaths-v307/volume_bag-death.webp",
+      "id": "volume_bag",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 4697,
+      "visibleRGBChange": 4697,
+      "untargetedRowBytes": 0,
+      "untargetedInvisibleRGBDiff": 0,
+      "untargetedVisibleRGBDiff": 0
+    },
+    {
+      "source": "soccer-white-bag-v660.webp",
+      "id": "volume_bag",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 13318,
+      "visibleRGBChange": 13318,
+      "untargetedRowBytes": 0,
+      "untargetedInvisibleRGBDiff": 0,
+      "untargetedVisibleRGBDiff": 0
+    },
+    {
+      "source": "soccer-roster.webp",
+      "id": "roster",
+      "opaqueRGBDiff": 0,
+      "edgeRGBChange": 21047,
+      "visibleRGBChange": 21047,
+      "untargetedRowBytes": 4718592,
+      "untargetedInvisibleRGBDiff": 6981,
+      "untargetedVisibleRGBDiff": 0
+    }
+  ],
+  "rendererSha256": "cc0057190787c3d494edfd4eb1db679f32adf1d9e17c2f1dbd60332c9d3bdbe4",
+  "packerSha256": "26ede3aacda3c060d5f2500b035fac460f66c9c95e18220b8fd8c584fe51f244",
+  "render": "family-specific painted material planes and directional bevels; exact source-alpha offline bake",
+  "totalFiles": 61,
+  "totalCells": 1040,
+  "totalBytes": 30982822,
+  "originalBytes": 26094545,
   "files": [
+    {
+      "source": "assets/ip/v2/red_barrel.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel.webp",
+      "id": "red_barrel",
+      "width": 1024,
+      "height": 512,
+      "cellWidth": 128,
+      "cellHeight": 128,
+      "cells": 32,
+      "blank": 2,
+      "alphaExact": true,
+      "sourceBytes": 36447,
+      "bytes": 152178,
+      "decodedBytes": 2097152,
+      "visible": 189681,
+      "changed": 181925,
+      "codecRGBRmse": 0,
+      "sourceSha256": "44d3111bdc7a1aa7e8cff74a1beb16037fec29aaaff711e1434943ff83f37dff",
+      "sha256": "f1a8654b39ee7d6c7b5a8b387205027b63b78331925b648103b228033d345367"
+    },
+    {
+      "source": "assets/ip/deaths-v307/red_barrel-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel-normal.webp",
+      "id": "red_barrel",
+      "width": 2872,
+      "height": 358,
+      "cellWidth": 359,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 422306,
+      "bytes": 762432,
+      "decodedBytes": 4112704,
+      "visible": 452184,
+      "changed": 395949,
+      "codecRGBRmse": 0,
+      "sourceSha256": "591893ac226553cc05de354a84ae6aee08d39e687f5d6f2fd5a89a4bc53234b7",
+      "sha256": "67247379c944a0d8f4d104b4077b8731e3257e84a874683ea8b8cb2017bd7f39"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/red_barrel-normal-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel-normal-v97.webp",
+      "id": "red_barrel",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 71146,
+      "bytes": 213912,
+      "decodedBytes": 2097152,
+      "visible": 144039,
+      "changed": 140232,
+      "codecRGBRmse": 0,
+      "sourceSha256": "a2200489466213f31a4f0d1ec642055e1ad46425a2d6aa254affabb4109a24e3",
+      "sha256": "b51e17964ec9de41324c230a93cd05bdde68dd012b8b4caae83333b6204d6cca"
+    },
+    {
+      "source": "assets/ip/deaths-v307/red_barrel-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel-critical.webp",
+      "id": "red_barrel",
+      "width": 2872,
+      "height": 358,
+      "cellWidth": 359,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 450998,
+      "bytes": 867918,
+      "decodedBytes": 4112704,
+      "visible": 481428,
+      "changed": 460028,
+      "codecRGBRmse": 0,
+      "sourceSha256": "1321d3b954a39914127e80aed6167fd4f059638f3f1d8c885ed15fa66c320415",
+      "sha256": "7b5c9c04c9811d9ed9ba074bd8b8794add100de93d575a32949e933330b1ea53"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/red_barrel-critical-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_barrel-critical-v97.webp",
+      "id": "red_barrel",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 98468,
+      "bytes": 287934,
+      "decodedBytes": 2097152,
+      "visible": 177980,
+      "changed": 174150,
+      "codecRGBRmse": 0,
+      "sourceSha256": "4a249a821a3e3be5de1ebc2d6bb61b0e3bf8db06721fb135afa26befd97fb326",
+      "sha256": "6037def4d997cd7540dc51ce96c8252e0af2b31467fc0ebf4c5eae75fdaf8dff"
+    },
+    {
+      "source": "assets/ip/v2/black_barrel.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel.webp",
+      "id": "black_barrel",
+      "width": 1024,
+      "height": 512,
+      "cellWidth": 128,
+      "cellHeight": 128,
+      "cells": 32,
+      "blank": 2,
+      "alphaExact": true,
+      "sourceBytes": 29412,
+      "bytes": 132538,
+      "decodedBytes": 2097152,
+      "visible": 173119,
+      "changed": 171981,
+      "codecRGBRmse": 0,
+      "sourceSha256": "6c852a59bebd7a443309a7d4bcecf94d059274eb7b980fb89f533be109160b86",
+      "sha256": "5ddc72d66f1291c155ed35a293f91af2f07188983cf9838c3d353c5e515876fb"
+    },
+    {
+      "source": "assets/ip/deaths-v307/black_barrel-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel-normal.webp",
+      "id": "black_barrel",
+      "width": 2864,
+      "height": 358,
+      "cellWidth": 358,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 325934,
+      "bytes": 562788,
+      "decodedBytes": 4101248,
+      "visible": 438134,
+      "changed": 320189,
+      "codecRGBRmse": 0,
+      "sourceSha256": "ddb5ad258d9e8ca71511ac7687d72eee83191fcca7132b595f68066871742a42",
+      "sha256": "98262d4e100dc198fbae6a612003b6486ec9157a281570977a112bb0faec6ee7"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/black_barrel-normal-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel-normal-v100.webp",
+      "id": "black_barrel",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 351286,
+      "bytes": 224622,
+      "decodedBytes": 2097152,
+      "visible": 140144,
+      "changed": 137534,
+      "codecRGBRmse": 0,
+      "sourceSha256": "06b30ddd2cda136957dc44e2d149abe56360cc650128e04f3c0cd097aca41479",
+      "sha256": "7b3534d05e1e25400d2f8688e62356a7ff9554f434df5e2af89945f88ad14cd7"
+    },
+    {
+      "source": "assets/ip/deaths-v307/black_barrel-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel-critical.webp",
+      "id": "black_barrel",
+      "width": 2872,
+      "height": 358,
+      "cellWidth": 359,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 392588,
+      "bytes": 732184,
+      "decodedBytes": 4112704,
+      "visible": 478465,
+      "changed": 366858,
+      "codecRGBRmse": 0,
+      "sourceSha256": "9d95e19b291ec2420af2a5fb65f7d5ca1f24349357c748c9c2bddc3dcf8002b7",
+      "sha256": "7add3085b530c4d7c6552d1fbfe6ef497e36da4c0f958381fa9ab7d5804b1a13"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/black_barrel-critical-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_barrel-critical-v100.webp",
+      "id": "black_barrel",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 420190,
+      "bytes": 285778,
+      "decodedBytes": 2097152,
+      "visible": 156899,
+      "changed": 151988,
+      "codecRGBRmse": 0,
+      "sourceSha256": "29b5f3a8e9b9b493bd1503410dcf4e181a4d5e65629599ccdc0418aff4981634",
+      "sha256": "e56e01d9ba32128dfc4cb9e02090233c953aba3a49024275e1dbe34f44b47a05"
+    },
+    {
+      "source": "assets/ip/v2/red_brain_cube.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube.webp",
+      "id": "red_brain_cube",
+      "width": 1024,
+      "height": 512,
+      "cellWidth": 128,
+      "cellHeight": 128,
+      "cells": 32,
+      "blank": 2,
+      "alphaExact": true,
+      "sourceBytes": 149847,
+      "bytes": 211126,
+      "decodedBytes": 2097152,
+      "visible": 214923,
+      "changed": 214239,
+      "codecRGBRmse": 0,
+      "sourceSha256": "ae4ed3135d71737ee12374a520362b433f6460c254c929816eff30a5ce478b77",
+      "sha256": "653eab655ef6719a366c0f2464f88f764399c07f207091d58b25ebfa7f38a3e3"
+    },
+    {
+      "source": "assets/ip/deaths-v307/red_brain_cube-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube-normal.webp",
+      "id": "red_brain_cube",
+      "width": 2872,
+      "height": 358,
+      "cellWidth": 359,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 336016,
+      "bytes": 636966,
+      "decodedBytes": 4112704,
+      "visible": 367705,
+      "changed": 330704,
+      "codecRGBRmse": 0,
+      "sourceSha256": "286b7567a96996b2ce6574fb20b4ba9cc7c3790dc94c63e3b46ec7b4bd68efab",
+      "sha256": "47eada9da859a16b0019d89a1dbca35234197ac3640648957caded88c8f6b664"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/red_brain_cube-normal-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube-normal-v97.webp",
+      "id": "red_brain_cube",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 60529,
+      "bytes": 173666,
+      "decodedBytes": 2097152,
+      "visible": 124075,
+      "changed": 123363,
+      "codecRGBRmse": 0,
+      "sourceSha256": "784bfcb977e64f705aa54a659340af479305fe64e069cbb34f5506b9de257a17",
+      "sha256": "647dcee075b9cc38cd55669f5db574daec345e2a794b3156cf37ee430986b731"
+    },
+    {
+      "source": "assets/ip/deaths-v307/red_brain_cube-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube-critical.webp",
+      "id": "red_brain_cube",
+      "width": 2864,
+      "height": 358,
+      "cellWidth": 358,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 482996,
+      "bytes": 806418,
+      "decodedBytes": 4101248,
+      "visible": 480820,
+      "changed": 409086,
+      "codecRGBRmse": 0,
+      "sourceSha256": "c458046387621551e57ca0bd64995dc6a75178a4d371abf9b25c644127551b26",
+      "sha256": "beb122f579428915b1ce53e4d3e8ec6cc68ce0b30ac9b867b8ec42c9601440c7"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/red_brain_cube-critical-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/red_brain_cube-critical-v97.webp",
+      "id": "red_brain_cube",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 66915,
+      "bytes": 191636,
+      "decodedBytes": 2097152,
+      "visible": 122952,
+      "changed": 122786,
+      "codecRGBRmse": 0,
+      "sourceSha256": "fef664f345339957d6e6cb1fab04a42a90ef6383273bd34372ba68bfe839dfb0",
+      "sha256": "2ef9fc455994e96fb96be80a518b8749467c472b6e2c18025dec1774508e5bbd"
+    },
+    {
+      "source": "assets/ip/v2/cardboard_box.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box.webp",
+      "id": "cardboard_box",
+      "width": 1024,
+      "height": 512,
+      "cellWidth": 128,
+      "cellHeight": 128,
+      "cells": 32,
+      "blank": 2,
+      "alphaExact": true,
+      "sourceBytes": 50429,
+      "bytes": 181786,
+      "decodedBytes": 2097152,
+      "visible": 205328,
+      "changed": 205328,
+      "codecRGBRmse": 0,
+      "sourceSha256": "d6caf20209497fdbd7350f122ea8881955c959020be9890f423de7b2c6281ca1",
+      "sha256": "8696671daa2c1d202190877667e58014bfd9ac6884b84020c49d531049449e74"
+    },
+    {
+      "source": "assets/ip/deaths-v307/cardboard_box-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box-normal.webp",
+      "id": "cardboard_box",
+      "width": 2864,
+      "height": 358,
+      "cellWidth": 358,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 590600,
+      "bytes": 994072,
+      "decodedBytes": 4101248,
+      "visible": 607117,
+      "changed": 592766,
+      "codecRGBRmse": 0,
+      "sourceSha256": "490a4935b4b338e500b6be6ad970c4821215d8c105aba15b7472fb5c0c372e3d",
+      "sha256": "58ecb421839c2e6f3e108d819562f127e3a1205dba4c1ef83440029b229d52e6"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/cardboard_box-normal-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box-normal-v100.webp",
+      "id": "cardboard_box",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 486326,
+      "bytes": 347334,
+      "decodedBytes": 2097152,
+      "visible": 194243,
+      "changed": 178174,
+      "codecRGBRmse": 0,
+      "sourceSha256": "4be3bbb4c4a05b71145d8dc854423bacb3efdc60cb65eab686d9182a78000058",
+      "sha256": "babe40e1833decb160fe584e028d2285206e84d8859d37bd5ebe73cadb32a5c4"
+    },
+    {
+      "source": "assets/ip/deaths-v307/cardboard_box-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box-critical.webp",
+      "id": "cardboard_box",
+      "width": 2848,
+      "height": 355,
+      "cellWidth": 356,
+      "cellHeight": 355,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 740196,
+      "bytes": 1371248,
+      "decodedBytes": 4044160,
+      "visible": 926837,
+      "changed": 768356,
+      "codecRGBRmse": 0,
+      "sourceSha256": "ca992c195f50454b61c31e1c92f189eba21e92e788a5a7cfeb3680590116e5b9",
+      "sha256": "971f3b4a118280a51ac455a9b8b573ba8c9ad0ec71fe5a43f014b54acb998827"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/cardboard_box-critical-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/cardboard_box-critical-v100.webp",
+      "id": "cardboard_box",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 432723,
+      "bytes": 313676,
+      "decodedBytes": 2097152,
+      "visible": 195532,
+      "changed": 162596,
+      "codecRGBRmse": 0,
+      "sourceSha256": "5f72b772ea0b1be96fa4b68c4b033e47e43b1ca53896f2e174c227da21ec6ae7",
+      "sha256": "8740c5541b0b8459f297f70f7be9dc5f747130daeb58897869a85ae4cace0b2e"
+    },
+    {
+      "source": "assets/ip/v2/wooden_crate.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/wooden_crate.webp",
+      "id": "wooden_crate",
+      "width": 1024,
+      "height": 512,
+      "cellWidth": 128,
+      "cellHeight": 128,
+      "cells": 32,
+      "blank": 2,
+      "alphaExact": true,
+      "sourceBytes": 51723,
+      "bytes": 257290,
+      "decodedBytes": 2097152,
+      "visible": 223828,
+      "changed": 223814,
+      "codecRGBRmse": 0,
+      "sourceSha256": "253d54a5cb292bb164dc0cbf8f78fef977316a7121864adf940b979052e38eaa",
+      "sha256": "703d8a788dde99b48ddedd14034007c3090259e8d44e7309a08ffe55e06b395e"
+    },
+    {
+      "source": "assets/ip/deaths-v307/wooden_crate-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/wooden_crate-normal.webp",
+      "id": "wooden_crate",
+      "width": 2864,
+      "height": 357,
+      "cellWidth": 358,
+      "cellHeight": 357,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 547520,
+      "bytes": 1071970,
+      "decodedBytes": 4089792,
+      "visible": 652709,
+      "changed": 544856,
+      "codecRGBRmse": 0,
+      "sourceSha256": "92c7b271911e96e9b375b3e4d1c9f97240ead58d17e9b2243e2eaa9019a82614",
+      "sha256": "74c057fcfea0a2b70907c51dffd34711a73084ee3a129e3b837ba1f73b69baa5"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/wooden_crate-normal-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/wooden_crate-normal-v100.webp",
+      "id": "wooden_crate",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 407278,
+      "bytes": 299120,
+      "decodedBytes": 2097152,
+      "visible": 167900,
+      "changed": 151418,
+      "codecRGBRmse": 0,
+      "sourceSha256": "d2562cc8bcbb3528d3e3f0f112170109ec90aa19e4034ecd1efd601b44f8794f",
+      "sha256": "401cce14226857cd32972bec24b3f3ec274108b83d0efc1807c464be2e2966bc"
+    },
+    {
+      "source": "assets/ip/deaths-v307/wooden_crate-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/wooden_crate-critical.webp",
+      "id": "wooden_crate",
+      "width": 2872,
+      "height": 358,
+      "cellWidth": 359,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 404156,
+      "bytes": 788796,
+      "decodedBytes": 4112704,
+      "visible": 465745,
+      "changed": 372479,
+      "codecRGBRmse": 0,
+      "sourceSha256": "0e94a1521d5bae46b7b7dcddabc0f999d2fd5f19962a4973c26049abca136c7d",
+      "sha256": "918c697394574840db4da0e03191e1fdc6944dfc2aa70eea213588cbee67a530"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/wooden_crate-critical-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/wooden_crate-critical-v100.webp",
+      "id": "wooden_crate",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 389009,
+      "bytes": 287728,
+      "decodedBytes": 2097152,
+      "visible": 143488,
+      "changed": 138764,
+      "codecRGBRmse": 0,
+      "sourceSha256": "5819c44349f9a8a91ca42dda33fc2a231370175914243ed04fe148ea24881ce5",
+      "sha256": "fbf5820b19c1c1ced2e704986a1ccdf43cf1ad60f796f1d812050306f7078c60"
+    },
+    {
+      "source": "assets/ip/v2/black_brain_cube.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube.webp",
+      "id": "black_brain_cube",
+      "width": 1024,
+      "height": 512,
+      "cellWidth": 128,
+      "cellHeight": 128,
+      "cells": 32,
+      "blank": 2,
+      "alphaExact": true,
+      "sourceBytes": 98405,
+      "bytes": 147548,
+      "decodedBytes": 2097152,
+      "visible": 213776,
+      "changed": 213212,
+      "codecRGBRmse": 0,
+      "sourceSha256": "38d7496d75c1a970a32a4a23bf204da2ab0109dfb4ebb2df5a13097716fb7d95",
+      "sha256": "b1a4e82f9fb31b72df93d28cfd726836b256051809988f507749563cd8d5910b"
+    },
+    {
+      "source": "assets/ip/deaths-v307/black_brain_cube-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube-normal.webp",
+      "id": "black_brain_cube",
+      "width": 2864,
+      "height": 358,
+      "cellWidth": 358,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 299060,
+      "bytes": 536724,
+      "decodedBytes": 4101248,
+      "visible": 393320,
+      "changed": 336646,
+      "codecRGBRmse": 0,
+      "sourceSha256": "7037428b7a67bb3ce19ca0b8f563dada3a76c234fced9f8e3c845bdc54eb7f22",
+      "sha256": "b10ff191d9aa0a1bf26abfd8286a033a802648ef7bf644a3513142f49e9cda4d"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/black_brain_cube-normal-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube-normal-v100.webp",
+      "id": "black_brain_cube",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 347821,
+      "bytes": 224036,
+      "decodedBytes": 2097152,
+      "visible": 146613,
+      "changed": 143990,
+      "codecRGBRmse": 0,
+      "sourceSha256": "f8e8f9b7d15c37eebd32d7f5c1753a9906a666b4c0f2d2a62dd2f65338e3c68b",
+      "sha256": "1615d21d85c1e81a78456ce49c2552e5498a2aed74ef5b505d5ee5de551d6d38"
+    },
+    {
+      "source": "assets/ip/deaths-v307/black_brain_cube-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube-critical.webp",
+      "id": "black_brain_cube",
+      "width": 2864,
+      "height": 358,
+      "cellWidth": 358,
+      "cellHeight": 358,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 426262,
+      "bytes": 826728,
+      "decodedBytes": 4101248,
+      "visible": 650334,
+      "changed": 448803,
+      "codecRGBRmse": 0,
+      "sourceSha256": "654a002c7e08e05aabeeeb1206e8d45a51569533bbff41265908ff15cb2a3941",
+      "sha256": "b1608d088bad649445689775af71f300b604214cdc4a9cd535b8a238c02cf9e4"
+    },
+    {
+      "source": "assets/ip/v2/p2-deaths/black_brain_cube-critical-v100.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/black_brain_cube-critical-v100.webp",
+      "id": "black_brain_cube",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 456924,
+      "bytes": 329702,
+      "decodedBytes": 2097152,
+      "visible": 188381,
+      "changed": 177143,
+      "codecRGBRmse": 0,
+      "sourceSha256": "6f38d5908c1d5056b69d4e5377947a763a878981e31a8f4ae62765515b349be1",
+      "sha256": "16fa50f145c602a4ce51ef47d8b033dd8ee0c0713c260704de233ac3098607b6"
+    },
+    {
+      "source": "assets/ip/v2/yellow_brain_cube.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube.webp",
+      "id": "yellow_brain_cube",
+      "width": 1024,
+      "height": 512,
+      "cellWidth": 128,
+      "cellHeight": 128,
+      "cells": 32,
+      "blank": 2,
+      "alphaExact": true,
+      "sourceBytes": 181967,
+      "bytes": 256458,
+      "decodedBytes": 2097152,
+      "visible": 228834,
+      "changed": 206647,
+      "codecRGBRmse": 0,
+      "sourceSha256": "b042a55888e22c3cb3c06c84d6193b8e6c4d9a616bef6271f33ba53eeddfc456",
+      "sha256": "7b2d33a4ad71cecb595c40252e5389b692aa9be3f57c50a320785a5aa6ce7940"
+    },
+    {
+      "source": "assets/ip/deaths-v307/yellow_brain_cube-normal.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-normal.webp",
+      "id": "yellow_brain_cube",
+      "width": 2856,
+      "height": 357,
+      "cellWidth": 357,
+      "cellHeight": 357,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 460634,
+      "bytes": 759030,
+      "decodedBytes": 4078368,
+      "visible": 570737,
+      "changed": 418529,
+      "codecRGBRmse": 0,
+      "sourceSha256": "1e89e1b3d838985fec06334080fc5d169a0ae058de9ddc3f31a4149a6fc1ccf7",
+      "sha256": "d2e7425148b3e8e22ef4c30f8fcf64cc29e2280d2e0d931ec02b1499eb5d7adb"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/yellow_brain_cube-normal-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-normal-v97.webp",
+      "id": "yellow_brain_cube",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 59015,
+      "bytes": 183726,
+      "decodedBytes": 2097152,
+      "visible": 126613,
+      "changed": 126276,
+      "codecRGBRmse": 0,
+      "sourceSha256": "0483d91c0c61381b868875d749acc62c4be63b2915aa6b1e8db660e15f4ff948",
+      "sha256": "f2237be1739984dd245c640c19aa52a104c718cd50d70eca1fb9b11e4d6307c8"
+    },
+    {
+      "source": "assets/ip/deaths-v307/yellow_brain_cube-critical.webp",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-critical.webp",
+      "id": "yellow_brain_cube",
+      "width": 2864,
+      "height": 357,
+      "cellWidth": 358,
+      "cellHeight": 357,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 541158,
+      "bytes": 884774,
+      "decodedBytes": 4089792,
+      "visible": 493151,
+      "changed": 439281,
+      "codecRGBRmse": 0,
+      "sourceSha256": "af0a9efabd95ef248ea91e9a88f5703e05efaf407b1cf4e9fdcb0dd621b19ceb",
+      "sha256": "c3e3ab2efacc42a0995931f100aa346fb1dc5978e6ae056bb5b59cbf5f5a302c"
+    },
+    {
+      "source": "assets/ip/v2/p1-deaths/yellow_brain_cube-critical-v97.png",
+      "variant": "assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-critical-v97.webp",
+      "id": "yellow_brain_cube",
+      "width": 2048,
+      "height": 256,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "cells": 8,
+      "blank": 0,
+      "alphaExact": true,
+      "sourceBytes": 73969,
+      "bytes": 219316,
+      "decodedBytes": 2097152,
+      "visible": 129865,
+      "changed": 129485,
+      "codecRGBRmse": 0,
+      "sourceSha256": "01b405e47bb639996e2f9b73ff94d6c61a152e4c204c5b35f343b75bbcb18833",
+      "sha256": "96e2d1bab98abc79baeb0ba2e91eab8950a1842e7f6b855ab39d079f1ed3b06e"
+    },
     {
       "source": "assets/ip/v2/elites/trash-bag-v145.png",
       "variant": "assets/ip/v2/legacy-illustrative-v754/trash-bag-v145.webp",
@@ -18,13 +1080,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 1537571,
-      "bytes": 1151450,
+      "bytes": 1092658,
       "decodedBytes": 6322176,
       "visible": 697362,
-      "changed": 697353,
+      "changed": 697354,
       "codecRGBRmse": 0,
       "sourceSha256": "c1b7b5cb2cfe1fc5454e36b05a5306875c8049338e76fa5cc213d324b6ac5051",
-      "sha256": "dba6ae42028117db0a1c889cf1c6755f7e33796857d068397332edc872a11e98"
+      "sha256": "ee238dfb1557f7948f5e92a950472bbfafe621458e12132e930a0707bed7b915"
     },
     {
       "source": "assets/ip/v2/elites/volume-bag-v145.png",
@@ -38,13 +1100,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 1693436,
-      "bytes": 1227262,
+      "bytes": 1217910,
       "decodedBytes": 6322176,
       "visible": 783040,
-      "changed": 783027,
+      "changed": 782962,
       "codecRGBRmse": 0,
       "sourceSha256": "188c274aa0387dc533af31557d15f7a645f983d59b5df9ee6273da41ef7cb3f8",
-      "sha256": "db90ed45046d5756aab256d9d6c2970f3b7e3ac3f9f519435b24e83e688b8e3e"
+      "sha256": "2852f8348d84d3db59ef39830310cd3ca05e3a556ffb641c73fdc7291c65aeec"
     },
     {
       "source": "assets/ip/v2/elites/water-bottle-v145.png",
@@ -58,13 +1120,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 1529756,
-      "bytes": 1162248,
+      "bytes": 1150602,
       "decodedBytes": 6322176,
       "visible": 631095,
-      "changed": 631090,
+      "changed": 631093,
       "codecRGBRmse": 0,
       "sourceSha256": "94426cbd4fe5872836b7316d5a46395c1c2daefda8b879a411f799f571e1c45e",
-      "sha256": "5ed3b254f0745ac957e7815240693ca7610e4c035263a0105c8a66a9601726af"
+      "sha256": "67a40258876bef3fbc5e91f0f85dd7ea788afc819c5cee990e88c4cf117d408b"
     },
     {
       "source": "assets/ip/v2/big_zombie.png",
@@ -78,13 +1140,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 182523,
-      "bytes": 241882,
+      "bytes": 243532,
       "decodedBytes": 2097152,
       "visible": 218835,
-      "changed": 218666,
+      "changed": 218668,
       "codecRGBRmse": 0,
       "sourceSha256": "47e4fdae1b51e89d10270b23c45f4da453310828432ee4efe87d444fa78902e6",
-      "sha256": "9929b9c32d8f5938acfe202312152916cbc793f426b248efa112f1d39673f94b"
+      "sha256": "ec031955129455d46ce62537a4281dd563a468e7009886cd0cf1d0f56109fcb8"
     },
     {
       "source": "assets/ip/v2/big_zombie_hd.png",
@@ -98,13 +1160,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 1110186,
-      "bytes": 843318,
+      "bytes": 814278,
       "decodedBytes": 8388608,
       "visible": 650769,
-      "changed": 650502,
+      "changed": 650664,
       "codecRGBRmse": 0,
       "sourceSha256": "bda8e802cdc72334e5a9cdacf19db5494bf6fe0d45cf5b3283dba9d0a47d3c74",
-      "sha256": "988488e1c74b914bb1a5e14cd24300e7631cc4904b62a46ab2a83350b30927e9"
+      "sha256": "f07ba6a2710648b89d2c7daffb2c1d48aa515eca6a41d6f153b78a13d9cc0670"
     },
     {
       "source": "assets/ip/v2/trash_can.png",
@@ -118,13 +1180,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 49733,
-      "bytes": 213822,
+      "bytes": 212756,
       "decodedBytes": 2097152,
       "visible": 186676,
       "changed": 186676,
       "codecRGBRmse": 0,
       "sourceSha256": "8c8f39c510d66a3891ddd24f744453fdb09b7f2c0d2ddd14968559bb5df899d0",
-      "sha256": "fbc8953cac48097ce28058d2c570d32d42bd1978f28276f484ddf630a4a5cabf"
+      "sha256": "a1272cc3592773deec7e30a8c4b7751867042353562725f97bb4b0a8035841d4"
     },
     {
       "source": "assets/ip/v2/trash_can_hd.png",
@@ -138,13 +1200,13 @@
       "blank": 2,
       "alphaExact": true,
       "sourceBytes": 1049283,
-      "bytes": 761098,
+      "bytes": 734814,
       "decodedBytes": 8388608,
       "visible": 557070,
-      "changed": 556670,
+      "changed": 557008,
       "codecRGBRmse": 0,
       "sourceSha256": "3e1259d6af112f6736db332bc063ce5cdd02a05368f0b85686c3d3337ee2b8cf",
-      "sha256": "8e4cb8bfeac0c97c0d55bdf61fe794fc710f71f4827b320729db1ee8f28a393c"
+      "sha256": "3b7d109ae156a5049d70e94827e9e8e17f825395731da97cd10106e8a42823f2"
     },
     {
       "source": "assets/ip/v2/bosses/water_jug-v146.png",
@@ -158,13 +1220,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 2038731,
-      "bytes": 1612640,
+      "bytes": 1565336,
       "decodedBytes": 10485760,
       "visible": 931501,
-      "changed": 930292,
+      "changed": 930291,
       "codecRGBRmse": 0,
       "sourceSha256": "2f395ea8f85951ed547e08f31dda5ba5b3626a475706fb31ddbcef2764a744d5",
-      "sha256": "d1f1057ead3fd16cccbb668e5506dbea55e49d4852f4a9bf081b8c9a8c25010e"
+      "sha256": "3a72b9ba70553b10040998e1ea8e3e4a4775882ab9805503266ca8a4d61e3da4"
     },
     {
       "source": "assets/ip/v2/bosses/water_jug-right-v147.webp",
@@ -178,13 +1240,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 106888,
-      "bytes": 313956,
+      "bytes": 303826,
       "decodedBytes": 2097152,
       "visible": 192366,
-      "changed": 192316,
+      "changed": 192312,
       "codecRGBRmse": 0,
       "sourceSha256": "115e5886cfd879aa1a0fcc32aeb4778b4b7594257c982e0f5e0d1f20cc30df6e",
-      "sha256": "0eb837520993a6f728090891b700c90a99cdaa200936539a67695b6b135357ad"
+      "sha256": "6238c1a8d8c32ab090bc52b30aa2e183b3a5e904548dc9f203acabde1e221944"
     },
     {
       "source": "assets/ip/v2/bosses/large_trash-v146.png",
@@ -198,13 +1260,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 2677045,
-      "bytes": 2094972,
+      "bytes": 2074584,
       "decodedBytes": 10485760,
       "visible": 1140464,
-      "changed": 1134499,
+      "changed": 1134504,
       "codecRGBRmse": 0,
       "sourceSha256": "0445be24f481cd8bcc47181d519ed6aba183d68a0e8791886ada630d6ce49397",
-      "sha256": "ebcbae599e0dca3a72ed489821714af07235859b634adf41262c071012a9946d"
+      "sha256": "7f260531f1da0711a6da49e16881f48036eadd3e69fff49ee013ae781c5377a8"
     },
     {
       "source": "assets/ip/v2/bosses/large_trash-right-v147.webp",
@@ -218,13 +1280,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 118550,
-      "bytes": 329444,
+      "bytes": 326888,
       "decodedBytes": 2097152,
       "visible": 198841,
-      "changed": 198388,
+      "changed": 198383,
       "codecRGBRmse": 0,
       "sourceSha256": "04982f7d43f2912af7cd492667aafe633edfb0798e19decbc1414ae89a0edd53",
-      "sha256": "e36702aada8ad362d9532283847ac4ba2b62fb126059e639c322cb8ccff77a95"
+      "sha256": "05c9d25187f297eae158b101cbc241de796345344ec4c2b80f6fda0e074b1992"
     },
     {
       "source": "assets/ip/deaths-v307/trash_bag-death.webp",
@@ -238,13 +1300,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 82202,
-      "bytes": 170856,
+      "bytes": 161984,
       "decodedBytes": 745888,
       "visible": 89831,
       "changed": 89828,
       "codecRGBRmse": 0,
       "sourceSha256": "2dfb3a9792c1c454ca986566426d88156690a30a20aa7020cb54110949aa1c0f",
-      "sha256": "0e98aa94b5d8ae214f9b3b61c17a328f0e0ca18b00cbe8d943b7b1bafa80e189"
+      "sha256": "a6b3581d7bb9b388f3e46ad47c48ef5dc490eee157fa58f5caa6288b9aee0131"
     },
     {
       "source": "assets/ip/deaths-v307/volume_bag-death.webp",
@@ -258,13 +1320,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 73522,
-      "bytes": 145478,
+      "bytes": 143152,
       "decodedBytes": 702784,
       "visible": 88528,
-      "changed": 88525,
+      "changed": 88522,
       "codecRGBRmse": 0,
       "sourceSha256": "e39ff46e2cc6f5526f277775333dc985a826cdaf3a821749f3102d69965f716b",
-      "sha256": "a3f074152a103d6bf3d8586ce5c947b4d080a345907fb881b9d57428c2cb0786"
+      "sha256": "7978e7ccdac85a7ccbe77eb99e8f450cc6f335a5d6f452d85046e5ddf5dcdfde"
     },
     {
       "source": "assets/ip/deaths-v307/water_bottle-death.webp",
@@ -278,13 +1340,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 81400,
-      "bytes": 163984,
+      "bytes": 162400,
       "decodedBytes": 649760,
       "visible": 82932,
-      "changed": 82932,
+      "changed": 82931,
       "codecRGBRmse": 0,
       "sourceSha256": "b3a0c11093493f199302d04d7ba0ad1f44ff1c8f72860f2fff49aa55b0b68ad4",
-      "sha256": "06ac9147b8c626743407f3ebb7875802188b8628966a921eaadbd8b23a098bd2"
+      "sha256": "d1d5a8c1c656a9b7305e3eea78caed01b442d065ed767cc7826cc078390a3db4"
     },
     {
       "source": "assets/ip/deaths-v307/water_jug-death.webp",
@@ -298,13 +1360,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 202926,
-      "bytes": 477494,
+      "bytes": 464628,
       "decodedBytes": 2064384,
       "visible": 236059,
-      "changed": 236051,
+      "changed": 236044,
       "codecRGBRmse": 0,
       "sourceSha256": "c89b143466da256566ce1645c1460f027583f12ea79e94a486f0a1f869f927e3",
-      "sha256": "3eaddd9bcc70de9018842c2eec6ed79d4c51674806c7523d209d78ddaa613921"
+      "sha256": "84a4af4eb3f011560d76fdc5cbdab7b9a0d786a5c3d98d177f04f633cb96ee9c"
     },
     {
       "source": "assets/ip/deaths-v307/large_trash-death.webp",
@@ -318,13 +1380,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 244862,
-      "bytes": 567130,
+      "bytes": 563180,
       "decodedBytes": 2097152,
       "visible": 283762,
-      "changed": 283577,
+      "changed": 283573,
       "codecRGBRmse": 0,
       "sourceSha256": "13f04563dc629a913ef0606dc6a9444bff58ae5f7af4ef3834f94b8387ead477",
-      "sha256": "7b87a2d513a4e1ff64949e8bd55cb3d7d2aa8f0628aad51dbb434cacb7081cbd"
+      "sha256": "374e09055a4e5e76a64e98b8569c9341489fb3f842feab27344c5331b8c3a9e8"
     },
     {
       "source": "assets/ip/deaths-v307/big_zombie-normal.webp",
@@ -338,13 +1400,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 122630,
-      "bytes": 323972,
+      "bytes": 308992,
       "decodedBytes": 2852928,
       "visible": 224920,
-      "changed": 224879,
+      "changed": 224917,
       "codecRGBRmse": 0,
       "sourceSha256": "f16625a22f82284545f541705f744673f0583a967bc8cddef8735fe2e13ba26b",
-      "sha256": "8aca3dd4741322a35b7bf3440afa45bf9ca294f149799daae5f17e4682fd78c7"
+      "sha256": "690a8c7184d0c73a64d2cc2dcd90f9136830a5298ca54dd50e22fc791f207650"
     },
     {
       "source": "assets/ip/deaths-v307/big_zombie-critical.webp",
@@ -358,13 +1420,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 160744,
-      "bytes": 448016,
+      "bytes": 429122,
       "decodedBytes": 3709200,
       "visible": 291401,
-      "changed": 291152,
+      "changed": 291242,
       "codecRGBRmse": 0,
       "sourceSha256": "dd0f98240e367363d4b4e48cdf04543bbc99d8b405901b0edd8423fc415ab5f8",
-      "sha256": "7c5d4b38f2b2d6c74de48cdc06600f2b437a6123fd3d13dd4ac7871fa6ca5bd1"
+      "sha256": "e50e42b0469d8f627283f300f521d89ae5674f63db8f715b12947642899e1b17"
     },
     {
       "source": "assets/ip/deaths-v307/trash_can-normal.webp",
@@ -378,13 +1440,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 96904,
-      "bytes": 279022,
+      "bytes": 265624,
       "decodedBytes": 1632480,
       "visible": 196303,
-      "changed": 196253,
+      "changed": 196297,
       "codecRGBRmse": 0,
       "sourceSha256": "fb533ccca7ec6d84e76433ec61e0dbaf25f12691244edddea0007450ce724031",
-      "sha256": "1fdb1f8a5ab9dbc729a86ddf751b9041b20f1c080c810d295b97b35a2e43187f"
+      "sha256": "a8406b6f602fadfbe261a56c71461f3a85b4f67c39516f38a9fbc894407006ee"
     },
     {
       "source": "assets/ip/deaths-v307/trash_can-critical.webp",
@@ -398,13 +1460,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 104094,
-      "bytes": 306740,
+      "bytes": 294908,
       "decodedBytes": 1697280,
       "visible": 202448,
-      "changed": 202357,
+      "changed": 202429,
       "codecRGBRmse": 0,
       "sourceSha256": "6dec06ffa1155daa31aacd7cb1ff322840b9658ca1938f274d0c47d3d64e055d",
-      "sha256": "eaa8d80295cb98c91026b2c5a65eaaba9f67b1b5eb5c07affe1a4e56473225b0"
+      "sha256": "0f26b339ee72d2166859c17b7cc6962f2e50f972461119e391881ed764d79303"
     },
     {
       "source": "assets/ip/v2/p3-deaths/big_zombie-normal-v108.png",
@@ -418,13 +1480,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 397184,
-      "bytes": 234474,
+      "bytes": 228284,
       "decodedBytes": 12582912,
       "visible": 224920,
-      "changed": 224855,
+      "changed": 224909,
       "codecRGBRmse": 0,
       "sourceSha256": "5b6968ad5e227951f8f90b2374b2f3b7762d420cec49e912fefc34e5e593d682",
-      "sha256": "76364505c0d3799db5fdda344d4fce5eefc25309ac4c0d5b487bf3c071aabdf7"
+      "sha256": "27e6c5a0ab8187fd2bc82e6b9c6aae7549e250aa8797e9665ff9bac676480c10"
     },
     {
       "source": "assets/ip/v2/p3-deaths/big_zombie-critical-v108.png",
@@ -438,13 +1500,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 480882,
-      "bytes": 377386,
+      "bytes": 370096,
       "decodedBytes": 12582912,
       "visible": 291401,
-      "changed": 291029,
+      "changed": 291190,
       "codecRGBRmse": 0,
       "sourceSha256": "cefb7291fcaaac4a1682d95f0b753abfb540bec93c94d0b1558e81228bdf26b5",
-      "sha256": "9462f21c768e659c5a5a98839c762478ab9fd514d53e35a2e3cc5f61d61e378f"
+      "sha256": "752e62cce4c638cb7b74effb9c8756880872b35905be582df38794b3a7b88df8"
     },
     {
       "source": "assets/ip/v2/p3-deaths/trash_can-normal-v106.png",
@@ -458,13 +1520,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 289483,
-      "bytes": 177250,
+      "bytes": 170288,
       "decodedBytes": 12582912,
       "visible": 196303,
-      "changed": 196195,
+      "changed": 196303,
       "codecRGBRmse": 0,
       "sourceSha256": "37e11a35eb48ca5e31ebbf49764a2e8d8bdf22c02886c9530db53df9bbe1d902",
-      "sha256": "5735c6b8a6b5383680563402135e443cebc2bf2d076cbe3245abf4f7b17da256"
+      "sha256": "98effbb1446cbdd05d3a6acf918118cd638183e1b6ebefbb9053e2738194a263"
     },
     {
       "source": "assets/ip/v2/p3-deaths/trash_can-critical-v106.png",
@@ -478,13 +1540,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 307785,
-      "bytes": 180458,
+      "bytes": 172544,
       "decodedBytes": 12582912,
       "visible": 202448,
-      "changed": 202297,
+      "changed": 202448,
       "codecRGBRmse": 0,
       "sourceSha256": "9d9afa6f6f99bdc6e04e382b25853808adb5afb036b96dae5f2a2cee84914786",
-      "sha256": "7f656511eee055c087061893afccd1be40f895fbeb4e81912aca6baaa4708166"
+      "sha256": "ff20c917a4ee064ae239f55bc8d5c48ff34a75be3ad930659a179cc2504658c3"
     },
     {
       "source": "soccer-white-bag-v660.webp",
@@ -498,13 +1560,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 231574,
-      "bytes": 223620,
+      "bytes": 212672,
       "decodedBytes": 2359296,
       "visible": 130017,
-      "changed": 129485,
+      "changed": 130003,
       "codecRGBRmse": 0,
       "sourceSha256": "a3ee5547b1250d473c9616f5df84a999b8af61881bef78bc3bf4f06189f6db7d",
-      "sha256": "4e711d7fe9597476f9e8d6465148fd0369dbf0037312a9c4bf524593b16f6dab"
+      "sha256": "b375427d146befbd53d40fff7bad6fb74d55a29aa860ce32d54b044054976511"
     },
     {
       "source": "soccer-roster.webp",
@@ -518,13 +1580,13 @@
       "blank": 0,
       "alphaExact": true,
       "sourceBytes": 384398,
-      "bytes": 795818,
+      "bytes": 774606,
       "decodedBytes": 7077888,
       "visible": 420708,
-      "changed": 418535,
+      "changed": 418595,
       "codecRGBRmse": 0,
       "sourceSha256": "a6dca78478979bf25876f671686fbcf05a8fa77d697650e72052d1a35751347a",
-      "sha256": "b8dc6663b85e9946a5f17432dda4e5328a60b701414c349194f79e697baf547d"
+      "sha256": "ff9035c30c074d46e7edc3879e83c9322530c7e965e922b473e392571ace6ca4"
     }
   ]
 }
