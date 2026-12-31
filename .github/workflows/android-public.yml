@@ -74,7 +74,22 @@ jobs:
           tag=android-stable-latest
           if gh api "repos/$GH_REPO/releases/tags/$tag" >/tmp/zz-stable-release.json 2>/tmp/zz-stable-release-error; then
             mkdir -p /tmp/zz-stable-previous
-            gh release download "$tag" --pattern Zombie-ZERO.apk --dir /tmp/zz-stable-previous
+            # A failed clobber can remove the prior asset before the new upload succeeds.
+            # Recover only from the previous release's recorded, successful main build.
+            if jq -e '.assets[] | select(.name == "Zombie-ZERO.apk" and .state == "uploaded" and .size > 0)' /tmp/zz-stable-release.json >/dev/null; then
+              gh release download "$tag" --pattern Zombie-ZERO.apk --dir /tmp/zz-stable-previous
+            else
+              prior_body="$(jq -r '.body' /tmp/zz-stable-release.json)"
+              prior_commit="$(printf '%s\n' "$prior_body" | sed -n 's/^Source commit: //p')"
+              prior_run="$(printf '%s\n' "$prior_body" | sed -n "s|^Build: https://github.com/$GH_REPO/actions/runs/||p")"
+              [[ "$prior_commit" =~ ^[0-9a-f]{40}$ && "$prior_run" =~ ^[0-9]+$ ]]
+              gh api "repos/$GH_REPO/actions/runs/$prior_run" > /tmp/zz-prior-run.json
+              jq -e --arg commit "$prior_commit" '.head_sha == $commit and .head_branch == "main" and .conclusion == "success" and .name == "Build Zombie ZERO Android APK"' /tmp/zz-prior-run.json >/dev/null
+              gh run download "$prior_run" --name Zombie-ZERO-Android-APK --dir /tmp/zz-stable-previous
+              (cd /tmp/zz-stable-previous && sha256sum -c SHA256SUMS.txt)
+              test "$(sed -n 's/^commit=//p' /tmp/zz-stable-previous/build-info.txt)" = "$prior_commit"
+              echo "Recovered previous stable identity from verified build $prior_run."
+            fi
             previous=/tmp/zz-stable-previous/Zombie-ZERO.apk
             test "$(package "$previous")" = com.rebeltree.zombiezero.test
             prior="$(signer "$previous")"
@@ -101,7 +116,24 @@ jobs:
           fi
           notes="$(printf 'Zombie ZERO fixed-signature Android test app (not Play Store).\n\nSource commit: %s\nBuild: https://github.com/%s/actions/runs/%s\n\nThis is the permanent test APK link. The old ZOMBIE BALLS and isolated QA applications and their saved data remain untouched; no automatic save transfer.\n' "$commit" "$GH_REPO" "$SOURCE_RUN")"
           if [[ "$STABLE_RELEASE_EXISTS" == true ]]; then
-            gh release upload "$tag" public-apk/Zombie-ZERO.apk public-apk/SHA256SUMS.txt public-apk/build-info.txt --clobber
+            # Retry individually: a transient API failure must not strand the stable link.
+            for file in Zombie-ZERO.apk SHA256SUMS.txt build-info.txt; do
+              uploaded=false
+              for delay in 0 10 30; do
+                sleep "$delay"
+                if gh release upload "$tag" "public-apk/$file" --clobber; then
+                  uploaded=true
+                  break
+                fi
+                echo "::warning::Release upload failed for $file; retrying."
+              done
+              test "$uploaded" = true
+            done
+            mkdir -p /tmp/zz-stable-published
+            gh release download "$tag" --pattern Zombie-ZERO.apk --pattern SHA256SUMS.txt --pattern build-info.txt --dir /tmp/zz-stable-published
+            (cd /tmp/zz-stable-published && sha256sum -c SHA256SUMS.txt)
+            cmp public-apk/build-info.txt /tmp/zz-stable-published/build-info.txt
+            cmp public-apk/SHA256SUMS.txt /tmp/zz-stable-published/SHA256SUMS.txt
             gh release edit "$tag" --title "Zombie ZERO Android Test" --notes "$notes" --prerelease --latest=false
           else
             gh release create "$tag" public-apk/Zombie-ZERO.apk public-apk/SHA256SUMS.txt public-apk/build-info.txt --target "$commit" --title "Zombie ZERO Android Test" --notes "$notes" --prerelease --latest=false
