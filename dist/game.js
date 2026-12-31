@@ -102,7 +102,7 @@ const gearBonus=id=>window.ZZGarage?.bonus(id)||0;
 const garageCombat=()=>window.ZZGarage?.combatStats?.()||{attack:0,guard:0,resist:0};
 function racketReach(ballRadius){
  const h=hero(),bonus=growth('sweetSpot')*2+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0);
- return (window.ZZHeroPlay?.reach(h.paddle,h.id,bonus)??(h.paddle+bonus))*(heroHordeArtScale()<1?.84:1)+ballRadius/2+(typeof endlessRunBonus==='function'?endlessRunBonus('guard'):0);
+ return (window.ZZHeroPlay?.reach(h.paddle,h.id,bonus)??(h.paddle+bonus))*(heroHordeArtScale()<1?.84:1)+ballRadius/2+(typeof endlessRunBonus==='function'?endlessRunBonus('guard'):0)+(typeof endlessSkillRank==='function'?endlessSkillRank('sweetSpot')*2:0);
 }
 function heroRacketY(){const scale=heroCombinedArtScale();return scale===1?PY:heroHordePivotY()+(PY-heroHordePivotY())*scale;}
 let filterReady=0;
@@ -135,6 +135,7 @@ const hero=()=>HEROES[selectedHero];
 // Equipped module heart bonuses raise the real maximum for starting and
 // five-wave recovery; never mutate the original character base stats.
 // Run-only multipliers never mutate garage or hero records.
+const endlessSkillRank=id=>typeof runMode!=='undefined'&&runMode==='endless'?(window.ZZEndlessGrowth?.level(id)||0):0;
 const endlessRunBonus=id=>typeof runMode!=='undefined'&&runMode==='endless'?(window.ZZEndlessGrowth?.bonus(id)||0):0;
 const maxHeroLives=()=>hero().lives+Math.max(0,garageCombat().lives||0)+endlessRunBonus('life');
 const growth=id=>window.ZZProgression?.level?.(id)||0;
@@ -1277,7 +1278,7 @@ function updateStandDanger(dt){
  if(standDangerTime>=STAND_DANGER_SECONDS)triggerLastStand();
 }
 function triggerLastStand(){if(wave<20||!standReady()||standDangerTime<STAND_DANGER_SECONDS)return false;standDangerTime=0;lastStandCount++;lastStandLastAt=clock;lastStandUsed=window.ZZProgression?lastStandCount>=window.ZZProgression.lastStandUses():true;resistFlash=STAND_BANNER_SECONDS;
- const standDistance=window.ZZProgression?.lastStandDistance?.()??180;
+ const standDistance=(window.ZZProgression?.lastStandDistance?.()??180)+(typeof endlessSkillRank==='function'?endlessSkillRank('lastStand')*12:0);
  const sorted=[...foes].sort((a,b)=>a.y-b.y),placed=[];
  let front=-Infinity,back=Infinity;
  for(const z of sorted){const edge=z.y+z.h;front=Math.max(front,edge);back=Math.min(back,edge);standRetreat.push({z,from:z.y,edge,to:0,delay:0,started:false});}
@@ -1345,7 +1346,7 @@ function hud(){
  {const el=$('score'),value=String(score);if(el.textContent!==value)el.textContent=value;}
   // Long scores scale gently within their fixed HUD column, never ellipsize.
   $('score').style?.setProperty?.('--zz-score-shrink',String(Math.min(1,6/Math.max(6,score.toString().length))));
- {const el=$('wave-number'),value=runMode==='endless'?String(wave-50):String(wave).padStart(2,'0');if(el.textContent!==value)el.textContent=value;}
+ {const el=$('wave-number'),value=runMode==='endless'?String(wave-50):String(wave).padStart(2,'0');if(el.textContent!==value){el.textContent=value;el.style?.setProperty?.('--zz-wave-shrink',String(runMode==='endless'?Math.min(1,3/Math.max(3,value.length)):1));}}
  {const el=$('progress'),value=runMode==='endless'?'':zzTranslate('progress','{0}/50 스테이지 클리어',wave-1);if(el.textContent!==value)el.textContent=value;}
  // Only one prominent 3D voxel heart in the upper-left; a high-contrast
  // number tells the player exactly how many lives remain.
@@ -1360,6 +1361,7 @@ function hud(){
  // still launches the held ball and the top heart HUD still shows lives.
  {const el=$('status'),value='';if(el.textContent!==value)el.textContent=value;}
  skillUI();
+ window.ZZEndlessGrowth?.updateHud?.(runMode==='endless'&&['playing','clearing','endlessShift','paused'].includes(mode),()=>{releaseInput();keys={}});
 }
 // No bottom-left situational text overlays: the game already communicates
 // through sprites, the heart HUD, and the citizens' own speech balloons.
@@ -1614,7 +1616,9 @@ function nextBossArtLoading(nextWave){
  return form>=2&&!!sprites&&sprites.readyByForm(form)!==true&&
    sprites.cache?.[form-2]?.loading===true;
 }
+let endlessArmorUsed=0;
 function rack(){
+ if(typeof endlessArmorUsed!=='undefined')endlessArmorUsed=0;
  if(typeof resetCitizenProfessionSupport==='function')resetCitizenProfessionSupport();
  if(typeof resetLunaCitizenHurt==='function')resetLunaCitizenHurt();
  if(typeof riotHitCount!=='undefined')riotHitCount=0;
@@ -3381,10 +3385,14 @@ function updateEndlessShift(dt){
   // Do not prepare or award the next stage while the player chooses.
   const growthChoice=window.ZZEndlessGrowth;
   if(growthChoice?.showChoice(endlessWaveNumber(),Math.max(0,maxHeroLives()-lives),picked=>{
-   if(mode!=='endlessShift'||runMode!=='endless')return;
-   if(picked.id==='life'||picked.id==='recover')lives=Math.min(lives+1,maxHeroLives());
-   releaseInput();keys={};globalThis.ZZAudioCue?.('unlock',225,.8,true);hud();
-   window.ZZCheckpointAfterGrowth?.();
+   if(mode!=='endlessShift'||runMode!=='endless')return false;
+   const before=lives;
+   if(picked.id==='life'||picked.id==='heal')lives=Math.min(lives+1,maxHeroLives());
+   const done=ok=>{if(!ok){lives=before;return false;}releaseInput();keys={};globalThis.ZZAudioCue?.('unlock',225,.8,true);hud();return true;};
+   const commit=window.ZZProgression?.commitEndlessGrowth;
+   if(!commit){window.ZZCheckpointAfterGrowth?.();return done(true);}
+   const saved=commit(checkpointState(wave+1,true),picked);
+   return saved?.then?saved.then(done,()=>done(false)):done(saved);
   })){releaseInput();keys={};return;}
   beginNextStageLoading(true);return;
  }
@@ -3604,8 +3612,14 @@ function startPrepared(selectedMode){
   const ready=()=>{if((wave-1)%5===0)lives=Math.min(lives+1,maxHeroLives());saveCheckpointBoundary();openArena();};
   mode='stageLoading';$('overlay').hidden=true;
   if(window.ZZEndlessGrowth?.showChoice?.(saved.pendingGrowth,Math.max(0,maxHeroLives()-lives),result=>{
-   if(['life','recover'].includes(result?.id))lives=Math.min(lives+1,maxHeroLives());
-   releaseInput();keys={};ready();
+   const before=lives;
+   if(['life','heal'].includes(result?.id))lives=Math.min(lives+1,maxHeroLives());
+   if((wave-1)%5===0)lives=Math.min(lives+1,maxHeroLives());
+   const done=ok=>{if(!ok){lives=before;return false;}releaseInput();keys={};openArena();return true;};
+   const commit=progression?.commitEndlessGrowth;
+   if(!commit){saveCheckpointBoundary();return done(true);}
+   const committed=commit(checkpointState(),result);
+   return committed?.then?committed.then(done,()=>done(false)):done(committed);
   }))return;
   ready();return;
  }
@@ -3632,7 +3646,7 @@ function backToSelection(){
    try{localStorage.setItem('zz-endless-best-seconds',String(bestEndlessSurvival))}catch{}
   }
  }
- releaseInput();keys={};fortress?.reset();window.ZZEndlessGrowth?.reset();mode='menu';runMode='campaign';resumeMode='playing';
+ releaseInput();keys={};fortress?.reset();window.ZZEndlessGrowth?.reset();window.ZZEndlessGrowth?.updateHud?.(false);mode='menu';runMode='campaign';resumeMode='playing';
  endlessRunStarted=false;endlessSurvival=0;endlessShiftTime=0;endlessShiftSpawned=false;
  bossTrashShots.length=0;
  $('pause-main-menu').hidden=true;
@@ -3696,7 +3710,7 @@ function pause(){if(stageUnlockDialog?.open||window.ZZEndlessGrowth?.isOpen())re
 function end(reason,detail=null){
  if(mode==='over')return;
  bossTrashShots.length=0;
- releaseInput();mode='over';best=Math.max(best,score);
+ releaseInput();mode='over';window.ZZEndlessGrowth?.updateHud?.(false);best=Math.max(best,score);
  try{localStorage.setItem('zr-best',best)}catch{}
  if(runMode==='endless'){
   bestEndlessSurvival=Math.max(bestEndlessSurvival,endlessSurvival);
@@ -3756,8 +3770,8 @@ function syncMulti(fromHero=false){if(!balls.length||balls[0].held)return;const 
  while(balls.length<n){const angles=[-1.1,...balls.map(b=>clamp(Math.atan2(b.vx,Math.abs(b.vy)),-1.1,1.1)),1.1].sort((a,b)=>a-b);let gap=0,a=0;for(let i=1;i<angles.length;i++)if(angles[i]-angles[i-1]>gap){gap=angles[i]-angles[i-1];a=(angles[i]+angles[i-1])/2}const sp=Math.max(350,typeof unboostedSplitSpeed==='function'?unboostedSplitSpeed(src,Math.hypot(src.vx,src.vy)):Math.hypot(src.vx,src.vy));const split=newBall(src.x,src.y,Math.sin(a)*sp,-Math.cos(a)*sp,false);split.cruiseFloor=(window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED,garageCombat().shot||0)??BASE_BALL_CRUISE_SPEED);balls.push(split)}if(balls.length>n){for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}hud()}
 function activate(k,x=car,y=PY-24){
  const runDuration=1+(typeof endlessRunBonus==='function'?endlessRunBonus('duration'):0)/100;
- active[k]=SKILLS[k].duration*hero().duration*(1+growth(k)*.06)*runDuration;
- if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06)*runDuration)}
+ active[k]=SKILLS[k].duration*hero().duration*(1+growth(k)*.06)*(runDuration+(typeof endlessSkillRank==='function'?endlessSkillRank(k):0)*.03);
+ if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06)*(runDuration+(typeof endlessSkillRank==='function'?endlessSkillRank(other):0)*.03))}
  if(k==='dual'||k==='triple')syncMulti(true);
  if(k==='bazooka'){bazookaTimer=0;lastSupportAt=clock}
  if(!globalThis.ZZAudioCue?.(audioSkills[k]||'skillBig',x,1,true))sfx('item');feedback('item');
@@ -4266,7 +4280,7 @@ const FIRE_SPREAD_RADIUS=52,FIRE_SPREAD_DEPTH=1,FIRE_DIRECT_TARGETS=2,FIRE_BARRE
 const FIRE_BASE_PROFILE={directRadius:82,spreadRadius:FIRE_SPREAD_RADIUS,directTargets:FIRE_DIRECT_TARGETS,maxActive:FIRE_MAX_ACTIVE};
 const fireWaves=[];
 function fireProfile(level=0){
- return window.ZZProgression?.fireProfile?.(level)||FIRE_BASE_PROFILE;
+ const p=window.ZZProgression?.fireProfile?.(level)||FIRE_BASE_PROFILE;const extra=(typeof endlessSkillRank==='function'?endlessSkillRank('fire'):0);return extra?{...p,directRadius:p.directRadius+6*extra,spreadRadius:p.spreadRadius+3*extra}:p;
 }
 function fireRangeScale(){return typeof isMiniHorde==='function'&&isMiniHorde()?.60:1}
 function burningCount(){let n=0;for(const z of foes)if(z.burn>0)n++;return n}
@@ -4420,7 +4434,7 @@ else{
  car+=clamp(target-car,-driveSpeed*dt,driveSpeed*dt);
 }
 for(const k of Object.keys(active)){active[k]-=dt;if(active[k]<=0){delete active[k];if(k==='dual'||k==='triple'){const n=multiCount();for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}/* Preserve contacts through pierce expiry; clear only upon physical separation. */audioCue('skillExpire');hud()}}skillUI();
-for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&Math.abs(item.x-car)<65+growth('itemMagnet')*4){items.splice(items.indexOf(item),1);activate(item.k,item.x,item.y)}else if(item.y>H+20)items.splice(items.indexOf(item),1)}
+for(const item of [...items]){item.y+=105*dt;if(item.y>=PY-2&&item.y<=PY+61&&Math.abs(item.x-car)<65+growth('itemMagnet')*4+(typeof endlessSkillRank==='function'?endlessSkillRank('itemMagnet'):0)*3){items.splice(items.indexOf(item),1);activate(item.k,item.x,item.y)}else if(item.y>H+20)items.splice(items.indexOf(item),1)}
 // A held serve pauses enemy marching and new attacks. Shots already airborne
 // still reach the hero, citizens or ground while the next ball is held.
 if(!balls[0]?.held)march(dt);
@@ -6464,10 +6478,10 @@ function renderHeroes(){
 // Kill streak is independent of the rally hit counter and uses active play time.
 let killCombo=0,killTimer=0,comboPop=0,comboDisplayTime=0;
 function recordKill(){
- killCombo=killTimer>0?killCombo+1:1;killTimer=6+growth('comboFocus')*.24;comboPop=.22;comboDisplayTime=1.45;
+ killCombo=killTimer>0?killCombo+1:1;killTimer=6+growth('comboFocus')*.24+(typeof endlessSkillRank==='function'?endlessSkillRank('comboFocus'):0)*.2;comboPop=.22;comboDisplayTime=1.45;
  if([5,10,20,30,50].includes(killCombo))citizenReaction('combo');
  if(killCombo%(growth('rescue')>=3?4:5)!==0)return;
- const p=citizens.filter(p=>!p.alive&&p.absent>=8-growth('rescue')*.5).sort((a,b)=>b.absent-a.absent)[0];
+ const p=citizens.filter(p=>!p.alive&&p.absent>=8-growth('rescue')*.5-(typeof endlessSkillRank==='function'?endlessSkillRank('rescue'):0)*.4).sort((a,b)=>b.absent-a.absent)[0];
  if(!p||!assignReturningCitizenIdentity(p))return;
  p.alive=true;p.dying=0;p.absent=0;p.returning=1.1;p.guardSpent=false;p.guardUntil=0;cheerTime=1.8;
  citizenCue(p,true);effect(p.x,p.y-12,'#91f4d0',65);burst(p.x,p.y-10,'#91f4d0',24);sfx('return');feedback('rescue');toast('시민 +1 복귀! · '+killCombo+' COMBO');
@@ -6511,7 +6525,7 @@ function drawKillCombo(){
  const fade=Math.min(1,comboDisplayTime/.48);
  el.style.opacity=String(Math.max(0,Math.min(1,fade)));
  el.style.setProperty?.('--combo-quiet',String(Math.max(0,Math.min(1,(1.45-comboDisplayTime)/1.45))));
- el.style.setProperty?.('--combo-progress',String(Math.max(0,Math.min(1,killTimer/(6+growth('comboFocus')*.24)))));
+ el.style.setProperty?.('--combo-progress',String(Math.max(0,Math.min(1,killTimer/(6+growth('comboFocus')*.24+(typeof endlessSkillRank==='function'?endlessSkillRank('comboFocus'):0)*.2)))));
 }
 // Keep all 18 original supporters and sprites, but bring their save hitboxes
 // inside the same side walls where the ball now legitimately travels.
@@ -6635,8 +6649,10 @@ function tryCitizenGuard(p){
  if(!p?.alive)return false;
  if((p.guardUntil||0)>clock)return true;
  const rank=growth('citizenArmor');
- if(rank<=0||p.guardSpent||Math.random()>=rank*.2)return typeof tryCitizenProfessionCover==='function'&&tryCitizenProfessionCover(p);
- p.guardSpent=true;p.guardUntil=clock+.6;p.supportTime=.46;
+ const base=rank>0&&!p.guardSpent&&Math.random()<rank*.2;
+ const extra=!base&&typeof endlessArmorUsed!=='undefined'&&endlessArmorUsed<(typeof endlessSkillRank==='function'?endlessSkillRank('citizenArmor'):0);
+ if(!base&&!extra)return typeof tryCitizenProfessionCover==='function'&&tryCitizenProfessionCover(p);
+ if(base)p.guardSpent=true;else endlessArmorUsed++;p.guardUntil=clock+.6;p.supportTime=.46;
  effect(p.x,p.y-16,'#b4f7aa',34);burst(p.x,p.y-16,'#b4f7aa',7);
  sfx('shield');feedback('shield');return true;
 }
@@ -7279,7 +7295,7 @@ function updatePoisonStatus(dt){
   if(typeof feedback==='function')feedback('groggyRecover');
  }
  poisonGrace=Math.max(0,poisonGrace-dt);
- if(groggyTime===0&&poisonGrace===0)poison=Math.max(0,poison-POISON_DECAY*(1+growth('detox')*.12)*dt);
+ if(groggyTime===0&&poisonGrace===0)poison=Math.max(0,poison-POISON_DECAY*(1+growth('detox')*.12+(typeof endlessSkillRank==='function'?endlessSkillRank('detox'):0)*.08)*dt);
  poisonFlash=Math.max(0,poisonFlash-dt);
  // Ease in while poisoned / groggy; ease out once the toxin fully clears.
  // The meter has no permanent baseline when clean.
@@ -7313,10 +7329,10 @@ function blockHostileShot(shot,x,y){
   // spit 34 -> 17, trash 20 -> 10, before resistance reductions.
   // Normal and endless shots keep their original enemyScale=1 damage.
   const toxicPayload=(shot.type==='spit'?POISON_SPIT:POISON_TRASH)*(shot.enemyScale??1);
-  poison=Math.min(POISON_MAX,poison+(1-filtered/100)*(1-Math.min(75,(hero().resist||0)+garageCombat().resist)/100)*toxicPayload*(1-growth('poisonResist')*.06)*(1-(typeof endlessRunBonus==='function'?endlessRunBonus('resist'):0)/100));
-  poisonGrace=2.35-growth('recover')*.22;poisonFlash=.26;
+  poison=Math.min(POISON_MAX,poison+(1-filtered/100)*(1-Math.min(75,(hero().resist||0)+garageCombat().resist)/100)*toxicPayload*(1-growth('poisonResist')*.06)*(1-(typeof endlessRunBonus==='function'?endlessRunBonus('resist'):0)/100)*(1-(typeof endlessSkillRank==='function'?endlessSkillRank('poisonResist'):0)*.04));
+  poisonGrace=2.35-growth('recover')*.22-(typeof endlessSkillRank==='function'?endlessSkillRank('recover'):0)*.10;poisonFlash=.26;
   if(poison>=POISON_MAX){
-   poison=POISON_MAX;groggyTime=POISON_GROGGY_SECONDS-growth('mental')*.1;target=car;
+   poison=POISON_MAX;groggyTime=POISON_GROGGY_SECONDS-growth('mental')*.1-(typeof endlessSkillRank==='function'?endlessSkillRank('mental'):0)*.08;target=car;
    effect(car,PY-74,'#b7ff40',52,'GROGGY!');
    sfx('poison');feedback('groggy');
   }else{sfx('block');feedback('poisonBlock')}
@@ -7550,8 +7566,8 @@ function drawBossTrashShots(){
  }
  if(spitBloomDraws.length)captureBloom(drawSpitBloom);
 }
-function updateCrowd(dt){updateBubbles(dt);if(typeof updateCitizenProfessions==='function')updateCitizenProfessions(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,1.4375);globalThis.ZZAudioCue?.('trashHit',j.tx,.82);const citizenCrit=Math.random()<growth('citizenCrit')*.03;
- const citizenDamage=(.25+growth('citizenPower')*.05)*(citizenCrit?3:1)+(j.professionBonus||0);
+function updateCrowd(dt){updateBubbles(dt);if(typeof updateCitizenProfessions==='function')updateCitizenProfessions(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,1.4375);globalThis.ZZAudioCue?.('trashHit',j.tx,.82);const citizenCrit=Math.random()<growth('citizenCrit')*.03+(typeof endlessSkillRank==='function'?endlessSkillRank('citizenCrit'):0)*.02;
+ const citizenDamage=(.25+growth('citizenPower')*.05+(typeof endlessSkillRank==='function'?endlessSkillRank('citizenPower'):0)*.04)*(citizenCrit?3:1)+(j.professionBonus||0);
  damage(j.target,citizenDamage,true);
  if(citizenCrit){effect(j.tx,j.ty,'#fff5ad',31);burst(j.tx,j.ty,'#ffe899',7);sfx('hit');feedback('critical')}else feedback('junkHit');
  if(j.target.hp>0&&!(j.target.trashStopUntil>clock)){
@@ -7660,15 +7676,15 @@ function updateBazooka(dt){
   bazookaBlasts.push(blast);
   effect(r.tx,r.ty,'#ffd16c',radius*.94,'BAZOOKA!',false,false,true);feedback('blast');
   sfx('blast');
-  for(const z of [...foes]){const dx=r.tx-clamp(r.tx,z.x,z.x+z.w),dy=r.ty-clamp(r.ty,z.y,z.y+z.h);if(dx*dx+dy*dy<=radius*radius){damage(z,BAZOOKA_DAMAGE+(typeof growth==='function'?growth('bazookaPower')*.4:0),false,{x:z.x+z.w/2-r.tx,y:z.y+z.h/2-r.ty,rocketBlast:blast});if(mode!=='playing')return}}
+  for(const z of [...foes]){const dx=r.tx-clamp(r.tx,z.x,z.x+z.w),dy=r.ty-clamp(r.ty,z.y,z.y+z.h);if(dx*dx+dy*dy<=radius*radius){damage(z,BAZOOKA_DAMAGE+(typeof growth==='function'?growth('bazookaPower')*.4:0)+(typeof endlessSkillRank==='function'?endlessSkillRank('bazookaPower'):0)*.3,false,{x:z.x+z.w/2-r.tx,y:z.y+z.h/2-r.ty,rocketBlast:blast});if(mode!=='playing')return}}
  }
  if(!has('bazooka')||!foes.length||(runMode!=='endless'&&balls[0]?.held))return;
  if(runMode==='endless'&&foes.some(z=>z.boss)&&supportRisk()<2)return;
  bazookaTimer-=dt;if(bazookaTimer>0)return;
  const alive=citizens.filter(p=>p.alive);if(!alive.length)return;
  const p=alive[Math.floor(Math.random()*alive.length)],z=foes[Math.floor(Math.random()*foes.length)],tx=z.x+z.w/2,ty=z.y+z.h/2;
- p.shooting=1.15;p.aim=Math.atan2(ty-(p.y-16),tx-p.x);bazookaTimer=3-(typeof growth==='function'?growth('bazookaReload')*.08:0);
- rockets.push({sx:p.x,sy:p.y-16,tx,ty,radius:rollBazookaRadius()+(typeof growth==='function'?Math.round(growth('bazookaPower')*1.6):0),t:0,duration:.7});citizenCue(p,false,'한 방 간다!');sfx('launch');burst(p.x,p.y-16,'#ffd16c',6);
+ p.shooting=1.15;p.aim=Math.atan2(ty-(p.y-16),tx-p.x);bazookaTimer=3-(typeof growth==='function'?growth('bazookaReload')*.08:0)-(typeof endlessSkillRank==='function'?endlessSkillRank('bazookaReload'):0)*.08;
+ rockets.push({sx:p.x,sy:p.y-16,tx,ty,radius:rollBazookaRadius()+(typeof growth==='function'?Math.round(growth('bazookaPower')*1.6):0)+(typeof endlessSkillRank==='function'?endlessSkillRank('bazookaPower'):0)*2,t:0,duration:.7});citizenCue(p,false,'한 방 간다!');sfx('launch');burst(p.x,p.y-16,'#ffd16c',6);
 }
 // Approved v618 bitmap art. The old procedural cels remain a load fallback
 // only; loaded art is drawn on the existing transforms and world extents.

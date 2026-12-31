@@ -89,7 +89,7 @@ const legacy={mechanic:true,tickets:3,badges:2,best:{},levels:{heavy:1},
  loads:[{}, {1:'heavy'}, {}, {}],xp:[3,4,5,6]};
 let saved=null;
 const storage={
- getItem:key=>key==='zz-growth-v1'?JSON.stringify({version:1,chips:99,levels:{},garage:legacy,claims:{}}):null,
+ getItem:key=>key==='zz-growth-v1'?(saved??JSON.stringify({version:1,chips:99,levels:{},garage:legacy,claims:{}})):null,
  setItem:(key,value)=>{saved=value;}
 };
 const app=vm.createContext({window:{ZZGarage:garage},document:{getElementById:()=>null},

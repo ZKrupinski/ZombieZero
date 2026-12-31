@@ -117,8 +117,8 @@ assert.equal(a.run('wave'),52);assert.equal(a.run('mode'),'playing');assert.equa
 assert(!a.body.children.some(n=>n.id==='endless-growth-dialog'&&n.open));assert.equal(a.p.checkpoint('endless').runKey,growthKey);
 assert.equal(a.p.garage().xp[0],growthXP);assert.equal(a.p.garage().tickets,growthCoins);
 a.run("pause();backToSelection();start('endless',false)");
-assert.equal(a.run('wave'),51);assert.equal(a.win.ZZEndlessGrowth.level('attack'),0);assert.notEqual(a.p.checkpoint('endless').runKey,growthKey);
-console.log('PASS integrated Endless reload before/after confirmed perk: identical choices, exact rank/hearts/score, no repeated choice, no walls, no duplicated chip/coin/XP, explicit new run resets growth.');
+assert.equal(a.run('wave'),51);assert.equal(a.win.ZZEndlessGrowth.level('attack'),1);assert.notEqual(a.p.checkpoint('endless').runKey,growthKey);
+console.log('PASS integrated Endless reload before/after confirmed perk: identical choices, exact rank/hearts/score, no repeated choice, no walls, no duplicated chip/coin/XP, explicit new run preserves growth.');
 
 // Full game Defense boundary: prepare and place, clear, then restore the
 // projected healed survivors/materials from the next-stage checkpoint.
@@ -135,3 +135,71 @@ a=boot();a.dom();a.run("start('fortress')");resume=a.body.children.find(n=>n.id=
 assert.equal(a.run('mode'),'building');assert.equal(a.run('wave'),2);assert.equal(a.win.ZZFortress.getWallCount(),1);assert.equal(a.win.ZZFortress.getStock(),23);
 assert.equal(a.p.garage().tickets,defCoins);assert.equal(a.p.garage().xp[0],defXP);assert.equal(a.p.grant('wave',1,10,0),false);
 console.log('PASS full game Defense checkpoint: the installed wall carries to next-stage builder with exactly one supply, unchanged XP/coins on reload.');
+
+// Persistent catalog: all 22 purchased abilities plus six existing perks can
+// coexist without modifying the ordinary permanent upgrade or currency.
+a=boot();a.p.startRun('endless');const ranker=a.win.ZZEndlessGrowth;
+assert.equal(ranker.defs.length,28);
+assert(a.p.defs.every(d=>ranker.defs.some(g=>g.id===d.id&&g.cap===3)));
+const firstRank=a.p.endlessRank('attack');
+const baseChips=a.p.chips(),baseLevels=JSON.stringify(a.p.debug().levels);
+for(let i=1;i<=100;i++){
+ const offered=ranker.offer(i,0,()=>0);
+ if(!offered.length)continue;
+ const d=ranker.defs.find(d=>d.id===offered[0]);assert(d&&ranker.level(d.id)<d.cap);
+ const before=ranker.snapshot();
+ const base={...payload('endless',i+51),pendingGrowth:i,extras:{growth:before}};
+ assert(a.p.saveCheckpoint(base));
+ const nextRank=ranker.level(d.id)+1;
+ const chosen={...before,lastChoiceWave:i,pending:null,levels:{...before.levels,[d.id]:nextRank}};
+ assert(a.p.commitEndlessGrowth({...base,pendingGrowth:0,extras:{growth:chosen}},{id:d.id,wave:i,level:nextRank}));
+ assert(!a.p.commitEndlessGrowth({...base,pendingGrowth:0,extras:{growth:chosen}},{id:d.id,wave:i,level:nextRank}));
+ assert(ranker.restore(chosen));
+}
+assert(ranker.defs.every(d=>ranker.level(d.id)===d.cap));
+assert.equal(JSON.stringify(a.p.debug().levels),baseLevels);assert.equal(a.p.chips(),baseChips);
+assert.equal(ranker.offer(101,0).length,0);
+assert.equal(ranker.offer(102,1)[0],'heal');
+for(const stage of [51,100,500,1000,100001,1000001]){
+ const cp={...payload('endless',stage+50),extras:{growth:ranker.snapshot()}};
+ assert(a.p.saveCheckpoint(cp),String(stage));
+ const stale=a;
+ a=boot();assert.equal(a.p.checkpoint('endless').wave,stage+50);
+ assert(a.p.resumeRun('endless',a.p.checkpoint('endless').runKey));
+ a.run("startPrepared('endless',"+JSON.stringify(a.p.checkpoint('endless'))+")");
+ assert.equal(a.run('wave'),stage+50);assert.equal(a.run('runMode'),'endless');assert.equal(a.run('fortress.getWallCount()'),0);
+ assert(a.run('foes.length')>0&&a.run('foes.length')<100);
+ a.run("clearSkills();activate('dual');activate('triple');activate('power');activate('fire')");
+ assert(a.run('balls.length')<=6&&a.run('active.fire')<60);
+ a.run("foes=[];lives=maxHeroLives();mode='playing';beginClear()");
+ assert.equal(a.p.checkpoint('endless').wave,stage+51);
+ assert.equal(a.p.checkpoint('endless').pendingGrowth,0);
+ a.run("update(.5);update(1.5)");
+ assert.equal(a.run('wave'),stage+51,'MAX ranks must not block physical next-stage transition');
+ assert.equal(a.run('mode'),'playing');
+ assert(!stale.p.saveCheckpoint(cp),'stale tab must not overwrite newer growth/checkpoint');
+}
+console.log('PASS all 28 rank caps and all 22 catalog skills, independent wallet, high-stage opening+clear+checkpoint at 51/100/500/1000/100001/1000001, bounded multi-ball, stale writes rejected.');
+
+// Import a real v764-format checkpoint only once, preserve permanent wallet,
+// then ensure maxed permanent upgrades coexist with all Endless rank caps.
+const complete=read();
+const persistent=complete.endlessProgress;
+const v764={...complete,checkpoints:{...complete.checkpoints,endless:{...complete.checkpoints.endless,extras:{growth:{version:1,levels:{life:2,guard:3,attack:4},lastChoiceWave:9,pending:null}},pendingGrowth:0}}};
+delete v764.endlessProgress;saved.set('zz-growth-v1',JSON.stringify(v764));
+let migrated=boot();assert.equal(migrated.p.endlessRank('life'),2);assert.equal(migrated.p.endlessRank('attack'),4);assert.equal(migrated.p.chips(),complete.chips);
+migrated.p.startRun('endless');assert.equal(read().endlessProgress.levels.attack,4);
+migrated=boot();assert.equal(migrated.p.endlessRank('attack'),4);
+const stacked={...complete,endlessProgress:persistent,levels:Object.fromEntries(a.p.defs.map(d=>[d.id,5])),checkpoints:{}};
+saved.set('zz-growth-v1',JSON.stringify(stacked));a=boot();
+for(const mode of ['campaign','mini','fortress','endless']){
+ a.run("mode='menu';startPrepared('"+mode+"')");
+ assert(a.p.defs.every(d=>a.p.level(d.id)===5));
+ assert.equal(a.run("endlessSkillRank('fire')"),mode==='endless'?3:0);
+ a.run("clearSkills();activate('dual');activate('triple');activate('power');activate('fire');activate('slow');activate('pierce');activate('shield');activate('bazooka')");
+ assert(a.run('balls.length')<=6);assert(a.run('Object.values(active).every(v=>v>0&&v<60)'));
+ assert(a.run("fireProfile(5).maxActive")===20);assert(a.run("fireProfile(5).directTargets")===8);
+ assert(a.run("fireProfile(5).directRadius")===(mode==='endless'?218:200));
+ assert.equal(a.run("maxHeroLives()"),a.run("hero().lives")+(mode==='endless'?2:0));
+}
+console.log('PASS one-time v764 import and all LV5 permanent × maximum Endless ranks: duration limits, burn caps, six-ball limit and scope across all four combat modes.');

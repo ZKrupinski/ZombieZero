@@ -29,3 +29,23 @@
 #endless-growth-dialog .eg-copy small{font:800 13px/1.15 Arial,sans-serif;color:var(--eg-color)}
 #endless-growth-dialog .eg-rank{font:700 11px/1.2 Arial,sans-serif;color:#bdd0d8}
 #endless-growth-dialog .eg-arrow{font:900 22px/1 Arial,sans-serif;color:var(--eg-color);justify-self:center}
+/* Rank chips are separate from transient on-character skill timers. */
+.eg-active{background-image:url('assets/ip/item-icons-v56.png');background-size:800% 100%}
+.eg-rank-hud{position:absolute;left:8px;right:auto;top:6%;z-index:8;display:flex;align-items:center;gap:3px;padding:2px 5px;min-height:0;height:21px;border:1px solid #98cf88;border-radius:7px;background:#152431db;color:#c8f7a6;font:800 10px/1 Arial,sans-serif;pointer-events:auto;max-width:145px}
+.eg-rank-hud[hidden]{display:none!important}
+.eg-hud-item{display:flex;align-items:center;gap:1px}
+.eg-rank-hud .eg-icon{width:15px;height:15px;display:block}
+.eg-rank-hud small{font:800 9px/1 Arial}
+.eg-passive{background-image:url('assets/ui/passive-icons-v203.webp');background-size:700% 200%;background-repeat:no-repeat}
+.eg-heart{background-image:url('assets/ip/heart-voxel-v40.png');background-size:contain;background-position:center;background-repeat:no-repeat}
+#endless-rank-detail{box-sizing:border-box;width:min(330px,calc(100vw - 24px));padding:12px;color:#efffe7;background:#162732;border:2px solid #98cf88;border-radius:13px;text-align:center}
+#endless-rank-detail::backdrop{background:#06101ad9}
+#endless-rank-detail h2{font:900 18px/1.1 Arial;margin:0 0 10px;letter-spacing:0!important;word-spacing:.12em!important}
+.eg-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(45px,52px));justify-content:center;gap:4px}
+.eg-detail-grid button{border:1px solid #98cf88;border-radius:6px;min-width:0;padding:3px;background:#253d46;color:white;font:800 10px/1 Arial}
+.eg-detail-grid .eg-icon{display:block;width:30px;height:30px;margin:auto}
+.eg-reload{font:800 13px/1.2 Arial;margin-top:8px;padding:7px 18px;background:#b3dc85;border:0;border-radius:5px;color:#152431;cursor:pointer}
+#endless-rank-detail p{font-size:12px;min-height:24px;margin:7px 0 0}
+#endless-growth-dialog .eg-card:disabled{opacity:.7;cursor:default}
+
+html.zz-endless-hud .machine .hud #wave-number{font-size:calc(14px * var(--ui-scale,1) * var(--zz-wave-shrink,1))!important}

@@ -5,6 +5,8 @@
  const L=(value,...args)=>window.ZZWorkshopLocale?.t(value,...args)??value.replace(/\{(\d+)\}/g,(token,i)=>args[i]??token);
  const STORE_KEY='zz-growth-v1';
  const MAX_LEVEL=5;
+ const MAX_ENDLESS_WAVE=Number.MAX_SAFE_INTEGER-1;
+ const MAX_ENDLESS_STAGE=MAX_ENDLESS_WAVE-50;
  const PRICES=[15,30,55,90,145];
  const GROUPS=[
   {id:'weapon',name:'WEAPON',subtitle:'액티브 스킬'},
@@ -63,7 +65,11 @@
  const skillJokes={dual:'공이 하나 더!',triple:'공이 세 개!',power:'한 방이 묵직!',fire:'좀비 구이!',slow:'좀비 느릿!',pierce:'줄줄이 뻥!',shield:'잠깐 무적!',bazooka:'바주카 오래!',rescue:'시민 후다닥!',citizenArmor:'한 번 더!',citizenCrit:'가끔 대박!',citizenPower:'투척 더 아프게!',bazookaPower:'더 세고 넓게!',bazookaReload:'장전 후딱!',lastStand:'아직 안 끝났어!',poisonResist:'침 맞아도 버텨!',detox:'독이 쏙쏙!',recover:'회복 재빨리!',mental:'그로기 짧게!',comboFocus:'콤보 끊지 마!',itemMagnet:'멀리서도 줍줍!',sweetSpot:'라켓 더 넓게!'};
 
  const map=Object.fromEntries(defs.map(d=>[d.id,d]));
- let state={version:1,chips:0,levels:{},claims:{},runSeq:0,legacyUnlockedModes:[],checkpoints:{}};
+ let state={version:1,chips:0,levels:{},claims:{},runSeq:0,legacyUnlockedModes:[],checkpoints:{},endlessProgress:{version:1,levels:{}}};
+ const endlessCaps={attack:5,guard:5,speed:5,duration:5,resist:5,life:2,...Object.fromEntries(defs.map(d=>[d.id,3]))};
+ const endlessRank=id=>Object.hasOwn(endlessCaps,id)?int(state.endlessProgress.levels[id],0,endlessCaps[id]):0;
+ const endlessRanks=()=>Object.fromEntries(Object.keys(endlessCaps).map(id=>[id,endlessRank(id)]));
+ let persistedRaw=null;
  let persistedCheckpoints={};
  function int(x,min,max){return Number.isFinite(Number(x))?Math.max(min,Math.min(max,Math.trunc(Number(x)))):min}
  // This is a stage opening, never a serialized live physics frame. Storage
@@ -74,7 +80,7 @@
   if(!checkpointModes.includes(mode)||v?.version!==1||v.mode!==mode||
     typeof v.hero!=='string'||!/^[a-z][a-z0-9-]{0,48}$/.test(v.hero)||
     typeof v.runKey!=='string'||!/^[a-z0-9]+-[0-9]+-[a-z0-9]+$/.test(v.runKey)||
-    !Number.isInteger(v.wave)||v.wave<(mode==='endless'?51:1)||v.wave>(mode==='endless'?100050:50)||
+    !Number.isSafeInteger(v.wave)||v.wave<(mode==='endless'?51:1)||v.wave>(mode==='endless'?MAX_ENDLESS_WAVE:50)||
     !Number.isInteger(v.lives)||v.lives<1||v.lives>30||
     !Number.isFinite(v.score)||v.score<0||!Array.isArray(v.citizens)||v.citizens.length!==18||
     !v.career||v.career.mode!==mode)return null;
@@ -96,11 +102,12 @@
   return {version:1,mode,hero:v.hero,runKey:v.runKey,wave:v.wave,lives:v.lives,score:num(v.score,1e12),
     seconds:num(v.seconds,1e9),citizens,menuChips:int(v.menuChips,0,1e9),supportAge:num(v.supportAge,1e7),
     filterRemaining:num(v.filterRemaining,60),pendingGrowth:pending,extras:safeExtras,
-    career:{mode,clears:int(v.career.clears,0,100000),coins:int(v.career.coins,0,1e9),rank:0}};
+    career:{mode,clears:int(v.career.clears,0,mode==='endless'?MAX_ENDLESS_STAGE:100000),coins:int(v.career.coins,0,1e9),rank:0}};
  }
  function read(){
   try{
-   const raw=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+   persistedRaw=localStorage.getItem(STORE_KEY);
+   const raw=JSON.parse(persistedRaw||'null');
    if(!raw||raw.version!==1)return;
    if(raw.garage)state.garage=raw.garage;
    // Preserve unlocks earned under the former campaign 10/20/30 system.
@@ -112,6 +119,11 @@
    state.chips=int(raw.chips,0,1e9);
    state.runSeq=int(raw.runSeq,0,1e9);
    for(const mode of checkpointModes){const entry=sanitizeCheckpoint(mode,raw.checkpoints?.[mode]);if(entry)state.checkpoints[mode]=entry;}
+   const oldGrowth=state.checkpoints.endless?.extras?.growth;
+   const source=raw.endlessProgress?.version===1?raw.endlessProgress.levels:oldGrowth?.version===1?oldGrowth.levels:null;
+   if(source&&typeof source==='object')for(const [id,cap] of Object.entries(endlessCaps)){
+    const value=source[id];if(Number.isInteger(value)&&value>=0&&value<=cap)state.endlessProgress.levels[id]=value;
+   }
    for(const d of defs)state.levels[d.id]=int(raw.levels&&raw.levels[d.id],0,5);
    if(raw.claims&&typeof raw.claims==='object'){
     const entries=Object.keys(raw.claims).slice(-1600);
@@ -125,7 +137,7 @@
   }catch{}
  }
  function save(){
-  try{localStorage.setItem(STORE_KEY,JSON.stringify(state));persistedCheckpoints=JSON.parse(JSON.stringify(state.checkpoints));return true}
+  try{const current=localStorage.getItem(STORE_KEY);if(current!==null&&current!==persistedRaw)return false;const next=JSON.stringify(state);localStorage.setItem(STORE_KEY,next);persistedRaw=next;persistedCheckpoints=JSON.parse(JSON.stringify(state.checkpoints));return true}
   catch{return false}
  }
  read();persistedCheckpoints=JSON.parse(JSON.stringify(state.checkpoints));
@@ -187,6 +199,28 @@
   if(save())return true;
   if(old)state.checkpoints[runMode]=old;else delete state.checkpoints[runMode];return false;
  }
+ // The already-awarded clear, selected rank and next-stage boundary are
+ // one transaction. Stale tabs cannot advance the pending card twice.
+ function commitEndlessGrowth(payload,picked){
+  const commit=()=>{
+   const old=state.checkpoints.endless,cp=makeCheckpoint(payload);
+   if(runMode!=='endless'||!cp||!old||old.runKey!==runKey||old.wave!==cp.wave||
+     old.pendingGrowth!==picked?.wave||!old.pendingGrowth||cp.pendingGrowth||
+     cp.extras.growth?.lastChoiceWave!==picked.wave)return false;
+   const stored=localStorage.getItem(STORE_KEY);if(stored!==persistedRaw||!stored)return false;
+   const offered=old.extras.growth?.pending;
+   if(offered?.wave!==picked.wave||!offered.ids?.map(id=>old.extras.growth.version===1&&id==='recover'?'heal':id).includes(picked.id))return false;
+   const id=picked.id,prior=endlessRank(id),ranked=Object.hasOwn(endlessCaps,id);
+   if(ranked?(prior>=endlessCaps[id]||picked.level!==prior+1):id!=='heal')return false;
+   const ranks=state.endlessProgress.levels;
+   state.endlessProgress.levels=ranked?{...ranks,[id]:prior+1}:ranks;
+   state.checkpoints.endless=cp;
+   if(save())return true;
+   state.endlessProgress.levels=ranks;state.checkpoints.endless=old;return false;
+  };
+  const locks=typeof navigator!=='undefined'&&navigator.locks;
+  return locks?.request?locks.request('zz-endless-growth-v2',commit):commit();
+ }
  function resumeRun(mode,key){
   const cp=checkpoint(mode);
   if(!cp||cp.runKey!==key)return false;
@@ -203,7 +237,7 @@
   if(!careerModes.includes(mode))return [];
   const rows=garage().records?.[mode];
   return Array.isArray(rows)?rows.slice(0,5).filter(r=>r&&typeof r.hero==='string').map(r=>({
-   hero:r.hero,score:int(r.score,0,1e12),seconds:int(r.seconds,0,1e9),clears:int(r.clears,0,100000)
+   hero:r.hero,score:int(r.score,0,1e12),seconds:int(r.seconds,0,1e9),clears:int(r.clears,0,mode==='endless'?MAX_ENDLESS_STAGE:100000)
   })):[];
  }
  function finishRun(score,seconds,hero){
@@ -235,7 +269,7 @@
  function grant(kind,wave,amount,heroIndex=0,nextCheckpoint=null){
   if(kind==='wave'){nextCheckpoint=nextCheckpoint||pendingCheckpoint;pendingCheckpoint=null;}
   if(!runKey||!['campaign','endless','mini','fortress'].includes(runMode))return false;
-  const stage=int(wave,1,100000);
+  const stage=int(wave,1,runMode==='endless'?MAX_ENDLESS_STAGE:100000);
   const key=runKey+':'+kind+':'+stage;
   if(state.claims[key]){
    // Replay of a previously granted clear can only roll forward the same run.
@@ -560,7 +594,7 @@
  }
  if(typeof document!=='undefined')initUI();
  window.ZZProgression={
-  goals,missions,claimGoal,records,finishRun,checkpoint,saveCheckpoint,resumeRun,suspendRun,hasActiveCheckpoint,queueClearCheckpoint,
+  goals,missions,claimGoal,records,finishRun,endlessRank,endlessRanks,commitEndlessGrowth,checkpoint,saveCheckpoint,resumeRun,suspendRun,hasActiveCheckpoint,queueClearCheckpoint,
   version:1,garage,garageAction,modeUnlocked,MODE_UNLOCK_STAGE,MODE_UNLOCK_FROM,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
   duration,fireProfile,rescueKills,rescueAbsent,citizenGuardChance,citizenCriticalChance,citizenDamage,
   bazookaDamage,bazookaRadiusBonus,bazookaInterval,lastStandDistance,lastStandUses,
