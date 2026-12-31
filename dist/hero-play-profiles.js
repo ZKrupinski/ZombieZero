@@ -21,6 +21,16 @@
  const profiles=Object.freeze(Object.fromEntries(Object.entries(data).map(([id,[speed,reach,power,shot,force,guard,response,curve]])=>
   [id,Object.freeze({speed,reach,power,shot,force,guard,response,curve})])));
  const get=id=>Object.hasOwn(profiles,id)?profiles[id]:profiles.ace;
+ // V756: measure cheek-to-cheek (excluding hair, ears and headgear) from
+ // each original idle sprite at 192px. Normalization is uniform about the
+ // wheel baseline; the character's chassis design and stat profile stay unique.
+ const FACE_IDS=Object.freeze(['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach']);
+ const FACE_WIDTHS=Object.freeze([42,33,36,47,49,45,35,40,48,45,43]);
+ const BASE_DRAWS=Object.freeze([108,108,108,99.2,89.6,89.6,112,112,100.8,112,112]);
+ const FACE_TARGET=23.625; // ACE retains its approved 108px reference scale.
+ const faceWidth=id=>FACE_WIDTHS[Math.max(0,FACE_IDS.indexOf(id))];
+ const faceScaleIndex=i=>FACE_TARGET*192/(FACE_WIDTHS[i]||FACE_WIDTHS[0])/(BASE_DRAWS[i]||BASE_DRAWS[0]);
+
  const soft=(value,limit)=>{const n=Math.max(0,Number(value)||0);return n>0?limit/(1+limit/n):0;};
  function move(speed,bonusPct){return speed*(1+Math.min(38,Math.max(0,Number(bonusPct)||0))/100);}
  function reach(base,id,bonus){return base+Math.min(47,Math.max(0,Number(bonus)||0));}
@@ -65,5 +75,5 @@
  }
  return best;
 }
- return {get,soft,move,reach,serveSpeed,returnSpeed,chassisFor,sweepBox};
+ return {get,soft,move,reach,serveSpeed,returnSpeed,chassisFor,sweepBox,FACE_IDS,FACE_WIDTHS,BASE_DRAWS,FACE_TARGET,faceWidth,faceScaleIndex};
 });

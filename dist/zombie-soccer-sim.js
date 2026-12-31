@@ -14,6 +14,18 @@ const SUPPLY_SPEED=162,SUPPLY_COOLDOWN=300,CATCH_DEPTH=13;
 const KEEPER_HEIGHT=94,AWAY_ANCHOR=22;
 const KEEPER_WIDTH={"ace":82.18,"ruby":83.13,"liam":80.26,"mechanic":83.68,"scarlet":85.8,"luna":87.44,"bunny":75.43,"zero":99.6,"riot":81.96,"yuki":94.0,"peach":67.06};
 const keeperWidth=id=>KEEPER_WIDTH[id]??KEEPER_WIDTH.ace;
+// Face-normalized fixed sprite scale across the whole match, constrained
+// by the original player width cap and every authored attack/idle cel.
+const KEEPER_FACE_GEOM=Object.freeze({
+ ace:[149,172,163],ruby:[147,172,151],liam:[146,172,172],mechanic:[146,171,171],
+ scarlet:[171,175,171],luna:[162,178,173],bunny:[138,167,160],zero:[165,168,151],
+ riot:[150,176,171],yuki:[158,172,172],peach:[132,174,171]
+});
+function keeperFaceFit(id,cap){
+ const [w,h,ref]=KEEPER_FACE_GEOM[id]??KEEPER_FACE_GEOM.ace;
+ return {limit:Math.min(KEEPER_HEIGHT/h,cap/w)*(HeroPlay.faceWidth?.(id)??42),ref};
+}
+
 const CLUBS=[
  // Black bags press high and shoot early; white bags protect the goal
  // and connect short passes; bottles stretch the pitch and counter wide.
@@ -196,18 +208,22 @@ function make(seed=492324,seconds=MATCH_SECONDS,heroes=[{id:'ace'},{id:'liam',sp
   ai:{x:CX,next:0},claimAt:1.8,volleyAt:5.5,volley:null,lastComic:-1e3,shape:null,clubs:[],tackleAt:[0,0],
   support:[0,1].map(team=>({tackles:0,misses:0,shot:0,item:null,active:{},contest:null,clashes:0,lastContest:-999,lastGift:-900,seq:0,lastBlock:-999,first:((seed>>>0)+team)%SUPERS.length})),
   stats:{returns:[0,0],bodyBumps:[0,0],banks:0,bumps:0,tumble:0,whiff:0,dribble:0,volleys:0,passes:[0,0],receives:[0,0],tackles:[0,0],shots:[0,0],own:0,lastTeam:null}};
+ const homeId=profile(heroes[0],0).id,awayId=profile(heroes[1],1).id;
+ const homeCap=keeperWidth(homeId),awayCap=Math.min(homeCap,keeperWidth(awayId));
+ const faceTarget=Math.min(22,keeperFaceFit(homeId,homeCap).limit,keeperFaceFit(awayId,awayCap).limit);
  for(let team=0;team<2;team++){
   const h=profile(heroes[team],team);
   const kind=clubFor(pair[team])&&pair[team]!==s.clubs[0]?pair[team]:clubIndices.find(i=>i!==s.clubs[0]);
   s.clubs[team]=kind;
   const width=keeperWidth(h.id),widthCap=team?Math.min(width,s.keep[0].widthCap):width;
-  const artScale=widthCap/width;
+  const faceScale=faceTarget/(HeroPlay.faceWidth?.(h.id)??42);
+  const artScale=faceScale*keeperFaceFit(h.id,widthCap).ref/KEEPER_HEIGHT;
   const bands=KEEPER_BANDS[h.id]??KEEPER_BANDS.ace;
   const left=Math.min(widthCap*.5,-Math.min(...bands.map(b=>b[0]))*h.coverage*artScale);
   const right=Math.min(widthCap*.5,Math.max(...bands.map(b=>b[1]))*h.coverage*artScale);
   const guardLeft=team?Math.min(right,s.keep[0].guardRight):left;
   const guardRight=team?Math.min(left,s.keep[0].guardLeft):right;
-  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,prevX:CX,hit:0,hitSpan:.18,profile:h,widthCap,artScale,guardLeft,guardRight};
+  const k={id:team,team,x:CX,y:keeperY(team),vx:0,vy:0,r:h.r,prevX:CX,hit:0,hitSpan:.18,profile:h,widthCap,artScale,faceScale,guardLeft,guardRight};
   s.keep.push(k);
   FORMATION.forEach(([x,d],slot)=>{
    const role=slot<2?0:slot<4?1:2,club=clubFor(kind);

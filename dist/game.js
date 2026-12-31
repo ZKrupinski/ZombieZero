@@ -103,7 +103,7 @@ function racketReach(ballRadius){
  const h=hero(),bonus=growth('sweetSpot')*2+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0);
  return (window.ZZHeroPlay?.reach(h.paddle,h.id,bonus)??(h.paddle+bonus))*(heroHordeArtScale()<1?.84:1)+ballRadius/2;
 }
-function heroRacketY(){const scale=heroHordeArtScale();return scale===1?PY:heroHordePivotY()+(PY-heroHordePivotY())*scale;}
+function heroRacketY(){const scale=heroCombinedArtScale();return scale===1?PY:heroHordePivotY()+(PY-heroHordePivotY())*scale;}
 let filterReady=0;
 let touchUsed=false,lastBuzz=0,buzzLockedUntil=0,buzzPriority=0,lastCameraFeedback=0,bubbles=[],bubbleTimer=.25;
 const HERO_ATTACK_DURATION=.42;let heroAttackTime=0;
@@ -446,19 +446,20 @@ function heroCarShadowFoot(){
 function heroHordeArtScale(mode=typeof runMode==='string'?runMode:'campaign'){
  return (mode==='mini'||mode==='fortress') ? .60 : 1;
 }
+function heroCombinedArtScale(){return heroHordeArtScale()*(typeof window!=='undefined'?window.ZZHeroPlay?.faceScaleIndex?.(selectedHero)??1:1);}
 function heroHordePivotY(){
  return selectedHero===3?625+VIEW_DELTA:heroCarShadowFoot();
 }
 // Follow the same wheel-contact pivot as the shrunken bitmap. Only map
 // coordinates; the ball radius and the gauge's readable pixel size stay fixed.
 function heroHordeAttachmentOffset(x,y){
- const size=heroHordeArtScale();
+ const size=heroCombinedArtScale();
  if(size===1)return {x,y};
  const foot=heroHordePivotY()-PY;
  return {x:x*size,y:foot+(y-foot)*size};
 }
 function withHeroHordeArtScale(foot,paint){
- const size=heroHordeArtScale();
+ const size=heroCombinedArtScale();
  if(size===1){paint();return;}
  g.save();
  try{g.translate(car,foot);g.scale(size,size);g.translate(-car,-foot);paint();}
@@ -4551,7 +4552,7 @@ function drawHeroStrikePresentation(){
 }
 function player(){
  if(typeof heroStrikeGhostPass==='undefined'||!heroStrikeGhostPass)drawTrashContact("hero");
- if(heroHordeArtScale()===1){playerSprite();return;}
+ if(heroCombinedArtScale()===1){playerSprite();return;}
  withHeroHordeArtScale(heroHordePivotY(),playerSprite);
 }
 function playerSprite(){
@@ -6211,6 +6212,10 @@ function portrait(h){
  const i=HEROES.indexOf(h);
  // 192px transparent car/hero art, sampled sharply for the narrow selection UI.
  // Public hero names: Ace / Ruby / Ria. The Liam sprite ID remains stable.
+ if(window.ZZHeroPlay?.faceWidth&&i>=0&&i<11){
+  const posX=(i%4)*100/3,posY=Math.floor(i/4)*50;
+  return '<span class="hero-portrait hero-vehicle-portrait row-'+i+' zz-face-portrait" role="img" aria-label="'+h.name+'" style="background-image:url(assets/ui/garage-v621/portraits-v756.webp?v=756)!important;background-size:400% 300%!important;background-position:'+posX+'% '+posY+'%!important;background-repeat:no-repeat!important;animation:none!important;scale:1!important;clip-path:none!important;"></span>';
+ }
  if(h.art?.portrait)return '<img class="hero-portrait hero-vehicle-portrait" style="object-fit:contain;background:none!important" src="'+h.art.portrait+'" alt="'+h.name+'" draggable="false">';
  if(i===5)return '<img class="hero-portrait hero-vehicle-portrait row-5" style="object-fit:contain;background:none!important" src="assets/ip/luna-portrait.webp" alt="'+zzGameText('루나 · 초승달 호버카와 별봉')+'" draggable="false">';
  if(i===4)return '<img class="hero-portrait hero-vehicle-portrait hero-vehicle-scarlet row-4" src="assets/ip/scarlet-portrait-v277.webp" alt="'+h.name+' · '+zzGameText('스포츠카와 명품백')+'" draggable="false">';
@@ -6601,8 +6606,8 @@ function upwardBounce(b,center,half,top,r){const speed=clamp(Math.hypot(b.vx,b.v
 // Match each saved-by-the-car contact to its own drawn chassis and
 // transform both across the same wheel pivot as the horde bitmap.
 function carCollision(b,r,cx=car,ox=b.x,oy=b.y,oldCx=cx){
- if(b.vy<=0||Math.max(oy,b.y)+r<587+VIEW_DELTA)return false;
- const api=window.ZZHeroPlay,scale=heroHordeArtScale(),pivot=scale===1?0:heroHordePivotY();
+ if(b.vy<=0)return false;
+ const api=window.ZZHeroPlay,scale=heroCombinedArtScale(),pivot=scale===1?0:heroHordePivotY();
  const ay=y=>pivot+(y+VIEW_DELTA-pivot)*scale;
  if(Math.max(oy,b.y)+r<ay(590)||Math.min(oy,b.y)-r>ay(633))return false;
  const chassis=api?.chassisFor(hero().id)??[[-37,598,36,628]];

@@ -216,3 +216,5 @@
  background-position:calc(var(--cell-col) * 100% / 3) calc(var(--cell-row) * 50%);
  pointer-events:none;filter:drop-shadow(0 3px 2px #04111885);
 }
+
+#garage-dialog .garage-shell .garage-aligned-portrait{background-image:url('assets/ui/garage-v621/portraits-v756.webp?v=756')}

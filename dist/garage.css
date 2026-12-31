@@ -2565,3 +2565,20 @@ html.landscape-game #overlay[data-screen="selection"]>#endless{
 #garage-dialog .garage-driver .reel-arrow[hidden]{display:none!important}
 #overlay[data-screen] #heroes .hero-options .reel-arrow:disabled,
 #garage-dialog .garage-driver .reel-arrow:disabled{opacity:.28!important;cursor:default}
+
+/* v756: one face-normalized hand-painted sprite sheet for every card.
+   All wheel baselines are baked to the same point of each square cell. */
+#overlay[data-screen="selection"] #heroes[data-five-reel="true"] .hero-options>.hero-card.hero-reel-proxy .hero-reel-artwork>.zz-face-portrait,
+#overlay[data-screen="results"] #heroes[data-five-reel="true"] .hero-options>.hero-card.hero-reel-proxy .hero-reel-artwork>.zz-face-portrait{
+ position:absolute!important;left:50%!important;top:auto!important;bottom:0!important;
+ right:auto!important;width:min(calc(100% - 2px),calc(100cqh - 72px))!important;
+ height:auto!important;aspect-ratio:1!important;transform:translateX(-50%)!important;
+ transform-origin:center bottom!important;scale:1!important;clip-path:none!important;
+}
+#upgrade-dialog .zz-original-hero{
+ background-image:url('assets/ui/garage-v621/portraits-v756.webp?v=756')!important;
+ background-size:400% 300%!important;background-position-y:0%!important;
+}
+#upgrade-dialog .zz-original-ace{background-position-x:0%!important}
+#upgrade-dialog .zz-original-ruby{background-position-x:33.333333%!important}
+#upgrade-dialog .zz-original-ria{background-position-x:66.666667%!important}

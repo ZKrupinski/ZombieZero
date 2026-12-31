@@ -81,10 +81,12 @@
   if(typeof document!=='undefined'&&document.documentElement)
    document.documentElement.dataset.zzHeroAtlas=pack.ready?(pack.liamReframed?'aligned':'ready'):'bad-size';
  };
+ let illustrativeRetry=false;
  atlas.onerror=()=>{
+  if(!illustrativeRetry){illustrativeRetry=true;atlas.src='assets/ip/hero-car-attack.png?v=54-original-hair';return;}
   pack.ready=false;
   if(typeof document!=='undefined'&&document.documentElement)
    document.documentElement.dataset.zzHeroAtlas='load-error';
  };
- atlas.src='assets/ip/hero-car-attack.png?v=54-original-hair';
+ atlas.src='assets/ip/hero-car-attack-illustrative-v756.webp?v=756';
 })();

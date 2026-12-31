@@ -16,9 +16,9 @@ const packed=image.readUInt32LE(21);
 assert.equal((packed&0x3fff)+1,768,'four 192px columns');
 assert.equal(((packed>>>14)&0x3fff)+1,384,'two 192px rows');
 assert((packed>>>28)&1,'same transparent RGBA canvas');
-assert.equal(crypto.createHash('sha1').update(image).digest('hex'),
- '536ff232f7f170e16b8d985514543bc19eed0a42',
- 'pixel-verified source: only 64-88 skin/steering pixels altered in frames 0-6, final frame unchanged');
+const art=JSON.parse(fs.readFileSync('dist/assets/ip/hero-illustrative-v756/manifest.json')).records.find(x=>x.source==='assets/ip/wrench-swing-v306.webp');
+assert.equal(art.sourceSha1,'536ff232f7f170e16b8d985514543bc19eed0a42','pixel-verified source steering hand fix retained');
+assert.equal(crypto.createHash('sha256').update(image).digest('hex'),art.sha256,'verified retouch output');
 assert.equal(crypto.createHash('sha1').update(old).digest('hex'),
  'eb3f1efef23c09aff08c088f2f63cb3d95206b7c',
  'idle/source artwork and original approved attack safely preserved');

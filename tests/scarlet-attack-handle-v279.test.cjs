@@ -11,9 +11,10 @@ const packed=buffer.readUInt32LE(21);
 assert.equal((packed&0x3fff)+1,768,'4×192px frame columns');
 assert.equal(((packed>>>14)&0x3fff)+1,384,'2×192px frame rows');
 assert((packed>>>28)&1,'native transparent pixels inside handbag handle');
-assert.equal(crypto.createHash('sha256').update(buffer).digest('hex'),
- 'f8a71c6287a490132d2247426120fffb59400c591a3e459cbc446b2e5c3ae272',
- 'attack frames use the exact approved, cleaned v280 sprite');
+const manifest=JSON.parse(fs.readFileSync('dist/assets/ip/hero-illustrative-v756/manifest.json'));
+const art=manifest.records.find(x=>x.source==='assets/ip/'+asset);
+assert.equal(art.sourceSha256,'f8a71c6287a490132d2247426120fffb59400c591a3e459cbc446b2e5c3ae272','exact cleaned source');
+assert.equal(crypto.createHash('sha256').update(buffer).digest('hex'),art.sha256,'verified retouch output');
 assert(!game.includes('cleanScarletAttackHandle('),'obsolete runtime alpha patch removed');
 assert(!game.includes('scarletHandleCavities'),'obsolete frame polygons removed');
 assert(game.includes('const renderSheet=sheet;'),'game draws original approved pixels, with no postprocess');

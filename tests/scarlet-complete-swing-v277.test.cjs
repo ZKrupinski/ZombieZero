@@ -15,7 +15,7 @@ for(const [file,width,height] of expected){
  assert(buf.length>19000,file+' contains authored bitmap pixels');
  assert.equal(buf.toString('ascii',0,4),'RIFF');
  assert.equal(buf.toString('ascii',8,12),'WEBP');
- if(file==='scarlet-idle-v278.webp'||file==='scarlet-attack-v280.webp'){
+ if(file==='scarlet-idle-v278.webp'||file==='scarlet-attack-v280.webp'||file==='scarlet-portrait-v277.webp'){
   assert.equal(buf.toString('ascii',12,16),'VP8L','lossless WebP prevents white fringes');
   const packed=buf.readUInt32LE(21);
   assert.equal((packed&0x3fff)+1,width);

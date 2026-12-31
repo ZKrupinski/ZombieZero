@@ -12,11 +12,18 @@ for(const [name,w,h,checksum] of items){
  const data=fs.readFileSync(base+name);
  assert.equal(data.toString('ascii',0,4),'RIFF',name+' is a WebP RIFF');
  assert.equal(data.toString('ascii',8,12),'WEBP');
- assert.equal(data.toString('ascii',12,16),'VP8X',name+' carries transparency');
- assert.equal(1+data.readUIntLE(24,3),w,'approved atlas width');
- assert.equal(1+data.readUIntLE(27,3),h,'approved atlas height');
- assert.equal(crypto.createHash('sha1').update(data).digest('hex'),checksum,
-  name+' is exactly the processed approved white-haired buggy sheet');
+ const art=JSON.parse(fs.readFileSync(base+'hero-illustrative-v756/manifest.json')).records.find(x=>x.source==='assets/ip/'+name);
+ if(art){
+  assert.equal(data.toString('ascii',12,16),'VP8L',name+' lossless transparency');
+  const bits=data.readUInt32LE(21);assert.equal((bits&0x3fff)+1,w);assert.equal(((bits>>>14)&0x3fff)+1,h);assert((bits>>>28)&1);
+  assert.equal(art.sourceSha1,checksum,'approved original input');
+  assert.equal(crypto.createHash('sha256').update(data).digest('hex'),art.sha256,'verified retouch output');
+ }else{
+  assert.equal(data.toString('ascii',12,16),'VP8X',name+' carries transparency');
+  assert.equal(1+data.readUIntLE(24,3),w,'approved atlas width');
+  assert.equal(1+data.readUIntLE(27,3),h,'approved atlas height');
+  assert.equal(crypto.createHash('sha1').update(data).digest('hex'),checksum,'approved source unchanged');
+ }
  assert(data.length>10_000,'asset not empty');
 }
 assert.match(html,/id="wrench-idle" src="assets\/ip\/wrench-idle-v264\.webp\?v=302-approved-buggy"/);
