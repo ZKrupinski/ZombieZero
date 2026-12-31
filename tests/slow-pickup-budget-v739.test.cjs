@@ -56,6 +56,6 @@ assert(harness.pixels()<=3500000);
 harness.reset();harness.begin();assert(harness.paint(harness.live,1,256,120));assert.equal(harness.pixels(),256*256,'large boss cels retain original 256 cap');
 assert(src.includes('const SLOW_ENEMY_SPEED_RATE=.10,SLOW_HOSTILE_SHOT_RATE=.10;'));
 assert(!src.includes('SLOW_ECHO_DELAY'));
-assert(src.includes('function draw(){slowTintBeginFrame();'));
+assert(/function draw\(\)\{(?:if\(typeof auditEnemyVisibility===\x27function\x27\)auditEnemyVisibility\(\);)?slowTintBeginFrame\(\);/.test(src),'audit does not bypass per-frame slow budget reset');
 assert(!src.includes('slowTintFinishFrame'));
 console.log('PASS slow pickup: 144 cold bitmap cells spread over 36 frames, 4/frame or 1.25ms budget, warm during pickup fall without early tint, no historical work, preserved slow rate.');
