@@ -19,11 +19,14 @@ with sync_playwright() as pw:
     args=['--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']
     browser=pw.chromium.launch(args=args,**({'executable_path':os.environ['CHROME_BIN']} if 'CHROME_BIN' in os.environ else {}))
     context=browser.new_context(viewport={'width':450,'height':710},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',locale='en-US')
-    context.add_init_script("localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(FIXTURE)) + ");")
     p=context.new_page();errors=[];warnings=[];failures=[];p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('console',lambda m:warnings.append(m.text) if m.type in ('warning','error') else None)
     p.on('response',lambda r:failures.append((r.status,r.url)) if r.status>=400 else None)
     entry(p)
+    # Use the authentic fresh save including all six part levels and driver
+    # loadouts; grant ownership only in this disposable browser fixture.
+    p.evaluate("""ids=>{const d=ZZProgression.garage();d.craneOwned=ids.slice();Object.assign(d.best,{campaign:3,mini:3,fortress:3,endless:3});renderHeroes();}""",IDS)
+    p.wait_for_function("HEROES.every((h,i)=>canUseHero(i))")
     menu=p.evaluate("""async()=>{const im=new Image();im.src='assets/ui/garage-v621/portraits-v756.webp?v=756';await im.decode();
     const sample=document.querySelector('#heroes [data-reel-offset="0"] .zz-face-portrait');if(!sample)throw Error('No actual new portrait');
     return {image:[im.naturalWidth,im.naturalHeight],style:getComputedStyle(sample).backgroundImage,owned:HEROES.filter((h,i)=>canUseHero(i)).map(h=>h.id),width:sample.getBoundingClientRect().width,ratio:sample.getBoundingClientRect().height/sample.getBoundingClientRect().width};}""")
