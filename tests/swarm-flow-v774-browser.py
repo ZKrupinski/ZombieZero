@@ -12,13 +12,13 @@ def simulate(p,stage):
     # Control time rather than wall-clock; the real march/dive/actor render
     # paths are exercised with the actual stage roster and loaded art.
     return p.evaluate("""stage=>{
-      mode='playing';resumeMode='playing';clock=0;resetSwarmFlow();
+      mode='playing';resumeMode='playing';clock=0;introFadeAt=0;resetSwarmFlow();
       balls=[newBall(225,410,0,0,false)];wormNextAt=.95;
       const a=foes.filter(z=>!z.boss&&!Number.isInteger(z.eliteKind));
       const motion=[];let old=a.map(z=>[z.x,z.y]),groups=new Map(),changed=0,maxGroups=0,
         overlaps=0,escapes=0,events=0,previous=null;const motifs=new Set(),frames=[];
       for(let i=0;i<720;i++){
-       clock+=1/60;const t=performance.now();march(1/60);frames.push(performance.now()-t);
+       clock+=1/60;enemyAnimationClock+=1/60;const t=performance.now();march(1/60);frames.push(performance.now()-t);
        if(wormParade&&wormParade!==previous){events++;previous=wormParade;motifs.add(wormParade.motif)}
        if(i%30===29){
         let active=0;const unique=new Set();
@@ -41,7 +41,7 @@ def simulate(p,stage):
 def readyStage(p,stage):
     p.evaluate("""n=>{mode='paused';wave=n;prepareStageArt(n,'mini',true)}""",stage)
     p.wait_for_function("n=>preparedStage?.number===n&&!preparedArtLoading(preparedStage)",arg=stage,timeout=150000)
-    p.evaluate("""()=>{rack();mode='paused';draw()}""")
+    p.evaluate("""()=>{rack();hud();mode='paused';draw()}""")
 with sync_playwright() as pw:
     args=['--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
     browser=pw.chromium.launch(args=args,**({'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}))
@@ -82,9 +82,12 @@ with sync_playwright() as pw:
       mode='paused';const p95=k=>rows.map(x=>x[k]).sort((a,b)=>a-b)[Math.floor(rows.length*.95)];
       return {frames:rows.length,updateP95Ms:p95(0),drawP95Ms:p95(1),workP95Ms:p95(2),remaining:foes.length};
     }""")
-    capture(p,'stage-20-six-ball')
-    assert stress['frames']>=60 and stress['remaining']>100,stress
-    assert not errors,errors
+    # Persist measured work before capture; canvas readback avoids a
+    # Chromium compositor screenshot timeout under the dense stress fixture.
     print(json.dumps({'motion':proof,'sixBall':stress},indent=2),flush=True)
     (OUT/'report.json').write_text(json.dumps({'motion':proof,'sixBall':stress},indent=2))
+    image=p.evaluate("()=>{draw();return c.toDataURL('image/png').split(',')[1]}")
+    (OUT/'stage-20-six-ball.png').write_bytes(base64.b64decode(image))
+    assert stress['frames']>=60 and stress['remaining']>100,stress
+    assert not errors,errors
     browser.close()

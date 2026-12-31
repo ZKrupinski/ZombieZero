@@ -29,6 +29,10 @@ def run(browser,old,synergy_on=False):
     page.wait_for_function("mode==='playing'&&runMode==='mini'",timeout=120000)
     info=page.evaluate("""async ()=>{mode='paused';Math.random=()=>.42;wave=38;preparedStage=null;const plan=prepareStageArt(wave,runMode);
       const deadline=performance.now()+15000;while(preparedArtLoading(plan)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,25));
+      // This is a controlled fixed 144-body A/B, not a live progression
+      // density test. Keep the exact historical rack size in both arms;
+      // v774's actual denser late-stage rack is tested separately.
+      if(typeof swarmRows==='function')swarmRows=()=>8;
       rack();resetBalls();for(const z of foes)delete z.arrivalTime;
       stageDelay=0;active={pierce:10,fire:10,power:10,dual:10,triple:10};
       balls=Array.from({length:6},(_,i)=>newBall(82+i*55,315,-10+i*4,-500,false));
