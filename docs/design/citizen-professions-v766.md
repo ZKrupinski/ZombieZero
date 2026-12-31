@@ -20,3 +20,5 @@ All 18 approved cast identities have stage-local charge/caps, active only after 
 - Identity 12 Scientist · toxin resistance — 22s, 2 uses/stage.
 - Identity 14 Explorer · pushback — 28s, 1 uses/stage.
 - Identity 17 Mechanic · stable rebound — 22s, 2 uses/stage.
+
+The professional police throw retains its one existing projectile, 1.4s flight and +0.75 bonus. Enhanced approved pose duration, a larger bitmap and two inexpensive bitmap afterimages plus heavier contact visuals distinguish it in FX LIGHT. Role words no longer render on the gameplay canvas; localized guide is separate.

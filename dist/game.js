@@ -6545,12 +6545,12 @@ function assignReturningCitizenIdentity(p,crowd=citizens,random=Math.random){
  const fresh=free.filter(i=>i!==p.identity),pool=fresh.length?fresh:free;
  p.identity=pool[Math.floor(random()*pool.length)];return true;
 }
-function resetCitizens(){shuffleCitizenIdentities(citizens);for(const p of citizens){p.alive=true;p.dying=0;p.absent=0;p.returning=0;p.shooting=0;p.supportTime=0;p.guardSpent=false;p.guardUntil=0}bubbles=[];bubbleTimer=.25;lastCitizenLine=''}
+function resetCitizens(){shuffleCitizenIdentities(citizens);for(const p of citizens){p.alive=true;p.dying=0;p.absent=0;p.returning=0;p.shooting=0;p.supportTime=0;p.professionThrowDuration=.62;p.guardSpent=false;p.guardUntil=0}bubbles=[];bubbleTimer=.25;lastCitizenLine=''}
 // Profession support is a tiny stage-local layer over the approved 18-citizen cast.
 // IDs are the established artwork/dialogue roles, not the old 8-voxel fallback.
 // Only combat time after a serve charges skills. A missing profession keeps
 // its existing charge but can't spend it until that identity returns alive.
-const CITIZEN_PROFESSION_RULES=[{"id":0,"role":"office","seconds":18,"cap":2,"icon":1,"labels":["회사원 · 방어","Office · cover","会社員 · 防御"]},{"id":13,"role":"chef","seconds":16,"cap":3,"icon":10,"labels":["셰프 · 해독","Chef · detox","シェフ · 解毒"]},{"id":15,"role":"grandma","seconds":26,"cap":1,"icon":0,"labels":["할머니 · 복귀","Grandma · rescue","おばあちゃん · 救助"]},{"id":16,"role":"police","seconds":14,"cap":3,"icon":4,"labels":["경찰 · 강화 투척","Police · power toss","警官 · 強投"]},{"id":1,"role":"student","seconds":20,"cap":2,"icon":13,"labels":["학생 · 콤보 연장","Student · combo grace","学生 · コンボ延長"]},{"id":2,"role":"courier","seconds":18,"cap":2,"icon":6,"labels":["빨간 모자 · 아이템 줍기","Red cap · pickup","赤い帽子 · 回収"]},{"id":3,"role":"builder","seconds":24,"cap":1,"icon":17,"labels":["안전모 · 투사체 방어","Hard hat · block","ヘルメット · 防御"]},{"id":4,"role":"nurse","seconds":22,"cap":1,"icon":12,"labels":["간호사 · 회복","Nurse · recovery","看護師 · 回復"]},{"id":5,"role":"athlete","seconds":20,"cap":2,"icon":7,"labels":["운동선수 · 가속","Athlete · drive boost","運動選手 · 加速"]},{"id":6,"role":"shades","seconds":25,"cap":2,"icon":11,"labels":["선글라스 · 스킬 연장","Shades · skill grace","サングラス · 延長"]},{"id":7,"role":"varsity","seconds":18,"cap":3,"icon":3,"labels":["운동복 · 타격 강화","Varsity · strong hit","ジャージ · 強打"]},{"id":8,"role":"photographer","seconds":24,"cap":2,"icon":16,"labels":["사진사 · 순간 정지","Photographer · freeze","写真家 · 停止"]},{"id":9,"role":"grandpa","seconds":42,"cap":1,"icon":14,"labels":["할아버지 · 마지막 기회","Grandpa · last chance","おじいちゃん · 最後の機会"]},{"id":10,"role":"headphones","seconds":28,"cap":1,"icon":18,"labels":["헤드폰 · 좀비 감속","Headphones · slow march","ヘッドホン · 減速"]},{"id":11,"role":"shopkeeper","seconds":30,"cap":1,"icon":2,"labels":["앞치마 · 아이템 보급","Apron · supply","エプロン · 補給"]},{"id":12,"role":"scientist","seconds":22,"cap":2,"icon":9,"labels":["연구원 · 중독 저항","Scientist · toxin resistance","研究員 · 耐毒"]},{"id":14,"role":"explorer","seconds":28,"cap":1,"icon":15,"labels":["탐험가 · 좀비 밀기","Explorer · pushback","探検家 · 押し戻し"]},{"id":17,"role":"mechanic","seconds":22,"cap":2,"icon":5,"labels":["정비공 · 반사 안정","Mechanic · stable rebound","整備士 · 安定反射"]}];
+const CITIZEN_PROFESSION_RULES=[{"id":0,"role":"office","seconds":18,"cap":2,"icon":1,"labels":["직장인 · 긴급 방어","Office worker · Cover","会社員 · 緊急ガード"]},{"id":13,"role":"chef","seconds":16,"cap":3,"icon":10,"labels":["셰프 · 해독","Chef · Detox","シェフ · 解毒"]},{"id":15,"role":"grandma","seconds":26,"cap":1,"icon":0,"labels":["할머니 · 시민 구조","Grandma · Rescue","おばあちゃん · 救助"]},{"id":16,"role":"police","seconds":14,"cap":3,"icon":4,"labels":["경찰 · 지원 공격","Officer · Heavy throw","警官 · 援護攻撃"]},{"id":1,"role":"student","seconds":20,"cap":2,"icon":13,"labels":["학생 · 콤보 유지","Student · Combo save","学生 · コンボ維持"]},{"id":2,"role":"courier","seconds":18,"cap":2,"icon":6,"labels":["빨간 모자 · 보급 확보","Red cap · Item catch","赤い帽子 · アイテム回収"]},{"id":3,"role":"builder","seconds":24,"cap":1,"icon":17,"labels":["안전모 · 투사체 방어","Hard hat · Projectile guard","ヘルメット · 飛び道具ガード"]},{"id":4,"role":"nurse","seconds":22,"cap":1,"icon":12,"labels":["간호사 · 빠른 회복","Nurse · Quick recovery","看護師 · 早期回復"]},{"id":5,"role":"athlete","seconds":20,"cap":2,"icon":7,"labels":["운동선수 · 이동 가속","Athlete · Speed boost","アスリート · 移動速度アップ"]},{"id":6,"role":"shades","seconds":25,"cap":2,"icon":11,"labels":["선글라스 · 스킬 유지","Shades · Skill extension","サングラス · スキル延長"]},{"id":7,"role":"varsity","seconds":18,"cap":3,"icon":3,"labels":["운동복 · 타격 강화","Varsity · Extra hit power","ジャージ · 打撃力アップ"]},{"id":8,"role":"photographer","seconds":24,"cap":2,"icon":16,"labels":["사진사 · 순간 정지","Photographer · Freeze frame","カメラマン · 一瞬停止"]},{"id":9,"role":"grandpa","seconds":42,"cap":1,"icon":14,"labels":["할아버지 · 마지막 기회","Grandpa · Last chance","おじいちゃん · ラストチャンス"]},{"id":10,"role":"headphones","seconds":28,"cap":1,"icon":18,"labels":["헤드폰 · 진군 감속","Headphones · Slow march","ヘッドホン · 進軍減速"]},{"id":11,"role":"shopkeeper","seconds":30,"cap":1,"icon":2,"labels":["앞치마 · 추가 보급","Apron · Extra supply","エプロン · 追加補給"]},{"id":12,"role":"scientist","seconds":22,"cap":2,"icon":9,"labels":["연구원 · 독성 완화","Scientist · Poison filter","研究員 · 毒軽減"]},{"id":14,"role":"explorer","seconds":28,"cap":1,"icon":15,"labels":["탐험가 · 좀비 밀어내기","Explorer · Push back","探検家 · ゾンビ押し戻し"]},{"id":17,"role":"mechanic","seconds":22,"cap":2,"icon":5,"labels":["정비공 · 안정적인 반사","Mechanic · Steadier bounce","整備士 · 安定した反射"]}];
 const citizenProfessionStates=CITIZEN_PROFESSION_RULES.map(rule=>({rule,charge:0,uses:0}));
 let citizenProfessionCue=null,citizenRoleCues=[],citizenDriveRate=1,citizenTempoRate=1,citizenRoleAuto=0;
 const citizenRoleArt=[null,null];
@@ -6659,7 +6659,7 @@ function drawCitizenProfessionCue(){
  for(const q of citizenRoleCues){
   const n=q.rule.icon,atlas=n>=14?1:0,i=n>=14?n-14:n,cols=atlas?5:7,im=citizenRoleArt[atlas];
   if(!im?.complete||!im.naturalWidth||q.life<=0)continue;
-  const sz=19+4*Math.min(1,q.life/.3),x=clamp(q.actor.x,13,W-13),y=H-25-2*Math.sin(q.life*8);
+  const sz=23+4*Math.min(1,q.life/.3),x=clamp(q.actor.x,15,W-15),y=H-23-3*Math.sin(q.life*8);
   g.save();g.globalAlpha=Math.min(1,q.life/.20);g.fillStyle='rgba(12,22,30,.8)';g.fillRect(x-sz/2-2,y-sz/2-2,sz+4,sz+4);
   g.drawImage(im,(i%cols)*128,Math.floor(i/cols)*128,128,128,x-sz/2,y-sz/2,sz,sz);
   g.restore();
@@ -7591,15 +7591,15 @@ function drawBossTrashShots(){
  }
  if(spitBloomDraws.length)captureBloom(drawSpitBloom);
 }
-function updateCrowd(dt){updateBubbles(dt);if(typeof updateCitizenProfessions==='function')updateCitizenProfessions(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,1.4375);globalThis.ZZAudioCue?.('trashHit',j.tx,.82);const citizenCrit=Math.random()<growth('citizenCrit')*.03+(typeof endlessSkillRank==='function'?endlessSkillRank('citizenCrit'):0)*.02;
+function updateCrowd(dt){updateBubbles(dt);if(typeof updateCitizenProfessions==='function')updateCitizenProfessions(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,j.professionBonus>0?1.82:1.4375);globalThis.ZZAudioCue?.('trashHit',j.tx,j.professionBonus>0?.97:.82);const citizenCrit=Math.random()<growth('citizenCrit')*.03+(typeof endlessSkillRank==='function'?endlessSkillRank('citizenCrit'):0)*.02;
  const citizenDamage=(.25+growth('citizenPower')*.05+(typeof endlessSkillRank==='function'?endlessSkillRank('citizenPower'):0)*.04)*(citizenCrit?3:1)+(j.professionBonus||0);
  damage(j.target,citizenDamage,true);
  if(citizenCrit){effect(j.tx,j.ty,'#fff5ad',31);burst(j.tx,j.ty,'#ffe899',7);sfx('hit');feedback('critical')}else feedback('junkHit');
  if(j.target.hp>0&&!(j.target.trashStopUntil>clock)){
   j.target.trashStopUntil=clock+.08;
-  j.target.hitHold=Math.max(j.target.hitHold||0,.08);
+  j.target.hitHold=Math.max(j.target.hitHold||0,j.professionBonus>0?.14:.08);
  }
- if(mode!=='playing')return}else{queueContact(trashContactFX,j.tx,j.ty,0,1,'ground','world');globalThis.ZZAudioCue?.('trashBreak',j.tx,.71);feedback('junkGround')}}else i++}if(balls[0]?.held||!foes.length)return;crowdTimer-=dt;if(crowdTimer<=0){crowdTimer=3.5+Math.random()*2;const alive=citizens.filter(p=>p.alive);if(!alive.length)return;let citizen=alive[Math.floor(Math.random()*alive.length)],target=foes[Math.floor(Math.random()*foes.length)];const profession=typeof citizenProfessionThrow==='function'?citizenProfessionThrow():null;if(profession){citizen=profession.actor;target=profession.target}junk.push({sx:citizen.x,sy:citizen.y-15,tx:target.x+target.w/2,ty:target.y+target.h/2,target,t:0,duration:1.4,kind:nextThrowableKind(),professionBonus:profession?.bonus||0});citizen.supportTime=.62;cheerTime=1.4;globalThis.ZZAudioCue?.('trashThrow',citizen.x,.74)}}
+ if(mode!=='playing')return}else{queueContact(trashContactFX,j.tx,j.ty,0,1,'ground','world');globalThis.ZZAudioCue?.('trashBreak',j.tx,.71);feedback('junkGround')}}else i++}if(balls[0]?.held||!foes.length)return;crowdTimer-=dt;if(crowdTimer<=0){crowdTimer=3.5+Math.random()*2;const alive=citizens.filter(p=>p.alive);if(!alive.length)return;let citizen=alive[Math.floor(Math.random()*alive.length)],target=foes[Math.floor(Math.random()*foes.length)];const profession=typeof citizenProfessionThrow==='function'?citizenProfessionThrow():null;if(profession){citizen=profession.actor;target=profession.target}junk.push({sx:citizen.x,sy:citizen.y-15,tx:target.x+target.w/2,ty:target.y+target.h/2,target,t:0,duration:1.4,kind:nextThrowableKind(),professionBonus:profession?.bonus||0});citizen.professionThrowDuration=profession?.bonus ? .88 : .62;citizen.supportTime=citizen.professionThrowDuration;cheerTime=1.4;globalThis.ZZAudioCue?.('trashThrow',citizen.x,profession?.bonus ? .96 : .74)}}
 // 8 distinct approved citizens × 4 frames each. Two separate alpha PNG
 // atlases share a fixed 128×128 cell grid: cheer vs counterattack/sacrifice.
 // Keep the old procedural artwork only as a non-blocking loading fallback.
@@ -7607,7 +7607,7 @@ function citizenSpriteFrame(p,cheering){
  const next=window.ZZCitizenCast18;
  if(next?.sheets?.[p.identity]){
   const row=!p.alive&&p.dying>0?2:((p.shooting||0)>0||(p.supportTime||0)>0)?1:0;
-  const progress=row===2?1-p.dying/.8:row===1?((p.shooting||0)>0?1-p.shooting/1.15:1-p.supportTime/.62):0;
+  const progress=row===2?1-p.dying/.8:row===1?((p.shooting||0)>0?1-p.shooting/1.15:1-p.supportTime/(p.professionThrowDuration||.62)):0;
   const frame=row===0?Math.floor((clock*5.6+p.phase)%8):Math.max(0,Math.min(7,Math.floor(progress*8)));
   return {atlas:next.sheets[p.identity],frame,row,cell:next.cell,individual:true};
  }
@@ -7682,7 +7682,7 @@ function drawHordeBackRow(scale){
   g.restore();
  }
 }
-function drawCrowd(){rect(20,H-51,410,4,'#7189a2');rect(20,H-47,410,3,'#182d40');const scale=citizenArtScale();if(scale<1)drawHordeBackRow(scale);for(const p of citizens){if(!p.alive&&p.dying<=0)continue;g.save();drawHardGroundShadow(p.x,p.y+21,25*scale,6*scale,true,.28);drawTrashContact(p);scaleCitizenArt(p,scale);if(p.returning>0){const t=1-p.returning/1.1;g.globalAlpha=Math.min(1,t*5);if(fxEnabled){g.strokeStyle='#91f4d0';g.lineWidth=3;g.beginPath();g.ellipse(p.x,p.y+12,12+t*24,5+t*8,0,0,Math.PI*2);g.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2+t*4;rect(p.x+Math.cos(a)*25,p.y-15+Math.sin(a)*23,4,4,'#ffed9b')}}g.translate(0,-Math.sin(t*Math.PI)*22)}if(!p.alive&&!window.ZZCitizenCast18?.ready){const t=1-p.dying/.8;g.globalAlpha=Math.min(1,p.dying/.35);g.translate(p.x,p.y);g.rotate(Math.sin(t*13)*.22);g.scale(1+t*.15,1-t*.15);g.translate(-p.x,-p.y-30*Math.sin(t*Math.PI/2))}let cheer=mode==='clearing'||cheerTime>0||Math.sin(clock*1.5+p.phase)>.82,bob=cheer?Math.abs(Math.sin(clock*7+p.phase))*3:0,x=p.x,y=p.y-bob;if(drawCitizenBitmap(p,x,y,cheer)){g.restore();continue}drawCitizenFallback(p,x,y,cheer);g.restore()}}
+function drawCrowd(){rect(20,H-51,410,4,'#7189a2');rect(20,H-47,410,3,'#182d40');const scale=citizenArtScale();if(scale<1)drawHordeBackRow(scale);for(const p of citizens){if(!p.alive&&p.dying<=0)continue;g.save();drawHardGroundShadow(p.x,p.y+21,25*scale,6*scale,true,.28);drawTrashContact(p);scaleCitizenArt(p,scale);if(p.returning>0){const t=1-p.returning/1.1;g.globalAlpha=Math.min(1,t*5);if(fxEnabled){g.strokeStyle='#91f4d0';g.lineWidth=3;g.beginPath();g.ellipse(p.x,p.y+12,12+t*24,5+t*8,0,0,Math.PI*2);g.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2+t*4;rect(p.x+Math.cos(a)*25,p.y-15+Math.sin(a)*23,4,4,'#ffed9b')}}g.translate(0,-Math.sin(t*Math.PI)*22)}if(!p.alive&&!window.ZZCitizenCast18?.ready){const t=1-p.dying/.8;g.globalAlpha=Math.min(1,p.dying/.35);g.translate(p.x,p.y);g.rotate(Math.sin(t*13)*.22);g.scale(1+t*.15,1-t*.15);g.translate(-p.x,-p.y-30*Math.sin(t*Math.PI/2))}let cheer=mode==='clearing'||cheerTime>0||Math.sin(clock*1.5+p.phase)>.82,bob=(cheer?Math.abs(Math.sin(clock*7+p.phase))*3:0)+(p.professionThrowDuration>.62&&p.supportTime>0?Math.sin(Math.PI*clamp(1-p.supportTime/p.professionThrowDuration,0,1))*6:0),x=p.x,y=p.y-bob;if(drawCitizenBitmap(p,x,y,cheer)){g.restore();continue}drawCitizenFallback(p,x,y,cheer);g.restore()}}
 // Citizen support uses its own projectiles; tennis ball physics stays unchanged.
 // V151: each support rocket rolls one actual radius at launch.
 // 48..88px replaces the former fixed 120px blast. The same value drives
@@ -7841,7 +7841,16 @@ function drawJunk(){for(const j of junk){
  const t=clamp(j.t/j.duration,0,1),
   x=j.sx+(j.tx-j.sx)*t,
   y=j.sy+(j.ty-j.sy)*t+36*(1-(typeof citizenArtScale==='function'?citizenArtScale():1))*(1-t)-Math.sin(Math.PI*t)*85;
- drawThrowable(j.kind,x,y,24+4*Math.sin(Math.PI*t),t*8);
+ // The professional toss is the same physical projectile and arc. A larger
+ // bitmap and two short, preloaded bitmap afterimages convey greater weight;
+ // no new particles, gradient allocations, collision changes or vector lines.
+ if(j.professionBonus>0){
+  const size=31+4*Math.sin(Math.PI*t),spacing=.055;
+  g.save();for(let n=2;n>=1;n--){const s=Math.max(0,t-spacing*n);if(s===t)continue;
+   const px=j.sx+(j.tx-j.sx)*s,py=j.sy+(j.ty-j.sy)*s+36*(1-(typeof citizenArtScale==='function'?citizenArtScale():1))*(1-s)-Math.sin(Math.PI*s)*85;
+   g.globalAlpha=n===2?.15:.32;drawThrowable(j.kind,px,py,size*(1-n*.09),s*8);
+  }g.restore();drawThrowable(j.kind,x,y,size,t*8);
+ }else drawThrowable(j.kind,x,y,24+4*Math.sin(Math.PI*t),t*8);
 }}
 function drawStageIntro(){
  const scene=mode==='paused'?resumeMode:mode;

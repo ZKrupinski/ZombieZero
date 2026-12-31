@@ -58,7 +58,7 @@ vm.runInContext(source+`
  const front=foes.reduce((a,z)=>a.y+a.h>=z.y+z.h?a:z);front.hp=front.max=10;
  updateCrowd(.001);
  assert.equal(junk.length,1);assert.equal(junk[0].sx,citizens[16].x);assert.equal(junk[0].target,front);
- assert.equal(junk[0].professionBonus,.75);assert.equal(police.uses,1);
+ assert.equal(junk[0].professionBonus,.75);assert.equal(police.uses,1);assert.equal(citizens[16].supportTime,.88);assert.equal(junk[0].duration,1.4);
  const before=front.hp;updateCrowd(1.41);assert.equal(front.hp,before-1);
  // Ordinary throws still run without the role, bonus and projectile count unchanged.
  citizens[16].alive=false;crowdTimer=0;junk=[];police.charge=14;updateCrowd(.001);
