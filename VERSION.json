@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Citizen professions: survival-dependent cover, detox, revival and enhanced toss in non-soccer modes.",
+  "status": "ENDLESS run-only stage reward cards instead of random equipment; preserves citizen profession support and all other modes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v762",
+  "release_version": "v763",
   "release_date": "2027-01-01"
 }

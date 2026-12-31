@@ -128,6 +128,17 @@ def next_stage_fixture(page, expected, ordinal=2):
     while time.monotonic()<deadline:
         state=page.evaluate(STATE)
         if state["wave"]==target and state["mode"]=="playing":break
+        # Endless now requires the player's run-only card selection before
+        # starting the next-stage asset loader. Preserve the original trace
+        # assertions and verify the modal did not hide the last death.
+        if expected=="endless" and page.locator("#endless-growth-dialog").is_visible():
+            choice=page.evaluate("""()=>({wave,prior:window.__zzClearTrace.prior,
+              deaths:enemyDeaths.length,prep:window.__zzClearTrace.prep,
+              levels:ZZEndlessGrowth.snapshot().levels})""")
+            assert choice["wave"]==choice["prior"] and choice["deaths"]==0 and not choice["prep"],choice
+            assert sum(choice["levels"].values())==0,choice
+            page.locator("#endless-growth-dialog button").first.click(timeout=10000)
+            page.evaluate("window.__zzClearTrace.growthPicked=ZZEndlessGrowth.snapshot().lastChoiceWave")
         if state["mode"]=="stageComic":
             page.evaluate("""()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}""")
         if state["mode"]=="building" and page.locator("#fortress-ready").is_visible() and page.locator("#fortress-ready").is_enabled():
@@ -137,6 +148,8 @@ def next_stage_fixture(page, expected, ordinal=2):
     trace=page.evaluate("window.__zzClearTraceRestore()")
     page.unroute(image_glob,delay_arena)
     assert trace["banner"] and trace["prep"] and trace["commit"],trace
+    if expected=="endless":
+        assert trace.get("growthPicked")==trace["prior"]-50,trace
     assert trace["banner"]["hits"]>trace["beforeHits"],trace
     assert trace["started"]<trace["banner"]["at"]<trace["prep"]["at"]<trace["commit"]["at"],trace
     assert trace["prep"]["mode"]=="stageLoading" and trace["prep"]["shown"] and trace["prep"]["visible"] and trace["prep"]["deaths"]==0,trace
