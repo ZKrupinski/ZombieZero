@@ -1,0 +1,38 @@
+name: 24-driver expansion actual game QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/hero-expansion-v759.js'
+      - 'dist/assets/ip/hero-expansion-v759/**'
+      - 'dist/game.js'
+      - 'tests/hero-expansion-v759*'
+      - '.github/workflows/hero-expansion-v759.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node tests/hero-expansion-v759.test.cjs
+      - run: node tools/rebuild-throwables-atlas-v237.cjs
+      - run: node tools/polish-throwables-atlas-v238.cjs
+      - run: python -m pip install playwright Pillow
+      - run: python tools/pack-contact-atlas-v457.py
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/hero-expansion-v759-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hero-v759-actual-game-proof
+          path: hero-v759-qa/
+          if-no-files-found: warn

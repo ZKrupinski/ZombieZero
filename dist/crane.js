@@ -23,7 +23,7 @@ window.ZZCrane=(()=>{
  ];
  const isZombie=id=>ZOMBIES.some(z=>z.id===id),availableZombies=()=>ZOMBIES.filter(z=>geometry.has(z.id));
  const zombieNuts=id=>!isZombie(id)?0:/^z_(big_zombie|trash_can|water_jug|large_trash)$/.test(id)?5:/^z_(trash-bag|volume-bag|water-bottle)$/.test(id)?3:1;
- const tier=id=>tiers[id]??(isZombie(id)?0:2),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copy=x=>JSON.parse(JSON.stringify(x));
+ const tier=id=>tiers[id]??window.ZZHeroExpansion?.get(id)?.tier??(isZombie(id)?0:2),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copy=x=>JSON.parse(JSON.stringify(x));
  // 1 logical pixel per sample. The exact rendered alpha mask (including holes)
  // is the source of all contacts; there are no authored circle/box doll shapes.
  const MASK=96,ART=84,HALF=MASK/2,geometry=new Map();
@@ -528,21 +528,30 @@ window.ZZCrane=(()=>{
  // Only actual normal-campaign clears count; other modes never unlock rarity.
  function stockPolicy(d,roster){
   const ids=roster.map(h=>h.id),common=ids.filter(id=>tier(id)===0);
-  const cap=rarityCap(d),commonComplete=common.every(id=>owned(d,id));
+  const expansion=window.ZZHeroExpansion,hasExpansion=ids.some(id=>expansion?.get(id));
+  const cap=rarityCap(d),commonComplete=common.filter(id=>!hasExpansion||!expansion?.get(id)).every(id=>owned(d,id));
   let grade=0,featured=null;
   if(cap&&commonComplete){
    for(let n=1;n<=cap;n++){
-    const group=ids.filter(id=>tier(id)===n),next=group.find(id=>!owned(d,id));
+    const group=ids.filter(id=>tier(id)===n&&(!hasExpansion||!expansion.get(id))),next=group.find(id=>!owned(d,id));
     grade=n;if(next){featured=next;break;}
    }
   }
-  const eligibleHeroes=ids.filter(id=>tier(id)===0||(tier(id)<=grade&&owned(d,id))||id===featured);
+  const expansionGrade=commonComplete?cap:0;
+  if(hasExpansion&&!featured){
+   // Guarantee the original early collection first, then rotate new unlocked
+   // identities so 24 additions never require completing an enormous tier.
+   const first=common.find(id=>!expansion.get(id)&&!owned(d,id));
+   const choices=ids.filter(id=>expansion.get(id)&&tier(id)<=expansionGrade&&!owned(d,id));
+   featured=first||choices[0]||null;
+  }
+  const eligibleHeroes=ids.filter(id=>tier(id)===0||(tier(id)<=grade&&owned(d,id))||id===featured||(hasExpansion&&expansion.get(id)&&tier(id)<=expansionGrade));
   const eligibleZombies=availableZombies().map(z=>z.id).filter(id=>stockTier(id)<=grade);
   const heroes=eligibleHeroes.filter(id=>remainingStock(d,id)>0);
   const zombies=eligibleZombies.filter(id=>remainingStock(d,id)>0);
   const returning=[...eligibleHeroes,...eligibleZombies].filter(id=>id!==featured&&remainingStock(d,id)===0);
   const remaining=Object.fromEntries([...heroes,...zombies].filter(id=>Number.isFinite(catchLimit(id))).map(id=>[id,remainingStock(d,id)]));
-  const preview=ids.find(id=>tier(id)===grade+1&&!owned(d,id))||null;
+  const preview=ids.find(id=>tier(id)===grade+1&&!owned(d,id)&&!eligibleHeroes.includes(id))||null;
   const api=window.ZZNewEnemySprites,stage=Math.floor(Number(d?.best?.campaign)||0);
   const eligible=api&&grade>=1?[...api.eligibleElites(stage,'campaign'),...(grade>=2?api.eligibleBosses(stage,'campaign'):[])]:[];
   const looks=[...new Set([...geometry.keys()].map(k=>k.match(/@([EB][0-9]{2})$/)?.[1]).filter(m=>eligible.includes(m)))];
@@ -563,7 +572,11 @@ window.ZZCrane=(()=>{
  const needsPreviewRefresh=(board,d,roster)=>previewOutOfDate(board?.bodies||[],stockPolicy(d,roster));
  function needsStockRefresh(board,d,roster){
   const policy=stockPolicy(d,roster),bodies=board?.bodies||[];
-  return !stockAllowed(board,policy)||!!(policy.featured&&!bodies.some(v=>!v.preview&&v.id===policy.featured))||previewOutOfDate(bodies,policy);
+  // Newly introduced featured stock is guaranteed on a fresh/refilled board.
+  // Do not repack an existing valid cabinet merely to introduce it: an
+  // original saved prize may already be falling through the chute.
+  const ex=window.ZZHeroExpansion,expansionFeatured=!!(policy.featured&&roster.some(h=>ex?.get(h.id))&&(ex.get(policy.featured)||tier(policy.featured)===0));
+  return !stockAllowed(board,policy)||!!(policy.featured&&!expansionFeatured&&!bodies.some(v=>!v.preview&&v.id===policy.featured))||previewOutOfDate(bodies,policy);
  }
  function resetCommand(d,roster,x=43){
   const policy=stockPolicy(d,roster);

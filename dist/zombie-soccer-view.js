@@ -28,6 +28,7 @@ const heroArt={
  zero:['zero-idle-v509.webp','zero-attack-v509.webp'],riot:['riot-idle-v511.webp','riot-attack-v511.webp'],
  yuki:['yuki-idle-v513.webp','yuki-attack-v513.webp'],peach:['peach-idle-v516.webp','peach-attack-v516.webp']
 };
+for(const id of window.ZZHeroExpansion?.ids??[])heroArt[id]=['hero-expansion-v759/'+id+'-poses.webp'];
 let linked=null;
 try{if(params.get('from')==='main')linked=JSON.parse(sessionStorage.getItem('zz-soccer-v654')||'null');}catch{}
 const cast=Array.isArray(linked?.roster)?linked.roster.filter(h=>h&&Object.hasOwn(heroArt,h.id)):fallback;
@@ -171,7 +172,8 @@ const sheets=new Map();
 function keeperSheets(id){
  const spec=heroArt[id]||heroArt.ace;
  if(!sheets.has(id)){
-  if(typeof spec[0]==='number'){
+  if(window.ZZHeroExpansion?.get(id)){const im=art('assets/ip/'+spec[0]);sheets.set(id,[im,im,2]);}
+  else if(typeof spec[0]==='number'){
    // A single lossless sheet holds this keeper’s original frames, idle above swing.
    const im=art('assets/ip/soccer-keeper-'+(heroArt[id]?id:'ace')+'-v689.webp');
    sheets.set(id,[im,im,0]);
@@ -737,8 +739,10 @@ function actor(p,keeper,t,pose=null){
   const frame=busy?Math.max(0,Math.min(7,Math.floor((1-p.hit/p.hitSpan)*8))):Math.floor(t*7+p.team*3)%8;
   if(sharpImage(im)){
    if(p.team)g.scale(-1,1);
-   const sx=(row>=0?frame:frame%4)*192,sy=(row>=0?(busy?1:0):Math.floor(frame/4))*192;
-   const [w,h,base]=(keeperPose[id]||keeperPose.ace)[busy?1:0][frame];
+   const ex=window.ZZHeroExpansion?.get(id);
+   const exFrame=ex?window.ZZHeroExpansion.frame(busy,frame/8):0;
+   const sx=(ex?exFrame:row>=0?frame:frame%4)*192,sy=ex?0:(row>=0?(busy?1:0):Math.floor(frame/4))*192;
+   const [w,h,base]=ex?[ex.geometry.keeperGeom[0],ex.geometry.keeperGeom[1],ex.geometry.foot]:(keeperPose[id]||keeperPose.ace)[busy?1:0][frame];
    const n=p.faceScale??Math.min(S.KEEPER_HEIGHT*p.artScale/h,p.widthCap/w);
    const draw=192*n,origin=(p.team?S.AWAY_ANCHOR:0)-base*n;
    g.drawImage(im,sx,sy,192,192,-draw/2,origin,draw,draw);

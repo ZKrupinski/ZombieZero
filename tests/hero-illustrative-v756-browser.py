@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     # Use the authentic fresh save including all six part levels and driver
     # loadouts; grant ownership only in this disposable browser fixture.
     p.evaluate("""ids=>{const d=ZZProgression.garage();d.craneOwned=ids.slice();Object.assign(d.best,{campaign:3,mini:3,fortress:3,endless:3});renderHeroes();}""",IDS)
-    p.wait_for_function("HEROES.every((h,i)=>canUseHero(i))")
+    p.wait_for_function("HEROES.slice(0,11).every((h,i)=>canUseHero(i))")
     menu=p.evaluate("""async()=>{const im=new Image();im.src='assets/ui/garage-v621/portraits-v757.webp?v=757';await im.decode();
     const sample=document.querySelector('#heroes [data-reel-offset="0"] .zz-face-portrait');if(!sample)throw Error('No actual new portrait');
     return {image:[im.naturalWidth,im.naturalHeight],style:getComputedStyle(sample).backgroundImage,owned:HEROES.filter((h,i)=>canUseHero(i)).map(h=>h.id),width:sample.getBoundingClientRect().width,ratio:sample.getBoundingClientRect().height/sample.getBoundingClientRect().width};}""")

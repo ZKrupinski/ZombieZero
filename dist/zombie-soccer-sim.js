@@ -1,8 +1,8 @@
 /* Zombie Soccer arcade. No DOM or wall clock: seed + fixed tick +
    two independent keeper commands reproduce the same match. */
 (function(root,factory){
- const api=factory(typeof module==='object'&&module.exports?require('./hero-play-profiles.js'):root.ZZHeroPlay,typeof module==='object'&&module.exports?require('./ball-pair-physics.js'):root.ZZBallPairs);if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
-})(globalThis,function(HeroPlay,BallPairs){
+ const api=factory(typeof module==='object'&&module.exports?require('./hero-play-profiles.js'):root.ZZHeroPlay,typeof module==='object'&&module.exports?require('./ball-pair-physics.js'):root.ZZBallPairs,typeof module==='object'&&module.exports?require('./hero-expansion-v759.js'):root.ZZHeroExpansion);if(typeof module==='object'&&module.exports)module.exports=api;else root.ZZSoccer=api;
+})(globalThis,function(HeroPlay,BallPairs,expansion){
 'use strict';
 const W=480,H=760,X0=37,X1=443,Y0=58,Y1=702,CX=240,CY=380,G0=135,G1=345,DT=1/60,BALL_R=14,MAX_BALLS=6;
 // Each club keeps two backs, two wide midfielders and one striker.
@@ -13,7 +13,7 @@ const SKILL_SECONDS={fire:8,pierce:8,power:9,dual:8,triple:7};
 const SUPPLY_SPEED=162,SUPPLY_COOLDOWN=300,CATCH_DEPTH=13;
 const KEEPER_HEIGHT=94,AWAY_ANCHOR=22;
 const KEEPER_WIDTH={"ace":82.18,"ruby":83.13,"liam":80.26,"mechanic":83.68,"scarlet":85.8,"luna":87.44,"bunny":75.43,"zero":99.6,"riot":81.96,"yuki":94.0,"peach":67.06};
-const keeperWidth=id=>KEEPER_WIDTH[id]??KEEPER_WIDTH.ace;
+const keeperWidth=id=>KEEPER_WIDTH[id]??expansion?.get(id)?.geometry.keeperWidth??KEEPER_WIDTH.ace;
 // Face-normalized fixed sprite scale across the whole match, constrained
 // by the original player width cap and every authored attack/idle cel.
 const KEEPER_FACE_GEOM=Object.freeze({
@@ -22,7 +22,7 @@ const KEEPER_FACE_GEOM=Object.freeze({
  riot:[150,176,171],yuki:[158,172,172],peach:[132,174,171]
 });
 function keeperFaceFit(id,cap){
- const [w,h,ref]=KEEPER_FACE_GEOM[id]??KEEPER_FACE_GEOM.ace;
+ const [w,h,ref]=KEEPER_FACE_GEOM[id]??expansion?.get(id)?.geometry.keeperGeom??KEEPER_FACE_GEOM.ace;
  return {limit:Math.min(KEEPER_HEIGHT/h,cap/w)*(HeroPlay.faceWidth?.(id)??42),ref};
 }
 
@@ -218,7 +218,7 @@ function make(seed=492324,seconds=MATCH_SECONDS,heroes=[{id:'ace'},{id:'liam',sp
   const width=keeperWidth(h.id),widthCap=team?Math.min(width,s.keep[0].widthCap):width;
   const faceScale=faceTarget/(HeroPlay.faceWidth?.(h.id)??42);
   const artScale=faceScale*keeperFaceFit(h.id,widthCap).ref/KEEPER_HEIGHT;
-  const bands=KEEPER_BANDS[h.id]??KEEPER_BANDS.ace;
+  const bands=KEEPER_BANDS[h.id]??expansion?.get(h.id)?.geometry.keeperBands??KEEPER_BANDS.ace;
   const left=Math.min(widthCap*.5,-Math.min(...bands.map(b=>b[0]))*h.coverage*artScale);
   const right=Math.min(widthCap*.5,Math.max(...bands.map(b=>b[1]))*h.coverage*artScale);
   const guardLeft=team?Math.min(right,s.keep[0].guardRight):left;
@@ -359,7 +359,7 @@ function sweptActor(q,b,px,py,keeper,radius=BALL_R){
  const sx=q.prevX??q.x,sy=keeper?q.y:q.prevY??q.y;
  const x=px-sx,y=py-sy,ux=b.x-q.x,uy=b.y-q.y;
  const flip=keeper&&q.team===1,anchor=flip?AWAY_ANCHOR:0,art=keeper?q.artScale:1;
- const bands=keeper?(KEEPER_BANDS[q.profile.id]??KEEPER_BANDS.ace):(ZOMBIE_BANDS[bodyKind(q)]??ZOMBIE_BANDS[0]);
+ const bands=keeper?(KEEPER_BANDS[q.profile.id]??expansion?.get(q.profile.id)?.geometry.keeperBands??KEEPER_BANDS.ace):(ZOMBIE_BANDS[bodyKind(q)]??ZOMBIE_BANDS[0]);
  const yy=keeper?KEEPER_Y:(ZOMBIE_ROWS[bodyKind(q)]??ZOMBIE_ROWS[0]),k=keeper?q.profile.coverage:1;
  const max=keeper?56:modelId(q)?Math.max(...bands.flatMap(([l,r])=>[Math.abs(l),Math.abs(r)])):q.boss!=null?30:22;
  if(Math.min(x,ux)>max+radius||Math.max(x,ux)<-max-radius||

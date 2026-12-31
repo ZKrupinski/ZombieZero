@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "renewal v758; exact-identity enemy visibility fallback and packed cel validation",
+  "status": "24 approved collectible drivers with individual ball art and handling profiles; append-only roster expansion",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v758",
+  "release_version": "v759",
   "release_date": "2026-12-31"
 }

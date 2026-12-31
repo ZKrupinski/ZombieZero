@@ -11,6 +11,7 @@
  const cells=['ace','ruby','liam','mechanic','scarlet','luna','bunny','zero','riot','yuki','peach'];
  function portraitOf(id){
   const cell=cells.indexOf(id);
+  const expanded=window.ZZHeroExpansion?.get(id);if(expanded)return '<i class="arc-driver" aria-hidden="true" style="background-image:url('+window.ZZHeroExpansion.path(id)+'-portrait.webp);background-size:contain;background-position:center;background-repeat:no-repeat"></i>';
   return cell<0?art('drivers'):'<i class="arc-driver" aria-hidden="true" style="background-position:'+cell%4*100/3+'% '+Math.floor(cell/4)*50+'%"></i>';
  }
  const launch=document.createElement('button'),summary=document.createElement('button');
