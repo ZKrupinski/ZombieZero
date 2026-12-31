@@ -1,0 +1,31 @@
+/* ENDLESS only. Existing approved game art, compact three-choice reward panel. */
+#endless-growth-dialog{
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:clamp(12px,4vw,18px);
+ width:min(370px,calc(100vw - 28px));max-width:min(370px,calc(100vw - 28px));max-height:calc(100dvh - 20px);
+ border:2px solid #b3dc85;border-radius:15px;background:linear-gradient(145deg,#263d46,#162229 50%,#14212d);
+ color:#eafbe4;text-align:center;box-shadow:0 6px 0 #111c22,0 20px 45px #000a,inset 0 0 24px #75cb9b1a;
+ overflow-y:auto;overflow-x:hidden;font:700 14px/1.25 Arial,sans-serif;animation:eg-appear .18s ease-out;
+}
+#endless-growth-dialog::backdrop{background:#06101ad9}
+@keyframes eg-appear{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#endless-growth-dialog{animation:none}}
+#endless-growth-dialog .eg-clear{font:400 clamp(9px,2.65vw,12px)/1.35 "Press Start 2P",monospace;color:#c1fc94;text-shadow:0 2px #111f1f;letter-spacing:.02em}
+#endless-growth-dialog h2{font:900 clamp(20px,5.7vw,26px)/1.12 Arial,sans-serif;margin:8px 0 0;color:#fff;letter-spacing:0;text-shadow:0 2px #111f1f}
+#endless-growth-dialog .eg-info{font:700 12px/1.25 Arial,sans-serif;margin:5px 0 14px;color:#c3d3bd}
+#endless-growth-dialog .eg-options{display:grid;gap:8px}
+#endless-growth-dialog .eg-card{
+ box-sizing:border-box;display:grid;grid-template-columns:52px minmax(0,1fr) 14px;gap:10px;align-items:center;
+ width:100%;min-width:0;min-height:76px;padding:8px;margin:0;border:1px solid var(--eg-color);
+ border-radius:10px;background:linear-gradient(110deg,#263e46,#192a36 70%);box-shadow:inset 3px 0 var(--eg-color),0 3px #0b161d;
+ color:#eef9ee;text-align:left;cursor:pointer;touch-action:manipulation;
+}
+#endless-growth-dialog .eg-card:focus-visible,#endless-growth-dialog .eg-card:hover{outline:2px solid #fff;outline-offset:1px;background:#314754}
+#endless-growth-dialog .eg-card:active{transform:translateY(2px);box-shadow:inset 3px 0 var(--eg-color)}
+#endless-growth-dialog .eg-icon{display:block;width:52px;height:52px;background-repeat:no-repeat}
+#endless-growth-dialog .eg-passive{background-image:url('assets/ui/passive-icons-v203.webp');background-size:700% 200%}
+#endless-growth-dialog .eg-heart{background-image:url('assets/ip/heart-voxel-v40.png');background-position:center;background-size:contain}
+#endless-growth-dialog .eg-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+#endless-growth-dialog .eg-copy strong{font:900 16px/1.12 Arial,sans-serif;overflow-wrap:anywhere;color:#fff}
+#endless-growth-dialog .eg-copy small{font:800 13px/1.15 Arial,sans-serif;color:var(--eg-color)}
+#endless-growth-dialog .eg-rank{font:700 11px/1.2 Arial,sans-serif;color:#bdd0d8}
+#endless-growth-dialog .eg-arrow{font:900 22px/1 Arial,sans-serif;color:var(--eg-color);justify-self:center}

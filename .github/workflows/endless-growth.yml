@@ -1,0 +1,42 @@
+name: Endless run growth actual game QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/endless-growth.js'
+      - 'dist/endless-growth.css'
+      - 'dist/game.js'
+      - 'tests/endless-growth*'
+      - '.github/workflows/endless-growth.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node tests/endless-growth.test.cjs
+      - run: node tools/rebuild-throwables-atlas-v237.cjs
+      - run: node tools/polish-throwables-atlas-v238.cjs
+      - run: python -m pip install playwright Pillow
+      - run: python tools/pack-contact-atlas-v457.py
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 4195 --directory dist >/tmp/endless-qa-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          sleep 1
+          python tests/endless-growth-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: endless-growth-actual-game-proof
+          path: endless-growth-qa/
+          if-no-files-found: warn

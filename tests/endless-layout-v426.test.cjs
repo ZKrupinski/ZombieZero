@@ -29,7 +29,6 @@ for(let i=0;i<60;i++)for(const wave of [1,2,3,4,5,6,7,8,9,10,14,15,25,100]){
 assert(layouts.size>=5,'opening position changes across runs');
 assert(f.setupEndless(100,[{x:0,y:0,w:450,h:450}],565)<=21,'crowded spawn never forces collisions');
 f.reset();assert.equal(f.getWallCount(),0);assert.equal(f.bounds().tile,22);
-assert(game.includes("runMode==='endless'&&wave>=51"));
-assert(game.includes("rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y)"));
-assert(game.includes('fortress.setupEndless(endlessWaveNumber(),foes,DEFENSE_Y)'));
+assert(game.includes('const hasEndlessStructures=()=>false;'));
+assert(!/fortress\??\.setupEndless/.test(game),'legacy generator retained only as a non-runtime helper');
 console.log('PASS V426: intro from wave 1, five staggered types, randomized middle-third layout, open boss corridor, mixed sizes and contiguous small clusters, no overlaps.');

@@ -102,7 +102,7 @@ const gearBonus=id=>window.ZZGarage?.bonus(id)||0;
 const garageCombat=()=>window.ZZGarage?.combatStats?.()||{attack:0,guard:0,resist:0};
 function racketReach(ballRadius){
  const h=hero(),bonus=growth('sweetSpot')*2+(window.ZZGarage?.combatStats?.()?.guard||0)+(window.ZZGarage?.masteryDefense?.()||0);
- return (window.ZZHeroPlay?.reach(h.paddle,h.id,bonus)??(h.paddle+bonus))*(heroHordeArtScale()<1?.84:1)+ballRadius/2;
+ return (window.ZZHeroPlay?.reach(h.paddle,h.id,bonus)??(h.paddle+bonus))*(heroHordeArtScale()<1?.84:1)+ballRadius/2+(typeof endlessRunBonus==='function'?endlessRunBonus('guard'):0);
 }
 function heroRacketY(){const scale=heroCombinedArtScale();return scale===1?PY:heroHordePivotY()+(PY-heroHordePivotY())*scale;}
 let filterReady=0;
@@ -134,7 +134,9 @@ function survivalClock(seconds){
 const hero=()=>HEROES[selectedHero];
 // Equipped module heart bonuses raise the real maximum for starting and
 // five-wave recovery; never mutate the original character base stats.
-const maxHeroLives=()=>hero().lives+Math.max(0,garageCombat().lives||0);
+// Run-only multipliers never mutate garage or hero records.
+const endlessRunBonus=id=>typeof runMode!=='undefined'&&runMode==='endless'?(window.ZZEndlessGrowth?.bonus(id)||0):0;
+const maxHeroLives=()=>hero().lives+Math.max(0,garageCombat().lives||0)+endlessRunBonus('life');
 const growth=id=>window.ZZProgression?.level?.(id)||0;
 // V60 approved 192px idle atlas -> 108px game artwork, top-left = (car-54, PY-59).
 // Tennis racket face (58,76), pink bat tip (54,75), hammer head (141,75).
@@ -1116,7 +1118,8 @@ let runMode='campaign',endlessUnlocked=false,lastStandUsed=false,resistFlash=0,f
 const MINI_HORDE_SCALE=.5,MINI_HORDE_COLUMNS=18;
 const isFortress=()=>runMode==='fortress';
 const fortress=window.ZZFortress;
-const hasEndlessStructures=()=>runMode==='endless'&&wave>=51;
+// ENDLESS no longer places structures; keep the shared collision gates inert.
+const hasEndlessStructures=()=>false;
 const isMiniHorde=()=>runMode==='mini'||isFortress();
 // Scale raw zombie displacement to its body size in MINI/BARRICADE modes.
 // Spawn-row and column pitches are already half-size; never scale those twice.
@@ -1578,7 +1581,7 @@ function prepareStageEffects(plan){
   }
   // Allocate the one reusable ice silhouette before device contact (only
   // modes where fortress structures can freeze actors).
-  if(active()&&(plan.gameMode==='fortress'||plan.gameMode==='endless')){
+  if(active()&&plan.gameMode==='fortress'){
    const size=2*Math.ceil((plan.boss>=0?124:44)*3+24);
    frozenSpriteCanvas??=document.createElement('canvas');
    if(frozenSpriteCanvas.width<size||frozenSpriteCanvas.height<size)frozenSpriteCanvas.width=frozenSpriteCanvas.height=size;
@@ -3143,6 +3146,9 @@ function prepareStageIntro(){
 }
 function beginEndlessShift(){
  if(runMode!=='endless'||mode!=='playing')return;
+ // Roll the choices before the clear transaction so a future checkpoint can
+ // preserve them even if the app closes before the reward panel opens.
+ window.ZZEndlessGrowth?.offer(endlessWaveNumber(),Math.max(0,maxHeroLives()-lives));
  resetCitizenSpeech();
  const progression=window.ZZProgression;
  const wasSoccerLocked=progression?.modeUnlocked&&!progression.modeUnlocked('soccer');
@@ -3348,7 +3354,7 @@ function refillEndlessWave(){
  wave++;setStageBackground();
  if((wave-1)%5===0)lives=Math.min(maxHeroLives(),lives+1);
  rack();
- if(fortress?.setupEndless)fortress.setupEndless(endlessWaveNumber(),foes,DEFENSE_Y);
+ fortress?.reset(); // No randomized structures in ENDLESS.
  for(const z of foes)z.arrivalTime=-z.row*.09-Math.random()*.06;
  waveInitialRegulars=foes.filter(z=>!z.boss).length;
  score+=500;hud();
@@ -3365,6 +3371,15 @@ function updateEndlessShift(dt){
  endlessShiftTime+=dt;
  if(!endlessShiftSpawned&&endlessShiftTime>=ENDLESS_SHIFT_SPAWN_AT){
   endlessShiftTime=ENDLESS_SHIFT_SPAWN_AT;
+  // The final death, unlock notice and clear beat have already completed.
+  // Do not prepare or award the next stage while the player chooses.
+  const growthChoice=window.ZZEndlessGrowth;
+  if(growthChoice?.showChoice(endlessWaveNumber(),Math.max(0,maxHeroLives()-lives),picked=>{
+   if(mode!=='endlessShift'||runMode!=='endless')return;
+   if(picked.id==='life'||picked.id==='recover')lives=Math.min(lives+1,maxHeroLives());
+   releaseInput();keys={};globalThis.ZZAudioCue?.('unlock',225,.8,true);hud();
+   window.ZZCheckpointAfterGrowth?.();
+  })){releaseInput();keys={};return;}
   beginNextStageLoading(true);return;
  }
  if(endlessShiftTime>=ENDLESS_SHIFT_SECONDS-1e-6){
@@ -3462,7 +3477,7 @@ function finishModeStart(selectedMode){
  waitingForStart=true;
  loader.finish().then(()=>{waitingForStart=false;startPrepared(selectedMode);if(!campaignComicSession)void window.ZZScreenFX?.reveal?.();}).catch(error=>{waitingForStart=false;loader.close();console.warn('Mode transition:',error);});
 }
-function startPrepared(selectedMode){nextStageLoad=null;window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();if(runMode==='endless')fortress?.setupEndless?.(endlessWaveNumber(),foes,DEFENSE_Y);resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
+function startPrepared(selectedMode){nextStageLoad=null;window.ZZEndlessGrowth?.reset();window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
 // Random signed upward launch angle on every serve; retain original ball speed.
 function backToSelection(){
  const covered=arguments[0]===true;
@@ -3480,7 +3495,7 @@ function backToSelection(){
    try{localStorage.setItem('zz-endless-best-seconds',String(bestEndlessSurvival))}catch{}
   }
  }
- releaseInput();keys={};fortress?.reset();mode='menu';runMode='campaign';resumeMode='playing';
+ releaseInput();keys={};fortress?.reset();window.ZZEndlessGrowth?.reset();mode='menu';runMode='campaign';resumeMode='playing';
  endlessRunStarted=false;endlessSurvival=0;endlessShiftTime=0;endlessShiftSpawned=false;
  bossTrashShots.length=0;
  $('pause-main-menu').hidden=true;
@@ -3539,7 +3554,7 @@ $('result-options')?.addEventListener?.('click',()=>{
  toggle.setAttribute('aria-expanded',String(expanded));
  if(expanded){window.ZZRefreshHeroReel?.();toggle.scrollIntoView?.({block:'nearest'});}
 });
-function pause(){if(stageUnlockDialog?.open)return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED',()=>zzTranslate('paused','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.'),'RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
+function pause(){if(stageUnlockDialog?.open||window.ZZEndlessGrowth?.isOpen())return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED',()=>zzTranslate('paused','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.'),'RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
 function end(reason,detail=null){
  if(mode==='over')return;
  bossTrashShots.length=0;
@@ -3602,8 +3617,9 @@ function syncMulti(fromHero=false){if(!balls.length||balls[0].held)return;const 
  }
  while(balls.length<n){const angles=[-1.1,...balls.map(b=>clamp(Math.atan2(b.vx,Math.abs(b.vy)),-1.1,1.1)),1.1].sort((a,b)=>a-b);let gap=0,a=0;for(let i=1;i<angles.length;i++)if(angles[i]-angles[i-1]>gap){gap=angles[i]-angles[i-1];a=(angles[i]+angles[i-1])/2}const sp=Math.max(350,typeof unboostedSplitSpeed==='function'?unboostedSplitSpeed(src,Math.hypot(src.vx,src.vy)):Math.hypot(src.vx,src.vy));const split=newBall(src.x,src.y,Math.sin(a)*sp,-Math.cos(a)*sp,false);split.cruiseFloor=(window.ZZHeroPlay?.serveSpeed(hero().id,BASE_BALL_CRUISE_SPEED,garageCombat().shot||0)??BASE_BALL_CRUISE_SPEED);balls.push(split)}if(balls.length>n){for(const b of balls.slice(n))retireBall(b);balls=balls.slice(0,n)}hud()}
 function activate(k,x=car,y=PY-24){
- active[k]=SKILLS[k].duration*hero().duration*(1+growth(k)*.06);
- if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06))}
+ const runDuration=1+(typeof endlessRunBonus==='function'?endlessRunBonus('duration'):0)/100;
+ active[k]=SKILLS[k].duration*hero().duration*(1+growth(k)*.06)*runDuration;
+ if(selectedHero===5)for(const other of LUNA_BALL_SKILLS){if(other!==k&&has(other))active[other]=Math.min(active[other]+1,SKILLS[other].duration*hero().duration*(1+growth(other)*.06)*runDuration)}
  if(k==='dual'||k==='triple')syncMulti(true);
  if(k==='bazooka'){bazookaTimer=0;lastSupportAt=clock}
  if(!globalThis.ZZAudioCue?.(audioSkills[k]||'skillBig',x,1,true))sfx('item');feedback('item');
@@ -4180,7 +4196,7 @@ function hit(z,impact=null,piercing=false){
  const echo=impact?.echo?fireTargetsNear(z,110).find(other=>other!==z):null;
  const bankTargets=impact?.ricochet?fireTargetsNear(z,84*(isMiniHorde()?MINI_HORDE_SCALE:1)).slice(0,2):[];
  const moduleAttack=1+garageCombat().attack/100;
- damage(z,hero().damage*moduleAttack*lunaSkillBonus()*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1)*(typeof zeroExecutionMultiplier==='function'&&typeof selectedHero!=='undefined'?zeroExecutionMultiplier(selectedHero,z):1),false,impact,critical,piercing);
+ damage(z,hero().damage*moduleAttack*(1+endlessRunBonus('attack')/100)*lunaSkillBonus()*(has('power')?2:1)*(piercing?2:1)*(impact?.power||1)*(typeof zeroExecutionMultiplier==='function'&&typeof selectedHero!=='undefined'?zeroExecutionMultiplier(selectedHero,z):1),false,impact,critical,piercing);
  if(piercing)globalThis.ZZAudioCue?.('pierceHit',fireX,.76);
  if(typeof riotBassImpact==='function')riotBassImpact(fireX,fireY);
  if(echo&&foes.includes(echo)){spawnContact({vx:0,vy:-1},echo.x+echo.w/2,echo.y+echo.h/2,0,1,'enemy');damage(echo,1.35*moduleAttack,false,{x:0,y:-1})}
@@ -4216,6 +4232,7 @@ function advanceVisualQueue(queue,dt){
 }
 function update(dt){
  if(mode==='stageComic'||mode==='stageNumber'||mode==='stageLoading'||stageUnlockDialog?.open)return;
+ if(window.ZZEndlessGrowth?.isOpen())return;
  if(mode!=='paused'&&pollNextStageFallback(dt))return;
  // Visual FX can finish even while a final-ball loss freezes the game scene.
  if(mode!=='paused'){
@@ -4258,7 +4275,7 @@ updatePoisonStatus(dt);
 const previousCar=car;
 if(groggyTime>0){target=car;}
 else{
- const driveSpeed=(window.ZZHeroPlay?.move(hero().speed,garageCombat().speed||0)??hero().speed)*yukiDriveMultiplier();
+ const driveSpeed=(window.ZZHeroPlay?.move(hero().speed,garageCombat().speed||0)??hero().speed)*yukiDriveMultiplier()*(1+endlessRunBonus('speed')/100);
  if(keys.ArrowLeft||keys.a)target-=driveSpeed*dt;
  if(keys.ArrowRight||keys.d)target+=driveSpeed*dt;
  target=clamp(target,72,W-72);
@@ -7158,7 +7175,7 @@ function blockHostileShot(shot,x,y){
   // spit 34 -> 17, trash 20 -> 10, before resistance reductions.
   // Normal and endless shots keep their original enemyScale=1 damage.
   const toxicPayload=(shot.type==='spit'?POISON_SPIT:POISON_TRASH)*(shot.enemyScale??1);
-  poison=Math.min(POISON_MAX,poison+(1-filtered/100)*(1-Math.min(75,(hero().resist||0)+garageCombat().resist)/100)*toxicPayload*(1-growth('poisonResist')*.06));
+  poison=Math.min(POISON_MAX,poison+(1-filtered/100)*(1-Math.min(75,(hero().resist||0)+garageCombat().resist)/100)*toxicPayload*(1-growth('poisonResist')*.06)*(1-(typeof endlessRunBonus==='function'?endlessRunBonus('resist'):0)/100));
   poisonGrace=2.35-growth('recover')*.22;poisonFlash=.26;
   if(poison>=POISON_MAX){
    poison=POISON_MAX;groggyTime=POISON_GROGGY_SECONDS-growth('mental')*.1;target=car;
@@ -7724,7 +7741,7 @@ function inputEnd(e){
  if(launch)serve();
 }
 document.addEventListener('pointerdown',inputDown,{passive:false});document.addEventListener('pointermove',inputMove,{passive:false});document.addEventListener('pointerup',inputEnd);document.addEventListener('pointercancel',inputEnd);c.addEventListener('lostpointercapture',inputEnd);
-window.addEventListener('keydown',e=>{if(window.ZZScreenFX?.busy?.())return;if($('career-dialog')?.open||stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');if(mode==='menu')start('campaign');setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');},120);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)audioCue('toggle',225,.9,true)};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);if(!window.ZZAudioDirector)sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+zzGameText(s.name)+'</b><small>'+zzGameText(s.desc)+' · '+zzGameText('{0}초',s.duration)+'</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
+window.addEventListener('keydown',e=>{if(window.ZZScreenFX?.busy?.()||window.ZZEndlessGrowth?.isOpen())return;if($('career-dialog')?.open||stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');if(mode==='menu')start('campaign');setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');},120);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)audioCue('toggle',225,.9,true)};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);if(!window.ZZAudioDirector)sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+zzGameText(s.name)+'</b><small>'+zzGameText(s.desc)+' · '+zzGameText('{0}초',s.duration)+'</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
 
 document.addEventListener('zz-language-change',()=>{
  updateHeroNames();renderHeroes();hud();endlessUI();
