@@ -1,0 +1,92 @@
+{
+  "natural": [
+    {
+      "wave": 51,
+      "selected": [
+        0
+      ],
+      "draws": {
+        "trash-bag-v145.webp": 2
+      },
+      "originalFallback": {}
+    },
+    {
+      "wave": 51,
+      "selected": [
+        0
+      ],
+      "draws": {
+        "trash-bag-v145.webp": 2
+      },
+      "originalFallback": {}
+    },
+    {
+      "wave": 51,
+      "selected": [
+        1
+      ],
+      "draws": {
+        "volume-bag-v145.webp": 2
+      },
+      "originalFallback": {}
+    },
+    {
+      "wave": 53,
+      "selected": [
+        2,
+        1
+      ],
+      "draws": {
+        "water-bottle-v145.webp": 1,
+        "volume-bag-v145.webp": 1
+      },
+      "originalFallback": {}
+    }
+  ],
+  "fixture": {
+    "rows": [
+      {
+        "kind": 0,
+        "name": "Black bag",
+        "url": "http://127.0.0.1:4174/assets/ip/v2/legacy-illustrative-v754/trash-bag-v145.webp?v=755-wood-white-edge3",
+        "death": "http://127.0.0.1:4174/assets/ip/v2/legacy-illustrative-v754/trash_bag-death.webp?v=755-wood-white-edge3",
+        "alphaMismatch": 0,
+        "rgbChanged": 670231,
+        "cleanAtlas": [
+          1344,
+          1176
+        ],
+        "livingDraws": 4,
+        "deathDraws": 8
+      },
+      {
+        "kind": 1,
+        "name": "White 50L bag",
+        "url": "http://127.0.0.1:4174/assets/ip/v2/legacy-illustrative-v754/volume-bag-v145.webp?v=755-wood-white-edge3",
+        "death": "http://127.0.0.1:4174/assets/ip/v2/legacy-illustrative-v754/volume_bag-death.webp?v=755-wood-white-edge3",
+        "alphaMismatch": 0,
+        "rgbChanged": 666970,
+        "cleanAtlas": [
+          1344,
+          1176
+        ],
+        "livingDraws": 9,
+        "deathDraws": 8
+      },
+      {
+        "kind": 2,
+        "name": "PET bottle",
+        "url": "http://127.0.0.1:4174/assets/ip/v2/legacy-illustrative-v754/water-bottle-v145.webp?v=755-wood-white-edge3",
+        "death": "http://127.0.0.1:4174/assets/ip/v2/legacy-illustrative-v754/water_bottle-death.webp?v=755-wood-white-edge3",
+        "alphaMismatch": 0,
+        "rgbChanged": 596121,
+        "cleanAtlas": [
+          1344,
+          1176
+        ],
+        "livingDraws": 12,
+        "deathDraws": 8
+      }
+    ]
+  }
+}
