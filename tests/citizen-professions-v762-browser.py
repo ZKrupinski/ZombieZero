@@ -23,6 +23,7 @@ with sync_playwright() as pw:
     for i in range(3):
         assert page.locator("#zz-help-body .zz-help-instruction").count()==6
         assert page.locator("#zz-help-body .zz-help-instruction span").count()==6
+        assert page.evaluate("""()=>{const a=document.querySelector('#zz-help-body').getBoundingClientRect();return [...document.querySelectorAll('#zz-help-body .zz-help-instruction')].every(el=>{const r=el.getBoundingClientRect();return r.top>=a.top-1&&r.bottom<=a.bottom+1&&r.height>25})}""")
         page.screenshot(path=str(OUT/f"role-guide-{i+1}.png"))
         if i<2: page.locator("#zz-help-next").click()
     page.evaluate("document.getElementById('help-dialog').close()")
@@ -66,6 +67,16 @@ with sync_playwright() as pw:
         assert proof['drawn']>=proof['wanted'],proof
         page.screenshot(path=str(OUT/f"all-role-bitmap-{offset//4+1}.png"))
     report["roles"]=18
+    # Role-update cost only (not physical device FPS), with six balls, 144
+    # zombies and max-rank ENDLESS read hooks. No writes to save storage.
+    report["role_update_stress"]=page.evaluate("""()=>{const oldF=foes,oldBalls=balls,oldRun=runMode,oldGrowth=window.ZZEndlessGrowth;
+      runMode='endless';window.ZZEndlessGrowth={...oldGrowth,level:id=>oldGrowth.defs.find(d=>d.id===id)?.cap||0};
+      const template=oldF[0];foes=Array.from({length:144},(_,i)=>({...template,x:20+i%18*22,y:120+Math.floor(i/18)*28,hp:20,boss:false}));
+      balls=Array.from({length:6},()=>newBall(225,400,100,-300,false));resetCitizenProfessionSupport();
+      const samples=[];for(let i=0;i<600;i++){const start=performance.now();updateCitizenProfessions(1/60);samples.push(performance.now()-start)}
+      samples.sort((a,b)=>a-b);foes=oldF;balls=oldBalls;runMode=oldRun;window.ZZEndlessGrowth=oldGrowth;
+      return {p95:samples[Math.floor(samples.length*.95)],samples:samples.length,foes:144,balls:6};}""")
+    assert report["role_update_stress"]["p95"]<3,report["role_update_stress"]
     assert not errors,errors
     (OUT/"report.json").write_text(json.dumps(report,indent=2))
     print("PASS v766 actual touch campaign, frozen absent role, exact citizen-17 art, one +.75 frontline throw, FX LIGHT cue",flush=True)

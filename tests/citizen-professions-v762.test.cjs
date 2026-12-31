@@ -88,11 +88,20 @@ vm.runInContext(source+`
  updateExtraCitizenRoles();assert.equal(citizenTempoRate,.9);assert.equal(citizenRoleById[10].uses,1);
  const priorPoison=poison;poison=0;groggyTime=0;blockHostileShot({type:'trash',enemyScale:1},225,600);
  assert.equal(citizenRoleById[12].uses,1);assert(poison>0&&poison<20);
- assert(useRole(7));assert(useRole(11));assert(useRole(17));assert(useRole(14));
- const savedBalls=balls;balls=[];assert(useRole(9,true,true));assert(!useRole(9,true,true));balls=savedBalls;
+ // Real hit differential at the same unarmored target and RNG.
+ const z=front2,oldRand=Math.random;Math.random=()=>.9999;active={};z.hp=z.max=100;const hp=z.hp;
+ hit(z,null,false);const boosted=hp-z.hp;const hp2=z.hp;citizenRoleById[7].uses=citizenRoleById[7].rule.cap;
+ hit(z,null,false);assert(Math.abs(boosted-(hp2-z.hp)-.4)<1e-8);
+ const savedItems=items;items=[];stageLootCount=0;stageLootKinds=[];recentLootKinds=[];z.boss=false;z.max=10;
+ drop(z);assert.equal(citizenRoleById[11].uses,1);assert.equal(items.length,1);items=savedItems;Math.random=oldRand;
+ const savedF=foes;foes=[z];z.y=360;z.x=200;z.w=z.h=30;z.trashStopUntil=0;citizenRoleById[10].uses=1;
+ const priorY=z.y;updateExtraCitizenRoles();assert.equal(z.y,priorY-12);assert.equal(citizenRoleById[14].uses,1);foes=savedF;
+ const rebound=newBall(car+25,610,100,400,false);assert(carCollision(rebound,8,car,car+25,570,car));assert.equal(citizenRoleById[17].uses,1);assert(rebound.vy<0);
+ // Real update sees the lost last ball, then provides a held serve instead of ending.
+ const savedBalls=balls;balls=[newBall(225,H+35,0,400,false)];lives=1;update(.016);assert.equal(lives,1);assert(balls[0].held);assert.equal(citizenRoleById[9].uses,1);balls=savedBalls;
  for(const s of citizenProfessionStates){s.charge=s.rule.seconds;s.uses=0;const actor=citizens.find(p=>p.identity===s.rule.id);actor.alive=false;assert(!citizenProfessionReady(s));actor.alive=true;assert(citizenProfessionReady(s));}
  // Count fixed-cost role update under a worst-case horde; real FPS is separate.
- const savedFoes=foes,savedRun=runMode;runMode='endless';foes=Array.from({length:144},(_,i)=>({...front2,x:i%18*24,y:120+Math.floor(i/18)*22,hp:10,boss:false}));for(const s of citizenProfessionStates)s.uses=s.rule.cap;
+ const savedFoes=foes,savedRun=runMode;runMode='endless';foes=Array.from({length:144},(_,i)=>({...front2,x:i%18*24,y:120+Math.floor(i/18)*22,hp:10,boss:false}));for(const s of citizenProfessionStates){s.uses=0;s.charge=0;}
  let saved=balls;balls=Array.from({length:6},()=>({...newBall(),held:false}));for(let i=0;i<1200;i++)updateCitizenProfessions(1/60);balls=saved;foes=savedFoes;runMode=savedRun;
 
  const frozen=citizenProfessionStates.map(p=>p.charge);mode='paused';updateCitizenProfessions(9);
@@ -101,4 +110,4 @@ vm.runInContext(source+`
  assert.equal(citizenProfessionCue,null);assert.equal(citizenRoleCues.length,0);
 }
 `,sandbox);
-console.log('PASS v762: citizen professions through guard/crowd entry points, exact identities, all four non-Soccer modes, pause/death gating, caps and stage reset');
+console.log('PASS v766: 18 distinct live effect paths, all four non-Soccer modes, exact identity/paused/held gating, caps, 144-enemy/6-ball role update stress and stage reset');
