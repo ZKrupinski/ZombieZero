@@ -3169,7 +3169,7 @@ function beginEndlessShift(){
  endlessBackgroundWait=0;
  releaseInput();
  // Clear old-stage pickups, buffs, rockets, and all extra balls.
- clearSkills(true);resetBalls();junk=[];bossTrashShots.length=0;itemPickupFX=[];
+ clearSkills(true);resetBalls(true);junk=[];bossTrashShots.length=0;itemPickupFX=[];
  for(const p of citizens)p.shooting=0;
  cheerTime=Math.max(cheerTime,.4);
  hud();if(!window.ZZAudioDirector)sfx('wave');feedback('wave');
@@ -3351,7 +3351,7 @@ function advanceStage(){
  clearStageVisuals();
  wave++;setStageBackground();
  if((wave-1)%5===0)lives=Math.min(maxHeroLives(),lives+1);
- mode='playing';clearTime=0;clearSkills();rack();resetBalls();crowdTimer=3.5;
+ mode='playing';clearTime=0;clearSkills();rack();resetBalls(true);crowdTimer=3.5;
  if(isFortress()&&fortress){
   fortress.begin(foes,wave);mode='building';
  }
@@ -3436,10 +3436,15 @@ function ensureBallCruiseSpeed(b){
  return speed;
 }
 function resetBalls(){
+ const preserveKillStreak=arguments[0]===true;
  // A new held ball begins with clean live sprites. Keep damage, freeze,
  // stagger and knockback timers unchanged; only clear cosmetic flashes.
  for(const z of foes){z.flash=0;z.bankFlashUntil=0;z.fortressBossFlashUntil=0;delete z.fortressContactCel}
- if(typeof heroStrikeVisual!=='undefined')heroStrikeVisual=null;killCombo=0;killTimer=0;comboPop=0;comboDisplayTime=0;balls=[newBall()];combo=0;hud()}
+ if(typeof heroStrikeVisual!=='undefined')heroStrikeVisual=null;
+ if(!preserveKillStreak){killCombo=0;killTimer=0;}
+ killComboCarryHeld=preserveKillStreak&&killCombo>0&&killTimer>0;
+ // Rally hit score still resets, and an old kill's animation never replays.
+ comboPop=0;comboDisplayTime=0;balls=[newBall()];combo=0;hud()}
 function clearSkills(keepRocketVisual=false){globalThis.ZZBossCounter?.clear();if(typeof skillSynergy!=='undefined')skillSynergy?.reset();active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
@@ -3455,6 +3460,8 @@ function checkpointFor(id){
 function checkpointState(at=wave,cleared=false){
  if(!checkpointButtonModes[runMode])return null;
  const extras={};
+ // Checkpoints describe the stage's opening only; no live combat rewind.
+ if(killCombo>0&&killTimer>0)extras.killStreak={count:killCombo,remaining:killTimer};
  const growth=runMode==='endless'?window.ZZEndlessGrowth?.snapshot?.():null;
  if(growth)extras.growth=growth;
  const rally=window.ZZRallyUltimate?.snapshot?.();if(rally)extras.rally=rally;
@@ -3475,6 +3482,10 @@ function saveCheckpointBoundary(at=wave,cleared=false){
 window.ZZCheckpointAfterGrowth=()=>{if(runMode==='endless'&&mode==='endlessShift')saveCheckpointBoundary(wave+1,true);};
 function restoreCheckpointState(cp){
  score=cp.score;lives=Math.min(cp.lives,maxHeroLives());endlessSurvival=cp.seconds;
+ const streak=cp.extras?.killStreak;
+ // Old saves have no streak. Resume only a validated opening count/timer.
+ killCombo=Number.isSafeInteger(streak?.count)&&streak.count>0&&Number.isFinite(streak.remaining)&&streak.remaining>0?streak.count:0;
+ killTimer=killCombo?Math.min(8,streak.remaining):0;comboPop=0;comboDisplayTime=0;
  menuRunChipsAtStart=cp.menuChips;lastSupportAt=clock-cp.supportAge;filterReady=clock+cp.filterRemaining;
  cp.citizens.forEach((x,i)=>Object.assign(citizens[i],{
   identity:x.identity,alive:x.alive,absent:x.absent,dying:0,returning:0,shooting:0,supportTime:0,
@@ -3589,6 +3600,7 @@ function startPrepared(selectedMode){
   return;
  }
  nextStageLoad=null;window.ZZEndlessGrowth?.reset();window.ZZRallyUltimate?.reset();
+ killCombo=0;killTimer=0;comboPop=0;comboDisplayTime=0;killComboCarryHeld=false;
  window.ZZGarage?.load(selectedHero,progression?.garage());
  filterReady=0;menuRunChipsAtStart=progression?.chips?.()??0;if(!saved)window.ZZProgression?.startRun?.(selectedMode);
  runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;
@@ -3607,7 +3619,7 @@ function startPrepared(selectedMode){
  }
  function openArena(){
   rack();
-  resetBalls();mode='playing';if(isFortress()&&fortress){if(!fortress.restoreCheckpoint?.(foes,wave,saved?.extras?.fortress))fortress.begin(foes,wave);mode='building'}
+  resetBalls(true);mode='playing';if(isFortress()&&fortress){if(!fortress.restoreCheckpoint?.(foes,wave,saved?.extras?.fortress))fortress.begin(foes,wave);mode='building'}
   $('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;
   if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();
   toast(saved?'STAGE '+String(runMode==='endless'?endlessWaveNumber():wave).padStart(2,'0'):runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');
@@ -3679,7 +3691,7 @@ function serve(){unlockAudio();if(mode==='playing'&&balls[0]?.held){
  const center=W/2,angle=Math.max(-1,Math.min(1,(car-center)/(center-72)))*(38*Math.PI/180);
  const origin=heldBallOffset();
  balls[0].x=car+origin.x;balls[0].y=PY+origin.y;
- balls[0].held=false;
+ balls[0].held=false;killComboCarryHeld=false;
  if(introFadeAt===Infinity)introFadeAt=clock;
  // Launch stretch is the opening elastic phase, not a physical wall bounce.
  balls[0].bounceDuration=.17;balls[0].bounceTime=.17;
@@ -4481,7 +4493,9 @@ function update(dt){
  clock+=dt;enemyAnimationClock+=dt*enemySlowRate();if(isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures()))fortress?.tick(dt);updateStageBackground(dt);resistFlash=Math.max(0,resistFlash-dt);updateEnemyVisuals(dt);cameraKick*=Math.exp(-dt*23);if(cameraKick<.06)cameraKick=0;advanceVisualQueue(fx,dt);swing=Math.max(0,swing-dt);heroAttackTime=Math.max(0,heroAttackTime-dt);compactVisualQueue(particles,particleAlive);for(const p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt}
 if(standRetreat.length){updateStandRetreat();return}
 if(mode==='endlessShift'){updateEndlessShift(dt);return}
-if(mode==='playing'){killTimer=Math.max(0,killTimer-dt);if(!killTimer)killCombo=0;comboPop=Math.max(0,comboPop-dt);comboDisplayTime=Math.max(0,comboDisplayTime-dt)}
+// Do not spend the carried streak during the next stage's held serve.
+// Active combat and every ordinary miss keep the existing timer/reset rules.
+if(mode==='playing'&&!(killComboCarryHeld&&balls[0]?.held)){killTimer=Math.max(0,killTimer-dt);if(!killTimer)killCombo=0;comboPop=Math.max(0,comboPop-dt);comboDisplayTime=Math.max(0,comboDisplayTime-dt)}
 updateCrowd(dt);updateEmergencySupport(dt);
 if(mode==='clearing'){
  clearTime+=dt;if(!enemyDeaths.some(d=>!d.done))clearTextTime+=dt;clearBurst+=dt;car+=(225-car)*Math.min(1,dt*3);
@@ -6608,7 +6622,7 @@ function renderHeroes(){
 }
 
 // Kill streak is independent of the rally hit counter and uses active play time.
-let killCombo=0,killTimer=0,comboPop=0,comboDisplayTime=0;
+let killCombo=0,killTimer=0,comboPop=0,comboDisplayTime=0,killComboCarryHeld=false;
 function recordKill(){
  killCombo=killTimer>0?killCombo+1:1;killTimer=6+growth('comboFocus')*.24+(typeof endlessSkillRank==='function'?endlessSkillRank('comboFocus'):0)*.2;comboPop=.22;comboDisplayTime=1.45;
  if([5,10,20,30,50].includes(killCombo))citizenReaction('combo');
