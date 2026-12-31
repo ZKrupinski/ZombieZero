@@ -1,0 +1,182 @@
+name: Illustrative NPR source rendering (isolated art branch)
+on:
+  push:
+    branches: [art/illustrative-npr-v754-source]
+    paths:
+      - '.github/workflows/illustrative-npr-v754.yml'
+      - 'tools/renewal/**'
+      - 'art-source/**'
+      - 'tests/illustrative-npr-browser.py'
+      - 'docs/37-illustrative-rendering-standard.md'
+permissions:
+  contents: read
+concurrency:
+  group: zombiezero-npr-v754-isolated-art
+  cancel-in-progress: false
+jobs:
+  renderer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/cache@v4
+        id: blender
+        with:
+          path: ~/.cache/zz-npr-blender-4.3.2
+          key: zz-npr-blender-4.3.2-linux-x64-4da1c956
+      - name: Obtain exact official Blender build
+        if: steps.blender.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          curl -fL --retry 2 --retry-delay 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o "$RUNNER_TEMP/blender.tar.xz"
+          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  $RUNNER_TEMP/blender.tar.xz" | sha256sum -c -
+          mkdir -p "$HOME/.cache/zz-npr-blender-4.3.2"
+          tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$HOME/.cache/zz-npr-blender-4.3.2" --strip-components=1
+      - run: $HOME/.cache/zz-npr-blender-4.3.2/blender --version
+  render:
+    needs: renderer
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow>=10,<12' 'numpy>=1.26,<3'
+      - uses: actions/cache/restore@v4
+        id: blender
+        with:
+          path: ~/.cache/zz-npr-blender-4.3.2
+          key: zz-npr-blender-4.3.2-linux-x64-4da1c956
+      - name: Restore verified renderer if cache was unavailable
+        if: steps.blender.outputs.cache-hit != 'true'
+        run: |
+          curl -fL --retry 2 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o "$RUNNER_TEMP/blender.tar.xz"
+          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  $RUNNER_TEMP/blender.tar.xz" | sha256sum -c -
+          mkdir -p "$HOME/.cache/zz-npr-blender-4.3.2"
+          tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$HOME/.cache/zz-npr-blender-4.3.2" --strip-components=1
+      - name: Render bounded isolated shard
+        run: |
+          export PATH="$HOME/.cache/zz-npr-blender-4.3.2:$PATH"
+          blender --version
+          python tools/renewal/render_illustrative_batch.py --out "$RUNNER_TEMP/zz-npr-raw" --workers 2 --threads 2 --samples 10 --shards 12 --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zz-npr-raw-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/zz-npr-raw/**
+            !${{ runner.temp }}/zz-npr-raw/**/*.blend
+            !${{ runner.temp }}/zz-npr-raw/**/blender.log
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: zz-npr-failed-logs-${{ matrix.shard }}
+          path: ${{ runner.temp }}/zz-npr-raw/**/blender.log
+          retention-days: 3
+  pack-and-verify:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow>=10,<12' 'numpy>=1.26,<3' 'scipy>=1.11,<2' playwright
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: zz-npr-raw-*
+          path: ${{ runner.temp }}/zz-npr-raw
+          merge-multiple: true
+      - name: Pack original atlas and exact-alpha art
+        run: |
+          mkdir -p npr-qa-output
+          test "$(find "$RUNNER_TEMP/zz-npr-raw" -name NPR_COMPLETE.json | wc -l)" -eq 115
+          python tools/renewal/pack_illustrative_exact.py --frames "$RUNNER_TEMP/zz-npr-raw" --report npr-qa-output/pack-qa.json
+          python tools/renewal/calibrate_illustrative_hair.py
+          python tools/bake-mascot-face-mosaic-v740.py
+          python tools/renewal/verify_illustrative_alpha.py --base HEAD --out npr-qa-output/alpha-qa.json
+          python tools/renewal/build_enemy_contact_profiles.py --verify
+          node tests/renewal-resources-staging.test.cjs
+          node tests/new-boss-resources-stage.test.cjs
+          node --test tests/new-enemy-contact-v752.test.cjs tests/new-enemy-integration-v732.test.cjs tests/new-enemy-soccer-claw.test.cjs
+      - name: Archive verified art patch without altering Git branches
+        run: |
+          git diff --name-only -- dist/assets/ip/renewal-v2 tools/bake-mascot-face-mosaic-v740.py > npr-qa-output/changed-art-files.txt
+          tar -czf npr-qa-output/illustrative-art-patch.tar.gz -T npr-qa-output/changed-art-files.txt
+          xargs -d '\n' sha256sum < npr-qa-output/changed-art-files.txt > npr-qa-output/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zz-npr-verified-art-patch
+          path: npr-qa-output
+          retention-days: 7
+      - name: Actual browser renderer and campaign entry proof
+        run: |
+          playwright install --with-deps chromium
+          python -m http.server 4173 --directory dist >/tmp/zz-npr-server.log 2>&1 &
+          NPR_QA_OUT=npr-browser-proof python tests/illustrative-npr-browser.py
+          ENEMY_QA_MODE=campaign ENEMY_QA_OUT=npr-campaign-proof python tests/new-enemy-runtime-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zz-npr-browser-proof
+          path: |
+            npr-browser-proof
+            npr-campaign-proof
+          if-no-files-found: warn
+          retention-days: 7
+  stage-verified-art:
+    needs: pack-and-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/art/illustrative-npr-v754-source' && github.event_name == 'push'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: zz-npr-verified-art-patch
+          path: npr-qa-output
+      - name: Guard exact isolated source head and path allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH=refs/heads/art/illustrative-npr-v754-source
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin "$BRANCH" | cut -f1)" = "$GITHUB_SHA"
+          python - <<'PY'
+          from pathlib import Path,PurePosixPath
+          import tarfile
+          root=Path('npr-qa-output')
+          proposed=set((root/'changed-art-files.txt').read_text().splitlines())
+          assert proposed and len(proposed)<500
+          with tarfile.open(root/'illustrative-art-patch.tar.gz') as tar:
+              files={m.name for m in tar.getmembers() if m.isfile()}
+              assert files==proposed
+              for m in tar.getmembers():
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and m.isfile()
+                  assert m.name.startswith('dist/assets/ip/renewal-v2/') or m.name=='tools/bake-mascot-face-mosaic-v740.py'
+              tar.extractall(filter='data')
+          PY
+          sha256sum -c npr-qa-output/SHA256SUMS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --pathspec-from-file=npr-qa-output/changed-art-files.txt
+          test "$(git diff --cached --name-only | sort)" = "$(sort npr-qa-output/changed-art-files.txt)"
+          git commit -m "Stage verified illustrative sprite atlases (isolated art branch)"
+          test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin "$BRANCH" | cut -f1)" = "$GITHUB_SHA"
+          git push origin "HEAD:$BRANCH"

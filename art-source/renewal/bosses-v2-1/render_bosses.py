@@ -5,8 +5,13 @@ Run: blender -b -t 3 --factory-startup --python render_bosses.py -- --out ./fram
 import bpy, math, os, sys, argparse, json, random
 from mathutils import Vector
 from math import sin,cos,pi
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/"tools/renewal"))
+from illustrative_material import npr,ENABLED as NPR_ENABLED
 P=argparse.ArgumentParser();P.add_argument('--out',required=True);P.add_argument('--ids',default='B01');P.add_argument('--preview',action='store_true');P.add_argument('--poses',default='idle:0,left:3,attack:3,special_b:4,hit:1,death:4');P.add_argument('--samples',type=int,default=12);P.add_argument('--threads',type=int,default=3);P.add_argument('--size',type=int,default=256);P.add_argument('--render-percent',type=int,default=100);P.add_argument('--eevee',action='store_true');P.add_argument('--save-models',action='store_true');P.add_argument('--clips',default='idle,front,left,right,hit,death,attack,special_b,critical')
 A=P.parse_args(sys.argv[sys.argv.index('--')+1:]);os.makedirs(A.out,exist_ok=True)
+NPR_PLAN_PATH=Path(A.out).resolve().parents[1]/'enemy-plan.json'
+NPR_PLAN=json.loads(NPR_PLAN_PATH.read_text())['plan'] if NPR_ENABLED and NPR_PLAN_PATH.exists() else None
 def rgb(h):
  def lin(c):return c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
  return tuple(lin(int(h[i:i+2],16)/255) for i in (0,2,4))
@@ -22,6 +27,7 @@ def mat(n,h,rough=.57,metal=0,emit=0):
  tint=nodes.new('ShaderNodeRGB');tint.outputs[0].default_value=m.diffuse_color
  weight=nodes.new('ShaderNodeMath');weight.operation='MULTIPLY_ADD';weight.inputs[1].default_value=.18;weight.inputs[2].default_value=.82;links.new(ao.outputs['AO'],weight.inputs[0])
  mix=nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1;links.new(tint.outputs[0],mix.inputs[1]);links.new(weight.outputs[0],mix.inputs[2]);links.new(mix.outputs[0],s.inputs['Base Color'])
+ npr(m,m.diffuse_color[:3],rough,metal,emit)
  M[n]=m;return m
 def glass(name,tint='EAF4F4'):
  # A thin real optical cover, not a flat white highlight. Only over a solid chamber.
@@ -687,6 +693,7 @@ def run():
    for clip in A.clips.split(','):
     for f in range(8):
      path=os.path.join(folder,f'{clip}_{f:02}.png')
+     if NPR_PLAN is not None and os.path.basename(path) not in NPR_PLAN.get(id,[]):continue
      if complete_png(path,A.size,A.render_percent):continue
      pose(id,rig,base,frags,clip,f);draw_frame(scene,path)
   from bpy_extras.object_utils import world_to_camera_view
