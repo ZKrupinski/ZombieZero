@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Bounded temporary skill combinations: fire + power splash, fire + piercing extra ignition, slow + multiball stagger; all combat modes except Soccer. Existing citizen, Endless and checkpoint systems retained.",
+  "status": "Optional boss counterplay for 16 bosses across four modes; v769 skill synergies, citizen support and Endless growth retained.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v769",
+  "release_version": "v770",
   "release_date": "2027-01-01"
 }

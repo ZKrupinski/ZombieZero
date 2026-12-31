@@ -95,8 +95,15 @@ with sync_playwright() as pw:
       // One blast and one static proc (2 each), one capped extra ignition.
       // Not one proc per ball, per direct strike, per rank or per citizen.
       const delta=score-beforeScore,cap=fireProfile(growth('fire')).maxActive;
+      const maxStack={actors:foes.length,balls:balls.length,combo,delta,burns:burningCount(),cap,hitFlashes:hitFlashes.length,fx:fx.length,particles:particles.length};
       draw();const image=c.toDataURL('image/png').split(',')[1];
-      return {rankCount:Object.keys(ZZProgression.endlessRanks()).length,allRanks:ZZEndlessGrowth.defs.every(d=>ZZProgression.endlessRank(d.id)===d.cap),allPermanent:ZZEndlessGrowth.defs.filter(d=>!d.asset).every(d=>growth(d.id)===5),roles:citizenProfessionStates.filter(r=>citizenProfessionActor(r)).length,roleHitUses:citizenRoleById[7].uses,actors:foes.length,balls:balls.length,combo,delta,burns:burningCount(),cap,hitFlashes:hitFlashes.length,fx:fx.length,particles:particles.length,elapsed,ranksUnchanged:startRanks===JSON.stringify(ZZProgression.endlessRanks()),saveUnchanged:startSave===localStorage.getItem('zz-growth-v1'),image};
+      const bankBoss={...base,boss:true,bossForm:2,form:3,x:185,y:160,w:66,h:88,hp:1000,max:1000,burn:0,burnTick:0,spreadTick:0,newEnemyId:null};
+      foes=[bankBoss,...foes.slice(0,143)];
+      const starting=bankBoss.hp;hit(bankBoss,{x:0,y:-1},true);const normal=starting-bankBoss.hp;
+      const before=bankBoss.hp;hit(bankBoss,{x:0,y:-1,bossBank:true},true);const weak=before-bankBoss.hp;
+      const next=bankBoss.hp;hit(bankBoss,{x:0,y:-1,bossBank:true},true);const cooldown=next-bankBoss.hp;
+      if(Math.abs(weak-normal-Math.min(normal*.5,2))>.00001||Math.abs(cooldown-normal)>.00001)throw Error('Max stacked boss bonus exceeded cap or affected ordinary hit '+JSON.stringify({normal,weak,cooldown}));
+      return {rankCount:Object.keys(ZZProgression.endlessRanks()).length,allRanks:ZZEndlessGrowth.defs.every(d=>ZZProgression.endlessRank(d.id)===d.cap),allPermanent:ZZEndlessGrowth.defs.filter(d=>!d.asset).every(d=>growth(d.id)===5),roles:citizenProfessionStates.filter(r=>citizenProfessionActor(r)).length,roleHitUses:citizenRoleById[7].uses,...maxStack,bossStack:{normal,weak,cooldown},elapsed,ranksUnchanged:startRanks===JSON.stringify(ZZProgression.endlessRanks()),saveUnchanged:startSave===localStorage.getItem('zz-growth-v1'),image};
     }""")
     (OUT/'all-max-stack.png').write_bytes(base64.b64decode(stress.pop('image')))
     assert stress['rankCount']==28 and stress['allRanks'] and stress['allPermanent'] and stress['roles']==18 and stress['roleHitUses']==1,stress
