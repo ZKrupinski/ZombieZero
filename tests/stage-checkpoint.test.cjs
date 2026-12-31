@@ -171,8 +171,12 @@ for(const stage of [51,100,500,1000,100001,1000001]){
  assert(a.run('foes.length')>0&&a.run('foes.length')<100);
  a.run("clearSkills();activate('dual');activate('triple');activate('power');activate('fire')");
  assert(a.run('balls.length')<=6&&a.run('active.fire')<60);
- a.run("foes=[];mode='playing';beginClear()");
+ a.run("foes=[];lives=maxHeroLives();mode='playing';beginClear()");
  assert.equal(a.p.checkpoint('endless').wave,stage+51);
+ assert.equal(a.p.checkpoint('endless').pendingGrowth,0);
+ a.run("update(.5);update(1.5)");
+ assert.equal(a.run('wave'),stage+51,'MAX ranks must not block physical next-stage transition');
+ assert.equal(a.run('mode'),'playing');
  assert(!stale.p.saveCheckpoint(cp),'stale tab must not overwrite newer growth/checkpoint');
 }
 console.log('PASS all 28 rank caps and all 22 catalog skills, independent wallet, high-stage opening+clear+checkpoint at 51/100/500/1000/100001/1000001, bounded multi-ball, stale writes rejected.');
