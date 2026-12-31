@@ -3492,7 +3492,7 @@ function showCheckpointChoice(id,cp){
  tag.className='checkpoint-tag';tag.textContent=MODE_UNLOCK_GUIDE[id]?.name||'CAMPAIGN';
  heading.id='zz-checkpoint-heading';heading.textContent=checkpointText('이어하기','CONTINUE RUN','コンティニュー');
  const h=HEROES.find(h=>h.id===cp.hero);
- data.className='checkpoint-data';data.textContent=(h?.name||cp.hero.toUpperCase())+'  ·  STAGE '+String(id==='endless'?cp.wave-50:cp.wave).padStart(2,'0')+'  ·  '+String(cp.score)+
+ data.className='checkpoint-data';data.textContent=(h?.name||cp.hero.toUpperCase())+'  ·  STAGE '+String(id==='endless'?cp.wave-50:cp.wave).padStart(2,'0')+'\n'+String(cp.score)+
   '  ·  ♥ '+cp.lives+'  ·  '+checkpointText('시민','CITIZENS','市民')+' '+cp.citizens.filter(p=>p.alive).length+'/18';
  note.className='checkpoint-note';note.textContent=checkpointText('저장된 스테이지의 시작 지점부터 이어집니다. 새 게임은 이 모드의 저장만 대체합니다.',
   'Resume at the saved stage opening. A new game replaces only this mode’s checkpoint.','保存済みステージの開始地点から再開します。新しいゲームはこのモードの保存だけを置き換えます。');

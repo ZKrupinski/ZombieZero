@@ -41,6 +41,7 @@ with sync_playwright() as pw:
     assert 'STAGE 02' in d.locator('.checkpoint-data').inner_text()
     assert '1450' in d.locator('.checkpoint-data').inner_text()
     assert '17/18' in d.locator('.checkpoint-data').inner_text()
+    assert 'STAGE 02\n1450' in d.locator('.checkpoint-data').inner_text(), 'intentional metadata rows, no split Korean citizen label'
     geometry=d.evaluate("""d=>{let r=d.getBoundingClientRect();return{fit:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,scroll:d.scrollHeight>d.clientHeight+1,buttons:[...d.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)}}""")
     assert geometry['fit'] and not geometry['scroll'] and all(h>=34 for h in geometry['buttons']),geometry
     d.screenshot(path=str(OUT/'continue-mobile.png'))
@@ -120,4 +121,35 @@ with sync_playwright() as pw:
     page.screenshot(path=str(OUT/'defense-resumed-mobile.png'))
     assert not errors,errors
     print('PASS actual mobile Defense build, deploy, stage clear and next-stage stock/structures restore exactly once',flush=True)
+
+    # Real narrow viewport and all three selectable languages. Only the
+    # checkpoint modal is opened; no saved campaign or other mode is replaced.
+    narrow=browser.new_context(viewport={'width':320,'height':640},device_scale_factor=2.625,is_mobile=True,has_touch=True,service_workers='block',locale='ko',storage_state=ctx.storage_state())
+    np=narrow.new_page();narrow_errors=[]
+    np.on('pageerror',lambda e:narrow_errors.append(str(e)))
+    menu(np,True)
+    for lang,heading,citizen in [('ko','이어하기','시민'),('en','CONTINUE RUN','CITIZENS'),('ja','コンティニュー','市民')]:
+        np.evaluate("lang=>ZZLocale.setChoice(lang)",lang)
+        np.locator('#start').click(timeout=30000)
+        dialog=np.locator('#zz-checkpoint-dialog')
+        dialog.wait_for(timeout=15000)
+        assert dialog.locator('h2').inner_text()==heading
+        data=dialog.locator('.checkpoint-data')
+        assert 'STAGE 02\n1450' in data.inner_text() and citizen+' 17/18' in data.inner_text()
+        geometry=dialog.evaluate("""d=>{
+          const data=d.querySelector('.checkpoint-data'),note=d.querySelector('.checkpoint-note'),r=d.getBoundingClientRect(),b=data.getBoundingClientRect(),range=document.createRange();
+          range.selectNodeContents(data);
+          const rects=[...range.getClientRects()].filter(q=>q.width>1);
+          const rows=new Set(rects.map(q=>Math.round(q.top)));
+          return {inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,scroll:d.scrollHeight>d.clientHeight+1,rows:rows.size,
+           textInside:rects.every(q=>q.left>=b.left-.5&&q.right<=b.right+.5),wordBreak:getComputedStyle(data).wordBreak,noteWordBreak:getComputedStyle(note).wordBreak,
+           buttons:[...d.querySelectorAll('button')].map(button=>button.getBoundingClientRect().height)};
+        }""")
+        assert geometry['inside'] and not geometry['scroll'] and geometry['rows']==2 and geometry['textInside'],(lang,geometry)
+        assert geometry['wordBreak']=='keep-all' and geometry['noteWordBreak']=='keep-all' and all(x>=34 for x in geometry['buttons']),(lang,geometry)
+        dialog.screenshot(path=str(OUT/f'continue-narrow-{lang}.png'))
+        dialog.locator('button').nth(2).click()
+        assert not dialog.count()
+        print('PASS 320px localized checkpoint',lang,geometry,flush=True)
+    assert not narrow_errors,narrow_errors
     browser.close()
