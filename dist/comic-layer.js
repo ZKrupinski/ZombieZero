@@ -54,7 +54,8 @@
      mask.append(skin);mask.classList.add('has-skin');
     }
     const style=opening[id];
-    const target=kind==='speech'?Math.max(font*1.35,4.8):font*(kind==='sub'?1.21:1.08);
+    // Subtitles are display lettering, not dialogue. Fit against their own authored box.
+    const target=kind==='sub'?writingArea[3]/page.width*100*.88:kind==='speech'?Math.max(font*1.35,4.8):font*1.08;
     letter.style.fontSize=target*(style?.scale??1)+'cqw';
     inner.style.setProperty('--tilt',(style?.tilt??rotation)+'deg');
     const effective=dict[id][language]?.trim()?language:fallback;
@@ -102,6 +103,24 @@
       &&ink.left>=box.left+.5&&ink.right<=box.right-.5
       &&inner.scrollWidth<=inner.clientWidth+1;
     };
+    if(letter.classList.contains('sub')){
+     // Prefer a strong single line; long localizations may use two balanced lines
+     // when that materially improves the size. Both preserve the authored plate.
+     const fill=(whiteSpace)=>{
+      inner.style.whiteSpace=whiteSpace;
+      let lo=1,hi=target;
+      for(let step=0;step<10;step++){
+       const px=(lo+hi)/2;inner.style.fontSize=px+'px';
+       if(fits())lo=px;else hi=px;
+      }
+      return lo;
+     };
+     const single=fill('nowrap'), balanced=fill('normal');
+     const wrap=balanced>single*1.10;
+     inner.style.whiteSpace=wrap?'normal':'nowrap';
+     inner.style.fontSize=(wrap?balanced:single)+'px';
+     continue;
+    }
     if(fits())continue;
     let low=Math.min(6,target),high=target;
     // Keep the largest legible size that fits the authored safe area.
