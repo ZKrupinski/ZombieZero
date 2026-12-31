@@ -98,7 +98,7 @@
           85
         ]
       ],
-      "art_revision": "v752",
+      "art_revision": "illustrative-npr-v4",
       "unique_pixel_frames": 4
     },
     "active_pose_sockets": [
@@ -764,9 +764,9 @@
     "transparent_ground": true
   },
   "sha256": {
-    "atlas.png": "749600a47c8d0cb68acd3d1e8217007468666962216339ca5be652372c9e8c3e",
-    "critical.png": "ed97d3005214cae605abc00aab74fc94746ee2ada7eec3147549baa9b6f4a938",
-    "signature-props.png": "73f080dc4e1ac53760148c5504cf89af0eae950ad7a2268b0b0caf8baf865192"
+    "atlas.png": "989e0aede4499ab4892527bd2e0a31d447a3dddcd5f834725943906a1bc8af79",
+    "critical.png": "202753ce9481d4032d4225221ea0877edca94d6756993c41e78fadfbcf8b603e",
+    "signature-props.png": "ca9378bb9354fe3f01e497db6be186f9d1eb44c0ac51ad98048cb862797a31fe"
   },
   "ground_contact_px": [
     84.0,
@@ -782,5 +782,7 @@
       84.0,
       135.62
     ]
-  }
+  },
+  "body_art_revision": "illustrative-npr-v4",
+  "props_art_revision": "illustrative-npr-v4"
 }

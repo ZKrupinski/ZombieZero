@@ -11,7 +11,7 @@
   // H19..H30 = red, H31..H42 = golden yellow, for all H01..H12
   // silhouette sources. Aliases use identical alpha, bounds and per-motion
   // offsets. Only the isolated hair pixels change at stage warmup.
-  const HAIR_LUMA=[[46,55,107],[102,109,140],[203,211,224],[59,65,114],[146,158,171],[56,65,113],[61,65,105],[96,107,141],[230,240,250],[77,84,108],[147,158,176],[85,92,128]];
+  const HAIR_LUMA=[[26,64,95],[61,100,132],[125,195,219],[35,80,103],[93,143,167],[33,87,98],[35,67,106],[62,98,126],[144,219,245],[47,87,131],[91,150,185],[52,86,123]];
   const HAIR_RAMP={red:[[113,23,25],[183,44,43],[244,100,83]],gold:[[143,88,22],[233,183,48],[255,237,122]]};
   function expandHair(pack){
     if(!pack)return pack;

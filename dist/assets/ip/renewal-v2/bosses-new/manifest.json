@@ -18,7 +18,7 @@
   ],
   "boss_frame_count": 864,
   "prop_frame_count": 160,
-  "runtime_total_bytes": 13630384,
+  "runtime_total_bytes": 13703386,
   "decoded_rgba_bytes_all_atlases": 236978176,
   "files": [
     {
@@ -69,5 +69,6 @@
       "id": "B12",
       "manifest": "B12/manifest.json"
     }
-  ]
+  ],
+  "art_revision": "illustrative-npr-v4"
 }

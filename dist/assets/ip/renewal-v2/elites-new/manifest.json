@@ -93,7 +93,7 @@
               86
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -771,9 +771,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "4c93d9628bed617d9b5ddebad66ca958fb0e9ae7e3be4e32087eb3ad9b1c559c",
-        "critical.png": "7a37a288c43ff7544cc684cbea844e7f1f2411b16cefbc050488f83afbc7311e",
-        "signature-props.png": "a3acc99922b012fe4abb3ad35d4d840a26c29fbba39d897ac9351495411eea4d"
+        "atlas.png": "c323ae4cead3090dd0e50690bbcadf97e56054f08bf0439b2fcd1c3a232fdf4e",
+        "critical.png": "4d18713aaf751e1bb7d203ff62dc3de6e7aba65cf83e485c0ae434e3656c4465",
+        "signature-props.png": "c43d57d7ac4af5939bf2d54a9ec624fe3941784e0163f75cd6219ca97ffbef91"
       },
       "ground_contact_px": [
         84,
@@ -789,7 +789,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E02",
@@ -871,7 +873,7 @@
               85
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -1537,9 +1539,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "77c31bdbd29b42065bab3acc40ca753b4ca60906615de6631750a47ae5ea95d9",
-        "critical.png": "bbc071bc4af3ab6f39840c16e5ffa9e5ee7377b04d02e16f0a2d671fed494235",
-        "signature-props.png": "8ad2397f222b74e4652da586749a26e85abf59b403a57fc620be9f824886f8fb"
+        "atlas.png": "3e4c8854b2ecacb5c1310b67ddd8b618a7d5e32b358663c594e4ed1fbd6e4b6b",
+        "critical.png": "24b30b39bec3713d3979726c35259c22c246e47901c698f8da0612905c022133",
+        "signature-props.png": "4ecd06b3e786dde40dbc0aa2834762040c0308eb525c515107c90aa68b7431e6"
       },
       "ground_contact_px": [
         84,
@@ -1555,7 +1557,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E03",
@@ -1637,7 +1641,7 @@
               87
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -2315,9 +2319,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "2b6534651c575463f342113ee0e593e46bafe0b6a872a6537738ab3f7354378e",
-        "critical.png": "85d1e49c0962d2bf1532e2ed95fc9cb80d49c9d6bd67311b06f95689808b8bdf",
-        "signature-props.png": "e548a7d73a87cfc332b00fa3d9cbdfcfd5f08939d6adf1d898499ecfc4293986"
+        "atlas.png": "77a21f62b20d026bfca96612c88e24a31302c06fdb09bab73258664d2237fd30",
+        "critical.png": "113c58614ef9ac6cc693d4597f96297cf703a2ef49af1f14907cdc03560ce992",
+        "signature-props.png": "b112096f1b65b0dcf00111a1da0851e19da1a65aa7d027edd38cbfbf010f4280"
       },
       "ground_contact_px": [
         84,
@@ -2333,7 +2337,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E04",
@@ -2415,7 +2421,7 @@
               84
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -3165,9 +3171,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "499cb368344d03fb6c6ce65fd30198dcd731eec1f1a8543f95a7ef411730d040",
-        "critical.png": "d40b59922eaaf6c69b5464cfd1c6b5b344d0671ce05d42d6a6b31c770aba6f82",
-        "signature-props.png": "7e7edc0ac7076396249cb273da50b4e4a0d45e45a704e1f78e7c9b69661aff2a"
+        "atlas.png": "d626713270bb0074a46a7d9d1e630f7f0d470198f6a65cd18f3781617dff6836",
+        "critical.png": "555b79395d4e99da815f9610f2c347c6bd1765fce188f7d193ec41796f2c4916",
+        "signature-props.png": "742374655b85001a25e9b800e82d953fe5b5d4c93ffb42f301877b9974ff846e"
       },
       "ground_contact_px": [
         84,
@@ -3183,7 +3189,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E05",
@@ -3265,7 +3273,7 @@
               83
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -3943,9 +3951,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "f432d8bd8400c2caeee6bbe63c36ae696ccd3be85c01e08f81fc35df5e7420dc",
-        "critical.png": "c2a1c1af04a8c0d447e522845be10099eb4545d58a01ba908552cd43235018c1",
-        "signature-props.png": "843309468421fea0a1926453021bdd3f5858e1a237fc08de1ba588466abb03a2"
+        "atlas.png": "58dceb877eabd01a4843ddde7bcd784f8bfc243916677e6d898bd62822c01050",
+        "critical.png": "57ea2bc44ae2a2185f4bfb51177d737b88e060cb49d576511f2b00b3fe1c5f41",
+        "signature-props.png": "5cfcd766d11cddaf273be46f9644eede46c1f44e11fdc1bf956a73a0baffc958"
       },
       "ground_contact_px": [
         84,
@@ -3961,7 +3969,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E06",
@@ -4043,7 +4053,7 @@
               80
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -4721,9 +4731,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "c380249603e605ea0f51cc150abf5c6ce7ce3e0fdf47f917bd300a8e9f27e2ed",
-        "critical.png": "a10ce870dc2c8ff45a59fa1551bcaf106490e45af6d06b4d933019d65dc68756",
-        "signature-props.png": "ea4f2ee5ad681486e321a80ec0bac5dd5c91dea98484ac3c5c6ad6af9cdc97c8"
+        "atlas.png": "98760a5bba28f36d9a67103e723acee4adc7157641292c4827b4f77b08f6a910",
+        "critical.png": "ebe2b9a49f7c325548d872e5435c65f3e39ee0a355b21b8f7604eedc982e05a9",
+        "signature-props.png": "98677e17260b2ab34563b813d22df99edbd273627c90836ac8ffc135159d3b38"
       },
       "ground_contact_px": [
         84,
@@ -4739,7 +4749,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E07",
@@ -4821,7 +4833,7 @@
               78
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -5487,9 +5499,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "d7cb44738e1af5f90627e7d48100494984e8363a0658dfe8056a9fd27aad0145",
-        "critical.png": "a334bbedf07bc7fe9d1f7c0e68b72d647be98a3dd8e0c74ea2aeedba43675ef1",
-        "signature-props.png": "b48c0523ad521d98f253ac678ed87c3d4f53efb65592a80d7091ba2f7434d42a"
+        "atlas.png": "0219e404e575d092dfedd188b9a24dbc0cbe2a9ddfc2d6638ac548d3af5ba084",
+        "critical.png": "5255a34ca16a21e2f0f0097bce9dcb829c5446752ff082f1e2a10171f6074956",
+        "signature-props.png": "d99375f0547e8f0f89df561dc8b2ca98df89c45c1a8e44bbb77e381dbd40b93f"
       },
       "ground_contact_px": [
         84,
@@ -5505,7 +5517,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E08",
@@ -5587,7 +5601,7 @@
               85
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -6253,9 +6267,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "749600a47c8d0cb68acd3d1e8217007468666962216339ca5be652372c9e8c3e",
-        "critical.png": "ed97d3005214cae605abc00aab74fc94746ee2ada7eec3147549baa9b6f4a938",
-        "signature-props.png": "73f080dc4e1ac53760148c5504cf89af0eae950ad7a2268b0b0caf8baf865192"
+        "atlas.png": "989e0aede4499ab4892527bd2e0a31d447a3dddcd5f834725943906a1bc8af79",
+        "critical.png": "202753ce9481d4032d4225221ea0877edca94d6756993c41e78fadfbcf8b603e",
+        "signature-props.png": "ca9378bb9354fe3f01e497db6be186f9d1eb44c0ac51ad98048cb862797a31fe"
       },
       "ground_contact_px": [
         84,
@@ -6271,7 +6285,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E09",
@@ -6353,7 +6369,7 @@
               80
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -7019,9 +7035,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "b508c146d54b3c4989c70be4bfe1b1aa8fcee717f2504f83d07533b245368740",
-        "critical.png": "dd48835ccf039ccfb787110026e660b42a20e7e6c687edf28649bf292bd1a204",
-        "signature-props.png": "95f040c11557658c95d355f0ade4d8028a734d677f39d5f3f4c986751f29f9a9"
+        "atlas.png": "218ed5e4c72871f915f468e04565750dd95e3f8acb8f4dc0aaec6962dffdd020",
+        "critical.png": "384c3cc5ea4eef735cdc15e5e81223b7514f24dd63fd8c916611c32d5aaac6d9",
+        "signature-props.png": "1d014f14752f40162651f63385db01921aa634ba19913ba8ac1bb45a789a4602"
       },
       "ground_contact_px": [
         84,
@@ -7037,7 +7053,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E10",
@@ -7119,7 +7137,7 @@
               78
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -7785,9 +7803,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "c96d7ce9a6d34c8af1fd8d0fc612a2815ea4d3fecc4844d99f6f06de9cb0151d",
-        "critical.png": "c7bc945e3f175a973da577f04c4f214a6c29d73ef2dff84d81dc37313356726a",
-        "signature-props.png": "6527ee53f31c2cbb2d56dfb355ae40a2d6a4e778f00a9e2f0ec070ae34616b11"
+        "atlas.png": "a187ed85aec41ef8fa0d893816ceb7831690376aa0d55d4d12990db812505d35",
+        "critical.png": "95f180c4be2caf5b577aae7c9a211fe76c835bc7c8ea78041ff8f3adaea6f5b0",
+        "signature-props.png": "54eed9d70088a4c05acccc87657218a28de568ed66a39b96ae9994b9394a3c48"
       },
       "ground_contact_px": [
         84,
@@ -7803,7 +7821,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E11",
@@ -7885,7 +7905,7 @@
               87
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -8551,9 +8571,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "d6e13ea8101e9494077ec590993f909bb474bfdfc586a0ec2f1b42bb67c3e8bb",
-        "critical.png": "7f1b0494bfc135778673e633582740b6c7d62f2875f53da5e3668914512888a9",
-        "signature-props.png": "529387b6ea8f633a26fbb35a7f42f78d4901616623e8e09bd946cbe1a48690e7"
+        "atlas.png": "e88316f1af9454576f512d4038eacd6ca94a4961e223a75e951528b7a978a5e3",
+        "critical.png": "cd643fa218abcc0274740e3de14e4ad9fc43d9bc7778d7e3b54873a2f072899b",
+        "signature-props.png": "86100b49e2d8e9e26215b81e19c6cfa500125cab3f4ac4fcfc410bb8f1eeb900"
       },
       "ground_contact_px": [
         84,
@@ -8569,7 +8589,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E12",
@@ -8651,7 +8673,7 @@
               78
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -9365,9 +9387,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "fbd90b1bc0877eff55756013ed75909231478387cd0d6f2845f650cc079c95be",
-        "critical.png": "960a603f214e7279e833fc50f23e114fd13bf72669a5bc6f12fab751316654b6",
-        "signature-props.png": "42a6fd0ac7aaa1ba489cf75c96f7def2492da4a75a028658755331bdf5158f76"
+        "atlas.png": "fcb32db09ea4d1866fbbb895a07fe464c772783c61d7a83734535c4a136511b0",
+        "critical.png": "6d93b178bb2982dd28c4c7834716ae59cae8c9f1d65a0bb3d1abd33efda888c7",
+        "signature-props.png": "a33ed6b23b445b7b1a3b0d515c0bd73e9a83047ae53d5f05654270027567abce"
       },
       "ground_contact_px": [
         84,
@@ -9383,7 +9405,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E13",
@@ -9465,7 +9489,7 @@
               86
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -10131,9 +10155,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "93d2d4cc8a1cc162bea95190a96efbc6732619b1e31d533b640f7f884b8a7b77",
-        "critical.png": "9947393094d2c4f07fb03ceabb30a2c8672220d8e91ce4e44529edf569269aa0",
-        "signature-props.png": "ae8e699887177a1aa30d53acc644439139265d34da3ef4a95e0931ae9c08f5b0"
+        "atlas.png": "7a139f7cf405cf143bfd420d9bf52e87e4750bfd14d4b7f1740d10f6f3ae0209",
+        "critical.png": "13ee04d560a9d769cf80b3e44c2cfd3b9609fd8a727aed6160d4947b74a2d239",
+        "signature-props.png": "a65fd743cc198af705e501f2daa106b769925478d661fe25eee7c62a40b1f489"
       },
       "ground_contact_px": [
         84,
@@ -10149,7 +10173,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E14",
@@ -10231,7 +10257,7 @@
               87
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -10897,9 +10923,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "0cd20ce2e1274aed3b130be2a493a8ac7d572ba476a547f083443a9545d8ddc7",
-        "critical.png": "9a629c3890d772b03a85b8755a8798bb2eefe197d02927158cbf836eaef4348a",
-        "signature-props.png": "8be17cc43fdbbed6bb823942f5789b1725e2bba5dbee9cf1a53c27499db16115"
+        "atlas.png": "006fddb2170cbb0f4f545cfbbaaed81dcc64eb2f0e19452c0987a7f171e02970",
+        "critical.png": "d160967d19966355a650562561d6680a0e332c4500745fd52358b7a01ef6e276",
+        "signature-props.png": "f5f1795cf0a1a580b7f16f2b96f56b698ef6e9416a081090ef6ce0ccb0d6da46"
       },
       "ground_contact_px": [
         84,
@@ -10915,7 +10941,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E15",
@@ -10997,7 +11025,7 @@
               84
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -11675,9 +11703,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "617e2ffa564f0007bc40328e1df84ec3262fc90092f3bd54c50741c43ba938eb",
-        "critical.png": "92a7712d150cad88a0d01175cccf2e4932fea74a5f6c97903df99363572f120a",
-        "signature-props.png": "5b7251f479a557b05dc16cd1de4dad7053df9095d5e9d7bd7d788cf541ce2042"
+        "atlas.png": "15009a20d34712975737c59ac95d85416c3a9b60d43dd7881efb93ec6b703f17",
+        "critical.png": "98a8a03c05bdd1746442188d9a37d16ce95ef86fe3307231b029278e75915b67",
+        "signature-props.png": "81f1c8321acdd3dc0ee42d925bc6b27c41c9528df814e38aa4a8f0dc1c8f88cd"
       },
       "ground_contact_px": [
         84,
@@ -11693,7 +11721,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E16",
@@ -11775,7 +11805,7 @@
               86
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -12441,9 +12471,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "cd8c0b3da8db2c481e35455c6d9b547eb9281d4769e809d7d61c2db8f0afa773",
-        "critical.png": "9d895e104335bd4a38712342599051dfa0eda32ed78e1a5dfd81d0181a96a71d",
-        "signature-props.png": "d5046dedb260db48ef3bc2d5b2d9dced0169a9150499eccfeb13c9212646b06f"
+        "atlas.png": "44b51cdb5f7a382ecac50dffc4ae01a4f8afb5f3657886595693521ccadedff1",
+        "critical.png": "2aa5cb88dffcc694719b06a40e29e6314dc70f80624b85f2741b12194d038917",
+        "signature-props.png": "72c5a58621b6ecbfb6f4e8fb2faa035d24dbd9c35fa972f1964008c6d2995dd4"
       },
       "ground_contact_px": [
         84,
@@ -12459,7 +12489,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E17",
@@ -12541,7 +12573,7 @@
               78
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -13207,9 +13239,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "51889adbdf6131fecd9a059729661a43c80ea587a3990597a9817502b0174918",
-        "critical.png": "912d30320708b73e91f2b6264412d913259c1b4bdc0eee72d79213586b9d4237",
-        "signature-props.png": "1e3f3c52490ce9d1e841bb3e0a6f18ef18042c877d5e91113a4c66e8b64e0081"
+        "atlas.png": "147551fd0c0dcb8fe61d9c848691f622be37d66f07e83001da4f052c03aff872",
+        "critical.png": "afda42f2c5055923124493f234c2e3d301ec21b9b60b77e085db18df60f974fc",
+        "signature-props.png": "32d1ac0a2a971547b844f8824e6a3875c8ea7cb19c38fc6b105db5774c659b53"
       },
       "ground_contact_px": [
         84,
@@ -13225,7 +13257,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     },
     {
       "id": "E18",
@@ -13307,7 +13341,7 @@
               84
             ]
           ],
-          "art_revision": "v752",
+          "art_revision": "illustrative-npr-v4",
           "unique_pixel_frames": 4
         },
         "active_pose_sockets": [
@@ -14009,9 +14043,9 @@
         "transparent_ground": true
       },
       "sha256": {
-        "atlas.png": "02d8ed8c51bb80098fb3b29cac37e2c5b86a76ebe8a8e0ad2b498130cc9322a1",
-        "critical.png": "07aa13ea0685328528314afc7e3ca4f9436f5907dda0f586aeedff47b4676dd8",
-        "signature-props.png": "2d497243b296c8c95d23d9dffb38bc475a8d900902ba5709959dd7e145da232a"
+        "atlas.png": "db321839c4f97090085a7622bb69c31ac605c90589bfe4f53cad9b337ad4e3b1",
+        "critical.png": "34487c362806c1b8434d003c400990e7c0706da1052386a6451d22e5ec8b3523",
+        "signature-props.png": "05367fb1c6f215ddba57f292911e1f06ee2bc9fb01a00b8b99b7dbbd933d7f6f"
       },
       "ground_contact_px": [
         84,
@@ -14027,7 +14061,9 @@
           84,
           135.62
         ]
-      }
+      },
+      "body_art_revision": "illustrative-npr-v4",
+      "props_art_revision": "illustrative-npr-v4"
     }
   ],
   "complete": true,
@@ -14040,5 +14076,6 @@
     "decoded_prop_mib": 0.14,
     "max_active_species": 3,
     "load_policy": "only current stage species, release inactive, original fallback"
-  }
+  },
+  "art_revision": "illustrative-npr-v4"
 }
