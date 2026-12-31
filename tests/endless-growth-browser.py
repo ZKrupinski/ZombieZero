@@ -61,6 +61,8 @@ with sync_playwright() as pw:
         # Actual earned-rank badge, separate from temporary skills.
         badge=page.locator('#endless-rank-hud')
         assert badge.is_visible()
+        badge_box=badge.evaluate("b=>{const a=b.getBoundingClientRect(),s=document.querySelector('.stage').getBoundingClientRect();return {top:(a.top-s.top)/s.height,bottom:(a.bottom-s.top)/s.height,left:(a.left-s.left)/s.width}}")
+        assert badge_box['top']>=.045 and badge_box['bottom']<=.105 and badge_box['left']<.05,badge_box
         page.screenshot(path=str(OUT/f'{lang}-rank-badge.png'))
         badge.tap()
         detail=page.locator('#endless-rank-detail');assert detail.is_visible()
