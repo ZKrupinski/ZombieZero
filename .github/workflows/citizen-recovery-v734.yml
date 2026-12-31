@@ -7,6 +7,7 @@ on:
       - 'dist/assets/ip/citizens-v480/**'
       - 'dist/game.js'
       - 'tests/citizen-recovery-v734-browser.py'
+      - 'tests/citizen-professions-v762-browser.py'
       - '.github/workflows/citizen-recovery-v734.yml'
   workflow_dispatch:
 permissions:
@@ -37,6 +38,7 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4173/ -o /dev/null
           python tests/citizen-recovery-v734-browser.py
+          python tests/citizen-professions-v762-browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

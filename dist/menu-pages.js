@@ -47,6 +47,16 @@
    ['최후의 저항','20스테이지부터 방어선 위기 시 좀비를 밀어냅니다. 성장하면 거리와 사용 횟수가 늘어납니다.'],
    ['중독','좀비 침과 쓰레기를 막으면 중독 게이지가 쌓입니다. 저항·해독·그로기 방어를 성장시킬 수 있습니다.']
   ]));
+  // Profession abilities are documented without adding a new combat HUD.
+  const lang=window.ZZLocale?.language||'ko';
+  const local=(ko,en,ja)=>lang==='ko'?ko:lang==='ja'?ja:en;
+  add(local('시민 지원 · 생존 시','Living citizen support','生存者の援護'),card([
+   [local('충전','Charge','充電'),local('공을 친 동안 충전. 해당 시민이 이탈하면 멈추고 복귀하면 재개.','Charges during play. Pauses if that citizen is lost; resumes on return.','ラリー中に充電。該当市民が離脱すると停止し、復帰で再開。')],
+   [local('회사원 · 방어','Office · cover','会社員 · 防御'),local('18초 충전 후 시민 피격 1회 방어. 스테이지당 최대 2회.','Blocks one citizen hit after 18s of charge. Up to 2/stage.','18秒充電で市民への攻撃を1回防ぐ。各ステージ最大2回。')],
+   [local('셰프 · 해독','Chef · detox','シェフ · 解毒'),local('16초 충전 후 중독 15 감소. 최대 3회.','Removes 15 poison after 16s of charge. Up to 3/stage.','16秒充電で毒を15減らす。各ステージ最大3回。')],
+   [local('할머니 · 복귀','Grandma · backup','おばあちゃん · 復帰'),local('26초 충전 후 이탈 시민 1명 복귀. 최대 1회.','Brings back one fallen citizen after 26s. Once/stage.','26秒充電で離脱した市民を1人復帰。各ステージ1回。')],
+   [local('경찰 · 강화 투척','Police · power toss','警官 · 強投'),local('14초 충전 후 기본 투척 강화. 최대 3회.','Boosts a normal toss after 14s. Up to 3/stage.','14秒充電で通常投てきを強化。各ステージ最大3回。')]
+  ]));
   const skills=Array.from(document.querySelector('#legend')?.children||[]);
   for(let offset=0;offset<skills.length;offset+=4){
    const container=document.createElement('div');container.className='zz-help-skill-grid';
