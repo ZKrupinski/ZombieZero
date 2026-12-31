@@ -7,7 +7,7 @@ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,d
 threading.Thread(target=server.serve_forever,daemon=True).start()
 BASE=f'http://127.0.0.1:{server.server_port}'
 with sync_playwright() as pw:
- b=pw.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=pw.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  p=b.new_page(viewport={'width':450,'height':710},device_scale_factor=2,service_workers='block')
  p.route('**/comic-qa.html',lambda route:route.fulfill(content_type='text/html; charset=utf-8',body='<html><head><meta charset="utf-8"><link rel="stylesheet" href="comic-layer.css"><script src="comic-layout.js"></script><script src="comic-copy.js"></script><script src="comic-layer.js"></script></head><body style="margin:0;background:black"></body></html>'))
  p.goto(BASE+'/comic-qa.html')
@@ -30,13 +30,16 @@ with sync_playwright() as pw:
  assert target['copy']=='생수통의 역습!',target
  assert target['fs']>=(710*420/746)*.04114*1.35,target
  assert target['width']>=.76,target
- # Exercise the real game entry too, not just the isolated layer.
- p.goto(BASE+'/?lang=ko',wait_until='domcontentloaded',timeout=120000)
- p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=120000)
- p.locator('#boot-start').click(timeout=90000)
- p.wait_for_function("document.getElementById('boot-screen')?.hidden&&ZZScreenFX.phase()==='idle'",timeout=120000)
+ # Exercise the game's actual stage 9 comic entry on a fresh mobile context.
+ # Title-to-selection and normal campaign transitions are separately covered
+ # by the real-screen transition smoke. Seed just the current stage here.
+ p.close()
+ ctx=b.new_context(viewport={'width':450,'height':710},device_scale_factor=2,is_mobile=True,has_touch=True,locale='ko-KR',service_workers='block')
+ p=ctx.new_page()
+ p.goto(BASE+'/?lang=ko',wait_until='load',timeout=120000)
+ p.wait_for_function("typeof showCampaignComic==='function'&&window.ZZComicLayer&&window.ZZScreenFX?.phase()==='idle'",timeout=30000)
  p.evaluate("()=>{runMode='campaign';wave=9;mode='playing';showCampaignComic();}")
- p.wait_for_function("document.querySelector('.zz-comic-sheet')?.style.opacity==='1'&&ZZScreenFX.phase()==='idle'",timeout=20000)
+ p.wait_for_function("mode==='stageComic'&&document.querySelector('.zz-comic-sheet')?.style.opacity==='1'&&ZZScreenFX.phase()==='idle'",timeout=30000)
  assert p.locator('.zz-comic-letter.sub').inner_text().strip()=='생수통의 역습!'
  p.screenshot(path=str(out/'stage9-actual.png'))
  b.close()
