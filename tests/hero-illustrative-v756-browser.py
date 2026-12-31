@@ -20,7 +20,9 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(args=args,**({'executable_path':os.environ['CHROME_BIN']} if 'CHROME_BIN' in os.environ else {}))
     context=browser.new_context(viewport={'width':450,'height':710},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',locale='en-US')
     context.add_init_script("localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(FIXTURE)) + ");")
-    p=context.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+    p=context.new_page();errors=[];warnings=[];failures=[];p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('console',lambda m:warnings.append(m.text) if m.type in ('warning','error') else None)
+    p.on('response',lambda r:failures.append((r.status,r.url)) if r.status>=400 else None)
     entry(p)
     menu=p.evaluate("""async()=>{const im=new Image();im.src='assets/ui/garage-v621/portraits-v756.webp?v=756';await im.decode();
     const sample=document.querySelector('#heroes [data-reel-offset="0"] .zz-face-portrait');if(!sample)throw Error('No actual new portrait');
@@ -29,7 +31,11 @@ with sync_playwright() as pw:
     assert abs(menu['ratio']-1)<.01,menu
     p.screenshot(path=str(OUT/'menu.png'))
     p.locator('#garage-open').click(timeout=30000)
-    p.locator('#garage-dialog[open]').wait_for(timeout=90000)
+    try:
+        p.locator('#garage-dialog[open]').wait_for(timeout=45000)
+    except Exception:
+        print('GARAGE OPEN DIAGNOSTIC',json.dumps({'mode':p.evaluate('mode'),'phase':p.evaluate('ZZScreenFX.phase()'),'warnings':warnings[-15:],'errors':errors,'failed':failures[-40:]}),flush=True)
+        p.screenshot(path=str(OUT/'garage-timeout.png'));raise
     gar=p.locator('#garage-dialog .garage-aligned-portrait').first.evaluate('e=>getComputedStyle(e).backgroundImage')
     assert 'portraits-v756.webp' in gar,gar
     p.screenshot(path=str(OUT/'garage.png'));p.locator('#garage-close').click(timeout=30000)
@@ -49,7 +55,7 @@ with sync_playwright() as pw:
       try{
         mode='paused';
         for(let i=0;i<11;i++){
-          await ZZEnsureHeroArt(ids[i]);selectedHero=i;car=225;
+          g=realG;await ZZEnsureHeroArt(ids[i]);selectedHero=i;car=225;
           for(const kind of ['campaign','mini','fortress','endless']){
             runMode=kind;heroAttackTime=0;g=q;q.clearRect(0,0,450,710);drawCarGroundShadow();player();
             const offset=heldBallOffset(),sz=heroCombinedArtScale(),foot=heroHordePivotY();
