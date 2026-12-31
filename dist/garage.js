@@ -42,7 +42,7 @@ window.ZZGarage = (() => {
   // credits and attempts account for all withdrawals since the starter grant.
   const preCredit=!has('craneCredits')&&!has('craneReserved');
   const pile=data.crane;
-  const firstBoard=pile==null||pile.version===window.ZZCrane.BOARD_VERSION&&pile.round===1&&nonnegative(pile.attempts);
+  const firstBoard=pile==null||[7,window.ZZCrane.BOARD_VERSION].includes(pile.version)&&pile.round===1&&nonnegative(pile.attempts);
   const provenLow=firstBoard&&nonnegative(data.tickets)&&nonnegative(data.craneCredits)&&typeof data.craneReserved==='boolean'&&data.tickets+data.craneCredits+Number(data.craneReserved)+(pile?.attempts??0)<CRANE_STARTER_COINS;
   const grant=preCredit||provenLow;
   data.craneStarterGrant=grant?CRANE_STARTER_COINS:null;

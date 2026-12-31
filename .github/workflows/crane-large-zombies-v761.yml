@@ -1,0 +1,34 @@
+name: Claw larger zombie doll and single-grip QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/crane.js'
+      - 'dist/crane-ui.js'
+      - 'tests/crane-large-zombies-v761*'
+      - '.github/workflows/crane-large-zombies-v761.yml'
+jobs:
+  claw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node tests/crane-large-zombies-v761.test.cjs
+      - run: node tools/rebuild-throwables-atlas-v237.cjs
+      - run: node tools/polish-throwables-atlas-v238.cjs
+      - run: pip install playwright Pillow
+      - run: python tools/pack-contact-atlas-v457.py
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/crane-large-zombies-v761-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crane-v761-actual-cabinet-proof
+          path: crane-v761-proof/
+          if-no-files-found: warn

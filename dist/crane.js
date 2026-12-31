@@ -14,7 +14,7 @@ window.ZZCrane=(()=>{
   return CAMPAIGN_RARITY_CLEARS.filter(n=>clears>=n).length;
  }
  const FREE_PLAY=false; // inserted coin credit required
- const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=7,PILE_TOP=190,DIVIDER_TOP=FLOOR-82,CHUTE_RIGHT=LEFT-4;
+ const W=500,H=600,DT=1/120,FLOOR=534,LEFT=89,RIGHT=491,MAX_X=465,MAX_DEPTH=520,BOARD_SIZE=34,BOARD_VERSION=8,PILE_TOP=190,DIVIDER_TOP=FLOOR-82,CHUTE_RIGHT=LEFT-4;
  const starters=['ace'],tiers={ace:0,ruby:0,liam:0,mechanic:1,luna:1,bunny:1,zero:2,riot:2,yuki:2,peach:2,scarlet:3};
  const ZOMBIES=[
   ...['green_zombie','red_barrel','black_barrel','red_brain_cube','cardboard_box','wooden_crate','black_brain_cube','yellow_brain_cube','big_zombie','trash_can'].map(key=>({id:'z_'+key,src:'assets/ip/v2/'+key+'.png',cols:8,rows:4})),
@@ -27,9 +27,12 @@ window.ZZCrane=(()=>{
  // 1 logical pixel per sample. The exact rendered alpha mask (including holes)
  // is the source of all contacts; there are no authored circle/box doll shapes.
  const MASK=96,ART=84,HALF=MASK/2,geometry=new Map();
- // Gameplay visual heights: normal 55, elite ~56, bosses 88/110/154 vs hero ~108.
- // Fit the biggest boss into the cabinet's existing 96px physical mask.
- const dollSize=id=>!isZombie(id)?ART:id==='z_large_trash'?90:id==='z_water_jug'?84:id==='z_big_zombie'||id==='z_trash_can'?70:id==='z_trash-bag'||id==='z_volume-bag'||id==='z_water-bottle'?44:42;
+ // Cabinet-only enlargement: the small 42/44px zombies now measure 84/88px.
+ // Keep hero and boss dolls unchanged. Limit very wide small dolls to the
+ // physical chute width; drawing and collision masks use the same scale.
+ const smallZombie=id=>isZombie(id)&&!/^z_(big_zombie|trash_can|water_jug|large_trash)$/.test(id);
+ const dollSize=id=>!isZombie(id)?ART:id==='z_large_trash'?90:id==='z_water_jug'?84:id==='z_big_zombie'||id==='z_trash_can'?70:id==='z_trash-bag'||id==='z_volume-bag'||id==='z_water-bottle'?88:84;
+ const dollScale=(id,w,h)=>Math.min(dollSize(id)/Math.max(w,h),smallZombie(id)?74/w:Infinity);
  function registerMask(id,alpha){
   if(!alpha||alpha.length!==MASK*MASK)throw Error('Invalid silhouette '+id);
   const mask=Uint8Array.from(alpha,v=>v>=100?1:0),N=MASK,inside=new Float32Array(N*N),outside=new Float32Array(N*N);
@@ -342,6 +345,34 @@ window.ZZCrane=(()=>{
   for(let i=0;i<6;i++){c[key]=(lo+hi)/2;if(fingerContact(c,sign,bodies))lo=c[key];else hi=c[key]}
   c[key]=lo;c[lock]=contact.id;
  }
+ // When opposing jaws touch two different toys, make one modest seating
+ // correction toward the aimed toy. The non-target is pushed outward by the
+ // contacted jaw instead of being treated as another gripped prize.
+ // Never synthesize a grip: the normal opposed-tip test still decides.
+ function separateSplitGrip(c,bodies,anchorX){
+  // Sliding tips may touch a different doll before either motor latches.
+  // Use actual steel contacts too, not just a historical obstruction flag.
+  if(bodies.length<2||!bodies.some(v=>smallZombie(v.id)&&Math.abs(v.x-c.x)<80&&Math.abs(v.y-c.y-35)<85))return false;
+  const l=c.leftBlocked||fingerContact(c,-1,bodies)?.id,r=c.rightBlocked||fingerContact(c,1,bodies)?.id;
+  if(!l||!r||l===r||l==='wall'||r==='wall')return false;
+  const left=bodies.find(v=>v.serial===l),right=bodies.find(v=>v.serial===r);
+  if(!left||!right||(!smallZombie(left.id)&&!smallZombie(right.id)))return false;
+  if(right.x-left.x<6)return false;
+  // If the aim ray was between two toys, pick the closer actual contact.
+  // Once chosen, keep that identity for the rest of this close phase.
+  if(!c.splitGripTarget)c.splitGripTarget=c.target===l||c.target===r?c.target:
+   Math.abs(left.x-anchorX)<=Math.abs(right.x-anchorX)?l:r;
+  if(c.splitGripTarget!==l&&c.splitGripTarget!==r)return false;
+  const target=c.splitGripTarget===l?left:right,other=target===left?right:left,side=target===left?1:-1;
+  c.target=target.serial;
+  const dx=clamp(target.x-c.x,-.50,.50);
+  c.x=clamp(c.x+dx,anchorX-18,anchorX+18);fitHead(c);
+  // A bounded lateral velocity from the obstructed finger; gravity, pile
+  // contacts, and divider still govern where the displaced toy lands.
+  other.vx=clamp(other.vx+side*10,-150,150);
+  c.splitGrip=true;
+  return true;
+ }
  function support(c,b,margin=2.6){
   const hits={l:[],r:[]};
   if(!c||!b)return hits;
@@ -356,7 +387,9 @@ window.ZZCrane=(()=>{
  }
  function gripKind(c,b,margin=2.6){
   if(!b||Math.abs(b.x-c.x)>28)return null;
-  if((c.leftBlocked&&c.leftBlocked!==b.serial)||(c.rightBlocked&&c.rightBlocked!==b.serial))return null;
+  if(c.leftBlocked==='wall'||c.rightBlocked==='wall')return null;
+  const splitChosen=c.splitGripTarget===b.serial;
+  if(!splitChosen&&((c.leftBlocked&&c.leftBlocked!==b.serial)||(c.rightBlocked&&c.rightBlocked!==b.serial)))return null;
   const h=support(c,b,margin);
   if(!h.l.length||!h.r.length)return null;
   for(const l of h.l)for(const r of h.r){
@@ -376,7 +409,7 @@ window.ZZCrane=(()=>{
    for(let i=0;i<bodies.length;i++){
     const a=bodies[i];
     for(let j=i+1;j<bodies.length;j++){
-     const b=bodies[j];if(Math.abs(a.x-b.x)>95||Math.abs(a.y-b.y)>100)continue;
+     const b=bodies[j];if(Math.abs(a.x-b.x)>128||Math.abs(a.y-b.y)>128)continue;
      pairContact(a,b);
     }
     const dropped=c?.dropped===a.serial;
@@ -464,7 +497,7 @@ window.ZZCrane=(()=>{
     if(x>=LEFT&&y>=FLOOR-2.5){grounded.add(i);continue}
     if(y<b.y-10)continue;
     for(let j=0;j<bodies.length;j++){
-     if(i===j||bodies[j].y<b.y-5||Math.abs(x-bodies[j].x)>55||Math.abs(y-bodies[j].y)>55)continue;
+     if(i===j||bodies[j].y<b.y-5||Math.abs(x-bodies[j].x)>poses[j].g.radius+3||Math.abs(y-bodies[j].y)>poses[j].g.radius+3)continue;
      const q=poses[j],l=local(q,x,y+2.5);
      if(sdf(q.g,l[0],l[1])>1.2)continue;
      const n=normal(q,l[0],l[1]);if(n[1]<-.22)edges[i].add(j);
@@ -701,9 +734,9 @@ window.ZZCrane=(()=>{
   const b=copy(board),frames=[],caught=[],caughtLooks=[],startX=clamp(Number(command.x)||240,40,MAX_X),depth=clamp(Number(command.depth)||MAX_DEPTH,100,MAX_DEPTH);
   if(onState)onState(b,frames,caught,caughtLooks);
   const collectLoose=v=>{caught.push(v.id);caughtLooks.push(visualKey(v.id,v.serial));};
-  const gripPreview=(c,v)=>c.heldId===v.id?(c.previewWriggle||0):0;
+  const gripPreview=(c,v)=>c.heldSerial===v.serial?(c.previewWriggle||0):0;
   const push=(i,c,k=0)=>{if(trace&&i%3===0)frames.push({bodies:b.bodies.map(v=>({id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,acting:!!v.acting,preview:!!v.preview,wriggle:gripPreview(c,v)})),claw:{...c},shake:k,prizes:caught.slice(),prizeLooks:caughtLooks.slice()})};
-  if(command.kind==='settle'){yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught,caughtLooks};}
+  if(command.kind==='settle'){delete b.sizeReflow;yield* settleSteps(b.bodies,120,i=>push(i,{x:startX,y:56,gap:CLOSED_GAP}),collectLoose);return {board:b,frames,caught,caughtLooks};}
   const seed=(b.attempts||0)*17+(b.round||1)*31+(b.stirs||0)*13;
   if(command.kind==='reset'){
    // Deterministic fresh stock: old dolls are replaced, not re-awarded.
@@ -778,7 +811,7 @@ window.ZZCrane=(()=>{
    for(const v of b.bodies)delete v.acting;
   }
   const currentPose=suspendedPose(headMotion),target=aimTarget(b,currentPose.x,depth);
-  let c={active:false,x:currentPose.x,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial,rail,tilt:headMotion.tilt},phase='down',phaseT=0,contactY=target?clamp(target.centerY-42,56,Math.min(depth,FLOOR-46)):Math.min(depth,FLOOR-46),grip=null,gripFrames=0,missed=0,liftX=startX,heldSerial=null,gripMode=null;
+  let c={active:false,x:currentPose.x,y:56,gap:CLOSED_GAP,leftGap:CLOSED_GAP,rightGap:CLOSED_GAP,leftBlocked:null,rightBlocked:null,target:target?.serial,rail,tilt:headMotion.tilt},phase='down',phaseT=0,contactY=target?clamp(target.centerY-(smallZombie(target.id)&&target.id!==MASCOT_ID?52:42),56,Math.min(depth,FLOOR-46)):Math.min(depth,FLOOR-46),grip=null,gripFrames=0,gripCandidate=null,missed=0,liftX=startX,heldSerial=null,gripMode=null;
   const maxDepth=Math.min(depth,FLOOR-46),preferredY=contactY;
   let seatAnchorY=56,stalledFor=0,extraDescent=false,pileContactTime=0,pileResistance=0;
   const densePile=b.bodies.length>=3;
@@ -831,7 +864,7 @@ window.ZZCrane=(()=>{
     else if(opened&&paidY>=preferredY){
      const onSeat=c.y>=preferredY-1.25;
      const targetBody=b.bodies.find(v=>v.serial===c.target);
-     const reachable=targetBody&&Math.abs(targetBody.x-c.x)<29&&targetBody.y-c.y>=12&&targetBody.y-c.y<=53;
+     const reachable=targetBody&&Math.abs(targetBody.x-c.x)<29&&targetBody.y-c.y>=12&&targetBody.y-c.y<=(smallZombie(targetBody.id)?65:53);
      if(!onSeat||(!reachable&&targetBody))extraDescent=true;
      if(!c.pileBrake&&extraDescent&&c.contactSide&&stalledFor>.10&&paidY-c.y>1.5){
       headMotion.x=clamp(headMotion.x-c.contactSide*.34,Math.max(40,rail-16),Math.min(MAX_X,rail+16));
@@ -849,12 +882,13 @@ window.ZZCrane=(()=>{
     if((c.leftBlocked&&c.leftBlocked!=='wall')||(c.rightBlocked&&c.rightBlocked!=='wall')||grip)ropeSupported=true;
     ropeSlack+=((ropeSupported?12:0)-ropeSlack)*(1-Math.exp(-DT*7));c.slack=ropeSlack;
     if(!grip)for(const sign of [-1,1]){const pressure=sign<0?c.contactLeft:c.contactRight;const resistance=densePile?clamp(1-(pressure||0)*.025,.88,1):1;closeFinger(c,sign,b.bodies,(DESCEND_GAP-CLOSED_GAP)*DT/.95*resistance);}
+    if(!grip)separateSplitGrip(c,b.bodies,seatX);
     if(!grip&&!!c.leftBlocked!==!!c.rightBlocked){
      const bias=c.leftBlocked?-.045:.045;
      c.tilt=clamp(c.tilt+(bias-(c.tilt-seatTilt))*DT*3,seatTilt-.055,seatTilt+.055);fitHead(c);
     }
     c.gap=(c.leftGap+c.rightGap)/2;
-    if(phaseT>=1.05){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;liftSlack=clamp(c.slack||0,0,12);takeup=liftSlack?Math.min(.16,liftSlack/180):0;const v=b.bodies.find(v=>v.serial===grip?.serial);liftTime=1.10*(v&&isZombie(v.id)?clamp(.86+material(v.id).mass*.14,.95,1.08):1);advance('lift');liftX=rail}
+    if(phaseT>=1.05+(c.splitGrip&&!grip? .22:0)){c.closing=false;c.leftSliding=c.rightSliding=false;seatX=c.x;seatTilt=c.tilt;liftSlack=clamp(c.slack||0,0,12);takeup=liftSlack?Math.min(.16,liftSlack/180):0;const v=b.bodies.find(v=>v.serial===grip?.serial);liftTime=1.10*(v&&isZombie(v.id)?clamp(.86+material(v.id).mass*.14,.95,1.08):1);advance('lift');liftX=rail}
    }else if(phase==='lift'){
     const t=clamp((phaseT-takeup)/liftTime,0,1);c.slack=takeup?liftSlack*(1-ease(phaseT/takeup)):0;c.y=mix(contactY,56,t);const jerkAge=phaseT-takeup,jerk=takeup&&jerkAge>0&&jerkAge<.20?Math.sin(jerkAge/.20*Math.PI*2)*(1-jerkAge/.20)*.018:0;c.tilt=mix(seatTilt,0,t)+jerk;c.x=mix(seatX,rail,t);
     const v=grip&&b.bodies.find(v=>v.serial===grip.serial);
@@ -891,7 +925,7 @@ window.ZZCrane=(()=>{
    if(phase!=='down')step(b.bodies,c,phase==='release'||phase==='fall',0,grip,collect);
    if(phase==='close'&&!grip&&!heldSerial&&!c.dropped){
     const v=b.bodies.find(v=>v.serial===c.target),kind=gripKind(c,v);
-    if(kind){gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:(v.x-c.x)*Math.cos(c.tilt)+(v.y-c.y)*Math.sin(c.tilt),dy:-(v.x-c.x)*Math.sin(c.tilt)+(v.y-c.y)*Math.cos(c.tilt),angle:v.a-c.tilt,gap:c.gap,kind,lost:0,escape:rarityEscape(seed,v)};heldSerial=v.serial;gripMode=kind;
+    if(kind){if(gripCandidate!==v.serial){gripFrames=0;gripCandidate=v.serial;}gripFrames++;if(gripFrames>=5){grip={serial:v.serial,dx:(v.x-c.x)*Math.cos(c.tilt)+(v.y-c.y)*Math.sin(c.tilt),dy:-(v.x-c.x)*Math.sin(c.tilt)+(v.y-c.y)*Math.cos(c.tilt),angle:v.a-c.tilt,gap:c.gap,kind,lost:0,escape:rarityEscape(seed,v)};heldSerial=v.serial;gripMode=kind;
       // Keep the existing occasional physical tug on common dolls only.
       const roll=((seed+String(v.serial).split('').reduce((s,k)=>s+k.charCodeAt(0),0))%19);
       if(stockTier(v.id)===0&&roll<3)struggleAt=i+28+roll*3;}}
@@ -903,7 +937,7 @@ window.ZZCrane=(()=>{
     grip.lost=kind?Math.max(0,grip.lost-2):grip.lost+1;
     if(!v||grip.lost>12||Math.hypot(c.x+grip.dx*Math.cos(c.tilt)-grip.dy*Math.sin(c.tilt)-v.x,c.y+grip.dx*Math.sin(c.tilt)+grip.dy*Math.cos(c.tilt)-v.y)>16||Math.abs(v.x-c.x)>42||Math.abs(v.a-grip.angle-c.tilt)>.65){if(v){c.dropped=v.serial;dropEvent={id:v.id,serial:v.serial,x:v.x,y:v.y,a:v.a,vx:v.vx,vy:v.vy,phase};}grip=null;heldSerial=null;gripMode=null;missed++}
    }
-   c.phase=phase;c.ropeSide=rail>MAX_X*.77?-1:1;c.heldId=grip?b.bodies.find(v=>v.serial===grip.serial)?.id:null;push(i,c);yield;
+   c.phase=phase;c.ropeSide=rail>MAX_X*.77?-1:1;c.heldSerial=grip?.serial??null;c.heldId=grip?b.bodies.find(v=>v.serial===grip.serial)?.id:null;push(i,c);yield;
    if(phase==='emptyReturn'&&phaseT>=.45)break;
    if(phase==='fall'&&phaseT>.85&&!b.bodies.some(v=>v.serial===heldSerial||v.serial===c.dropped))break;
    if(phase==='fall'&&phaseT>2.7)break;
@@ -970,6 +1004,9 @@ window.ZZCrane=(()=>{
    if(!masksReady(roster))return undefined;
    const old=d.crane;
    if(valid(old,roster)&&!empty(old)){d.crane=populate(roster,rng,(old.round||0)+1,old,policy);return 0;}
+   if(old?.version===7&&valid({...old,version:BOARD_VERSION},roster)&&old.bodies.length){
+    d.crane={...old,version:BOARD_VERSION,sizeReflow:true};return 0;
+   }
    if([5,6].includes(old?.version)&&old.bodies?.length){d.crane=populate(roster,rng,old.round||1,old,policy);return 0;}
    if([2,3,4].includes(old?.version)&&old.bodies?.length&&stockAllowed(old,policy)){d.crane={...old,version:BOARD_VERSION,kicks:old.version===2?3:old.kicks,last:null,bodies:old.bodies.map(v=>({...v,x:clamp(LEFT+(v.x-LEFT)*1.25,LEFT+35,RIGHT-35),y:v.y+120,a:clamp(Math.atan2(Math.sin(v.a),Math.cos(v.a)),-.65,.65),vx:0,vy:0,w:0}))};const pool=roster.filter(h=>tier(h.id)===0);for(let i=0;i<(old.version===4?10:0)&&d.crane.bodies.length<BOARD_SIZE-(policy.preview?1:0);i++){const h=pool[Math.floor(rng()*pool.length)]||roster[0];d.crane.bodies.push(body(h.id,old.round+'-exp-'+i,135+rng()*(RIGHT-185),65,(rng()-.5)*.9));for(let k=0;k<50;k++)step(d.crane.bodies);}if(policy.preview){const d0=body(policy.preview,old.round+'-preview',300,120);d0.preview=true;d.crane.bodies.push(d0);}settle(d.crane.bodies,240);return 0;}
    d.crane=makeBoard(roster,rng,(old?.round||0)+1,null,policy);return 0;
@@ -993,5 +1030,5 @@ window.ZZCrane=(()=>{
   const rewards=awardCaught(d,r.caught,roster,r.caughtLooks);
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent,previewEscaped:!!r.previewEscaped};return 0;
  }
- return {MASCOT_LOOK_COUNT,mascotLookKey,visualKey,plannedDollLooks,dropVariantMask,RARE_CAMPAIGN_STAGE,campaignClearCount,rarityCap,stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {MASCOT_LOOK_COUNT,mascotLookKey,visualKey,plannedDollLooks,dropVariantMask,RARE_CAMPAIGN_STAGE,campaignClearCount,rarityCap,stockIds,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,dollScale,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,separateSplitGrip,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();

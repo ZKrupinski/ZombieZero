@@ -41,7 +41,7 @@ const heroFreq=[0,0,0,0],zombieFreq=[0,0,0];let noLegend=0,withLegend=0;
 for(let n=0;n<1000;n++){const ids=C.stockIds(stockHeroes,stockZombies,26,stockRng);assert.equal(ids.length,26);for(const id of ids)(C.isZombie(id)?zombieFreq:heroFreq)[C.stockTier(id)]++;if(ids.includes('scarlet'))withLegend++;else noLegend++;}
 assert(noLegend>700&&withLegend>40,'legendary stock is optional, not guaranteed');
 assert(heroFreq[0]>heroFreq[1]&&heroFreq[1]>heroFreq[2]&&heroFreq[2]>heroFreq[3]);
-assert(zombieFreq[0]>zombieFreq[1]&&zombieFreq[1]>zombieFreq[2]);assert.equal(C.dollSize('z_green_zombie'),C.ART/2);
+assert(zombieFreq[0]>zombieFreq[1]&&zombieFreq[1]>zombieFreq[2]);assert.equal(C.dollSize('z_green_zombie'),C.ART);
 assert(new Set(d.crane.bodies.map(b=>Math.floor(b.y/55))).size>=3,'multiple physical layers');
 assert(new Set(d.crane.bodies.map(b=>Math.round(b.x))).size>10,'no lane positions');
 assert(d.crane.bodies.some(b=>Math.abs(b.a)>.05),'bodies rotate while piling');assert(d.crane.bodies.every(b=>Math.abs(b.a)<=.82),'bounded tilt');
@@ -231,7 +231,7 @@ const interrupted=G.blank();interrupted.crane=common;assert.equal(G.modify(inter
 assert.equal(interrupted.crane.bodies.length,1);assert.equal(interrupted.crane.bodies[0].serial,'fixture');
 assert.equal(interrupted.crane.last.rewards.length,0);
 const fastFall=[{...common.bodies[0],y:120,vy:0}];for(let i=0;i<60;i++)C.step(fastFall);assert(fastFall[0].y>220,'free fall accelerates promptly');
-const zombieFixture=G.blank();zombieFixture.crane={...common,bodies:[{...common.bodies[0],id:C.ZOMBIES[0].id,y:518}]};zombieFixture.tickets=0;zombieFixture.craneCredits=1;const ownedBefore=JSON.stringify(zombieFixture.craneOwned);assert.equal(G.modify(zombieFixture,'crane-grab',cmd,0,0),0);assert.equal(zombieFixture.badges,1);assert.equal(zombieFixture.craneNuts,1);assert(zombieFixture.crane.last.rewards[0].zombie);assert(!zombieFixture.craneOwned.includes(C.ZOMBIES[0].id));
+const zombieFixture=G.blank();zombieFixture.crane={...common,bodies:[{...common.bodies[0],id:C.ZOMBIES[0].id,y:502}]};zombieFixture.tickets=0;zombieFixture.craneCredits=1;const ownedBefore=JSON.stringify(zombieFixture.craneOwned);assert.equal(G.modify(zombieFixture,'crane-grab',cmd,0,0),0);assert.equal(zombieFixture.badges,1);assert.equal(zombieFixture.craneNuts,1);assert(zombieFixture.crane.last.rewards[0].zombie);assert(!zombieFixture.craneOwned.includes(C.ZOMBIES[0].id));
 const fixture=G.blank();fixture.tickets=2;fixture.craneCredits=1;fixture.crane=common;
 assert.equal(G.modify(fixture,'crane-grab',cmd,0,0),0);
 assert.equal(fixture.tickets,2);assert.equal(fixture.crane.last.rewards.length,1);assert.equal(fixture.badges,1);
@@ -257,7 +257,7 @@ assert(!currentCraneUI.includes('canvas.addEventListener('),'playfield does not 
 
 // The left airspace above the visible low partition must not push stock sideways.
 // Start each silhouette clear of the real cabinet's outer left wall (x=8).
-for(const [id,x] of [['ace',60],['z_green_zombie',43]]){
+for(const [id,x] of [['ace',60],['z_green_zombie',60]]){
  const openLeft=[{...common.bodies[0],id,x,y:145,a:0,vx:0,vy:0,w:0}];
  assert(C.points(openLeft[0]).every(p=>p.x>8),'fixture starts clear of real outer wall');
  for(let i=0;i<12;i++)C.step(openLeft);
