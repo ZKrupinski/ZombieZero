@@ -1,0 +1,47 @@
+name: Bake legacy illustrative sprites (isolated)
+on:
+  push:
+    branches: [art/legacy-illustrative-source-checkpoint]
+    paths: ['.github/workflows/legacy-illustrative-bake.yml', 'tools/render-legacy-illustrative-v754.cjs', 'tools/pack-legacy-illustrative-v754.cjs', 'tools/apply-legacy-illustrative-v754.py']
+permissions:
+  contents: write
+concurrency:
+  group: legacy-illustrative-bake-checkpoint
+  cancel-in-progress: false
+jobs:
+  bake:
+    if: github.ref == 'refs/heads/art/legacy-illustrative-source-checkpoint'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: art/legacy-illustrative-source-checkpoint
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate and verify exact-alpha illustrative variants
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts sharp@0.35.6
+          node tools/pack-legacy-illustrative-v754.cjs
+          python tools/apply-legacy-illustrative-v754.py
+          node tests/legacy-illustrative-v754.test.cjs
+      - name: Preserve verified results on isolated staging branch
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/art/legacy-illustrative-source-checkpoint | cut -f1)" = "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/assets/ip/v2/legacy-illustrative-v754 dist/assets/ip/death-strips-v307.js dist/assets/ip/v2/elite-zombies-v145.js dist/assets/ip/v2/large-bosses-v146.js dist/assets/ip/v2/object-zombies.js dist/crane-ui.js dist/index.html dist/zombie-soccer-view.js dist/zombie-soccer.html
+          git diff --cached --check
+          git commit -m "Bake verified legacy illustrative variants and allowlisted loaders"
+          git push origin HEAD:refs/heads/art/legacy-illustrative-source-checkpoint
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-legacy-illustrative-manifest
+          path: dist/assets/ip/v2/legacy-illustrative-v754/manifest.json
+          retention-days: 7
