@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const g=fs.readFileSync('dist/game.js','utf8'),h=fs.readFileSync('dist/index.html','utf8'),sw=fs.readFileSync('dist/sw.js','utf8'),p=fs.readFileSync('dist/progression.js','utf8');
+assert.ok(!fs.existsSync('dist/rally-ultimate.js')&&!fs.existsSync('dist/rally-ultimate.css'),'obsolete production files absent');
+assert.ok(!/ZZRallyUltimate|rallyUltimate|rallyShot|rallyDirect|renderRallyUltimateHud/.test(g),'no former mechanic hooks');
+assert.ok(!/rally-ultimate|rally-bolt|rally-charge/.test(h+sw),'no HUD, bootstrap or cache references');
+assert.ok(!p.includes("'rally'"),'legacy charge is ignored, not restored');
+assert.ok(g.includes('damage(z,directDamage+(counter?.bonus||0),false,impact,critical,piercing)'),'only existing boss optional bonus can augment the direct hit');
+assert.ok(g.includes('const counter=z.boss&&globalThis.ZZBossCounter?.hit(runMode,z,impact'));
+assert.ok(g.includes('applyBallSynergy(z,fireX,fireY,piercing)'),'existing combination remains');
+assert.ok(g.includes('extras.killStreak')&&g.includes('resetBalls(true)'),'v772 streak preserved');
+assert.ok(g.includes("drawEnemyDepth();drawBurningOverlays(null,'bloom');drawFireWaves();"),'approved depth queue remains');
+assert.ok(sw.includes("FRESH_VERSION='v773'"));
+assert.ok(fs.readFileSync('dist/zombie-soccer.html','utf8').includes('zombie-soccer-view.js?v=773'));
+console.log('PASS full charged ultimate removal, existing boss/skill/streak/depth and cache preservation');

@@ -86,7 +86,7 @@ for(const locale of ['ko','en','ja'])assert(C.manual(locale)[1].length===3);
 const g=fs.readFileSync('dist/game.js','utf8');
 assert(g.includes('impact.bossBank=globalThis.ZZBossCounter.takeBank(b)'));
 assert(g.includes("counter=z.boss&&globalThis.ZZBossCounter?.hit(runMode,z,impact,has('power'),clock,directDamage)"));
-assert(g.includes('damage(z,directDamage+(counter?.bonus||0)+(ultimate?.profile.bonus||0),false,impact,critical,piercing)'));
+assert(g.includes('damage(z,directDamage+(counter?.bonus||0),false,impact,critical,piercing)'));
 assert(g.includes('globalThis.ZZBossCounter?.breakShield(runMode,z,b,has(\'power\'),clock,x,y)'));
 assert(fs.readFileSync('dist/new-enemy-runtime.js','utf8').includes('onShieldBreak?.(b,e.actor,e.x,e.y)===true'));
 const a=g.indexOf('function hit(z,impact=null,piercing=false)'),d=g.indexOf('function damage(z,n=1');
