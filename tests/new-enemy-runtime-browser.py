@@ -153,6 +153,11 @@ def counter_probe(p):
       const normalGuardBall=newBall(shieldX,shieldY,0,-400,false);
       S.updateEffects(.001,[normalGuardBall],DEFENSE_Y-10,8*mini,null,(b,a)=>C.breakShield(runMode,a,b,false,clock));
       if(S.stats().effects!==1||normalGuardBall.vy<=0)throw Error('Normal ball did not reflect from actual shield');
+      // Guard is a one-contact shield in the original runtime. Start a second genuine
+      // special-B signature to compare the same fresh guard with a Power Ball.
+      S.reset();z.newSignature=null;z.newSignatureNext=clock;z.newSignatureSeq=1;signatureSharedNextAt=0;bossTrashShots.length=0;
+      for(let i=0;i<Math.ceil((S.catalog.B01.timing[0]+.03)/.016);i++)S.stepSignature(z,.016,clock+i*.016,ctx);
+      if(z.newSignature?.clip!=='special_b'||!z.newSignature.fired||S.stats().effects!==1)throw Error('Fresh guard missing');
       const guardBall=newBall(shieldX,shieldY,0,-400,false);
       S.updateEffects(.001,[guardBall],DEFENSE_Y-10,12*mini,null,(b,a)=>C.breakShield(runMode,a,b,true,clock));
       if(S.stats().effects!==0||guardBall.vy!==-400||!(z.counterShieldBreakUntil>clock))throw Error('Power failed to break active shield');
