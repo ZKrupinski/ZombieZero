@@ -6202,7 +6202,8 @@ drawKillCombo();drawBarrelBlasts();
  };luminous(()=>paintRallySparks(),()=>paintRallySparks(true));}
  
 drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ballContactFX.length)luminous(()=>drawContactFX(1),()=>drawContactFX(.32,ballContactFX,null,true));if(trashContactFX.length)captureBloom(()=>drawContactFX(.26,trashContactFX,null,true));if(fxEnabled&&fxRenderer)fxRenderer.composite(g,stackedBallGlow());drawEffectLightSpills();// Badges are above Bloom and shield, but citizen dialogue must be the front layer.
-drawEffects(true);drawCriticalPopups();drawActiveItemIcons();if(typeof drawCitizenProfessionCue==='function')drawCitizenProfessionCue();drawBubbles();g.restore();drawDanger();drawOutcome();
+if(typeof drawCitizenProfessionCue==='function')drawCitizenProfessionCue();
+drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();g.restore();drawDanger();drawOutcome();
  drawStageIntro();
  if(runMode!=='endless'&&(mode==='clearing'||mode==='paused'&&resumeMode==='clearing'))drawClear();
 }
