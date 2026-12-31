@@ -56,10 +56,23 @@ with sync_playwright() as pw:
         if(!ZZEliteSprites.draw(cx,{x:200,y:220,w:33,h:44,eliteKind:kind,seed:0},.2)||alpha()<80)throw Error('lost canvas left elite invisible '+kind);
         entry.cleanImage=prior;
       }
+      // A cached texture may report success yet paint nothing. Simulate it
+      // on a real remaining green actor, then verify the bounded audit
+      // chooses its exact standby rather than leaving a shadow.
+      const reg=foes.find(z=>z.form===0&&!z.boss&&!Number.isInteger(z.eliteKind));
+      if(!reg)throw Error('stage green actor unavailable');
+      const oldFoes=foes,oldMode=mode,oldDraw=ZZRenewalBridge.draw;
+      try{
+        foes=[reg];mode='playing';ZZRenewalBridge.draw=()=>true;reg.arrivalTime=.64;
+        auditEnemyVisibility(true);
+        if(!reg.enemyStandbyRecovered)throw Error('silent blank texture not recovered');
+        cx.clearRect(0,0,450,710);g=cx;try{paintOriginalZombie(reg)}finally{g=real}
+        if(alpha()<80)throw Error('recovered green remains invisible');
+      }finally{ZZRenewalBridge.draw=oldDraw;foes=oldFoes;mode=oldMode}
       // Actual screenshot has both the formerly invisible character and
       // the red barrel. No changes to HP/collisions/formation.
       draw();
-      return {stage:wave,form:actor.form,failedAtlasPixels,standbyCount:all.length,minimumPixels:Math.min(...samples.map(s=>s.pixels)),samples,alphaCheck:ZZObjectSprite.activeImage(actor)===null};
+      return {stage:wave,form:actor.form,failedAtlasPixels,standbyCount:all.length,minimumPixels:Math.min(...samples.map(s=>s.pixels)),samples,alphaCheck:ZZObjectSprite.activeImage(actor)===null,silentBlankRecovered:reg.enemyStandbyRecovered===true};
     }""")
     (OUT/'stage7-visibility.json').write_text(json.dumps(result,indent=2));p.screenshot(path=str(OUT/'stage7-recovery.png'))
     print('V758 ACTUAL STAGE 7',json.dumps(result),flush=True)
