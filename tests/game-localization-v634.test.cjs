@@ -22,6 +22,7 @@ run(cut('const zzGameText=', 'const HEROES='));
 run(cut('const WAVE_QUIPS=', 'function pickWaveQuip'));
 run(cut('const CHEERS=', 'function resetCitizenSpeech'));
 run(cut('function drawStageIntro(){', '// Screen-space announcement:'));
+run(cut('function drawClear(){','let inputPointer='));
 run('function endlessWaveNumber(){return Math.max(1,wave-50)}');
 run(cut('function drawBubbles(){', '// V159:'));
 const quips=run('WAVE_QUIPS');
@@ -44,15 +45,19 @@ for(const language of ['ko','ja','en']){
   const rendered=canvasLines[0][0];
   assert.equal(rendered,run('zzGameText(waveQuip)'));
   assert.equal(/[가-힣]/.test(rendered),language==='ko');
-  assert(announcementCalls[0][0].startsWith(language==='ja'?'ステージ ':'STAGE '));
+  assert(announcementCalls[0][0].startsWith('STAGE '));
   assert.equal(canvasLines[0][3],402);
  }
- const stage=language==='ja'?'ステージ':'STAGE';
+ const stage='STAGE';
  for(const [mode,wave,spawned,number] of [['playing',51,false,'01'],['endlessShift',51,false,'02'],['endlessShift',52,true,'02'],['playing',150,true,'100']]){
   Object.assign(ctx,{runMode:'endless',mode,wave,endlessShiftSpawned:spawned});
   canvasLines.length=announcementCalls.length=0;run('drawStageIntro()');
   assert.deepEqual(announcementCalls,[[stage+' '+number,'#ffffff',32]]);
   assert.deepEqual(canvasLines[0].slice(1),[225,389,402]);
+ }
+ for(const kind of ['campaign','mini','fortress','endless']){
+  Object.assign(ctx,{runMode:kind,mode:'clearing'});announcementCalls.length=0;run('drawClear()');
+  assert.deepEqual(announcementCalls,[['STAGE CLEAR !','#ffe32b',28]]);
  }
  Object.assign(ctx,{runMode:'campaign',mode:'playing',wave:1});
  for(const line of citizenLines){
