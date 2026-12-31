@@ -1239,6 +1239,7 @@ function endlessUI(){
   el.setAttribute('aria-label',localeText('캐릭터 선택 화면으로 돌아가기'));
   el.onclick=backToSelection;
  }else el.onclick=null;
+ if(typeof updateCheckpointControls==='function')updateCheckpointControls();
 }
 const STAND_BANNER_SECONDS=2.45,STAND_WAVE_SECONDS=.64,STAND_MOVE_SECONDS=.66;
 const standRetreat=[];
@@ -3152,6 +3153,7 @@ function beginEndlessShift(){
  resetCitizenSpeech();
  const progression=window.ZZProgression;
  const wasSoccerLocked=progression?.modeUnlocked&&!progression.modeUnlocked('soccer');
+ if(typeof checkpointState==='function')progression?.queueClearCheckpoint?.(checkpointState(wave+1,true));
  const awarded=window.ZZProgression?.grant?.('wave',wave-50,10,selectedHero);
  stageUnlockPending=awarded&&wasSoccerLocked&&progression.modeUnlocked('soccer')?'soccer':null;
  prepareStageIntro();
@@ -3170,6 +3172,7 @@ function beginClear(){
  resetCitizenSpeech();
  const progression=window.ZZProgression;
  const locked=progression?.modeUnlocked?Object.keys(MODE_UNLOCK_GUIDE).filter(id=>!progression.modeUnlocked(id)):[];
+ if(typeof checkpointState==='function')progression?.queueClearCheckpoint?.(wave===50?null:checkpointState(wave+1,true));
  const awarded=window.ZZProgression?.grant?.('wave',wave,10,selectedHero);
  stageUnlockPending=awarded?locked.find(id=>progression.modeUnlocked(id))||null:null;
  mode='clearing';clearTime=0;clearTextTime=0;clearBurst=0;items=[];itemBirths?.clear();
@@ -3269,6 +3272,8 @@ function showCampaignComic(){
 let nextStageLoad=null;
 function beginNextStageLoading(endless){
  if(nextStageLoad)return;
+ // A selected Endless card is committed before any heavyweight loading.
+ if(endless&&typeof saveCheckpointBoundary==='function')saveCheckpointBoundary(wave+1,true);
  const request=nextStageLoad={number:wave+1,previousWave:wave,gameMode:runMode,endless,scene:mode,shown:false,plan:null,elapsed:0};
  const loader=window.ZZModeLoading,screenFX=window.ZZScreenFX;
  const current=()=>nextStageLoad===request&&wave===request.previousWave&&runMode===request.gameMode;
@@ -3343,6 +3348,7 @@ function advanceStage(){
  }
  toast(isFortress()?'방벽 보강 · STAGE '+wave:isBossWave()?'WARNING':'STAGE '+String(wave).padStart(2,'0')+' · '+stageRosterLabel(combatStage()));
  prepareStageIntro();
+ if(typeof saveCheckpointBoundary==='function')saveCheckpointBoundary();
  showCampaignComic();
 }
 // Switch the background and entire enemy formation during the intermission.
@@ -3357,7 +3363,7 @@ function refillEndlessWave(){
  fortress?.reset(); // No randomized structures in ENDLESS.
  for(const z of foes)z.arrivalTime=-z.row*.09-Math.random()*.06;
  waveInitialRegulars=foes.filter(z=>!z.boss).length;
- score+=500;hud();
+ score+=500;if(typeof saveCheckpointBoundary==='function')saveCheckpointBoundary();hud();
 }
 function updateEndlessShift(dt){
  if(typeof stageWipePending!=='undefined'&&stageWipePending)return;
@@ -3424,8 +3430,91 @@ function resetBalls(){
 function clearSkills(keepRocketVisual=false){active={};items=[];itemBirths?.clear();rockets=[];if(!keepRocketVisual)bazookaBlasts=[];bazookaTimer=0;fireWaves.length=0;skillUI()}
 let menuRunChipsAtStart=0;
 let waitingForStart=false;
-function start(selectedMode='campaign'){
- if(campaignComicSession||waitingForStart||!canStartMode(selectedMode)||window.ZZModeLoading?.menuBusy?.())return;
+let checkpointDialog=null;
+const checkpointText=(ko,en,ja)=>({ko,en,ja}[window.ZZLocale?.language||'ko']||en);
+const checkpointButtonModes={campaign:'start',mini:'mini-horde',fortress:'fortress-horde',endless:'endless'};
+function checkpointFor(id){
+ const cp=window.ZZProgression?.checkpoint?.(id);
+ if(!cp)return null;
+ const index=HEROES.findIndex(h=>h.id===cp.hero);
+ return index>=0&&canUseHero(index)?cp:null;
+}
+function checkpointState(at=wave,cleared=false){
+ if(!checkpointButtonModes[runMode])return null;
+ const extras={};
+ const growth=runMode==='endless'?window.ZZEndlessGrowth?.snapshot?.():null;
+ if(growth)extras.growth=growth;
+ const rally=window.ZZRallyUltimate?.snapshot?.();if(rally)extras.rally=rally;
+ const aid=window.ZZCitizenSupport?.snapshot?.();if(aid)extras.citizenSupport=aid;
+ if(runMode==='fortress'){const defense=fortress?.checkpoint?.(at,cleared);if(defense)extras.fortress=defense;}
+ const pendingGrowth=cleared&&runMode==='endless'&&typeof window.ZZEndlessGrowth?.showChoice==='function'&&
+  (growth?.lastChoiceWave||0)<wave-50?wave-50:0;
+ const lifeBonus=cleared&&!pendingGrowth&&(at-1)%5===0;
+ return {mode:runMode,wave:at,hero:hero().id,score:score+(cleared?500:0),
+  lives:lifeBonus?Math.min(lives+1,maxHeroLives()):lives,seconds:endlessSurvival,
+  menuChips:menuRunChipsAtStart,supportAge:Math.max(0,clock-lastSupportAt),filterRemaining:Math.max(0,filterReady-clock),
+  pendingGrowth,citizens:citizens.map(p=>({identity:p.identity,alive:!!p.alive,absent:p.absent||0,
+   guardSpent:!!p.guardSpent,guardRemaining:Math.max(0,(p.guardUntil||0)-clock)})),extras};
+}
+function saveCheckpointBoundary(at=wave,cleared=false){
+ return window.ZZProgression?.saveCheckpoint?.(checkpointState(at,cleared))??false;
+}
+window.ZZCheckpointAfterGrowth=()=>{if(runMode==='endless'&&mode==='endlessShift')saveCheckpointBoundary(wave+1,true);};
+function restoreCheckpointState(cp){
+ score=cp.score;lives=Math.min(cp.lives,maxHeroLives());endlessSurvival=cp.seconds;
+ menuRunChipsAtStart=cp.menuChips;lastSupportAt=clock-cp.supportAge;filterReady=clock+cp.filterRemaining;
+ cp.citizens.forEach((x,i)=>Object.assign(citizens[i],{
+  identity:x.identity,alive:x.alive,absent:x.absent,dying:0,returning:0,shooting:0,supportTime:0,
+  guardSpent:x.guardSpent,guardUntil:clock+x.guardRemaining}));
+}
+function updateCheckpointControls(){
+ const pauseButton=$('pause-main-menu'),has=window.ZZProgression?.hasActiveCheckpoint?.()===true;
+ if(mode==='paused'&&pauseButton){
+  const label=has?checkpointText('저장하고 나가기','SAVE & EXIT','保存して戻る'):zzGameText('MAIN MENU');
+  pauseButton.textContent=label;pauseButton.setAttribute?.('aria-label',label);
+ }
+ for(const [id,buttonId] of Object.entries(checkpointButtonModes)){
+  const el=$(buttonId);if(!el)continue;
+  const cp=mode==='menu'?checkpointFor(id):null;
+  if(cp){el.setAttribute?.('data-checkpoint','true');
+   const hint=checkpointText('저장된 스테이지','SAVED STAGE','保存済みステージ')+' '+(id==='endless'?cp.wave-50:cp.wave);
+   el.setAttribute?.('aria-description',hint);
+  }else{el.removeAttribute?.('data-checkpoint');el.removeAttribute?.('aria-description');}
+ }
+}
+function showCheckpointChoice(id,cp){
+ if(checkpointDialog?.open||typeof document.createElement!=='function'||!document.body)return false;
+ const dialog=document.createElement('dialog');
+ if(typeof dialog.showModal!=='function')return false;
+ dialog.id='zz-checkpoint-dialog';dialog.setAttribute('aria-labelledby','zz-checkpoint-heading');
+ const tag=document.createElement('p'),heading=document.createElement('h2'),data=document.createElement('p'),note=document.createElement('p');
+ const resume=document.createElement('button'),fresh=document.createElement('button'),cancel=document.createElement('button');
+ tag.className='checkpoint-tag';tag.textContent=MODE_UNLOCK_GUIDE[id]?.name||'CAMPAIGN';
+ heading.id='zz-checkpoint-heading';heading.textContent=checkpointText('이어하기','CONTINUE RUN','コンティニュー');
+ const h=HEROES.find(h=>h.id===cp.hero);
+ data.className='checkpoint-data';data.textContent=(h?.name||cp.hero.toUpperCase())+'  ·  STAGE '+String(id==='endless'?cp.wave-50:cp.wave).padStart(2,'0')+'\n'+String(cp.score)+
+  '  ·  ♥ '+cp.lives+'  ·  '+checkpointText('시민','CITIZENS','市民')+' '+cp.citizens.filter(p=>p.alive).length+'/18';
+ note.className='checkpoint-note';note.textContent=checkpointText('저장된 스테이지의 시작 지점부터 이어집니다. 새 게임은 이 모드의 저장만 대체합니다.',
+  'Resume at the saved stage opening. A new game replaces only this mode’s checkpoint.','保存済みステージの開始地点から再開します。新しいゲームはこのモードの保存だけを置き換えます。');
+ resume.type=fresh.type=cancel.type='button';resume.className='checkpoint-primary';resume.autofocus=true;
+ resume.textContent=checkpointText('이어하기','CONTINUE','再開');fresh.textContent=checkpointText('새 게임','NEW GAME','ニューゲーム');
+ cancel.textContent=checkpointText('취소','CANCEL','キャンセル');
+ function close(){try{dialog.close()}catch{}dialog.remove();if(checkpointDialog===dialog)checkpointDialog=null;}
+ dialog.addEventListener('close',()=>{dialog.remove();if(checkpointDialog===dialog)checkpointDialog=null;},{once:true});
+ resume.onclick=()=>{const i=HEROES.findIndex(h=>h.id===cp.hero);close();if(i<0||!canUseHero(i))return;
+  selectedHero=i;renderHeroes();window.ZZRefreshHeroReel?.();start(id,cp);};
+ fresh.onclick=()=>{close();start(id,false);};cancel.onclick=close;
+ dialog.append(tag,heading,data,note,resume,fresh,cancel);
+ (document.fullscreenElement||document.body).append(dialog);
+ try{dialog.showModal()}catch{dialog.remove();return false;}
+ checkpointDialog=dialog;releaseInput();keys={};return true;
+}
+function start(selectedMode='campaign',checkpointChoice=undefined){
+ if(campaignComicSession||waitingForStart||!canStartMode(selectedMode)||checkpointDialog?.open||window.ZZModeLoading?.menuBusy?.())return;
+ if(typeof mode!=='undefined'&&mode==='menu'&&checkpointChoice===undefined){
+  const saved=checkpointFor(selectedMode);
+  if(saved){if(showCheckpointChoice(selectedMode,saved))return;if(document.body)return;}
+ }
  if(!canUseHero(selectedHero)){selectedHero=0;renderHeroes();}
  window.ZZModeLoading?.open(selectedMode);unlockAudio();
  const artId=HEROES[selectedHero]?.id;
@@ -3435,7 +3524,7 @@ function start(selectedMode='campaign'){
   const original=button?.innerHTML;if(button)button.textContent=zzGameText('캐릭터 준비 중…');
   window.ZZEnsureHeroArt(artId).then(()=>{
    waitingForStart=false;if(button)button.innerHTML=original;
-   if(HEROES[selectedHero]?.id===artId)start(selectedMode);else window.ZZModeLoading?.close();
+   if(HEROES[selectedHero]?.id===artId)start(selectedMode,checkpointChoice);else window.ZZModeLoading?.close();
   }).catch(error=>{
    waitingForStart=false;if(button)button.innerHTML=original;window.ZZModeLoading?.close();
    $('message').textContent=zzGameText('캐릭터 리소스 준비 실패')+' · '+(error?.message||artId)+' · '+zzGameText('다시 시작하세요.');
@@ -3448,12 +3537,12 @@ function start(selectedMode='campaign'){
   const control=$(selectedMode==='endless'?'endless':selectedMode==='mini'?'mini-horde':selectedMode==='fortress'?'fortress-horde':'start');
   const previous=control?.innerHTML;if(control)control.textContent=zzGameText('스테이지 준비 중…');
   const restore=()=>{waitingForStart=false;if(control)control.innerHTML=previous};
-  window.ZZEnsureGameplayArt().then(()=>{restore();if(window.ZZGameplayArtReady()&&HEROES[selectedHero]?.id===artId)start(selectedMode);else if(!window.ZZGameplayArtReady())throw Error('Ball art dimensions');else window.ZZModeLoading?.close()}).catch(error=>{
+  window.ZZEnsureGameplayArt().then(()=>{restore();if(window.ZZGameplayArtReady()&&HEROES[selectedHero]?.id===artId)start(selectedMode,checkpointChoice);else if(!window.ZZGameplayArtReady())throw Error('Ball art dimensions');else window.ZZModeLoading?.close()}).catch(error=>{
    restore();window.ZZModeLoading?.close();$('message').textContent=zzGameText('캐릭터 리소스 준비 실패')+' · '+zzGameText('다시 시작하세요.');console.warn('Ball art:',error);
   });return;
  }
  window.ZZModeLoading?.phase(67);
- const first=selectedMode==='endless'?51:1;
+ const first=selectedMode==='endless'?(checkpointChoice?.wave??51):(checkpointChoice?.wave??1);
  preparedStage=null;
  const plan=prepareStageArt(first,selectedMode,true),bg=stageArtForWave(first);
  window.ZZStageArt?.load?.(bg);
@@ -3465,19 +3554,63 @@ function start(selectedMode='campaign'){
   const deadline=Date.now()+20000;
   function wait(){
    if(Date.now()<deadline&&(citizenArtLoading()||preparedArtLoading(plan)||window.ZZStageArt?.loading?.[bg])){requestAnimationFrame(wait);return}
-   waitingForStart=false;if(button)button.innerHTML=original;finishModeStart(selectedMode);
+   waitingForStart=false;if(button)button.innerHTML=original;finishModeStart(selectedMode,checkpointChoice);
   }
   requestAnimationFrame(wait);return;
  }
- finishModeStart(selectedMode);
+ finishModeStart(selectedMode,checkpointChoice);
 }
-function finishModeStart(selectedMode){
+function finishModeStart(selectedMode,checkpointChoice){
  const loader=window.ZZModeLoading;
- if(!loader){startPrepared(selectedMode);return;}
+ if(!loader){startPrepared(selectedMode,checkpointChoice);return;}
  waitingForStart=true;
- loader.finish().then(()=>{waitingForStart=false;startPrepared(selectedMode);if(!campaignComicSession)void window.ZZScreenFX?.reveal?.();}).catch(error=>{waitingForStart=false;loader.close();console.warn('Mode transition:',error);});
+ loader.finish().then(()=>{waitingForStart=false;startPrepared(selectedMode,checkpointChoice);if(!campaignComicSession)void window.ZZScreenFX?.reveal?.();}).catch(error=>{waitingForStart=false;loader.close();console.warn('Mode transition:',error);});
 }
-function startPrepared(selectedMode){nextStageLoad=null;window.ZZEndlessGrowth?.reset();window.ZZGarage?.load(selectedHero,window.ZZProgression?.garage());filterReady=0;menuRunChipsAtStart=window.ZZProgression?.chips?.()??0;window.ZZProgression?.startRun?.(selectedMode);runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();score=0;wave=runMode==='endless'?51:1;setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;cameraKick=0;screenShake.until=0;screenShake.zoom=0;lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();rack();resetBalls();mode='playing';if(isFortress()&&fortress){fortress.begin(foes,wave);mode='building'}$('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();toast(runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');prepareStageIntro();showCampaignComic()}
+function startPrepared(selectedMode){
+ const saved=arguments[1]||null;
+ const progression=window.ZZProgression;
+ if(saved&&!progression?.resumeRun?.(selectedMode,saved.runKey)){
+  $('message').textContent=checkpointText('저장 정보를 읽을 수 없습니다. 다시 선택하세요.','Checkpoint unavailable. Please select again.','保存データを読み込めません。選び直してください。');
+  return;
+ }
+ nextStageLoad=null;window.ZZEndlessGrowth?.reset();
+ window.ZZGarage?.load(selectedHero,progression?.garage());
+ filterReady=0;menuRunChipsAtStart=progression?.chips?.()??0;if(!saved)window.ZZProgression?.startRun?.(selectedMode);
+ runMode=selectedMode;endlessSurvival=0;endlessRunStarted=false;endlessHudSecond=-1;endlessShiftTime=0;endlessShiftSpawned=false;
+ lastStandUsed=false;resistFlash=0;failureScene=null;lastLostBall=null;lastSupportAt=clock-60;supportDangerTime=0;
+ resetCitizens();window.ZZThrowablesV159?.request?.();releaseInput();$('results').hidden=true;unlockAudio();
+ score=0;wave=saved?.wave??(runMode==='endless'?51:1);
+ setStageBackground(true);lives=maxHeroLives();car=target=225;clearTime=0;heroAttackTime=0;junk=[];bossTrashShots.length=0;throwableBag.length=0;
+ crowdTimer=3.5;cheerTime=0;particles=[];ballVanish=[];criticalPopups=[];itemPickupFX=[];fx=[];enemyDeaths=[];enemyPieces=[];barrelBlasts=[];hitFlashes=[];ballContactFX=[];trashContactFX.length=0;
+ cameraKick=0;screenShake.until=0;screenShake.zoom=0;
+ lastFireDropAt=-1e6;lastFireDropWave=0;recentLootKinds=[];clearSkills();fortress?.reset();
+ if(saved){
+  if(runMode==='endless')window.ZZEndlessGrowth?.restore?.(saved.extras?.growth);
+  window.ZZRallyUltimate?.restore?.(saved.extras?.rally);
+  window.ZZCitizenSupport?.restore?.(saved.extras?.citizenSupport);
+  restoreCheckpointState(saved);
+ }
+ function openArena(){
+  rack();
+  resetBalls();mode='playing';if(isFortress()&&fortress){if(!fortress.restoreCheckpoint?.(foes,wave,saved?.extras?.fortress))fortress.begin(foes,wave);mode='building'}
+  $('overlay').hidden=true;$('heroes').hidden=true;nextBeat=0;beat=0;
+  if(!window.ZZAudioDirector)sfx('start');feedback('start');hud();endlessUI();
+  toast(saved?'STAGE '+String(runMode==='endless'?endlessWaveNumber():wave).padStart(2,'0'):runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');
+  prepareStageIntro();saveCheckpointBoundary();showCampaignComic();
+ }
+ if(saved?.pendingGrowth&&runMode==='endless'){
+  // The clear/reward was already committed; resolve the interrupted card once
+  // before releasing the next stage. Never invoke the previous stage again.
+  const ready=()=>{if((wave-1)%5===0)lives=Math.min(lives+1,maxHeroLives());saveCheckpointBoundary();openArena();};
+  mode='stageLoading';$('overlay').hidden=true;
+  if(window.ZZEndlessGrowth?.showChoice?.(saved.pendingGrowth,Math.max(0,maxHeroLives()-lives),result=>{
+   if(['life','recover'].includes(result?.id))lives=Math.min(lives+1,maxHeroLives());
+   releaseInput();keys={};ready();
+  }))return;
+  ready();return;
+ }
+ openArena();
+}
 // Random signed upward launch angle on every serve; retain original ball speed.
 function backToSelection(){
  const covered=arguments[0]===true;
@@ -3485,8 +3618,12 @@ function backToSelection(){
  const screenFX=window.ZZScreenFX;
  if(covered!==true&&screenFX){if(screenFX.busy())return;const expected=mode;void screenFX.swap(()=>{if(mode===expected)backToSelection(true)},'return');return;}
  stageUnlockPending=null;nextStageLoad=null;
- // Leaving from pause ends this run; keep previously earned records.
- if(mode==='paused')window.ZZProgression?.finishRun?.(score,endlessSurvival,hero().id);
+ // Pause-to-menu suspends the same run at its last committed stage opening.
+ // If persistence is unavailable, preserve the pre-checkpoint finish behavior.
+ if(mode==='paused'){
+  if(window.ZZProgression?.hasActiveCheckpoint?.())window.ZZProgression.suspendRun?.();
+  else window.ZZProgression?.finishRun?.(score,endlessSurvival,hero().id);
+ }
  if(mode==='paused'){
   best=Math.max(best,score);
   try{localStorage.setItem('zr-best',String(best))}catch{}
@@ -3539,7 +3676,8 @@ function serve(){unlockAudio();if(mode==='playing'&&balls[0]?.held){
 let displayedOverlayMessage=null;
 function overlay(title,message,button,label){displayedOverlayMessage=message;$('overlay').setAttribute('data-title','false');$('overlay').setAttribute('data-screen',['GAME OVER','VICTORY'].includes(label)?'results':'pause');$('overlay').setAttribute('data-outcome',label);$('results').hidden=!['GAME OVER','VICTORY'].includes(label);$('heroes').hidden=!['GAME OVER','VICTORY'].includes(label);$('title').innerHTML=(typeof zzGameText==='function'?zzGameText(title):title);$('message').innerHTML=typeof message==='function'?message():message;$('start').innerHTML=(typeof zzGameText==='function'?zzGameText(button):button)+(['PAUSED','GAME OVER'].includes(label)?'':' <span>↗</span>');$('label').textContent=(typeof zzGameText==='function'?zzGameText(label):label);$('pause-main-menu').hidden=label!=='PAUSED';if(['GAME OVER','VICTORY'].includes(label)){const earned=Math.max(0,(window.ZZProgression?.chips?.()??menuRunChipsAtStart)-menuRunChipsAtStart);if($('result-earned-chip'))$('result-earned-chip').textContent='+'+String(earned);}$('overlay').hidden=false;
  if(['GAME OVER','VICTORY'].includes(label)){
-  window.ZZCareer?.report(window.ZZProgression.finishRun(score,endlessSurvival,hero().id));
+  const completed=window.ZZProgression?.finishRun?.(score,endlessSurvival,hero().id);
+  window.ZZCareer?.report(completed);
   const modeLabel=MODE_UNLOCK_GUIDE[runMode]?.name||'CAMPAIGN';
   $('label').textContent=typeof zzGameText==='function'?zzGameText(modeLabel):modeLabel;
   $('result-options')?.setAttribute?.('aria-expanded','false');
@@ -3554,7 +3692,7 @@ $('result-options')?.addEventListener?.('click',()=>{
  toggle.setAttribute('aria-expanded',String(expanded));
  if(expanded){window.ZZRefreshHeroReel?.();toggle.scrollIntoView?.({block:'nearest'});}
 });
-function pause(){if(stageUnlockDialog?.open||window.ZZEndlessGrowth?.isOpen())return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED',()=>zzTranslate('paused','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.'),'RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
+function pause(){if(stageUnlockDialog?.open||window.ZZEndlessGrowth?.isOpen())return;releaseInput();if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building'){resumeMode=mode;mode='paused';sfx('pause');overlay('PAUSED',()=>zzTranslate('paused','좀비도 잠깐 쉬는 중...<br>게임과 스킬 시간은 정지합니다.')+(window.ZZProgression?.hasActiveCheckpoint?.()?'<br>'+checkpointText('마지막 자동 저장 스테이지의 시작부터 이어집니다.','Resume at the last saved stage opening.','最後に保存したステージの開始地点から再開します。'):window.ZZProgression?.checkpoint?'<br>'+checkpointText('자동 저장을 사용할 수 없습니다.','Autosave is unavailable.','自動保存を利用できません。'):'') ,'RESUME','PAUSED')}else if(mode==='paused'){unlockAudio();mode=resumeMode;$('overlay').hidden=true;nextBeat=0}}
 function end(reason,detail=null){
  if(mode==='over')return;
  bossTrashShots.length=0;
@@ -7741,7 +7879,7 @@ function inputEnd(e){
  if(launch)serve();
 }
 document.addEventListener('pointerdown',inputDown,{passive:false});document.addEventListener('pointermove',inputMove,{passive:false});document.addEventListener('pointerup',inputEnd);document.addEventListener('pointercancel',inputEnd);c.addEventListener('lostpointercapture',inputEnd);
-window.addEventListener('keydown',e=>{if(window.ZZScreenFX?.busy?.()||window.ZZEndlessGrowth?.isOpen())return;if($('career-dialog')?.open||stageUnlockDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');if(mode==='menu')start('campaign');setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');},120);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)audioCue('toggle',225,.9,true)};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);if(!window.ZZAudioDirector)sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+zzGameText(s.name)+'</b><small>'+zzGameText(s.desc)+' · '+zzGameText('{0}초',s.duration)+'</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
+window.addEventListener('keydown',e=>{if(window.ZZScreenFX?.busy?.()||window.ZZEndlessGrowth?.isOpen())return;if($('career-dialog')?.open||stageUnlockDialog?.open||checkpointDialog?.open||$('garage-dialog')?.open||$('radio-dialog')?.open||$('upgrade-dialog')?.open)return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.key]=true;if(e.code==='Space'){if(mode==='menu'||mode==='over')start(mode==='over'?runMode:'campaign');else if(mode==='paused')pause();else if(mode==='building')fortress?.startWithFeedback?.();else serve()}if(e.code==='Escape'){if(mode==='building')fortress?.cancel();else pause()}});window.addEventListener('keyup',e=>keys[e.key]=false);window.addEventListener('blur',()=>{keys={};if(mode==='playing'||mode==='clearing'||mode==='endlessShift'||mode==='building')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='playing'||mode==='endlessShift'||mode==='building'))pause()});let neonStartPending=false;$('start').onclick=()=>{if(mode==='paused'){pause();return;}if(mode!=='menu'){start(mode==='over'?runMode:'campaign');return;}if(neonStartPending||waitingForStart)return;neonStartPending=true;const button=$('start');button.classList.add('zz-start-activated');if(mode==='menu')start('campaign');setTimeout(()=>{neonStartPending=false;button.classList.remove('zz-start-activated');},120);};$('pause-main-menu').onclick=()=>{if(mode==='paused')backToSelection()};$('pause').onclick=pause;$('sound').onclick=()=>{sound=sound&&!audioRunning()?true:!sound;unlockAudio();audioUI();if(sound)audioCue('toggle',225,.9,true)};fortress?.bind(()=>{if(mode!=='building'||!fortress.deploy(foes))return;mode='playing';saveCheckpointBoundary();hud();nextBeat=0;if(foes.some(z=>z.boss)){sfx('boss');feedback('bossSpawn');effect(225,130,'#ff687e',145)}toast('방벽 배치 완료 · 좀비 호드 진격!');},()=>{unlockAudio();tone(150,.13,'triangle',.16,0,false,46);noise(.075,.075);if(!window.ZZAudioDirector)sfx('start');feedback('start');});$('legend').innerHTML=Object.entries(SKILLS).map(([k,s])=>'<div style="--skill:'+s.color+'">'+icon(k)+'<span><b>'+zzGameText(s.name)+'</b><small>'+zzGameText(s.desc)+' · '+zzGameText('{0}초',s.duration)+'</small></span></div>').join('');rack();resetBalls();renderHeroes();endlessUI();requestAnimationFrame(frame);
 
 document.addEventListener('zz-language-change',()=>{
  updateHeroNames();renderHeroes();hud();endlessUI();

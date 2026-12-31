@@ -1,0 +1,31 @@
+name: Stage checkpoint mobile QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/game.js'
+      - 'dist/progression.js'
+      - 'dist/checkpoint.css'
+      - 'dist/index.html'
+      - 'tests/stage-checkpoint-browser.py'
+      - '.github/workflows/stage-checkpoint.yml'
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-cjk
+      - run: |
+          python -m http.server 4187 --directory dist >/tmp/zz-checkpoint-http.log 2>&1 &
+          python tests/stage-checkpoint-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage-checkpoint-mobile-proof
+          path: /tmp/zz-stage-checkpoint/
