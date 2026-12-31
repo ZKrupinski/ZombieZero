@@ -156,7 +156,7 @@
   if(!window.ZZRenewalBridge?.enabled||!window.ZZRenewalCatalog)return Promise.resolve();
   if(mascotPreparation)return mascotPreparation;
   mascotPreparation=(async()=>{
-   const base=new URL('assets/ip/renewal-v2/walk/',location.href),src=name=>new URL(name+'?v=730',base).href;
+   const base=new URL('assets/ip/renewal-v2/walk/',location.href),src=name=>new URL(name+'?v=730-v754-illustrative',base).href;
    const response=await fetch(src('manifest.json'),{cache:'force-cache'});if(!response.ok)throw Error('Claw mascot manifest '+response.status);
    const manifest=await response.json(),outfitIds=[...new Set(mascotLooks.map(v=>v.outfit))];
    const renderer=await window.ZZRenewalCatalog.load({...manifest,outfit_ids:outfitIds},src,{outfitIds,maxBytes:1024*1024});
@@ -258,7 +258,7 @@
     C.registerMask(hero.id,alpha);
     }),
     ...C.ZOMBIES.filter(z=>!zombieArt.has(z.id)||!C.masksReady([z])).map(z=>async()=>{
-    const img=new Image();img.src=z.src;await img.decode();
+    const img=new Image();if(window.ZZLegacyIllustrative)await window.ZZLegacyIllustrative.decode(img,z.src);else{img.src=z.src;await img.decode();}
     const w=img.naturalWidth/z.cols,h=img.naturalHeight/z.rows;
     if(!Number.isInteger(w)||!Number.isInteger(h))throw Error('Invalid zombie atlas '+z.id);
     const tile=document.createElement('canvas');tile.width=w;tile.height=h;

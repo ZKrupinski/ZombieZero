@@ -6,14 +6,14 @@
  /* 8x8 pre-baked mosaics of approved modular front-facing zombie heads.
     The same single composited bitmap layer replaces the old generic cubes. */
  --zz-face-cell:clamp(44px,10.5vw,70px);
- --zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-0.webp?v=740");
+ --zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-0.webp?v=740-v754-illustrative");
  --zz-cell-x:var(--zz-face-cell);--zz-cell-y:var(--zz-face-cell);
  background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*8);
  background-repeat:repeat;
  background-position:calc(var(--zz-cell-x)*var(--zz-face-x,0)) calc(var(--zz-cell-y)*var(--zz-face-y,0));
 }
-#zz-screen-wipe[data-mosaic="1"]{--zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-1.webp?v=740")}
-#zz-screen-wipe[data-mosaic="2"]{--zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-2.webp?v=740")}
+#zz-screen-wipe[data-mosaic="1"]{--zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-1.webp?v=740-v754-illustrative")}
+#zz-screen-wipe[data-mosaic="2"]{--zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-2.webp?v=740-v754-illustrative")}
 #zz-screen-wipe[data-style="return"]{--zz-face-cell:clamp(41px,9.8vw,63px)}
 #zz-screen-wipe[data-style="comic"]{--zz-face-cell:clamp(50px,12.5vw,82px)}
 #zz-screen-wipe[data-style="play"]{--zz-face-cell:clamp(43px,10vw,65px)}

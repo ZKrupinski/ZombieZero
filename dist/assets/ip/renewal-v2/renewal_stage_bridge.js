@@ -10,7 +10,7 @@ const enabled=parentEnabled===null?params.get('renewalLegacy')!=='1':parentEnabl
 const headStacks=params.get('renewalHeads')==='1';
 const packedCohort=true;
 const base=new URL('assets/ip/renewal-v2/',location.href);
-const src=(kind,name)=>new URL(kind+'/'+name+'?v=730',base).href;
+const src=(kind,name)=>new URL(kind+'/'+name+'?v=730-v754-illustrative',base).href;
 const plans=new Map();let active=null,loadingManifests=null,soccer=null,lastFailure=null;
 const green=z=>!!z&&!z.boss&&(z.form??0)===0&&!Number.isInteger(z.eliteKind);
 const modeIndex={campaign:0,mini:1,fortress:2,endless:0};

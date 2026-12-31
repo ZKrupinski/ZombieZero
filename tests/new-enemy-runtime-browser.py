@@ -1,5 +1,5 @@
 """Real game mode entry, stage-scoped reload, bitmap rendering and fallback proof."""
-import json, os, time
+import json, os, time, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 OUT=Path(os.environ.get("ENEMY_QA_OUT","enemy-runtime-qa"));OUT.mkdir(exist_ok=True)
@@ -14,7 +14,7 @@ def setup(browser, fail=False):
        return original.call(this,img,...args)}})();""")
     p=c.new_page();errors=[]
     p.on("pageerror",lambda e: errors.append(str(e)))
-    if fail:p.route("**/elites-new/E01-toaster/critical.png",lambda r:r.abort())
+    if fail:p.route(re.compile(r"/elites-new/E01-toaster/critical\.png(?:\?.*)?$"),lambda r:r.abort())
     p.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
     p.wait_for_function("!document.documentElement.classList.contains('zz-launching')&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')",timeout=120000)
     p.locator("#boot-start").click(timeout=90000)
@@ -38,6 +38,18 @@ def enter(p,sel,expected):
         p.wait_for_timeout(150)
     p.wait_for_function("mode==='playing'",timeout=30000);assert p.evaluate("runMode")==expected
     p.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
+def legacy_probe(context,page):
+    source='assets/ip/v2/elites/trash-bag-v145.png'
+    query="""async src=>{const im=new Image();await ZZLegacyIllustrative.decode(im,src);return {url:im.src,width:im.naturalWidth,height:im.naturalHeight}}"""
+    good=page.evaluate(query,source)
+    assert '/legacy-illustrative-v754/trash-bag-v145.webp' in good['url'] and [good['width'],good['height']]==[1344,1176],good
+    pattern=re.compile(r'/legacy-illustrative-v754/trash-bag-v145\.webp')
+    context.route(pattern,lambda r:r.abort())
+    fallback=page.evaluate(query,source)
+    assert '/elites/trash-bag-v145.png' in fallback['url'] and [fallback['width'],fallback['height']]==[1344,1176],fallback
+    context.unroute(pattern)
+    print('V754 LEGACY BITMAP/FALLBACK',good,fallback,flush=True)
+
 def stage(p,n):
     return p.evaluate("""async n=>{mode='paused';wave=runMode==='endless'?n+50:n;preparedStage=null;const plan=prepareStageArt(wave,runMode);
     const deadline=performance.now()+10000;while(preparedArtLoading(plan)&&performance.now()<deadline)await new Promise(r=>setTimeout(r,25));
@@ -109,6 +121,7 @@ with sync_playwright() as p:
                     page.screenshot(path=str(OUT/f"{name}-{n}-action.png"))
                 else:page.screenshot(path=str(OUT/f"{name}-{n}.png"))
             if name=='campaign':
+                legacy_probe(context,page)
                 probe=collision_probe(page);print('V752 ACTUAL CONTACT',probe,flush=True);page.screenshot(path=str(OUT/'campaign-contact-v752.png'))
             hostile=hostile_probe(page);print('V753 ACTUAL HOSTILE',name,hostile,flush=True);assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
         if not selected or selected=="campaign":

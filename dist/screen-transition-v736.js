@@ -21,7 +21,7 @@
   img.onload=()=>{const markReady=()=>{decodedMosaics.add(n);if(layer.dataset.mosaic===String(n))layer.dataset.mosaicReady='true';};
    if(typeof img.decode==='function')img.decode().then(markReady,markReady);else markReady();
   };
-  img.src='assets/ip/renewal-v2/transition/face-mosaic-'+n+'.webp?v=740';
+  img.src='assets/ip/renewal-v2/transition/face-mosaic-'+n+'.webp?v=740-v754-illustrative';
  }
  function chooseMosaic(){
   const ready=mosaics.filter(n=>decodedMosaics.has(n)),pool=ready.length?ready:mosaics;

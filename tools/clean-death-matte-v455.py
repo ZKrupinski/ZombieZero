@@ -534,6 +534,33 @@ def main():
         preview=[(name,before,Image.open(ROOT/(name+'.webp')).convert('RGBA') if name in GREEN else after,fw,fh,count)
                  for name,before,after,fw,fh,count in preview]
     embed_boss_standby()
+    # V754: legacy illustrative variants are baked against immutable Git originals.
+    # Match the deployed, cleaned alpha exactly so the old matte cannot return.
+    import hashlib
+    from PIL import ImageChops
+    dist=Path("dist")
+    variant_root=dist/"assets/ip/v2/legacy-illustrative-v754"
+    manifest_path=variant_root/"manifest.json"
+    if manifest_path.exists():
+        release=[]
+        for row in json.loads(manifest_path.read_text())["files"]:
+            original=dist/row["source"]
+            variant=dist/row["variant"]
+            with Image.open(original) as a, Image.open(variant) as b:
+                a=a.convert("RGBA");b=b.convert("RGBA")
+            assert a.size==b.size==(row["width"],row["height"]),row["source"]
+            alpha=a.getchannel("A")
+            if ImageChops.difference(alpha,b.getchannel("A")).getbbox():
+                b.putalpha(alpha)
+                b.save(variant,"WEBP",lossless=True,method=4,exact=True)
+            with Image.open(variant) as decoded:
+                assert decoded.convert("RGBA").getchannel("A").tobytes()==alpha.tobytes(),row["variant"]
+            release.append({"source":row["source"],"variant":row["variant"],
+                            "sourceSha256":hashlib.sha256(original.read_bytes()).hexdigest(),
+                            "sha256":hashlib.sha256(variant.read_bytes()).hexdigest(),
+                            "bytes":variant.stat().st_size})
+        (variant_root/"release-alpha.json").write_text(json.dumps({"files":release},indent=2)+"\n")
+        print(f"V754 legacy illustrative: {len(release)} deployed alpha masks match cleaned originals",flush=True)
     # V475 uses the committed, approved directional sprite atlas directly.
     with Image.open(Path('dist/assets/ip/v2/barricades/duck-approved-v475.webp')) as duck:
         assert duck.size==(1152,384) and duck.mode=='RGBA'
