@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Per-mode stage checkpoints and explicit resume/save-exit, with preserved citizen professions, Endless run upgrades and Defense material stocks; Soccer unchanged.",
+  "status": "Persistent ENDLESS-only ranks for all 22 catalog skills and six legacy perks; capped choices, separate HUD, continuous waves and atomic checkpoint selection.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v764",
+  "release_version": "v765",
   "release_date": "2027-01-01"
 }

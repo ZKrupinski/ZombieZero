@@ -29,24 +29,17 @@ assert.equal(G.bonus('attack'),8);
 const chosen=plain(G.snapshot());
 assert.equal(chosen.lastChoiceWave,1);assert.equal(chosen.pending,null);
 assert(!G.restore({...chosen,levels:{attack:999}}));
-assert(!G.restore({...chosen,lastChoiceWave:0}));
+assert(G.restore({...chosen,lastChoiceWave:0}),'persistent ranks are not tied to current run ordinal');
 assert(!G.restore({...chosen,pending:{wave:2,ids:['attack','attack']}}));
 assert.equal(G.bonus('attack'),8,'malformed snapshots leave current build untouched');
-G.reset();assert.equal(G.bonus('attack'),0);
-for(let wave=1;wave<=60;wave++){
- const ids=G.offer(wave,0,()=>0);if(ids.length){assert.equal(new Set(ids).size,ids.length);G.choose(ids[0],wave)}
-}
-for(const d of G.defs)assert.equal(G.level(d.id),d.cap,'bounded run-only progression');
-assert.deepEqual(plain(G.offer(61,0)),[]);
-assert.deepEqual(plain(G.offer(62,2)),['recover']);assert.equal(G.choose('recover',62).amount,1);
-G.reset();
+G.reset();assert.equal(G.bonus('attack'),8);
 r("start('endless')");
 assert.equal(r('wave'),51);assert.equal(r('fortress.getWallCount()'),0);assert.equal(r('hasEndlessStructures()'),false);
-assert.equal(G.bonus('attack'),0);
+assert.equal(G.bonus('attack'),8);
 sandbox.document.body=el('body');
 r("foes=[foes[0]];enemyDeath(foes[0],false);enemyDeaths[0].split=enemyDeaths[0].freeze+.72;foes=[];beginClear()");
 assert.equal(G.pendingFor(1),true,'rolled at clear to prevent checkpoint reroll');
-assert.equal(G.level('attack'),0,'clear alone never grants selected growth');
+assert.equal(G.level('attack'),1,'clear alone never grants selected growth');
 const initialScore=r('score');
 r('update(.35)');
 assert.equal(G.isOpen(),false,'dialog does not obscure last death');
@@ -60,9 +53,9 @@ const dlg=nodes.findLast(n=>n.id==='endless-growth-dialog'&&n.open);
 const buttons=dlg.children.find(n=>n.className==='eg-options').children;
 assert.equal(buttons.length,3);const pick=buttons.find(b=>b.dataset.perk==='attack');assert(pick);
 pick.listeners.click();pick.listeners.click();
-assert(!G.isOpen());assert.equal(G.bonus('attack'),8);assert.equal(r('wave'),51);assert.equal(r('score'),initialScore);
+assert(!G.isOpen());assert.equal(G.bonus('attack'),16);assert.equal(r('wave'),51);assert.equal(r('score'),initialScore);
 r('update(.016);update(1.5)');assert.equal(r('wave'),52);assert.equal(r('mode'),'playing');assert.equal(r('score'),initialScore+500);assert.equal(r('fortress.getWallCount()'),0);
-assert.equal(G.bonus('attack'),8);
+assert.equal(G.bonus('attack'),16);
 // Real gameplay hooks: same character, active run levels and no garage mutations.
 const levels={attack:2,guard:1,speed:1,duration:1,resist:1,life:1};
 assert(G.restore({version:1,levels,lastChoiceWave:7}));
@@ -81,8 +74,14 @@ r('foes=[{x:170,y:220,w:33,h:44,form:0,kind:0,seed:1,hp:100,max:100}];clearSkill
 assert(Math.abs(r('foes[0].hp')-(100-r('hero().damage')*1.16))<.00001);
 sandbox.document.body=null;
 r("start('campaign')");
-assert.equal(G.bonus('attack'),0);assert.equal(r('maxHeroLives()'),r('hero().lives'));assert.equal(r('wave'),1);
-r("start('endless')");assert.equal(r('wave'),51);assert.equal(G.level('life'),0);assert.equal(r('fortress.getWallCount()'),0);
+assert.equal(G.bonus('attack'),16);assert.equal(r('maxHeroLives()'),r('hero().lives'));assert.equal(r('wave'),1);
+r("start('endless')");assert.equal(r('wave'),51);assert.equal(G.level('life'),1);assert.equal(r('fortress.getWallCount()'),0);
+for(let stage=1;stage<=100;stage++){
+ const ids=G.offer(stage,0,()=>0);if(ids.length){assert.equal(new Set(ids).size,ids.length);G.choose(ids[0],stage)}
+}
+for(const d of G.defs)assert.equal(G.level(d.id),d.cap);
+assert.deepEqual(plain(G.offer(101,0)),[]);
+assert.deepEqual(plain(G.offer(102,2)),['heal']);assert.equal(G.choose('heal',102).amount,1);
 const source=fs.readFileSync('dist/game.js','utf8');
 assert(!/fortress\??\.setupEndless/.test(source));
 assert(source.includes("yukiDriveMultiplier()*(1+endlessRunBonus('speed')/100)"));

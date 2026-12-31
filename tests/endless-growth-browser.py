@@ -6,9 +6,9 @@ from playwright.sync_api import sync_playwright
 BASE=os.getenv('ZZ_TEST_URL','http://127.0.0.1:4195/')
 OUT=Path(os.getenv('ZZ_TEST_OUTPUT','endless-growth-qa'))
 OUT.mkdir(parents=True,exist_ok=True)
-titles={'ko':'전투 강화','en':'RUN UPGRADE','ja':'バトル強化'}
+titles={'ko':'전투 강화','en':'ENDLESS UPGRADE','ja':'バトル強化'}
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(args=['--disable-dev-shm-usage','--no-sandbox'])
+    browser=pw.chromium.launch(executable_path=os.getenv('ZZ_CHROMIUM_PATH') or None,args=['--disable-dev-shm-usage','--no-sandbox'])
     for lang,width,height in [('ko',390,844),('en',320,568),('ja',390,844)]:
         context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers='block',locale=lang)
         page=context.new_page()
@@ -58,10 +58,19 @@ with sync_playwright() as pw:
            levels:ZZEndlessGrowth.snapshot().levels,last:ZZEndlessGrowth.snapshot().lastChoiceWave,delta:score-window.testEndlessBefore.score})""")
         assert played['count']==0 and played['held'] and played['last']==1 and played['levels'][chosen]==1 and sum(played['levels'].values())==1 and played['delta']==500,played
         assert not panel.is_visible()
-        # Real menu return/new run leaves no growth behind; other modes unaffected.
+        # Actual earned-rank badge, separate from temporary skills.
+        badge=page.locator('#endless-rank-hud')
+        assert badge.is_visible()
+        page.screenshot(path=str(OUT/f'{lang}-rank-badge.png'))
+        badge.tap()
+        detail=page.locator('#endless-rank-detail');assert detail.is_visible()
+        page.screenshot(path=str(OUT/f'{lang}-rank-details.png'))
+        detail.locator('.eg-reload').tap()
+        assert not detail.is_visible()
+        # Real menu return/new run carries persistent ranks, not old pending offer.
         page.evaluate("()=>{pause();backToSelection(true)}")
         page.wait_for_function("mode==='menu'&&window.ZZScreenFX?.phase()==='idle'",timeout=30000)
-        assert page.evaluate("()=>Object.values(ZZEndlessGrowth.snapshot().levels).every(l=>l===0)")
+        assert page.evaluate("()=>Object.values(ZZEndlessGrowth.snapshot().levels).reduce((a,b)=>a+b,0)===1")
         page.locator('#endless').click(timeout=30000)
         # Checkpoints deliberately require an explicit fresh-run decision now.
         checkpoint=page.locator('#zz-checkpoint-dialog')
@@ -70,7 +79,7 @@ with sync_playwright() as pw:
         assert checkpoint.locator('button').nth(1).inner_text()==expected[lang]
         checkpoint.locator('button').nth(1).click()
         page.wait_for_function("runMode==='endless'&&mode==='playing'&&wave===51&&!waitingForStart&&window.ZZScreenFX?.phase()==='idle'",timeout=120000)
-        assert page.evaluate("()=>fortress.getWallCount()===0&&Object.values(ZZEndlessGrowth.snapshot().levels).every(l=>l===0)")
+        assert page.evaluate("()=>fortress.getWallCount()===0&&Object.values(ZZEndlessGrowth.snapshot().levels).reduce((a,b)=>a+b,0)===1")
         assert not errors,errors
         print('PASS',lang,width,height,chosen,geometry,played,flush=True)
         context.close()
