@@ -13,9 +13,7 @@ def setup(browser, fail=False):
        const url=img?.src||img?.__eliteSource||'';
        const living=/(trash-bag-v145|volume-bag-v145|water-bottle-v145)\.(png|webp)/.test(url);
        const death=/(trash_bag-death|volume_bag-death|water_bottle-death)\.webp/.test(url);
-       // The production white-bag/bottle isolation canvases preserve source
-       // geometry. Propagate the exact URL through 168px tile and 1344x1176
-       // clean-atlas copies, then count only actual destination draw calls.
+       // Carry exact image provenance through the production cleanup canvases.
        const cleaning=living&&((this.canvas.width===168&&this.canvas.height===168)||(this.canvas.width===1344&&this.canvas.height===1176));
        if(cleaning)this.canvas.__eliteSource=url;
        if((living||death)&&!cleaning){const f=url.split('/').pop().split('?')[0],map=url.includes('/legacy-illustrative-v754/')?draws:fallback;map[f]=(map[f]||0)+1;}
@@ -28,34 +26,7 @@ def setup(browser, fail=False):
         new='window.ZZEliteSprites={cache,SPECS,CLIPS,retain,request,requestForStage,available,draw,drawDeath,qaClean:(img,kind)=>kind===1?isolateVolumeBagAtlas(img):kind===2?isolateBottleAtlas(img):img};'
         assert old in source
         route.fulfill(response=response,body=source.replace(old,new,1))
-    c.route(re.compile(r'/assets/ip/v2/elite-zombies-v145\.js(?:\?.*)?    p=c.new_page();errors=[]
-    p.on("pageerror",lambda e: errors.append(str(e)))
-    if fail:p.route(re.compile(r"/elites-new/E01-toaster/critical\.png(?:\?.*)?$"),lambda r:r.abort())
-    p.goto(BASE+"/?lang=en",wait_until="domcontentloaded",timeout=120000)
-    p.wait_for_function("!document.documentElement.classList.contains('zz-launching')&&(!window.ZZScreenFX||ZZScreenFX.phase()==='idle')",timeout=120000)
-    p.locator("#boot-start").click(timeout=90000)
-    p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000)
-    p.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
-    return c,p,errors
-def enter(p,sel,expected):
-    p.locator(sel).wait_for(state="visible",timeout=90000)
-    p.wait_for_function("sel=>!document.querySelector(sel).disabled && getComputedStyle(document.querySelector(sel)).pointerEvents!==\'none\'",arg=sel,timeout=30000)
-    p.locator(sel).click(timeout=60000)
-    p.wait_for_function("['playing','building','stageComic','stageNumber'].includes(mode)",timeout=120000)
-    end=time.monotonic()+100
-    defense_clicked=False
-    while time.monotonic()<end:
-        m=p.evaluate("mode")
-        if m=="playing":break
-        if m=="stageComic": p.evaluate("()=>{const s=campaignComicSession;if(s&&performance.now()>=s.readyAt)s.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}")
-        if m=="building" and not defense_clicked and p.locator("#fortress-ready").is_visible() and p.locator("#fortress-ready").is_enabled():
-            p.locator("#fortress-ready").click(timeout=10000)
-            defense_clicked=True
-        p.wait_for_timeout(150)
-    p.wait_for_function("mode==='playing'",timeout=30000);assert p.evaluate("runMode")==expected
-    p.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
-
-),expose_cleanup)
+    c.route(re.compile(r'/assets/ip/v2/elite-zombies-v145\.js(?:\?.*)?$'),expose_cleanup)
     p=c.new_page();errors=[]
     p.on("pageerror",lambda e: errors.append(str(e)))
     if fail:p.route(re.compile(r"/elites-new/E01-toaster/critical\.png(?:\?.*)?$"),lambda r:r.abort())
@@ -82,7 +53,6 @@ def enter(p,sel,expected):
         p.wait_for_timeout(150)
     p.wait_for_function("mode==='playing'",timeout=30000);assert p.evaluate("runMode")==expected
     p.wait_for_function("!window.ZZScreenFX||ZZScreenFX.phase()==='idle'",timeout=30000)
-
 
 ELITES=['trash-bag-v145','volume-bag-v145','water-bottle-v145']
 def natural(page,wave):
