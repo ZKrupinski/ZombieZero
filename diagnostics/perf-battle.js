@@ -9,7 +9,7 @@ var zzBenchBattle=(()=>{
   try{return fn()}finally{Math.random=random}
  }
  function prepareScene(){
-  clearStageVisuals();resetSlowEchoHistory();resetSlowTintCache();clearWormParade();resetSwarmMarchRipple();
+  clearStageVisuals();resetSlowTintCache();clearWormParade();resetSwarmMarchRipple();
   mode='playing';wave=7;runMode='mini';selectedHero=0;
   clock=enemyAnimationClock=.25;crowdTimer=3.5;cheerTime=stageDelay=killTimer=comboPop=comboDisplayTime=0;
   car=target=225;score=0;lives=3;combo=killCombo=0;lastLostBall=null;
@@ -88,7 +88,8 @@ var zzBenchBattle=(()=>{
  }
  function stop(){live=false;lastRAF=0;route="A";mode='menu';keys={};}
  function paintEnemies(){
-  if(route!=='B'||!batch?.available||batchFailed){for(const z of foes)drawStruckZombie(z);return}
+  // Both arms use the shipping live/death painter order and base flame layer.
+  if(route!=='B'||!batch?.available||batchFailed){drawEnemyDepth();return}
   const ctx=g,commands=[],bound=new Map();
   let open=false;
   function flush(){
@@ -122,7 +123,7 @@ var zzBenchBattle=(()=>{
    if(!bound.has(key))bound.set(key,paints.has(key)?(...a)=>{flush();return v.apply(target,a)}:v.bind(target));
    return bound.get(key);
   },set(target,key,value){return Reflect.set(target,key,value,target)}});
-  try{g=proxy;for(const z of foes)drawStruckZombie(z)}
+  try{g=proxy;drawEnemyDepth()}
   finally{g=ctx;flush();}
  }
  function bloom(){
