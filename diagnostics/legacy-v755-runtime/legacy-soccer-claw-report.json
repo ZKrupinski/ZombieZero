@@ -1,0 +1,148 @@
+{
+  "soccer": {
+    "match": {
+      "hasMatch": true,
+      "playing": true,
+      "phase": "play",
+      "clubs": [
+        4,
+        5
+      ],
+      "canvasVisible": true,
+      "draws": {
+        "black_barrel.webp": 220,
+        "large_trash-v146.webp": 55,
+        "red_barrel.webp": 220,
+        "water_jug-v146.webp": 54,
+        "water_jug-right-v147.webp": 1
+      }
+    },
+    "all": [
+      {
+        "id": "red_barrel",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/red_barrel.webp?v=755-legacy-illustrative",
+        "dimensions": [
+          1024,
+          512
+        ],
+        "draws": 585
+      },
+      {
+        "id": "black_barrel",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/black_barrel.webp?v=755-legacy-illustrative",
+        "dimensions": [
+          1024,
+          512
+        ],
+        "draws": 585
+      },
+      {
+        "id": "red_brain_cube",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/red_brain_cube.webp?v=755-legacy-illustrative",
+        "dimensions": [
+          1024,
+          512
+        ],
+        "draws": 1
+      },
+      {
+        "id": "cardboard_box",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/cardboard_box.webp?v=755-legacy-illustrative",
+        "dimensions": [
+          1024,
+          512
+        ],
+        "draws": 1
+      },
+      {
+        "id": "wooden_crate",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/wooden_crate.webp?v=755-legacy-illustrative",
+        "dimensions": [
+          1024,
+          512
+        ],
+        "draws": 1
+      },
+      {
+        "id": "black_brain_cube",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/black_brain_cube.webp?v=755-legacy-illustrative",
+        "dimensions": [
+          1024,
+          512
+        ],
+        "draws": 1
+      },
+      {
+        "id": "yellow_brain_cube",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube.webp?v=755-legacy-illustrative",
+        "dimensions": [
+          1024,
+          512
+        ],
+        "draws": 1
+      }
+    ]
+  },
+  "claw": {
+    "results": [
+      {
+        "id": "red_barrel",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/red_barrel.webp?v=755-legacy-illustrative",
+        "mismatch": 0,
+        "mask": 120,
+        "draws": 113
+      },
+      {
+        "id": "black_barrel",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/black_barrel.webp?v=755-legacy-illustrative",
+        "mismatch": 0,
+        "mask": 125,
+        "draws": 2
+      },
+      {
+        "id": "red_brain_cube",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/red_brain_cube.webp?v=755-legacy-illustrative",
+        "mismatch": 0,
+        "mask": 142,
+        "draws": 2
+      },
+      {
+        "id": "cardboard_box",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/cardboard_box.webp?v=755-legacy-illustrative",
+        "mismatch": 0,
+        "mask": 144,
+        "draws": 120
+      },
+      {
+        "id": "wooden_crate",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/wooden_crate.webp?v=755-legacy-illustrative",
+        "mismatch": 0,
+        "mask": 135,
+        "draws": 2
+      },
+      {
+        "id": "black_brain_cube",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/black_brain_cube.webp?v=755-legacy-illustrative",
+        "mismatch": 0,
+        "mask": 140,
+        "draws": 2
+      },
+      {
+        "id": "yellow_brain_cube",
+        "url": "http://127.0.0.1:38113/assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube.webp?v=755-legacy-illustrative",
+        "mismatch": 0,
+        "mask": 134,
+        "draws": 2
+      }
+    ],
+    "bodies": [
+      "z_red_barrel",
+      "z_black_barrel",
+      "z_red_brain_cube",
+      "z_cardboard_box",
+      "z_wooden_crate",
+      "z_black_brain_cube",
+      "z_yellow_brain_cube"
+    ]
+  }
+}

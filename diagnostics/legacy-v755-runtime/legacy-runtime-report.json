@@ -1,0 +1,235 @@
+{
+  "campaign": {
+    "mode": "campaign",
+    "wave": 38,
+    "selected": [
+      "black_brain_cube",
+      "red_barrel",
+      "yellow_brain_cube",
+      "red_brain_cube",
+      "wooden_crate",
+      "black_barrel",
+      "cardboard_box"
+    ],
+    "draws": {
+      "black_brain_cube.webp": 3,
+      "red_barrel.webp": 2,
+      "yellow_brain_cube.webp": 3,
+      "red_brain_cube.webp": 3,
+      "wooden_crate.webp": 1,
+      "black_barrel.webp": 1,
+      "cardboard_box.webp": 1
+    },
+    "originalFallback": {}
+  },
+  "mini": {
+    "mode": "mini",
+    "wave": 38,
+    "selected": [
+      "black_brain_cube",
+      "cardboard_box",
+      "black_barrel",
+      "wooden_crate",
+      "red_brain_cube",
+      "yellow_brain_cube",
+      "red_barrel"
+    ],
+    "draws": {
+      "black_brain_cube.webp": 12,
+      "cardboard_box.webp": 4,
+      "black_barrel.webp": 4,
+      "wooden_crate.webp": 4,
+      "red_brain_cube.webp": 12,
+      "yellow_brain_cube.webp": 12,
+      "red_barrel.webp": 4,
+      "trash-bag-v145.webp": 2
+    },
+    "originalFallback": {}
+  },
+  "fortress": {
+    "mode": "fortress",
+    "wave": 38,
+    "selected": [
+      "cardboard_box",
+      "yellow_brain_cube",
+      "black_brain_cube",
+      "black_barrel",
+      "red_brain_cube",
+      "red_barrel",
+      "wooden_crate"
+    ],
+    "draws": {
+      "cardboard_box.webp": 4,
+      "yellow_brain_cube.webp": 12,
+      "black_brain_cube.webp": 12,
+      "black_barrel.webp": 4,
+      "trash-bag-v145.webp": 3,
+      "red_brain_cube.webp": 12,
+      "red_barrel.webp": 4,
+      "wooden_crate.webp": 4
+    },
+    "originalFallback": {}
+  },
+  "endless": {
+    "mode": "endless",
+    "wave": 51,
+    "selected": [
+      "yellow_brain_cube",
+      "red_brain_cube",
+      "cardboard_box",
+      "wooden_crate",
+      "black_brain_cube",
+      "black_barrel",
+      "red_barrel"
+    ],
+    "draws": {
+      "yellow_brain_cube.webp": 4,
+      "red_brain_cube.webp": 4,
+      "cardboard_box.webp": 3,
+      "wooden_crate.webp": 3,
+      "black_brain_cube.webp": 3,
+      "black_barrel.webp": 3,
+      "trash-bag-v145.webp": 1,
+      "red_barrel.webp": 1
+    },
+    "originalFallback": {}
+  },
+  "gallery": {
+    "report": [
+      {
+        "id": "red_barrel",
+        "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/red_barrel.webp?v=755-legacy-illustrative",
+        "ready": true,
+        "death": [
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/red_barrel-normal.webp?v=755-legacy-illustrative"
+          },
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/red_barrel-critical.webp?v=755-legacy-illustrative"
+          }
+        ]
+      },
+      {
+        "id": "black_barrel",
+        "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/black_barrel.webp?v=755-legacy-illustrative",
+        "ready": true,
+        "death": [
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/black_barrel-normal.webp?v=755-legacy-illustrative"
+          },
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/black_barrel-critical.webp?v=755-legacy-illustrative"
+          }
+        ]
+      },
+      {
+        "id": "red_brain_cube",
+        "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/red_brain_cube.webp?v=755-legacy-illustrative",
+        "ready": true,
+        "death": [
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/red_brain_cube-normal.webp?v=755-legacy-illustrative"
+          },
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/red_brain_cube-critical.webp?v=755-legacy-illustrative"
+          }
+        ]
+      },
+      {
+        "id": "cardboard_box",
+        "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/cardboard_box.webp?v=755-legacy-illustrative",
+        "ready": true,
+        "death": [
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/cardboard_box-normal.webp?v=755-legacy-illustrative"
+          },
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/cardboard_box-critical.webp?v=755-legacy-illustrative"
+          }
+        ]
+      },
+      {
+        "id": "wooden_crate",
+        "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/wooden_crate.webp?v=755-legacy-illustrative",
+        "ready": true,
+        "death": [
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/wooden_crate-normal.webp?v=755-legacy-illustrative"
+          },
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/wooden_crate-critical.webp?v=755-legacy-illustrative"
+          }
+        ]
+      },
+      {
+        "id": "black_brain_cube",
+        "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/black_brain_cube.webp?v=755-legacy-illustrative",
+        "ready": true,
+        "death": [
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/black_brain_cube-normal.webp?v=755-legacy-illustrative"
+          },
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/black_brain_cube-critical.webp?v=755-legacy-illustrative"
+          }
+        ]
+      },
+      {
+        "id": "yellow_brain_cube",
+        "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube.webp?v=755-legacy-illustrative",
+        "ready": true,
+        "death": [
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-normal.webp?v=755-legacy-illustrative"
+          },
+          {
+            "ready": true,
+            "url": "http://127.0.0.1:4173/assets/ip/v2/legacy-illustrative-v754/yellow_brain_cube-critical.webp?v=755-legacy-illustrative"
+          }
+        ]
+      }
+    ],
+    "deathDraws": {
+      "yellow_brain_cube.webp": 44,
+      "red_brain_cube.webp": 44,
+      "cardboard_box.webp": 34,
+      "wooden_crate.webp": 34,
+      "black_brain_cube.webp": 34,
+      "black_barrel.webp": 34,
+      "trash-bag-v145.webp": 10,
+      "red_barrel.webp": 14,
+      "red_barrel-normal.webp": 8,
+      "red_barrel-critical.webp": 8,
+      "black_barrel-normal.webp": 8,
+      "black_barrel-critical.webp": 8,
+      "red_brain_cube-normal.webp": 8,
+      "red_brain_cube-critical.webp": 8,
+      "cardboard_box-normal.webp": 8,
+      "cardboard_box-critical.webp": 8,
+      "wooden_crate-normal.webp": 8,
+      "wooden_crate-critical.webp": 8,
+      "black_brain_cube-normal.webp": 8,
+      "black_brain_cube-critical.webp": 8,
+      "yellow_brain_cube-normal.webp": 8,
+      "yellow_brain_cube-critical.webp": 8
+    }
+  },
+  "classicFallback": {
+    "url": "http://127.0.0.1:4173/assets/ip/v2/red_barrel.png",
+    "width": 1024,
+    "height": 512
+  }
+}
