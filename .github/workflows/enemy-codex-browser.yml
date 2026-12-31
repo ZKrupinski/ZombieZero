@@ -1,0 +1,45 @@
+name: Enemy codex discovery browser QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/enemy-codex.js'
+      - 'dist/enemy-codex.css'
+      - 'dist/game.js'
+      - 'dist/menu-pages.js'
+      - 'tests/enemy-codex-browser.py'
+      - '.github/workflows/enemy-codex-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node tools/rebuild-throwables-atlas-v237.cjs
+          node tools/polish-throwables-atlas-v238.cjs
+          python -m pip install 'Pillow>=10,<12' playwright
+          python tools/clean-green-death-fringe-v360.py
+          python tools/clean-death-matte-v455.py
+          python tools/pack-contact-atlas-v457.py
+          python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 4173 --bind 127.0.0.1 --directory dist >"$RUNNER_TEMP/codex-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry-connrefused --retry 5 -fsS http://127.0.0.1:4173/ -o /dev/null
+          python tests/enemy-codex-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: enemy-codex-proof
+          path: enemy-codex-qa

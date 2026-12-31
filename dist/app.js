@@ -527,6 +527,7 @@ button('options-close').onclick=()=>options.close();
  if(resetRecords)resetRecords.onclick=()=>{
   if(typeof window.confirm!=='function'||!window.confirm(window.ZZLocale?.t('resetConfirm','모든 게임 기록을 삭제하고 에이스만 있는 처음 상태로 돌아갈까요? 복구할 수 없습니다.')??'모든 게임 기록을 삭제하고 에이스만 있는 처음 상태로 돌아갈까요? 복구할 수 없습니다.'))return;
   try{
+   if(window.ZZEnemyCodex&&!window.ZZEnemyCodex.reset())throw Error('Codex reset failed');
    for(const key of ['zz-growth-v1','zr-best','zz-endless-best-seconds','zb-endless-unlocked'])localStorage.removeItem(key);
    window.location.reload();
   }catch(error){inform('초기화 실패','게임 기록을 삭제하지 못했습니다. 다시 시도하세요.');console.warn(error);}
