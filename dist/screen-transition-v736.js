@@ -1,10 +1,11 @@
-/* ZOMBIE ZERO v781: board-framed live cinematic overlap with randomized mascot-face veil. */
+/* ZOMBIE ZERO v782: board-framed live radial iris with randomized mascot-face veil. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  const layer=document.createElement('div');
  layer.id='zz-screen-wipe';layer.hidden=true;layer.setAttribute('aria-hidden','true');
+ const art=document.createElement('div');art.id='zz-screen-wipe-art';layer.appendChild?.(art);
  document.body.appendChild(layer);
 
  // Pre-decode the three immutable face grids in the background. No per-cell
@@ -65,7 +66,7 @@
  // No browser snapshot or async update callback: the live outgoing scene
  // remains responsive to painting while the pre-decoded mosaic moves,
  // and the incoming scene is committed only behind the fully opaque veil.
- const COVER_MS=320,REVEAL_MS=450;
+ const COVER_MS=650,REVEAL_MS=780;
  let phase='idle',serial=0,active=null;
  const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
  function mark(next){phase=next;layer.dataset.phase=next;}
@@ -80,12 +81,12 @@
  // A CSSAnimation completion is the primary gate. A short guard handles
  // invisible documents and old WebViews without a never-resolving promise.
  function animate(s,name,ms,finish){
-  const running=layer.getAnimations?.().find(a=>a.animationName===name);
+  const running=art.getAnimations?.().find(a=>a.animationName===name);
   let settled=false;
   const complete=()=>{if(settled)return;settled=true;clearTimeout(timer);if(valid(s))finish(s)};
   const timer=setTimeout(complete,ms+100);
   if(running)running.finished.then(complete,complete);
-  else if(!layer.getAnimations){clearTimeout(timer);setTimeout(complete,ms);}
+  else if(!art.getAnimations){clearTimeout(timer);setTimeout(complete,ms);}
  }
  function cover(instant=false,style='dissolve'){
   if(active&&(phase==='covering'||phase==='covered'))return active.covered.promise;
