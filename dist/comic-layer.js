@@ -143,9 +143,10 @@
       &&inner.scrollWidth<=inner.clientWidth+Math.ceil(px*.16)+1;
     };
     const layout=nowrap=>{
-     inner.style.whiteSpace=nowrap?'nowrap':'pre-line';
-     inner.style.width=nowrap?'max-content':'';
-     inner.style.maxWidth=nowrap?'none':'94%';
+     // Authored phrase breaks remain exactly as authored (no extra mid-word wrap).
+     inner.style.whiteSpace=explicit?'pre':nowrap?'nowrap':'pre-line';
+     inner.style.width=explicit||nowrap?'max-content':'';
+     inner.style.maxWidth=explicit||nowrap?'none':'94%';
     };
     const fill=nowrap=>{
      layout(nowrap);
