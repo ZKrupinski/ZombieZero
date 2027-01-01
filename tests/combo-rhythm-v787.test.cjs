@@ -34,7 +34,7 @@ for(const perfTier of [0,1,2]){
  for(let i=0;i<20;i++)api.pickup(g,100+i,200);api.surface(g,450,710);
  for(let i=0;i<6;i++)api.ball(g,150+i*20,300,12,true);api.foreground(g,450,710);
  const a=api.snapshot();
- assert(a.stamps<=a.budget&&a.stamps===paints-at&&a.actors<=a.maxActorStamps&&a.sparks<=a.maxSparks,JSON.stringify(a));
+ assert(a.stamps<=a.budget&&a.stamps===paints-at&&a.actors<=a.maxActorStamps&&a.sparks<=a.maxSparks&&a.eqStamps>0,JSON.stringify(a));
  assert.equal(saves,0);assert.equal(creates,1);assert.equal(JSON.stringify({foes,citizens}),before);
  console.log('dense six balls / 144 zombies',perfTier,a.stamps,'of',a.budget,'stamps');
 }
@@ -45,6 +45,46 @@ sample(0,0);sample(0,0);assert.equal(api.snapshot().active,false);
 sample(1000,32);clock+=.016;assert.equal(api.beginFrame({clock,count:1000,tier:32,active:true,enabled:false}),false);
 assert.equal(api.snapshot().energy,0);assert(!hud.attrs['data-zz-rhythm']);
 sample(1000,32);clock+=.016;assert.equal(api.beginFrame({clock,count:1000,tier:32,active:false,enabled:true}),false);
+// A real read-only analyzer branch, only to the BGM gain. Different input
+// bins must affect different EQ bands, and no output link may be created.
+let inputLinks=0,outputLinks=0,reads=0,highInput=false;
+const analyser={frequencyBinCount:256,connect(){outputLinks++},getByteFrequencyData(data){reads++;data.fill(0);if(highInput){for(let j=55;j<95;j++)data[j]=242;}else for(let j=0;j<4;j++)data[j]=238;}};
+const contextAudio={sampleRate:48000,createAnalyser:()=>analyser};
+const bus={connect(n){assert.equal(n,analyser);inputLinks++},disconnect:no};
+assert(api.bindMusicBus(contextAudio,bus));assert(api.bindMusicBus(contextAudio,bus));assert.equal(inputLinks,1);assert.equal(outputLinks,0);
+function spectrumFor(second){
+ for(let f=0;f<60;f++){clock+=1/60;api.beginFrame({clock,count:1000,tier:32,wave:1,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:second+f/60});}
+ return api.snapshot();
+}
+let eqA=spectrumFor(20);assert.equal(eqA.eqSource,'spectrum');assert(eqA.eqBands[0]>.6&&eqA.eqBands[9]<.1);
+assert(reads<=25,'bounded FFT reads per second');
+highInput=true;let eqB=spectrumFor(21);assert(eqB.eqBands[9]>.3&&eqB.eqBands[0]<.15);
+assert(eqB.eqReads<=50&&eqB.eqReads>=35);
+assert.equal(eqB.patternCount,12);
+const seen=new Set();
+for(let slot=0;slot<12;slot++){
+ let k=100+slot*4;api.schedule(k,slot*32,.10);clock+=.1;
+ api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:k+.04});
+ const f=api.snapshot();seen.add(f.pattern);
+ if(slot)assert(f.patternBlend<1,'new phrase blends, not hard cuts');
+}
+assert.equal(seen.size,12,'full no-repeat pattern deck across musical phrases');
+const beforeReset=api.snapshot().pattern;
+api.resetBeat();clock+=.016;
+api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:200});
+assert.equal(api.snapshot().pattern,beforeReset,'scheduler gap keeps the current style');
+api.schedule(200.07,0,.10);clock+=.016;
+api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:200});
+assert.equal(api.snapshot().pattern,beforeReset,'future downbeat does not change the pattern early');
+clock+=.1;api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:200.09});
+assert.equal(api.snapshot().pattern,(beforeReset+5)%12,'one transition at next track actual downbeat');
+
+const captured=api.snapshot();assert.equal(captured.eqSource,'spectrum');
+clock+=.016;api.beginFrame({clock,count:1000,tier:32,active:true,enabled:false,playingAudio:true,audioTime:150});
+assert.equal(api.snapshot().eqSource,'idle');assert.equal(api.snapshot().eqStamps,0);assert.equal(api.snapshot().eqReads,captured.eqReads);
+assert(game.includes('window.ZZComboRhythm?.bindMusicBus?.(ctx,bus)'),'BGM-only bus connection in actual audio unlock');
+console.log('PASS 12 unique phrase patterns, bounded actual frequency-bin data, single read-only BGM branch, no sound-output link.');
+
 media.matches=true;assert.equal(sample(1000,32).active,false);
 assert(game.includes('window.ZZComboRhythm?.schedule(nextBeat,beat,step)'),'actual scheduled music clock');
 assert(game.includes('window.ZZComboRhythm?.prewarm(g)'),'before gameplay');
