@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "All 24 new drivers have illustrated idle and joyful victory sprites, preserving original eyes, character identity, vehicle scale and gameplay. Stage clear and scoring team's Soccer keeper celebrations; v776 Crane pacing retained.",
+  "status": "Combat modes gain grounded, movement-responsive rigid zombie lean and travel-linked ball roll with rebound reversal. Existing collision/trajectory/scores, illustrated hero poses, Crane pacing and Soccer gameplay are unchanged.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v777",
+  "release_version": "v778",
   "release_date": "2027-01-01"
 }

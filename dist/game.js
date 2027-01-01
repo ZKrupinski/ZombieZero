@@ -5114,10 +5114,39 @@ function enemyDeath(z,critical=false,blast=null){
   const sprite={...z,x:position.x,y:position.y,flash:0};
   enemyDeaths.push({source:z,z:sprite,critical,spriteMode,t:0,freeze,split:Math.max(.52,split)+freeze,done:false,rocketBlast:rocketDeathFlight(sprite,blast)});
  }else enemyDeaths.push({source:z,z:{...z,flash:.12},critical,spriteMode,t:0,freeze,split:split+freeze,done:false});}
+// The same grounded visual weight seen in Soccer, but bounded to the
+// combat sprites' real contact silhouettes. Sample the actual resolved
+// movement once per simulation tick, not input, animation or planned path.
+// No gameplay position, pose clock, hit timer, shadow or collider is edited.
+function updateLivingEnemyPose(z,dt,blend){
+ const dx=Number.isFinite(z._leanX)?z.x-z._leanX:0;
+ z._leanX=z.x;
+ const planted=z.fortressFrozenUntil>clock||z.trashStopUntil>clock||
+  z.moleHop||z.moleLaunch||z.arrivalTime>0;
+ if(planted){z._bodyLean=0;return}
+ const height=Math.max(18,z.h*1.3);
+ // Precise renewed enemy contact strips have a smaller visual allowance
+ // than ordinary walkers; large silhouettes cannot swing further at the head.
+ const limit=Math.min(.105,(z.newEnemyId?1.5:z.boss?3:2.5)/height);
+ const side=(z.seed||0)*.73+(z.col||0)*.61+(z.row||0)*1.19;
+ const sway=Math.sin(enemyAnimationClock*4.6+side)*limit*.29;
+ const activeKnock=(z.knockTime||0)>0||(z.recoil||0)>0;
+ let target;
+ if(activeKnock){
+  // A hit's original direction owns the lean; don't mistake a committed
+  // knockback destination for a one-frame dash.
+  const recoil=Math.max(0,Math.min(1,(z.recoil||0)/.22));
+  target=(z.impactX||0)*limit*recoil;
+ }else target=clamp(dx/Math.max(.001,dt)*.002+sway,-limit,limit);
+ z._bodyLean=clamp((z._bodyLean||0)+(target-(z._bodyLean||0))*blend,-limit,limit);
+}
 function updateEnemyVisuals(dt){
  for(const ghost of dodgeGhosts)ghost.t+=dt;
  compactVisualQueue(dodgeGhosts,ghost=>ghost.t<ghost.life);
- advanceVisualQueue(hitFlashes,dt);advanceVisualQueue(barrelBlasts,dt);advanceVisualQueue(bazookaBlasts,dt);for(const z of foes){
+ advanceVisualQueue(hitFlashes,dt);advanceVisualQueue(barrelBlasts,dt);advanceVisualQueue(bazookaBlasts,dt);
+ const leanBlend=Math.min(1,dt*14);
+ for(const z of foes){
+ updateLivingEnemyPose(z,dt,leanBlend);
  // V478: sprite flash is visual time, not enemy marching time. Held serves
  // and trash-stopped enemies must not freeze a brightened bitmap.
  z.flash=Math.max(0,(z.flash||0)-dt);
@@ -6233,7 +6262,21 @@ function updateBallSpin(b,dt){
  if(selectedHero===4){b.spinVelocity=0;b.spinAngle=0;return}
  const factor=HERO_BALL_SPIN_FACTORS[selectedHero]||1;
  const speed=Math.hypot(b.vx||0,b.vy||0);
- const goal=(b.held?.95:clamp(speed/92,2.7,7.1))*factor*(b.spinDirection||1);
+ // Previous tick's resolved motion includes wall, racket, enemy and
+ // multiball rebounds. The original texture remains continuous while its
+ // angular velocity can ease through zero and reverse with horizontal travel.
+ const dx=Number.isFinite(b._rollX)?b.x-b._rollX:0,dy=Number.isFinite(b._rollY)?b.y-b._rollY:0;
+ b._rollX=b.x;b._rollY=b.y;
+ const travel=Math.hypot(dx,dy);
+ let pace=b.held?.95:clamp(speed/92,2.7,7.1);
+ if(!b.held&&travel>.04){
+  const radius=(typeof has==='function'&&has('power')?12:8)*(typeof miniBallScale==='function'?miniBallScale():1);
+  if(Math.abs(dx)>Math.max(.12,travel*.12))b.spinDirection=Math.sign(dx);
+  // Rate is linked to rolling distance relative to the painted diameter,
+  // with a readability ceiling for high-speed and mini-horde balls.
+  pace=clamp(travel/Math.max(.001,dt)/(radius*1.70)*.66,1.2,13.5);
+ }
+ const goal=pace*factor*(b.spinDirection||1);
  const easing=1-Math.exp(-dt*6.5);
  b.spinVelocity=(b.spinVelocity||0)+(goal-(b.spinVelocity||0))*easing;
  b.spinAngle=((b.spinAngle||0)+b.spinVelocity*dt)%(Math.PI*2);
@@ -6435,6 +6478,20 @@ function drawFrozenZombie(actor){
  g.drawImage(frozenSpriteCanvas,0,0,size*2,size*2,left+Math.sin(phase)*.95*fade,
   top+Math.cos(phase*.85)*.32*fade,size,size);
 }
+// Rigid, foot-anchored live-body transform, shared by the depth painters.
+// Avoid touching shadows, collision profiles, ghosts, frozen/dead cels or
+// expensive extra canvas passes. Zero-angle bodies retain the original path.
+function drawLivingZombie(z,lift=0){
+ const angle=z._bodyLean||0;
+ if(!lift&&Math.abs(angle)<.002)return zombie(z);
+ g.save();
+ if(lift)g.translate(0,lift);
+ if(Math.abs(angle)>=.002){
+  const x=z.x+z.w*.5,y=enemyGroundDepth(z);
+  g.translate(x,y);g.rotate(angle);g.translate(-x,-y);
+ }
+ try{return zombie(z)}finally{g.restore()}
+}
 function drawStruckZombie(z){
  drawTrashContact(z);
  const entering=Number.isFinite(z.arrivalTime);
@@ -6446,13 +6503,11 @@ function drawStruckZombie(z){
  const deviceBossHit=z.boss&&clock<(z.fortressBossFlashUntil||0);
  const active=localHit||deviceBossHit;
  if(!active){delete z.fortressContactCel;
-  if(z.bankFlashUntil>clock){g.save();g.filter='brightness(1.35)';zombie(knockVisualPosition(z));g.restore()}
+  if(z.bankFlashUntil>clock){g.save();g.filter='brightness(1.35)';drawLivingZombie(knockVisualPosition(z));g.restore()}
   else{
    const lift=typeof swarmMarchRippleOffset==='function'?swarmMarchRippleOffset(z):0;
    // Ground shadows and gameplay hitboxes stay at the planted point.
-   if(lift){g.save();g.translate(0,lift);}
-   zombie(knockVisualPosition(z));
-   if(lift)g.restore();
+   drawLivingZombie(knockVisualPosition(z),lift);
   }
   if(entering)g.restore();return}
  const t=localHit?clock-(z.hitShakeFrom||clock):Math.max(0,clock-(z.fortressBossFlashUntil-.19)),duration=localHit?Math.max(.001,(z.hitShakeUntil||clock)-(z.hitShakeFrom||clock)):.19;
@@ -6464,7 +6519,7 @@ function drawStruckZombie(z){
  g.translate(jitter.x,jitter.y);
  const liveCel=enemyAnimationClock;
  if(Number.isFinite(z.fortressContactCel))enemyAnimationClock=z.fortressContactCel;
- try{zombie(knockVisualPosition(z))}finally{enemyAnimationClock=liveCel;g.restore()}
+ try{drawLivingZombie(knockVisualPosition(z))}finally{enemyAnimationClock=liveCel;g.restore()}
  if(entering)g.restore();
 }
 // Every approved enemy renderer (modular, legacy, renewed, standby and
