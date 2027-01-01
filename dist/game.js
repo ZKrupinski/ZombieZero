@@ -6738,11 +6738,17 @@ function updatePerfBudget(t,elapsed,updateMs,drawMs,workMs){
  }
 }
 window.ZZPerf=perfStats;
+let lastLiveRevealFrame=0;
 function frame(t){
  if(window.ZZSoccerFrameActive?.()){last=t;requestAnimationFrame(frame);return;}
- // A captured cinematic shot is composited by the browser. No hidden game
- // drawing or simulation while controls are deliberately unavailable.
- if(window.ZZScreenFX?.snapshotPlaying?.()||mode==='stageLoading'){last=t;music();requestAnimationFrame(frame);return;}
+ // The interactive veil blocks controls. Produce one ready incoming frame
+ // without advancing simulation, then let the compositor reveal it.
+ if(mode==='stageLoading'){last=t;music();requestAnimationFrame(frame);return;}
+ if(window.ZZScreenFX?.blocksGameplay?.()){
+  const ticket=window.ZZScreenFX.revealTicket();
+  if(ticket&&ticket!==lastLiveRevealFrame&&mode!=='stageComic'){lastLiveRevealFrame=ticket;draw();}
+  last=t;music();requestAnimationFrame(frame);return;
+ }
  // Keep game time at real pace on busy frames, with bounded collision steps.
  const rawElapsed=last?Math.max(0,(t-last)/1000):0;
  const elapsed=Math.min(.10,rawElapsed);

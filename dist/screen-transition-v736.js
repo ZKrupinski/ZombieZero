@@ -119,5 +119,5 @@
  window.visualViewport?.addEventListener?.('resize',()=>{if(active&&!active.titleFrame)frameBoard(active);});
  function fromBlack(){return cover(true,'dissolve').then(reveal);}
  // Keep the compatibility method: there are no snapshot intervals now.
- window.ZZScreenFX=Object.freeze({cover,reveal,swap,fromBlack,busy:()=>phase!=='idle',phase:()=>phase,snapshotPlaying:()=>false});
+ window.ZZScreenFX=Object.freeze({cover,reveal,swap,fromBlack,busy:()=>phase!=='idle',phase:()=>phase,snapshotPlaying:()=>false,blocksGameplay:()=>phase!=='idle',revealTicket:()=>phase==='revealing'?(active?.id||0):0});
 })();

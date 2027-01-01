@@ -6,8 +6,8 @@ const w={matchMedia:()=>({matches:true})},ctx={window:w,document:{body,createEle
 vm.runInNewContext(source,ctx);
 (async()=>{
  const fx=w.ZZScreenFX;assert.equal(body.children.length,1);assert(layer.hidden);
- const a=fx.cover(),b=fx.cover();assert.equal(await a,await b);assert.equal(fx.phase(),'covered');assert(fx.busy());assert(!layer.hidden);
- await fx.reveal(await a);assert(layer.hidden);assert.equal(fx.phase(),'idle');
+ const a=fx.cover(),b=fx.cover();assert.equal(await a,await b);assert.equal(fx.phase(),'covered');assert(fx.busy());assert(fx.blocksGameplay());assert(!fx.snapshotPlaying());assert(!layer.hidden);
+ await fx.reveal(await a);assert(layer.hidden);assert.equal(fx.phase(),'idle');assert(!fx.blocksGameplay());
  let committed=0;await fx.swap(()=>{assert.equal(fx.phase(),'covered');committed++});await fx.reveal();assert.equal(committed,1);
  assert(layer.hidden);
  const old=await fx.cover();await fx.reveal(old);const current=await fx.cover();await fx.reveal(old);
