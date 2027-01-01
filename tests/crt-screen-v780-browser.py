@@ -113,6 +113,9 @@ with sync_playwright() as pw:
     # Native top-layer menu and shop, genuine taps, special full-window Crane.
     for name in ('garage','upgrade','radio'):
         click(p,'#'+name+'-open')
+        if name=='garage':
+            p.locator('#zz-mode-loader').wait_for(state='visible',timeout=45000)
+            surface(p,'#game');p.screenshot(path=str(OUT/'garage-loading.png'),timeout=60000)
         p.wait_for_function("id=>document.getElementById(id)?.open",arg=name+'-dialog',timeout=90000);idle(p)
         p.wait_for_timeout(400);modal(p,'#'+name+'-dialog')
         pair(p,name,board)

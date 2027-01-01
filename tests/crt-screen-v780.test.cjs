@@ -4,8 +4,11 @@ const css=fs.readFileSync('dist/crt-screen-v780.css','utf8'),js=fs.readFileSync(
 for(const path of ['dist/index.html','dist/zombie-soccer.html']){
  const source=fs.readFileSync(path,'utf8');
  assert.equal((source.match(/id="zz-crt-screen"/g)||[]).length,1,path);
- assert(source.includes('crt-screen-v780.css?v=780')&&source.includes('crt-screen-v780.js?v=780'));
- assert(source.indexOf('crt-screen-v780.css?v=780')<source.indexOf('</head>'));
+ assert(source.includes('crt-screen-v780.js?v=780'));
+ if(path.includes('index.html')){
+  assert(source.includes('<style id="zz-crt-inline-v780">'+css+'</style>'),'critical inline glass equals shared CSS exactly');
+  assert(source.indexOf('id="zz-launch-cover"')<source.indexOf('rel="stylesheet"'),'launch remains render-blocker free');
+ }else assert(source.indexOf('crt-screen-v780.css?v=780')<source.indexOf('</head>'));
  assert(source.indexOf('id="zz-crt-screen"')>=source.indexOf('<body>'));
 }
 assert(css.includes('pointer-events:none!important'));

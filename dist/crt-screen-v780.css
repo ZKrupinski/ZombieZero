@@ -60,6 +60,9 @@ html.zz-crt-embedded dialog::after,html.zz-crt-off dialog::after,
 html.zz-crt-off #radio-dialog[open]#radio-dialog::after {
  content:none!important;display:none!important;
 }
+/* During a native snapshot the separately captured master sheet covers both
+   complete scenes. Do not also bake a modal-local sheet into that snapshot. */
+html[data-zz-transition]:has(#zz-screen-wipe[data-engine="native"]:not([hidden])) dialog::after {visibility:hidden!important}
 /* Wipe keeps its hit shield. In a native transition, the separately
    captured glass stays over both scenes with no doubled/shifted scanlines. */
 #zz-screen-wipe {z-index:2147483646!important}
@@ -69,7 +72,7 @@ html.zz-crt-off #radio-dialog[open]#radio-dialog::after {
 ::view-transition-new(zz-crt-screen){animation:none!important;opacity:1!important;mix-blend-mode:normal}
 /* No flicker in reduced motion; keep a system-enforced contrast mode clear. */
 @media(forced-colors:active){
- #zz-crt-screen,dialog::after,html #radio-dialog[open]#radio-dialog::after {
+ #zz-crt-screen,dialog::after,html:not(.zz-crt-off) #radio-dialog[open]#radio-dialog::after {
   content:none!important;display:none!important;view-transition-name:none!important;
  }
 }
