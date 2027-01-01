@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Visible grounded walk lean, directional direct/chain recoil, and short directional lethal drift with preserved original explosion art. All combat physics, collision, score and Soccer gameplay remain unchanged.",
+  "status": "Unified static CRT glass across title, loading, all combat/Soccer modes and menus; subtle pastel color mix, scanlines, grain and soft vignette without game-render loop changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v779",
+  "release_version": "v780",
   "release_date": "2027-01-01"
 }
