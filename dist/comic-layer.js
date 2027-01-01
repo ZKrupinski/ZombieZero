@@ -37,6 +37,31 @@
   'comic.48.p4.dialogue.01':[33,460,79,33],
   'comic.50.p4.dialogue.02':[259,451,78,38]
  };
+ // Read the original speech balloon outline in page coordinates. Long
+ // upper edges carry the perspective angle; short curved edges and tails
+ // must not tilt a round or level balloon.
+ function balloonGeometry(box,clip){
+  const [x,y,w,h]=box;
+  const pairs=clip?.startsWith('polygon(')?[...clip.matchAll(/([-\d.]+)%\s+([-\d.]+)%/g)].map(m=>[x+Number(m[1])*w/100,y+Number(m[2])*h/100]):[];
+  const points=pairs.length>=3?pairs:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+  let longest=0,angle=0;
+  for(let i=0;i<points.length;i++){
+   const a=points[i],b=points[(i+1)%points.length],dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+   if(Math.abs(dx)<w*.40||Math.abs(dy/dx)>.36||(a[1]+b[1])*.5>y+h*.36||length<=longest)continue;
+   longest=length;angle=Math.atan(dy/dx)*180/Math.PI;
+  }
+  return {points,angle:Math.abs(angle)<1?0:Math.max(-18,Math.min(18,angle))};
+ }
+ function insideDistance(x,y,points){
+  let inside=false,distance=Infinity;
+  for(let i=0,j=points.length-1;i<points.length;j=i++){
+   const a=points[j],b=points[i],dx=b[0]-a[0],dy=b[1]-a[1];
+   if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+   distance=Math.min(distance,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy));
+  }
+  return inside?distance:-distance;
+ }
  function mount(panel,img,stage){
   const page=stages?.[stage];
   // A flattened legacy page stays readable until its layout and copy are approved.
@@ -46,7 +71,7 @@
   const masks=document.createElement('div');masks.className='zz-comic-masks';masks.setAttribute('aria-hidden','true');
   const letters=document.createElement('div');letters.className='zz-comic-letters';
   scene.append(img,masks,letters);panel.append(scene);
-  const fonts=document.fonts;
+  const fonts=document.fonts,balloons=new WeakMap();
   let generation=0, destroyed=false, entered=false;
   let typographyReady=Promise.resolve();
   const draw=()=>{
@@ -89,7 +114,9 @@
     const height=writingArea[3]/page.width*100;
     const target=kind==='sub'?height*.94:kind==='speech'?Math.max(font*1.5,Math.min(8.4,height*.68)):Math.max(font*1.75,Math.min(13.5,height*.83));
     letter.style.fontSize=target*(style?.scale??1)+'cqw';
-    inner.style.setProperty('--tilt',(style?.tilt??rotation)+'deg');
+    const balloon=kind==='speech'?balloonGeometry(box,clip):null;
+    if(balloon){balloons.set(letter,balloon);letter.dataset.bubbleAngle=String(balloon.angle);}
+    inner.style.setProperty('--tilt',(balloon?balloon.angle:style?.tilt??rotation)+'deg');
     const effective=dict[id][language]?.trim()?language:fallback;
     let copy=dict[id][effective];
     const cue=style?.breakBefore?.[effective]||(effective==='ja'?japaneseBreaks[id]:null), split=cue?copy.indexOf(cue):-1;
@@ -135,12 +162,24 @@
     const target=parseFloat(getComputedStyle(letter).fontSize);
     if(!target||!letter.clientHeight)continue;
     const kind=letter.classList.contains('fx')?'fx':letter.classList.contains('sub')?'sub':'speech';
+    const balloon=balloons.get(letter);
+    const frame=scene.getBoundingClientRect();
+    const points=balloon?.points.map(([x,y])=>[frame.left+x/page.width*frame.width,frame.top+y/page.height*frame.height]);
+    // Test ink corners AND edge midpoints against the original (sometimes
+    // curved or concave) outline, including a small allowance for the stroke.
+    const safeInset=()=>{
+     if(!points)return Infinity;
+     const rr=inner.getBoundingClientRect(),css=getComputedStyle(inner),matrix=new DOMMatrixReadOnly(css.transform==='none'?undefined:css.transform);
+     const size=parseFloat(css.fontSize)||1,px=Math.max(.9,size*.045),w=inner.offsetWidth/2+px,h=inner.offsetHeight/2+px;
+     const cx=(rr.left+rr.right)/2,cy=(rr.top+rr.bottom)/2;
+     return Math.min(...[[-w,-h],[0,-h],[w,-h],[w,0],[w,h],[0,h],[-w,h],[-w,0],[0,0]].map(([x,y])=>insideDistance(cx+matrix.a*x+matrix.c*y,cy+matrix.b*x+matrix.d*y,points)));
+    };
     const fits=()=>{
      const box=letter.getBoundingClientRect(),ink=inner.getBoundingClientRect();
      const px=parseFloat(getComputedStyle(inner).fontSize)||1,pad=Math.max(.6,px*(kind==='fx'?.065:.035));
      return ink.top>=box.top+pad&&ink.bottom<=box.bottom-pad
       &&ink.left>=box.left+pad&&ink.right<=box.right-pad
-      &&inner.scrollWidth<=inner.clientWidth+Math.ceil(px*.16)+1;
+      &&inner.scrollWidth<=inner.clientWidth+Math.ceil(px*.16)+1&&safeInset()>=.6;
     };
     const layout=nowrap=>{
      // Authored phrase breaks remain exactly as authored (no extra mid-word wrap).
@@ -162,6 +201,7 @@
     const wrap=explicit||balanced>single*(kind==='fx'?1.25:kind==='sub'?1.22:inner.lang==='ja'?1.22:1.10);
     layout(!wrap);
     inner.style.fontSize=(wrap?balanced:single)+'px';
+    if(balloon)letter.dataset.safeInset=String(safeInset());
    }
   }
   function resize(){

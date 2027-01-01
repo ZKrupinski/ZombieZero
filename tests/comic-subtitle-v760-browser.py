@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  window.ZZLocale={language:lang};const panel=document.createElement('div');panel.style.cssText='display:flex;align-items:center;justify-content:center;width:'+w+'px;height:'+h+'px;position:fixed;inset:0';document.body.append(panel);const img=document.createElement('img');const s=ZZComicLayer.mount(panel,img,stage);await s.ready();
  for(const el of panel.querySelectorAll('.zz-comic-letter')){
  const inner=el.firstElementChild,box=el.getBoundingClientRect(),ink=inner.getBoundingClientRect(),fs=parseFloat(getComputedStyle(inner).fontSize),style=getComputedStyle(inner);
- results.push({w,h,stage,lang,id:el.dataset.line,kind:el.classList.contains('fx')?'fx':el.classList.contains('sub')?'sub':'speech',copy:inner.textContent,fs,ratio:fs/parseFloat(getComputedStyle(el).fontSize),width:ink.width/box.width,height:ink.height/box.height,overflow:inner.scrollWidth-inner.clientWidth,clean:el.classList.contains('fx')?panel.querySelectorAll('.zz-comic-clean-patch:not([hidden])').length:null,clip:Math.min(ink.left-box.left,box.right-ink.right,ink.top-box.top,box.bottom-ink.bottom),stroke:style.webkitTextStrokeWidth,whiteSpace:style.whiteSpace,font:style.fontFamily,fx:el.dataset.fx||null});
+ results.push({w,h,stage,lang,id:el.dataset.line,kind:el.classList.contains('fx')?'fx':el.classList.contains('sub')?'sub':'speech',copy:inner.textContent,fs,ratio:fs/parseFloat(getComputedStyle(el).fontSize),width:ink.width/box.width,height:ink.height/box.height,overflow:inner.scrollWidth-inner.clientWidth,clean:el.classList.contains('fx')?panel.querySelectorAll('.zz-comic-clean-patch:not([hidden])').length:null,clip:Math.min(ink.left-box.left,box.right-ink.right,ink.top-box.top,box.bottom-ink.bottom),stroke:style.webkitTextStrokeWidth,whiteSpace:style.whiteSpace,font:style.fontFamily,fx:el.dataset.fx||null,angle:Number(el.dataset.bubbleAngle||0),safeInset:el.dataset.safeInset===undefined?null:Number(el.dataset.safeInset)});
  }s.destroy();panel.remove();}}return results}""")
  failures=[x for x in report if x['clip']<-.1 or x['overflow']>__import__('math').ceil(x['fs']*.16)+1 or float(x['stroke'].replace('px',''))<=0]
  small=sorted([x for x in report if x['w']==360],key=lambda x:x['fs'])[:20]
@@ -28,6 +28,11 @@ with sync_playwright() as pw:
  print('cases',len(report),'failures',failures[:10],'smallest',[(x['id'],x['lang'],round(x['fs'],1)) for x in small],'stage9',target,flush=True)
  (out/'report.json').write_text(json.dumps(report,indent=2))
  assert len(report)==1890 and not failures
+ unsafe=[x for x in report if x['kind']=='speech' and (x['safeInset'] is None or x['safeInset']<.5)]
+ assert not unsafe,unsafe[:15]
+ tilted=[x for x in report if x['stage']=='8' and x['kind']=='speech']
+ assert len(tilted)==27 and all(-10<x['angle']<-4 for x in tilted),tilted
+ print('PASS all speech polygons and original stage 8 tilt',flush=True)
  assert target['copy']=='생수통의 역습!',target
  assert target['fs']>=(710*420/746)*.04114*1.35,target
  assert target['width']>=.76,target
