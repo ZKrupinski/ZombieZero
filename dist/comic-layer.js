@@ -21,6 +21,14 @@
   'comic.01.04':{scale:1.12,tilt:-2,breakBefore:{ja:'掃除'},ko:'청소',ja:'掃除',en:'Cleanup'}
  };
  // A few original balloons have room above their tail that the first pass left unused.
+ const japaneseBreaks={
+  'comic.06.p3.dialogue.01':'飛ばす',
+  'comic.07.p1.dialogue.01':'え？',
+  'comic.08.p1.dialogue.01':'2体',
+  'comic.08.p2.dialogue.01':'一列',
+  'comic.08.p3.dialogue.01':'二体',
+  'comic.11.p1.dialogue.01':'2体'
+ };
  const roomyBoxes={
   'comic.18.p3.dialogue.01':[239,366,66,46],
   'comic.29.p3.dialogue.01':[16,422,61,32],
@@ -84,7 +92,7 @@
     inner.style.setProperty('--tilt',(style?.tilt??rotation)+'deg');
     const effective=dict[id][language]?.trim()?language:fallback;
     let copy=dict[id][effective];
-    const cue=style?.breakBefore?.[effective], split=cue?copy.indexOf(cue):-1;
+    const cue=style?.breakBefore?.[effective]||(effective==='ja'?japaneseBreaks[id]:null), split=cue?copy.indexOf(cue):-1;
     if(split>0)copy=copy.slice(0,split).trimEnd()+'\n'+copy.slice(split);
     const accent=style?.[effective], mark=accent?copy.indexOf(accent):-1;
     if(mark>=0){
@@ -150,7 +158,7 @@
     };
     const explicit=inner.textContent.includes('\n');
     const single=explicit?0:fill(true),balanced=fill(false);
-    const wrap=explicit||balanced>single*(kind==='fx'?1.25:kind==='sub'?1.22:1.10);
+    const wrap=explicit||balanced>single*(kind==='fx'?1.25:kind==='sub'?1.22:inner.lang==='ja'?1.22:1.10);
     layout(!wrap);
     inner.style.fontSize=(wrap?balanced:single)+'px';
    }
