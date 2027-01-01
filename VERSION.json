@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "50 comic pages, all three locales: optically fitted bold lettering, source-specific 22 SFX shapes and original burst balloons, preserve existing artwork and scene flow.",
+  "status": "Stage 49 and 50 rewritten into matching three-panel illustrated comics; authored blank balloons with localized bold typography, exact original art ratio, and stage-specific comic entry.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v784",
+  "release_version": "v785",
   "release_date": "2027-01-01"
 }
