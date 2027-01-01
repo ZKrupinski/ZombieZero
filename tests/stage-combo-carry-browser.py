@@ -73,6 +73,13 @@ with sync_playwright() as pw:
             # Actual production HUD, not a fake isolated banner. The same
             # recordKill entry point is used for every milestone. Freeze the
             # stage clock only for visual measurement; restore state afterwards.
+            # Playwright cannot resize a fullscreen browser window. Leave fullscreen
+            # explicitly before testing the responsive HUD in this same live stage.
+            p.evaluate("async()=>{if(document.fullscreenElement)await document.exitFullscreen()}")
+            p.wait_for_function("!document.fullscreenElement",timeout=10000)
+            cdp=ctx.new_cdp_session(p)
+            window_id=cdp.send('Browser.getWindowForTarget')['windowId']
+            cdp.send('Browser.setWindowBounds',{'windowId':window_id,'bounds':{'windowState':'normal'}})
             p.emulate_media(reduced_motion='reduce')
             p.evaluate("""()=>{window.__comboProofState={mode,killCombo,killTimer,comboDisplayTime,comboPop,comboCelebratedTier};mode='paused'}""")
             tiers=p.evaluate("COMBO_STEPS.map(({min,word})=>[min,word])")
@@ -109,7 +116,6 @@ with sync_playwright() as pw:
                 if(!$('combo-overlay').classList.contains('zz-combo-tier-rise'))throw Error('new tier did not pulse');
                 comboDisplayTime=0;drawKillCombo();recordKill();drawKillCombo();
                 if($('combo-overlay').classList.contains('zz-combo-tier-rise'))throw Error('same tier replayed milestone pulse');
-                Object.assign(window.__comboProofState,{});
                 ({mode,killCombo,killTimer,comboDisplayTime,comboPop,comboCelebratedTier}=window.__comboProofState);
                 delete window.__comboProofState;drawKillCombo()}""")
             p.emulate_media(reduced_motion='no-preference')
