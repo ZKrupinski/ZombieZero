@@ -1,4 +1,4 @@
-/* ZOMBIE ZERO v782: board-framed live radial iris with randomized mascot-face veil. */
+/* ZOMBIE ZERO v783: 9 frame-paced halftone feather wipes and tilted mascot mosaic. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
@@ -8,30 +8,96 @@
  const art=document.createElement('div');art.id='zz-screen-wipe-art';layer.appendChild?.(art);
  document.body.appendChild(layer);
 
- // Pre-decode the three immutable face grids in the background. No per-cell
- // DOM, no texture generation during the reveal, and no loader dependency.
- const mosaics=[0,1,2],decodedMosaics=new Set(),mosaicImages=[];
- let lastMosaic=-1,mosaicSeed=(Date.now()^0x740e7a5)>>>0;
+ // Pre-decode six immutable tilted face grids off the gameplay path.
+ // Their 8x12 cells cover a 7x11 game board without repeating a full row.
+ // One image layer, no per-face DOM or texture generation at runtime.
+ const mosaics=[0,1,2,3,4,5],decodedMosaics=new Set(),mosaicImages=[];
+ let lastMosaic=null,lastOffset='',mosaicSeed=(Date.now()^0x783e7a5)>>>0;
  function mosaicRandom(limit){
   // Isolate cosmetic randomization from the gameplay RNG.
   mosaicSeed=(Math.imul(mosaicSeed,1664525)+1013904223)>>>0;
   return Math.floor(mosaicSeed/4294967296*limit);
  }
- if(typeof Image==='function')for(const n of mosaics){
+ const directions=['iris','down','up','right','left','down-right','down-left','up-right','up-left'];
+ let wipeBag=[],lastWipe='';
+ function chooseWipe(){
+  // A shuffled bag guarantees all 9 variants before another cycle, with
+  // no repeat even at the boundary. A separate cosmetic RNG never touches Math.random.
+  if(!wipeBag.length){
+   wipeBag=directions.slice();
+   for(let i=wipeBag.length-1;i>0;i--){const j=mosaicRandom(i+1);[wipeBag[i],wipeBag[j]]=[wipeBag[j],wipeBag[i]];}
+   if(wipeBag[0]===lastWipe)[wipeBag[0],wipeBag[1]]=[wipeBag[1],wipeBag[0]];
+  }
+  const picked=wipeBag.shift();
+  lastWipe=picked==='iris'&&window.CSS?.supports&&!window.CSS.supports('clip-path','polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%)')?'down':picked;
+  return lastWipe;
+ }
+ function mosaicSource(n){return n==='legacy'?'assets/ip/renewal-v2/transition/face-mosaic-0.webp?v=740-v754-illustrative':'assets/ip/renewal-v2/transition/face-mosaic-v783-'+n+'.webp?v=783';}
+ if(typeof Image==='function')for(const n of ['legacy',...mosaics]){
   const img=new Image();mosaicImages.push(img);img.decoding='async';
   img.onload=()=>{const markReady=()=>{decodedMosaics.add(n);if(layer.dataset.mosaic===String(n))layer.dataset.mosaicReady='true';};
    if(typeof img.decode==='function')img.decode().then(markReady,markReady);else markReady();
   };
-  img.src='assets/ip/renewal-v2/transition/face-mosaic-'+n+'.webp?v=740-v754-illustrative';
+  img.src=mosaicSource(n);
  }
  function chooseMosaic(){
-  const ready=mosaics.filter(n=>decodedMosaics.has(n)),pool=ready.length?ready:mosaics;
+  const ready=mosaics.filter(n=>decodedMosaics.has(n)),pool=ready.length?ready:['legacy'];
   const different=pool.filter(n=>n!==lastMosaic),choices=different.length?different:pool;
   const n=choices[mosaicRandom(choices.length)];lastMosaic=n;
   layer.dataset.mosaic=String(n);layer.dataset.mosaicReady=String(decodedMosaics.has(n));
-  const x=-mosaicRandom(8),y=-mosaicRandom(8);
-  layer.dataset.mosaicOffset=x+','+y;
+  const rows=n==='legacy'?8:12;
+  let x=-mosaicRandom(8),y=-mosaicRandom(rows);
+  if(x+','+y===lastOffset)y=(y-1)%rows;
+  lastOffset=x+','+y;layer.dataset.mosaicOffset=lastOffset;
+  layer.style?.setProperty('--zz-block-art','url("'+mosaicSource(n)+'")');
+  layer.style?.setProperty('--zz-mosaic-rows',String(rows));
   layer.style?.setProperty('--zz-face-x',String(x));layer.style?.setProperty('--zz-face-y',String(y));
+ }
+ // Pixel-space construction keeps the radial aperture circular and all
+ // diagonal fronts straight, regardless of phone/title/desktop aspect ratio.
+ // Every endpoint pair has the same polygon topology for CSS interpolation.
+ const vectors={down:[0,1],up:[0,-1],right:[1,0],left:[-1,0],'down-right':[1,1],'down-left':[-1,1],'up-right':[1,-1],'up-left':[-1,-1]};
+ const angles={down:180,up:0,right:90,left:270,'down-right':135,'down-left':225,'up-right':45,'up-left':315};
+ function edgeMode(){
+  const css=window.CSS;
+  // Registered progress interpolates in CSS; unsupported WebViews retain the
+  // hard polygon animation. Standard mask compositing adds the halftone only
+  // in the feather band, never on the fully opaque art.
+  if(!css?.registerProperty||!css.supports?.('mask-image','linear-gradient(180deg, #000 calc(40% * 1.2 - 20%), transparent 40%)'))return 'hard';
+  return css.supports('mask-composite','add, intersect')?'dots':'soft';
+ }
+ function applyWipe(s,w,h){
+  layer.style?.setProperty('--zz-wipe-angle',(angles[s.wipe]??180)+'deg');
+  layer.style?.setProperty('--zz-iris-center',s.irisX*100+'% '+s.irisY*100+'%');
+  const point=(x,y)=>(x/w*100).toFixed(4)+'% '+(y/h*100).toFixed(4)+'%';
+  const polygon=(pts,even=false)=>'polygon('+(even?'evenodd, ':'')+pts.map(p=>point(p[0],p[1])).join(', ')+')';
+  const corners=[[0,0],[w,0],[w,h],[0,h]];
+  let start,full,revealFull,revealEnd;
+  if(s.wipe==='iris'){
+   const cx=w*s.irisX,cy=h*s.irisY,segments=48;
+   // Radius beyond every corner (including polygon chord error), so there
+   // is zero visible mosaic at time zero. The inner loop shrinks to a point.
+   const max=Math.max(...corners.map(([x,y])=>Math.hypot(x-cx,y-cy)))/Math.cos(Math.PI/segments)+2;
+   const iris=r=>{
+    const pts=[...corners,corners[0]];
+    for(let i=0;i<=segments;i++){const a=2*Math.PI*(i%segments)/segments;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}
+    return polygon(pts,true);
+   };
+   start=iris(max);full=iris(0);revealFull=full;revealEnd=start;
+  }else{
+   const [dx,dy]=vectors[s.wipe]||vectors.down;
+   const line=(x,y)=>{
+    const length=Math.hypot(x,y),nx=x/length,ny=y/length,tx=-ny,ty=nx;
+    const n=corners.map(([px,py])=>nx*px+ny*py),t=corners.map(([px,py])=>tx*px+ty*py);
+    const low=Math.min(...n)-2,high=Math.max(...n)+2,tl=Math.min(...t)-2,th=Math.max(...t)+2;
+    const at=(projection,tangent)=>[nx*projection+tx*tangent,ny*projection+ty*tangent];
+    const shape=edge=>polygon([at(low,tl),at(edge,tl),at(edge,th),at(low,th)]);
+    return [shape(low),shape(high)];
+   };
+   [start,full]=line(dx,dy);
+   [revealEnd,revealFull]=line(-dx,-dy);
+  }
+  for(const [k,v] of Object.entries({start,full,'reveal-full':revealFull,'reveal-end':revealEnd}))layer.style?.setProperty('--zz-wipe-'+k,v);
  }
  // Match the same 450:710 board used by gameplay, not the often much
  // wider/taller phone, foldable or desktop viewport. Title is the sole
@@ -43,9 +109,9 @@
  function frameBoard(s){
   layer.dataset.scope=s.titleFrame?'title':'board';
   if(root?.dataset)root.dataset.zzFrameScope=layer.dataset.scope;
-  if(s.titleFrame)return;
   const viewportWidth=window.visualViewport?.width||window.innerWidth||450;
   const viewportHeight=window.visualViewport?.height||window.innerHeight||710;
+  if(s.titleFrame){applyWipe(s,viewportWidth,viewportHeight);return;}
   const finiteRect=r=>r&&[r.left,r.top,r.width,r.height].every(Number.isFinite)&&r.width>0&&r.height>0&&Math.abs(r.width*710/r.height-450)<2;
   // Parent fit() writes the exact fixed/fullscreen board geometry.
   // Soccer also runs standalone and inside a board-sized iframe.
@@ -61,6 +127,7 @@
   for(const [key,value] of Object.entries({left:box.left,top:box.top,width:box.width,height:box.height,'cell-x':box.width/7,'cell-y':box.height/11})){
    layer.style?.setProperty('--zz-frame-'+key,value+'px');
   }
+  applyWipe(s,box.width,box.height);
  }
  const styles=new Set(['dissolve','menu','return','comic','play','load']);
  // No browser snapshot or async update callback: the live outgoing scene
@@ -78,7 +145,7 @@
   if(root?.dataset){delete root.dataset.zzTransition;delete root.dataset.zzFrameScope;}
   mark('idle');active=null;s.done.resolve();
  }
- // Drive just the single compositor iris from painted frames. A long
+ // Drive just the single compositor aperture from painted frames. A long
  // render/decode stall must not consume most of the visible animation:
  // cap advancement at 70 ms per painted frame. No screen copies or
  // per-cell DOM work; background/reduced-motion routes remain instant.
@@ -106,13 +173,14 @@
   if(active&&(phase==='covering'||phase==='covered'))return active.covered.promise;
   if(active&&phase==='revealing')return active.done.promise.then(()=>cover(instant,style));
   const kind=styles.has(style)?style:'dissolve';
-  const s=active={id:++serial,kind,titleFrame:titleFrame(),covered:deferred(),done:deferred(),watchdog:0};
+  const s=active={id:++serial,kind,titleFrame:titleFrame(),covered:deferred(),done:deferred(),watchdog:0,wipe:chooseWipe(),edge:edgeMode(),irisX:.46+mosaicRandom(9)/100,irisY:.44+mosaicRandom(13)/100};
+  layer.dataset.wipe=s.wipe;layer.dataset.edge=s.edge;layer.dataset.transitionId=String(s.id);
   frameBoard(s);
   if(!reduced())chooseMosaic();
   layer.hidden=false;layer.dataset.instant=String(instant);layer.dataset.style=kind;layer.dataset.engine='compositor';delete layer.dataset.skip;mark('covering');
   if(root?.dataset)root.dataset.zzTransition=kind;
   if(instant||reduced()||document.hidden)commit(s);
-  else animate(s,'zz-mosaic-cover',COVER_MS,commit);
+  else animate(s,s.edge==='hard'?'zz-mosaic-cover':'zz-mosaic-cover-soft',COVER_MS,commit);
   s.watchdog=setTimeout(()=>{if(valid(s))void reveal(s.id)},12000);
   return s.covered.promise;
  }
@@ -141,7 +209,7 @@
   if(!valid(s))return;
   frameBoard(s);mark('revealing');
   if(document.hidden)end(s);
-  else animate(s,'zz-mosaic-reveal',REVEAL_MS,end);
+  else animate(s,s.edge==='hard'?'zz-mosaic-reveal':'zz-mosaic-reveal-soft',REVEAL_MS,end);
   return s.done.promise;
  }
  async function swap(change,style='dissolve'){

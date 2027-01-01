@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Preserve CRT grade; 650ms circular mosaic cover and 780ms iris reveal with full input shield and atomic scene swap.",
+  "status": "Nine nonrepeating frame-paced wipes with a broad 20% comic halftone feather, six tilted face-mosaic sheets, preserve CRT and fixed board/input shield.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v782",
+  "release_version": "v783",
   "release_date": "2027-01-01"
 }
