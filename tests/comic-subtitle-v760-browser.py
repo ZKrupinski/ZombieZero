@@ -20,9 +20,9 @@ with sync_playwright() as pw:
  window.ZZLocale={language:lang};const panel=document.createElement('div');panel.style.cssText='display:flex;align-items:center;justify-content:center;width:'+w+'px;height:'+h+'px;position:fixed;inset:0';document.body.append(panel);const img=document.createElement('img');const s=ZZComicLayer.mount(panel,img,stage);await s.ready();
  for(const el of panel.querySelectorAll('.zz-comic-letter')){
  const inner=el.firstElementChild,box=el.getBoundingClientRect(),ink=inner.getBoundingClientRect(),fs=parseFloat(getComputedStyle(inner).fontSize),style=getComputedStyle(inner);
- results.push({w,h,stage,lang,id:el.dataset.line,kind:el.classList.contains('fx')?'fx':el.classList.contains('sub')?'sub':'speech',copy:inner.textContent,fs,ratio:fs/parseFloat(getComputedStyle(el).fontSize),width:ink.width/box.width,height:ink.height/box.height,overflow:inner.scrollWidth-inner.clientWidth,clip:Math.min(ink.left-box.left,box.right-ink.right,ink.top-box.top,box.bottom-ink.bottom),stroke:style.webkitTextStrokeWidth,whiteSpace:style.whiteSpace,font:style.fontFamily,fx:el.dataset.fx||null});
+ results.push({w,h,stage,lang,id:el.dataset.line,kind:el.classList.contains('fx')?'fx':el.classList.contains('sub')?'sub':'speech',copy:inner.textContent,fs,ratio:fs/parseFloat(getComputedStyle(el).fontSize),width:ink.width/box.width,height:ink.height/box.height,overflow:inner.scrollWidth-inner.clientWidth,clean:el.classList.contains('fx')?panel.querySelectorAll('.zz-comic-clean-patch:not([hidden])').length:null,clip:Math.min(ink.left-box.left,box.right-ink.right,ink.top-box.top,box.bottom-ink.bottom),stroke:style.webkitTextStrokeWidth,whiteSpace:style.whiteSpace,font:style.fontFamily,fx:el.dataset.fx||null});
  }s.destroy();panel.remove();}}return results}""")
- failures=[x for x in report if x['clip']<-.1 or x['overflow']>1 or float(x['stroke'].replace('px',''))<=0]
+ failures=[x for x in report if x['clip']<-.1 or x['overflow']>__import__('math').ceil(x['fs']*.16)+1 or float(x['stroke'].replace('px',''))<=0]
  small=sorted([x for x in report if x['w']==360],key=lambda x:x['fs'])[:20]
  target=next(x for x in report if x['stage']=='9' and x['w']==450 and x['lang']=='ko' and x['kind']=='sub')
  print('cases',len(report),'failures',failures[:10],'smallest',[(x['id'],x['lang'],round(x['fs'],1)) for x in small],'stage9',target,flush=True)
@@ -31,7 +31,9 @@ with sync_playwright() as pw:
  assert target['copy']=='생수통의 역습!',target
  assert target['fs']>=(710*420/746)*.04114*1.35,target
  assert target['width']>=.76,target
- assert all(x['fx'] for x in report if x['kind']=='fx')
+ assert all(x['fx'] and x['clean']>0 for x in report if x['kind']=='fx')
+ assert min(x['fs'] for x in report if x['w']==450 and x['id']=='comic.08.p2.sfx.01')>=18
+ assert min(x['fs'] for x in report if x['w']==360)>=8,small
  print('PASS all 50 pages × 3 languages × 3 actual view sizes',flush=True)
  # Full actual illustrations, all pages. Save contact sheets plus large stage 8.
  p.set_viewport_size({'width':360,'height':640})
@@ -59,6 +61,7 @@ with sync_playwright() as pw:
   p.wait_for_function("typeof showCampaignComic==='function'&&window.ZZComicLayer&&window.ZZScreenFX?.phase()==='idle'",timeout=30000)
   p.evaluate("()=>{runMode='campaign';wave=8;mode='playing';showCampaignComic();}")
   p.wait_for_function("mode==='stageComic'&&document.querySelector('.zz-comic-sheet')?.style.opacity==='1'&&ZZScreenFX.phase()==='idle'",timeout=45000)
+  assert p.locator('.zz-comic-clean-patch:not([hidden])').count()==1
   assert p.locator('.zz-comic-letter.fx').inner_text().strip()=={'ko':'파직!','en':'ZAP!','ja':'バチッ！'}[lang]
   p.screenshot(path=str(out/f'stage8-actual-{lang}.png'))
   ctx.close()

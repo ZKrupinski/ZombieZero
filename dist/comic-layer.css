@@ -63,5 +63,25 @@
 .zz-comic-letter.fx:is([data-fx="red"],[data-fx="yellow"]){color:#b40e0b}
 .zz-comic-letter.fx[data-fx="black"]{color:#171216}
 .zz-comic-letter.fx:is([data-fx="red"],[data-fx="yellow"],[data-fx="black"])>span{
- text-shadow:none;-webkit-text-stroke:.068em currentColor;--ink-slant:-8deg}
+ text-shadow:none;-webkit-text-stroke:.045em currentColor;--ink-slant:-8deg}
 .zz-comic-letter.sub>span{-webkit-text-stroke:.055em currentColor;line-height:.98;letter-spacing:.005em}
+
+/* Kalam and RocknRoll have taller natural ink extents than Do Hyeon.
+   Use face-specific line boxes so ascenders and descenders remain intact. */
+.zz-comic-letter>span:lang(en){line-height:1.24}
+.zz-comic-letter>span:lang(ja){line-height:1.12}
+.zz-comic-letter.fx>span:lang(en){line-height:1.17}
+.zz-comic-letter.fx>span:lang(ja){line-height:1.10}
+.zz-comic-letter.sub>span:lang(en){line-height:1.20}
+.zz-comic-letter.sub>span:lang(ja){line-height:1.09}
+
+/* Textless painted SFX atlas. The edge dissolves within the padded source
+   crop, keeping panel art and original hand-drawn burst outlines intact. */
+.zz-comic-clean-patch{position:absolute;pointer-events:none;
+ background-image:url(assets/stages/comics/sfx-clean-v784.webp?v=784);
+ background-size:500% 500%;background-position:var(--zz-atlas-x) var(--zz-atlas-y);background-repeat:no-repeat;
+ mask-image:linear-gradient(to right,transparent 0,#000 var(--zz-feather-x),#000 calc(100% - var(--zz-feather-x)),transparent 100%),linear-gradient(to bottom,transparent 0,#000 var(--zz-feather-y),#000 calc(100% - var(--zz-feather-y)),transparent 100%);
+ mask-composite:intersect;
+ -webkit-mask-composite:source-in;
+}
+.zz-comic-mask[hidden],.zz-comic-clean-patch[hidden]{display:none!important}

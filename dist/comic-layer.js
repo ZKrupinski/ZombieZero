@@ -4,6 +4,15 @@
  const base={ko:'ko',ja:'ja',en:'en'};
  const specs={ko:'400 16px "ZZ Comic Korean"',ja:'400 16px "ZZ Comic Japanese"',en:'700 16px "ZZ Comic English"'};
  const LETTERING_WAIT_MS=1200;
+ const SFX_CLEAN_ATLAS='assets/stages/comics/sfx-clean-v784.webp?v=784';
+ let cleanAtlasReady=null;
+ function decodeCleanAtlas(){
+  if(cleanAtlasReady)return cleanAtlasReady;
+  if(typeof Image!=='function')return Promise.resolve(false);
+  const img=new Image();img.decoding='async';img.src=SFX_CLEAN_ATLAS;
+  cleanAtlasReady=Promise.resolve(img.decode?.()).then(()=>img.naturalWidth>0,()=>false);
+  return cleanAtlasReady;
+ }
  // Opening beats echo the original red lettering without baking copy into the portrait.
  const opening={
   'comic.01.01':{scale:1.18,tilt:-6,breakBefore:{ja:'感染'},ko:'감염',ja:'感染',en:'infected'},
@@ -37,8 +46,8 @@
    const rows=page.regions;
    // When a translation has not been delivered, keep the separately rendered Korean source.
    const fallback='ko';
-   const mf=document.createDocumentFragment(),lf=document.createDocumentFragment(),samples={};
-   for(const {id,kind,box,textBox=box,clip,font,maskArt,paint,rotation=0,fxStyle} of rows){
+   const mf=document.createDocumentFragment(),lf=document.createDocumentFragment(),samples={},clean=[];
+   for(const {id,kind,box,textBox=box,clip,font,maskArt,paint,rotation=0,fxStyle,fxClean} of rows){
     const mask=document.createElement('div'),letter=document.createElement('div'),inner=document.createElement('span');
     mask.className='zz-comic-mask '+kind;letter.className='zz-comic-letter '+kind;
     if(kind==='fx'&&fxStyle){mask.dataset.fx=fxStyle;letter.dataset.fx=fxStyle;}
@@ -49,6 +58,19 @@
      el.style.width=(w/page.width*100)+'%';el.style.height=(h/page.height*100)+'%';
     }
     if(clip)mask.style.clipPath=clip;if(paint)mask.style.backgroundColor=paint;
+    // Retouched artwork sits over the old SFX only. Preserve original pixels
+    // beyond its feathered patch; keep localized sound lettering separate.
+    if(kind==='fx'&&fxClean&&Number.isInteger(fxClean.tile)){
+     const patch=document.createElement('div');patch.className='zz-comic-clean-patch';
+     const [px,py,pw,ph]=fxClean.box;
+     patch.style.left=(px/page.width*100)+'%';patch.style.top=(py/page.height*100)+'%';
+     patch.style.width=(pw/page.width*100)+'%';patch.style.height=(ph/page.height*100)+'%';
+     patch.style.setProperty('--zz-atlas-x',String((fxClean.tile%5)*25)+'%');
+     patch.style.setProperty('--zz-atlas-y',String(Math.floor(fxClean.tile/5)*25)+'%');
+     patch.style.setProperty('--zz-feather-x',(Math.min(.13,6/pw)*100)+'%');
+     patch.style.setProperty('--zz-feather-y',(Math.min(.13,6/ph)*100)+'%');
+     patch.hidden=true;clean.push([mask,patch]);mf.append(patch);
+    }
     // Optional authored transparent balloon art, separate from both plate and type.
     if(maskArt){
      const skin=document.createElement('img');skin.src=maskArt;skin.alt='';
@@ -81,12 +103,14 @@
    const loads=Object.entries(samples).map(async ([locale,copy])=>{
     try{if((await fonts?.load(specs[locale],copy))?.length)loaded.add(locale);}catch{}
    });
-   typographyReady=Promise.race([
+   const cleanReady=clean.length?Promise.race([decodeCleanAtlas(),new Promise(resolve=>setTimeout(()=>resolve(false),1800))]):Promise.resolve(false);
+   typographyReady=Promise.all([Promise.race([
     Promise.all(loads),
     new Promise(resolve=>{timer=setTimeout(resolve,LETTERING_WAIT_MS);})
-   ]).then(()=>{
+   ]),cleanReady]).then(([,cleanLoaded])=>{
     clearTimeout(timer);
     if(destroyed||version!==generation)return;
+    if(cleanLoaded)for(const [mask,patch] of clean){mask.hidden=true;patch.hidden=false;}
     for(const letter of letters.children){
      const inner=letter.firstElementChild;
      if(loaded.has(inner.lang))inner.classList.remove('zz-comic-font-fallback');
@@ -105,10 +129,10 @@
     const kind=letter.classList.contains('fx')?'fx':letter.classList.contains('sub')?'sub':'speech';
     const fits=()=>{
      const box=letter.getBoundingClientRect(),ink=inner.getBoundingClientRect();
-     const px=parseFloat(getComputedStyle(inner).fontSize)||1,pad=Math.max(.5,px*(kind==='fx'?.055:.025));
+     const px=parseFloat(getComputedStyle(inner).fontSize)||1,pad=Math.max(.6,px*(kind==='fx'?.065:.035));
      return ink.top>=box.top+pad&&ink.bottom<=box.bottom-pad
       &&ink.left>=box.left+pad&&ink.right<=box.right-pad
-      &&inner.scrollWidth<=inner.clientWidth+1&&inner.scrollHeight<=inner.clientHeight+1;
+      &&inner.scrollWidth<=inner.clientWidth+Math.ceil(px*.16)+1;
     };
     const layout=nowrap=>{
      inner.style.whiteSpace=nowrap?'nowrap':'pre-line';

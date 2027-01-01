@@ -9,8 +9,8 @@ for(const [stage,p] of Object.entries(layout)){
  const known=new Set();
  for(const line of p.regions){
   assert(line.id.startsWith('comic.'+stage.padStart(2,'0')+'.'));
-  assert(!known.has(line.id));known.add(line.id);rows++;if(line.kind==='fx')fx++;
-  for(const b of [line.box,line.textBox]){
+  assert(!known.has(line.id));known.add(line.id);rows++;if(line.kind==='fx'){fx++;assert(line.fxClean&&Number.isInteger(line.fxClean.tile));assert(line.fxStyle);}
+  for(const b of [line.box,line.textBox,...(line.fxClean?[line.fxClean.box]:[])]){
    const [x,y,w,h]=b;assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=p.width&&y+h<=p.height,JSON.stringify(b));
   }
   assert(copy[stage][line.id].ko.trim());

@@ -301,7 +301,16 @@ window.ZZComicLayout={
      63,
      49
     ],
-    "fxStyle": "violet"
+    "fxStyle": "violet",
+    "fxClean": {
+     "tile": 0,
+     "box": [
+      55,
+      202,
+      89,
+      75
+     ]
+    }
    },
    {
     "id": "comic.04.03",
@@ -428,7 +437,16 @@ window.ZZComicLayout={
      62,
      50
     ],
-    "fxStyle": "violet"
+    "fxStyle": "violet",
+    "fxClean": {
+     "tile": 1,
+     "box": [
+      129,
+      211,
+      88,
+      76
+     ]
+    }
    },
    {
     "id": "comic.05.04",
@@ -532,7 +550,16 @@ window.ZZComicLayout={
     "clip": "polygon(0.0% 62.5%,9.3% 0.0%,92.3% 0.0%,100.0% 58.6%,100.0% 100.0%,0.0% 100.0%)",
     "font": 4,
     "rotation": -7,
-    "fxStyle": "violet"
+    "fxStyle": "violet",
+    "fxClean": {
+     "tile": 2,
+     "box": [
+      42,
+      265,
+      93,
+      81
+     ]
+    }
    },
    {
     "id": "comic.06.p3.dialogue.01",
@@ -716,7 +743,16 @@ window.ZZComicLayout={
     "clip": "polygon(3.7% 91.1%,6.3% 54.8%,7.4% 47.0%,35.3% 22.6%,39.1% 20.1%,78.9% 5.9%,92.0% 5.0%,96.3% 5.3%,100.0% 100.0%,3.8% 96.7%)",
     "font": 4,
     "rotation": -7,
-    "fxStyle": "electric"
+    "fxStyle": "electric",
+    "fxClean": {
+     "tile": 3,
+     "box": [
+      137,
+      198,
+      119,
+      81
+     ]
+    }
    },
    {
     "id": "comic.08.p3.dialogue.01",
@@ -900,7 +936,16 @@ window.ZZComicLayout={
     "clip": "polygon(0.0% 1.5%,1.5% 0.0%,89.1% 6.4%,100.0% 87.0%,100.0% 98.1%,39.2% 92.8%,10.1% 84.3%,5.9% 67.5%,0.0% 2.7%)",
     "font": 4,
     "rotation": -7,
-    "fxStyle": "violet"
+    "fxStyle": "violet",
+    "fxClean": {
+     "tile": 4,
+     "box": [
+      297,
+      195,
+      115,
+      108
+     ]
+    }
    },
    {
     "id": "comic.10.p3.dialogue.01",
@@ -1263,7 +1308,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -7,
-    "fxStyle": "teal"
+    "fxStyle": "teal",
+    "fxClean": {
+     "tile": 5,
+     "box": [
+      137,
+      186,
+      75,
+      66
+     ]
+    }
    },
    {
     "id": "comic.14.p3.dialogue.01",
@@ -1350,7 +1404,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -7,
-    "fxStyle": "violet"
+    "fxStyle": "violet",
+    "fxClean": {
+     "tile": 6,
+     "box": [
+      247,
+      177,
+      96,
+      75
+     ]
+    }
    },
    {
     "id": "comic.15.p3.dialogue.01",
@@ -1873,7 +1936,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": 0,
-    "fxStyle": "red"
+    "fxStyle": "red",
+    "fxClean": {
+     "tile": 7,
+     "box": [
+      12,
+      187,
+      104,
+      68
+     ]
+    }
    },
    {
     "id": "comic.22.p3.dialogue.01",
@@ -2152,7 +2224,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": 0,
-    "fxStyle": "red"
+    "fxStyle": "red",
+    "fxClean": {
+     "tile": 8,
+     "box": [
+      1,
+      202,
+      107,
+      81
+     ]
+    }
    },
    {
     "id": "comic.25.p3.dialogue.01",
@@ -2259,7 +2340,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -7,
-    "fxStyle": "amber"
+    "fxStyle": "amber",
+    "fxClean": {
+     "tile": 9,
+     "box": [
+      198,
+      353,
+      140,
+      81
+     ]
+    }
    },
    {
     "id": "comic.26.p0.subtitle.01",
@@ -2326,7 +2416,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": 0,
-    "fxStyle": "red"
+    "fxStyle": "red",
+    "fxClean": {
+     "tile": 10,
+     "box": [
+      142,
+      161,
+      67,
+      62
+     ]
+    }
    },
    {
     "id": "comic.27.p3.dialogue.01",
@@ -2413,7 +2512,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": 0,
-    "fxStyle": "red"
+    "fxStyle": "red",
+    "fxClean": {
+     "tile": 11,
+     "box": [
+      259,
+      154,
+      101,
+      76
+     ]
+    }
    },
    {
     "id": "comic.28.p3.dialogue.01",
@@ -2626,7 +2734,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -7,
-    "fxStyle": "amber"
+    "fxStyle": "amber",
+    "fxClean": {
+     "tile": 12,
+     "box": [
+      265,
+      421,
+      68,
+      60
+     ]
+    }
    },
    {
     "id": "comic.30.p0.subtitle.01",
@@ -2885,7 +3002,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": 0,
-    "fxStyle": "black"
+    "fxStyle": "black",
+    "fxClean": {
+     "tile": 13,
+     "box": [
+      140,
+      199,
+      75,
+      69
+     ]
+    }
    },
    {
     "id": "comic.33.p3.dialogue.01",
@@ -3170,7 +3296,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": 0,
-    "fxStyle": "black"
+    "fxStyle": "black",
+    "fxClean": {
+     "tile": 14,
+     "box": [
+      4,
+      190,
+      84,
+      68
+     ]
+    }
    },
    {
     "id": "comic.37.p3.dialogue.01",
@@ -3323,7 +3458,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -7,
-    "fxStyle": "teal"
+    "fxStyle": "teal",
+    "fxClean": {
+     "tile": 15,
+     "box": [
+      276,
+      203,
+      79,
+      62
+     ]
+    }
    },
    {
     "id": "comic.39.p3.dialogue.01",
@@ -3608,7 +3752,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -7,
-    "fxStyle": "amber"
+    "fxStyle": "amber",
+    "fxClean": {
+     "tile": 16,
+     "box": [
+      218,
+      190,
+      126,
+      82
+     ]
+    }
    },
    {
     "id": "comic.43.p3.dialogue.01",
@@ -3695,7 +3848,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -3,
-    "fxStyle": "amber"
+    "fxStyle": "amber",
+    "fxClean": {
+     "tile": 17,
+     "box": [
+      266,
+      183,
+      80,
+      89
+     ]
+    }
    },
    {
     "id": "comic.44.p3.dialogue.01",
@@ -3868,7 +4030,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": 0,
-    "fxStyle": "yellow"
+    "fxStyle": "yellow",
+    "fxClean": {
+     "tile": 18,
+     "box": [
+      246,
+      202,
+      114,
+      103
+     ]
+    }
    },
    {
     "id": "comic.46.p3.dialogue.01",
@@ -3975,7 +4146,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": 0,
-    "fxStyle": "yellow"
+    "fxStyle": "yellow",
+    "fxClean": {
+     "tile": 19,
+     "box": [
+      298,
+      180,
+      62,
+      77
+     ]
+    }
    },
    {
     "id": "comic.47.p3.dialogue.01",
@@ -4268,7 +4448,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -7,
-    "fxStyle": "violet"
+    "fxStyle": "violet",
+    "fxClean": {
+     "tile": 20,
+     "box": [
+      11,
+      158,
+      140,
+      69
+     ]
+    }
    },
    {
     "id": "comic.49.p3.dialogue.01",
@@ -4435,7 +4624,16 @@ window.ZZComicLayout={
     "paint": null,
     "font": 4.7,
     "rotation": -3,
-    "fxStyle": "toxic"
+    "fxStyle": "toxic",
+    "fxClean": {
+     "tile": 21,
+     "box": [
+      124,
+      296,
+      126,
+      74
+     ]
+    }
    },
    {
     "id": "comic.50.p3.dialogue.02",
