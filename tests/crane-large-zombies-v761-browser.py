@@ -16,7 +16,7 @@ garage=dict(best={'campaign':40,'mini':3,'fortress':3,'endless':3},levels={},loa
   craneOwned=['ace','ruby','liam','mechanic','luna','bunny','zero','riot','yuki','peach','scarlet'],
   craneCaughtCounts={},crane=dict(version=7,round=2,kicks=3,attempts=0,last=None,bodies=[
     doll('z_green_zombie','saved-chute',45,575),doll('z_red_barrel','target',240,510),
-    doll('z_black_barrel','neighbor',316,510),doll('z_cardboard_box','box',156,460),
+    doll('z_black_barrel','neighbor',300,510),doll('z_cardboard_box','box',156,460),
     doll('z_volume-bag','bag',415,480),doll('ace','ace',330,397)]))
 save={'version':1,'chips':5,'legacyUnlockedModes':[],'garage':garage}
 try:
@@ -51,12 +51,12 @@ try:
     page.locator('#radio-open').click(timeout=90000)
     page.locator('#radio-dialog[open]').wait_for(timeout=120000)
     initial=page.evaluate("""()=>{const d=ZZProgression.garage();return {board:d.crane,tickets:d.tickets,nuts:d.craneNuts,owned:d.craneOwned,counts:d.craneCaughtCounts,rows:__claw761()}}""")
-    assert initial['board']['version']==8 and not initial['board'].get('sizeReflow'),initial
+    assert initial['board']['version']==9 and not initial['board'].get('sizeReflow'),initial
     assert initial['tickets']==10 and initial['nuts']>=13 and initial['counts'].get('z_green_zombie')==1,initial
     assert any(b['serial']=='target' for b in initial['board']['bodies']),initial
     rows=initial['rows'];assert len(rows)==51 and all(r['ready'] for r in rows),rows
-    small=[r for r in rows if r['size'] in (84,88) and r['id']!='z_water_jug']
-    assert len(small)==47 and all(max(r['mask'])>=65 and r['mask'][0]<=76 for r in small),small
+    small=[r for r in rows if r['id'] not in ('z_big_zombie','z_trash_can','z_water_jug','z_large_trash')]
+    assert len(small)==47 and all(max(r['mask'])>=42 and r['mask'][0]<=52 for r in small),small
     assert all(max(abs(a-b) for a,b in zip(r['render'],r['mask']))<=4 for r in rows),rows
     page.screenshot(path=str(out/'cabinet.png'))
     # Use real loaded masks to find an attainable aimed single catch in a two-doll
@@ -82,7 +82,30 @@ try:
     assert final['tickets']==9 and final['credits']==0 and final['board']['attempts']==1,final
     assert not errors,errors
     page.screenshot(path=str(out/'after-grab.png'))
-    (out/'report.json').write_text(json.dumps(dict(initial=initial,probes=probes,final=final),indent=2))
+    # The actual paid refresh must create the new diverse stock, not just
+    # an isolated weighted-draw helper. Retain the existing payment and UI.
+    before_reset=page.evaluate("""()=>{let d=ZZProgression.garage();return {round:d.crane.round,nuts:d.craneNuts,tickets:d.tickets,owned:[...d.craneOwned]}}
+""")
+    assert before_reset['nuts']>=5
+    page.locator('#claw-reset').tap()
+    page.wait_for_function("r=>ZZProgression.garage().crane.round===r+1&&ZZProgression.garage().crane.last?.kind==='reset'",arg=before_reset['round'],timeout=150000)
+    reset=page.evaluate("""()=>{let d=ZZProgression.garage(),b=d.crane;return {round:b.round,nuts:d.craneNuts,tickets:d.tickets,bodies:b.bodies,rewards:b.last.rewards,visible:[...new Set(b.bodies.filter(v=>ZZCrane.isZombie(v.id)).map(v=>ZZCrane.visualKey(v.id,v.serial)))]}}
+""")
+    regular=[v for v in reset['bodies'] if not v.get('preview')]
+    heroes=[v for v in regular if not v['id'].startswith('z_')]
+    new=[v['id'] for v in heroes if v['id'] not in before_reset['owned']]
+    won_new=[v['id'] for v in reset['rewards'] if not v.get('zombie') and v['id'] not in before_reset['owned']]
+    assert len(heroes)<=6 and len(set(new+won_new))<=2,reset
+    assert len(regular)-len(heroes)>=25 and len(reset['visible'])>=9,reset
+    assert reset['tickets']==before_reset['tickets'] and reset['nuts']==before_reset['nuts']-5+sum(r.get('nuts',0) for r in reset['rewards']),reset
+    page.screenshot(path=str(out/'zombie-rich-reset.png'))
+    page.locator('#radio-close').click()
+    page.locator('#radio-open').click(timeout=90000)
+    page.locator('#radio-dialog[open]').wait_for(timeout=120000)
+    assert page.evaluate("ZZProgression.garage().crane.round")==reset['round']
+    assert not errors,errors
+    (out/'report.json').write_text(json.dumps(dict(initial=initial,probes=probes,final=final,reset=reset),indent=2))
+    print('PASS v776 actual paid reset:',len(regular)-len(heroes),'zombies,',len(heroes),'regular heroes,',len(reset['visible']),'distinct render looks,',len(set(new+won_new)),'new drivers',flush=True)
     print('PASS v761 real cabinet: 51 production masks, bounded silhouette sizes, old chute prize, 9 paired capture probes, actual coin and grab',json.dumps(probes),flush=True)
     browser.close()
 finally:

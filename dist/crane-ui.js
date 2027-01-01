@@ -45,8 +45,8 @@
   }
   dollLayerOrder=ordered.map(d=>d.serial);return ordered;
  }
- function takeIdleSettle(bodies){
-  if(!idleSettleAvailable||!C.unsupported(bodies).length)return false;
+ function takeIdleSettle(bodies,reflow=false){
+  if(!idleSettleAvailable||!reflow&&!C.unsupported(bodies).length)return false;
   idleSettleAvailable=false;return true;
  }
  // Rare stock reacts once, after the pile is at rest. The original sprite
@@ -689,7 +689,7 @@
   else{
    x=clamp(x+(hasAimCredit(data())?move:0)*205*dt);C.pendulum(swing,x,dt);aim=C.suspendedPose(swing).x;
    if(!move&&Math.abs(swing.v)<8&&Math.abs(swing.w)<.15&&now>=settleAt&&ready()&&!C.empty(board())){
-    settleAt=now+1800;if(takeIdleSettle(board().bodies))execute('crane-settle',{kind:'settle',x:aim});
+    settleAt=now+1800;if(takeIdleSettle(board().bodies,!!board().sizeReflow))execute('crane-settle',{kind:'settle',x:aim});
    }
   }
   draw();raf=requestAnimationFrame(tick);
