@@ -208,6 +208,9 @@ function updateLabels(){
  function closeSoccer(undoEntry){
   const active=soccerHost;if(!active||active.closing)return;active.closing=true;
   const commit=()=>{if(soccerHost!==active)return;
+   // Fullscreen may place the Soccer host outside the body's stacking
+   // context. Return the one CRT sheet before destroying that host.
+   const crt=active.host.querySelector?.('#zz-crt-screen');if(crt?.parentElement===active.host)document.body.prepend(crt);
    soccerHost=null;active.host.remove();main.inert=active.wasInert;
    void active.audio?.close().catch(()=>{});window.ZZSyncAudioWindow?.();
    if(undoEntry&&active.history&&window.history.state?.zzSoccer)window.history.back();
@@ -242,6 +245,9 @@ function updateLabels(){
   if(soundEnabled)try{audio=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}
   soccerHost={host,frame,audio,loading,wasInert:main.inert,history:false,wipe,shown:false};main.inert=true;
   try{window.history.pushState({...window.history.state,zzSoccer:true},'');soccerHost.history=true;}catch{}
+  // Move, never clone, the single screen-space CRT glass to the same
+  // stacking context as the iframe (also when host is a root child).
+  const crt=button('zz-crt-screen');if(crt?.parentElement)host.appendChild(crt);
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(host);
   const active=soccerHost;
   if(loading){

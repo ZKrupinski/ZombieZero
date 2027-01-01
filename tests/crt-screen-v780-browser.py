@@ -4,7 +4,8 @@ import functools, http.server, io, json, os, statistics, threading, time
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
-OUT=Path('crt-screen-proof'); OUT.mkdir(exist_ok=True)
+FAST=os.environ.get('CRT_SOCCER_ONLY')=='1'
+OUT=Path('crt-soccer-proof' if FAST else 'crt-screen-proof'); OUT.mkdir(exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(Path('dist').resolve())))
@@ -105,59 +106,60 @@ with sync_playwright() as pw:
     p.goto(BASE+'/?lang=ko',wait_until='domcontentloaded',timeout=120000)
     if p.locator('#zz-launch-cover').is_visible():surface(p)
     p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=120000);idle(p)
-    pair(p,'title',surface(p))
+    if not FAST:pair(p,'title',surface(p))
     p.locator('#boot-start').tap(timeout=90000)
     p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(p)
     board=surface(p,'#game')
-    pair(p,'selection',board)
-    # Native top-layer menu and shop, genuine taps, special full-window Crane.
-    for name in ('garage','upgrade','radio'):
-        click(p,'#'+name+'-open')
-        if name=='garage':
-            p.locator('#zz-mode-loader').wait_for(state='visible',timeout=45000)
-            surface(p,'#game');p.screenshot(path=str(OUT/'garage-loading.png'),timeout=60000)
-        p.wait_for_function("id=>document.getElementById(id)?.open",arg=name+'-dialog',timeout=90000);idle(p)
-        p.wait_for_timeout(400);modal(p,'#'+name+'-dialog')
-        pair(p,name,board)
-        click(p,'#'+name+'-close')
-        p.wait_for_function("id=>!document.getElementById(id).open",arg=name+'-dialog',timeout=30000);p.wait_for_timeout(300)
-    click(p,'#options-toggle');p.locator('#options-dialog[open]').wait_for(state='visible');p.wait_for_timeout(350);modal(p,'#options-dialog')
-    pair(p,'options',board);click(p,'#options-close');p.wait_for_timeout(300)
-    click(p,'#start')
-    p.wait_for_function("mode==='stageComic'&&campaignComicSession?.panel.isConnected&&Number.isFinite(campaignComicSession.readyAt)",timeout=150000);idle(p)
-    pair(p,'comic',surface(p,'#game'))
-    p.wait_for_function("performance.now()>=campaignComicSession.readyAt",timeout=12000)
-    p.evaluate("()=>campaignComicSession.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))")
-    p.wait_for_function("mode==='playing'",timeout=90000);idle(p)
-    board=surface(p,'#game');stop_combat(p);pair(p,'campaign',board);start_combat(p)
-    # Real input cannot be blocked by this decoration.
-    x,y,w,h=board;hit=p.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id",[x+w/2,y+h*.7])
-    assert hit=='game',hit
-    initial=p.evaluate("car")
-    p.mouse.move(x+w*.5,y+h*.75);p.mouse.down();p.mouse.move(x+w*.73,y+h*.75,steps=7);p.wait_for_timeout(160);p.mouse.up()
-    moved=p.evaluate("car");assert abs(moved-initial)>8,(initial,moved)
-    p.keyboard.down('ArrowLeft');p.wait_for_timeout(220);p.keyboard.up('ArrowLeft')
-    assert p.evaluate("car")<moved-2,(moved,p.evaluate("car"))
-    click(p,'#pause');p.wait_for_function("mode==='paused'");p.wait_for_timeout(350)
-    pair(p,'pause',board)
-    click(p,'#pause-main-menu');p.wait_for_function("mode==='menu'",timeout=90000);idle(p)
-    click(p,'#mini-horde');p.wait_for_function("mode==='playing'&&runMode==='mini'",timeout=150000);idle(p)
-    assert p.evaluate('foes.length')>=100
-    stop_combat(p);pair(p,'swarm',surface(p,'#game'));start_combat(p)
-    benchmark(p)
-    click(p,'#pause');p.wait_for_function("mode==='paused'");click(p,'#pause-main-menu');p.wait_for_function("mode==='menu'",timeout=90000);idle(p)
-    click(p,'#fortress-horde');p.wait_for_function("mode==='building'||(mode==='playing'&&runMode==='fortress')",timeout=150000);idle(p)
-    surface(p,'#game')
-    # Builder is a real, still-interactive board overlay.
-    report['defense']={'mode':p.evaluate('mode'),'surface':rect(p,'#zz-crt-screen')}
-    if p.evaluate("mode==='building'"):
-        p.locator('#fortress-ready').click(timeout=90000)
-        p.wait_for_function("mode==='playing'&&runMode==='fortress'",timeout=120000)
-    idle(p);stop_combat(p);pair(p,'defense',surface(p,'#game'));start_combat(p)
-    click(p,'#pause');p.wait_for_function("mode==='paused'");click(p,'#pause-main-menu');p.wait_for_function("mode==='menu'",timeout=90000);idle(p)
-    click(p,'#endless');p.wait_for_function("mode==='playing'&&runMode==='endless'",timeout=150000);idle(p)
-    stop_combat(p);pair(p,'endless',surface(p,'#game'));start_combat(p)
-    click(p,'#pause');p.wait_for_function("mode==='paused'");click(p,'#pause-main-menu');p.wait_for_function("mode==='menu'",timeout=90000);idle(p)
+    if not FAST:pair(p,'selection',board)
+    if not FAST:
+        # Native top-layer menu and shop, genuine taps, special full-window Crane.
+        for name in ('garage','upgrade','radio'):
+            click(p,'#'+name+'-open')
+            if name=='garage':
+                p.locator('#zz-mode-loader').wait_for(state='visible',timeout=45000)
+                surface(p,'#game');p.screenshot(path=str(OUT/'garage-loading.png'),timeout=60000)
+            p.wait_for_function("id=>document.getElementById(id)?.open",arg=name+'-dialog',timeout=90000);idle(p)
+            p.wait_for_timeout(400);modal(p,'#'+name+'-dialog')
+            pair(p,name,board)
+            click(p,'#'+name+'-close')
+            p.wait_for_function("id=>!document.getElementById(id).open",arg=name+'-dialog',timeout=30000);p.wait_for_timeout(300)
+        click(p,'#options-toggle');p.locator('#options-dialog[open]').wait_for(state='visible');p.wait_for_timeout(350);modal(p,'#options-dialog')
+        pair(p,'options',board);click(p,'#options-close');p.wait_for_timeout(300)
+        click(p,'#start')
+        p.wait_for_function("mode==='stageComic'&&campaignComicSession?.panel.isConnected&&Number.isFinite(campaignComicSession.readyAt)",timeout=150000);idle(p)
+        pair(p,'comic',surface(p,'#game'))
+        p.wait_for_function("performance.now()>=campaignComicSession.readyAt",timeout=12000)
+        p.evaluate("()=>campaignComicSession.panel.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))")
+        p.wait_for_function("mode==='playing'",timeout=90000);idle(p)
+        board=surface(p,'#game');stop_combat(p);pair(p,'campaign',board);start_combat(p)
+        # Real input cannot be blocked by this decoration.
+        x,y,w,h=board;hit=p.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id",[x+w/2,y+h*.7])
+        assert hit=='game',hit
+        initial=p.evaluate("car")
+        p.mouse.move(x+w*.5,y+h*.75);p.mouse.down();p.mouse.move(x+w*.73,y+h*.75,steps=7);p.wait_for_timeout(160);p.mouse.up()
+        moved=p.evaluate("car");assert abs(moved-initial)>8,(initial,moved)
+        p.keyboard.down('ArrowLeft');p.wait_for_timeout(220);p.keyboard.up('ArrowLeft')
+        assert p.evaluate("car")<moved-2,(moved,p.evaluate("car"))
+        click(p,'#pause');p.wait_for_function("mode==='paused'");p.wait_for_timeout(350)
+        pair(p,'pause',board)
+        click(p,'#pause-main-menu');p.wait_for_function("mode==='menu'",timeout=90000);idle(p)
+        click(p,'#mini-horde');p.wait_for_function("mode==='playing'&&runMode==='mini'",timeout=150000);idle(p)
+        assert p.evaluate('foes.length')>=100
+        stop_combat(p);pair(p,'swarm',surface(p,'#game'));start_combat(p)
+        benchmark(p)
+        click(p,'#pause');p.wait_for_function("mode==='paused'");click(p,'#pause-main-menu');p.wait_for_function("mode==='menu'",timeout=90000);idle(p)
+        click(p,'#fortress-horde');p.wait_for_function("mode==='building'||(mode==='playing'&&runMode==='fortress')",timeout=150000);idle(p)
+        surface(p,'#game')
+        # Builder is a real, still-interactive board overlay.
+        report['defense']={'mode':p.evaluate('mode'),'surface':rect(p,'#zz-crt-screen')}
+        if p.evaluate("mode==='building'"):
+            p.locator('#fortress-ready').click(timeout=90000)
+            p.wait_for_function("mode==='playing'&&runMode==='fortress'",timeout=120000)
+        idle(p);stop_combat(p);pair(p,'defense',surface(p,'#game'));start_combat(p)
+        click(p,'#pause');p.wait_for_function("mode==='paused'");click(p,'#pause-main-menu');p.wait_for_function("mode==='menu'",timeout=90000);idle(p)
+        click(p,'#endless');p.wait_for_function("mode==='playing'&&runMode==='endless'",timeout=150000);idle(p)
+        stop_combat(p);pair(p,'endless',surface(p,'#game'));start_combat(p)
+        click(p,'#pause');p.wait_for_function("mode==='paused'");click(p,'#pause-main-menu');p.wait_for_function("mode==='menu'",timeout=90000);idle(p)
     click(p,'#soccer-entry')
     p.wait_for_function("window.ZZSoccerFrameActive?.()",timeout=60000)
     p.wait_for_function("document.getElementById('zz-soccer-host')?.style.visibility==='visible'",timeout=90000);idle(p)
@@ -166,6 +168,7 @@ with sync_playwright() as pw:
     frame.wait_for_function("document.documentElement.dataset.socVisible==='true'",timeout=150000);idle(frame)
     assert frame.evaluate("document.documentElement.classList.contains('zz-crt-embedded')&&getComputedStyle(document.getElementById('zz-crt-screen')).display==='none'")
     match(surface(p),rect(p,'#zz-soccer-host>iframe'))
+    assert p.locator('#zz-crt-screen').evaluate("e=>e.parentElement.id==='zz-soccer-host'")
     # Pause Soccer through its real in-frame button; the outer layer still
     # covers gameplay and the embedded options modal exactly once.
     frame.evaluate('()=>window.__crtQAFrozen=true');pair(p,'soccer',surface(p),[frame]);frame.evaluate('()=>window.__crtQAFrozen=false')
@@ -175,22 +178,26 @@ with sync_playwright() as pw:
     # Actual fullscreen root/mobile state and exact board scope.
     report['mobile_fullscreen']=p.evaluate("!!document.fullscreenElement")
     assert report['mobile_fullscreen'], 'mobile fullscreen lost during mode entry'
+    click(frame,'#pause');click(frame,'#pause-main-menu')
+    p.wait_for_function("!window.ZZSoccerFrameActive?.()",timeout=60000);idle(p)
+    surface(p,'#game');assert p.locator('#zz-crt-screen').evaluate("e=>e.parentElement===document.body")
     assert not errors,errors
     c.close()
     # PC window and explicit fullscreen; no layer on the decorative gutters.
     d=b.new_context(viewport={"width":675,"height":1065},device_scale_factor=1,service_workers='block',locale='en-US')
-    q=d.new_page();q.goto(BASE+'/?zzGameWindow=1&lang=en',wait_until='domcontentloaded',timeout=120000)
-    q.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=90000)
-    if not q.locator('#boot-screen').evaluate("e=>e.hidden"):click(q,'#boot-start')
-    q.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(q)
-    surface(q,'#game')
-    q.set_viewport_size({'width':1280,'height':720});q.wait_for_timeout(550);surface(q,'#game')
-    click(q,'#options-toggle');click(q,'#fullscreen');q.wait_for_function('!!document.fullscreenElement',timeout=15000)
-    click(q,'#options-close');q.wait_for_timeout(350);surface(q,'#game')
-    report['desktop_fullscreen']=True
-    pair(q,'desktop-fullscreen',surface(q,'#game'))
-    q.evaluate("async()=>{await document.exitFullscreen()}")
-    q.wait_for_function("!document.fullscreenElement",timeout=15000)
+    if not FAST:
+        q=d.new_page();q.goto(BASE+'/?zzGameWindow=1&lang=en',wait_until='domcontentloaded',timeout=120000)
+        q.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=90000)
+        if not q.locator('#boot-screen').evaluate("e=>e.hidden"):click(q,'#boot-start')
+        q.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(q)
+        surface(q,'#game')
+        q.set_viewport_size({'width':1280,'height':720});q.wait_for_timeout(550);surface(q,'#game')
+        click(q,'#options-toggle');click(q,'#fullscreen');q.wait_for_function('!!document.fullscreenElement',timeout=15000)
+        click(q,'#options-close');q.wait_for_timeout(350);surface(q,'#game')
+        report['desktop_fullscreen']=True
+        pair(q,'desktop-fullscreen',surface(q,'#game'))
+        q.evaluate("async()=>{await document.exitFullscreen()}")
+        q.wait_for_function("!document.fullscreenElement",timeout=15000)
     direct=d.new_page()
     direct.goto(BASE+'/zombie-soccer.html?lang=en',wait_until='domcontentloaded',timeout=90000)
     direct.wait_for_function("document.documentElement.dataset.socVisible==='true'",timeout=150000)

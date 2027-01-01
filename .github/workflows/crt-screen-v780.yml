@@ -34,3 +34,26 @@ jobs:
         with:
           name: crt-screen-proof
           path: crt-screen-proof
+  crt-soccer-fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node tests/crt-screen-v780.test.cjs
+          node tools/rebuild-throwables-atlas-v237.cjs
+          node tools/polish-throwables-atlas-v238.cjs
+          python -m pip install 'Pillow>=10,<12' playwright
+          python -m playwright install --with-deps chromium
+      - run: CRT_SOCCER_ONLY=1 python tests/crt-screen-v780-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crt-soccer-proof
+          path: crt-soccer-proof
