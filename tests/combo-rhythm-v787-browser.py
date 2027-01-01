@@ -46,25 +46,38 @@ with sync_playwright() as pw:
    f=stage(p,n)
    assert f['actualCombo']==n and f['mode']==m,f
    if n:
-    assert f['active'] and f['source']=='audio',f
+    assert f['active'] and f['source']=='audio' and f['eqSource']=='spectrum',f
+    assert f['eqStamps']>0 and f['eqReads']>0 and max(f['eqBands'])>.025,f
     # Sample was taken synchronously just after music(), so phase must
     # match the actual scheduled note, not an independent RAF timer.
     assert abs(f['phase']-f['expected'])<.30,f
     assert f['stamps']>0 and f['stamps']<=f['budget'],f
     assert f['actors']<=f['maxActorStamps'] and f['sparks']<=f['maxSparks'],f
     if n>=30:assert f['actors']>0 and f['sparks']>0,f
-   else:assert not f['active'] and f['stamps']==0,f
+   else:assert not f['active'] and f['stamps']==0 and f['eqStamps']==0,f
    proof.append(f)
    if m=='campaign' or n==1000:p.screenshot(path=str(OUT/f'{m}-{n:04}.jpg'),type='jpeg',quality=93,scale='css')
   if m=='campaign':
    assert [r['level'] for r in proof]==[0,1,2,3,4,5,6,7,7],proof
    assert all(x['energy']<y['energy'] for x,y in zip(proof[1:7],proof[2:8])),proof
-   # Capture real running high-combo animation at genuine BGM timestamps.
-   for i,n in enumerate([30,100,1000]):
-    stage(p,n)
-    for j in range(18):
-     p.screenshot(path=str(OUT/f'frame-{i:02}-{j:02}.jpg'),type='jpeg',quality=84,scale='css')
-     p.wait_for_timeout(60)
+   # Capture every pattern from actual playback, not a forced debug ID.
+   # Physics remains frozen only to compare the same actual game frame.
+   stage(p,1000)
+   seen=[];spec=[]
+   for i in range(12):
+    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.beatPulse>.60&&!seen.includes(f.pattern)}",arg=seen,timeout=14000)
+    f=p.evaluate("ZZComboRhythm.snapshot()")
+    seen.append(f['pattern']);spec.append(f)
+    name=f['patternName'].replace(' ','-')
+    p.screenshot(path=str(OUT/f'pattern-{f["pattern"]:02}-{name}.jpg'),type='jpeg',quality=93,scale='css')
+    if f['pattern'] in [2,6,11]:
+     for j in range(12):
+      p.screenshot(path=str(OUT/f'frame-{f["pattern"]:02}-{j:02}.jpg'),type='jpeg',quality=84,scale='css')
+      p.wait_for_timeout(55)
+   assert len(set(seen))==12 and all(f['eqSource']=='spectrum' and f['eqStamps']>0 for f in spec),seen
+   assert len({tuple(round(v,2) for v in f['eqBands']) for f in spec})>=5,'live band readback evolves with the original music'
+   (OUT/'patterns.json').write_text(json.dumps(spec,indent=2))
+   print('PASS actual complete 12-pattern no-repeat phrase cycle, live BGM spectrum and changing band readback',seen,flush=True)
    old=p.evaluate("ZZComboRhythm.snapshot().energy")
    p.evaluate("killCombo=0;killTimer=0;draw()")
    p.wait_for_timeout(100)
@@ -82,7 +95,7 @@ with sync_playwright() as pw:
    p.evaluate("mode='playing';musicEnabled=false")
    p.wait_for_timeout(700)
    muted=p.evaluate("()=>{draw();return ZZComboRhythm.snapshot()}")
-   assert muted['active'] and muted['source']=='silent-clock',muted
+   assert muted['active'] and muted['source']=='silent-clock' and muted['eqSource']=='beat-clock' and muted['eqStamps']>0,muted
    p.evaluate("musicEnabled=true")
    p.emulate_media(reduced_motion='reduce')
    p.wait_for_timeout(300)
@@ -98,7 +111,7 @@ with sync_playwright() as pw:
     const result=[];for(let k of [0,1,2]){perfTier=k;killCombo=5000;killTimer=6;comboDisplayTime=1.45;
       let times=[];for(let i=0;i<12;i++){clock+=1/60;const t=performance.now();draw();times.push(performance.now()-t)}
       const f=ZZComboRhythm.snapshot();result.push({perfTier:k,foes:foes.length,balls:balls.length,times,frame:f})}return result}""")
-   assert all(r['balls']==6 and r['frame']['stamps']<=r['frame']['budget'] for r in stress),stress
+   assert all(r['balls']==6 and r['frame']['stamps']<=r['frame']['budget'] and r['frame']['eqStamps']>0 for r in stress),stress
    assert stress[0]['frame']['budget']>=stress[1]['frame']['budget']>stress[2]['frame']['budget'],stress
    rows.append({'stress':stress})
    p.screenshot(path=str(OUT/'mini-six-ball.jpg'),type='jpeg',quality=93,scale='css')
@@ -108,4 +121,4 @@ with sync_playwright() as pw:
   ctx.close()
  b.close()
 (OUT/'report.json').write_text(json.dumps(rows,indent=2))
-print('PASS actual scheduler timestamps, seven visual levels, four modes, mute/pause/FX LIGHT/reduced motion and bounded six-ball horde',flush=True)
+print('PASS actual scheduler timestamps, seven visual levels, twelve moving patterns, BGM-only spectrum, four modes, mute/pause/FX LIGHT/reduced motion and bounded six-ball horde',flush=True)

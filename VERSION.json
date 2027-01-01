@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Rhythm-synchronized visual lighting across 40 combo tiers: original battle BGM clock, seven layered intensity envelopes, prewarmed voxel light atlas, arena and actor reflections, ball highlights, perimeter spark streams; no gameplay or music changes.",
+  "status": "Rhythm lighting evolves through twelve non-repeating musical phrases, directional auroras, inward/outward waves and corner patterns; BGM-only FFT visualizer reflected on side rails and lower floor with existing exact BPM sync and performance caps.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v787",
+  "release_version": "v788",
   "release_date": "2027-01-02"
 }

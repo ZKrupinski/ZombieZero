@@ -842,7 +842,7 @@ function unlockAudio(){
    const ctx=new AudioCtor(),main=ctx.createGain(),bus=ctx.createGain();
    // Keep the essential output path independent of optional effects.
    main.connect(ctx.destination);bus.connect(main);
-   audio=ctx;master=main;musicBus=bus;window.ZZAudioDirector?.bind(ctx,main);noiseBuffer=null;echo=null;lastSfx={};nextBeat=0;musicTheme='';
+   audio=ctx;master=main;musicBus=bus;window.ZZAudioDirector?.bind(ctx,main);window.ZZComboRhythm?.bindMusicBus?.(ctx,bus);noiseBuffer=null;echo=null;lastSfx={};nextBeat=0;musicTheme='';
    try{if(ctx.createDelay){const delay=ctx.createDelay(),wet=ctx.createGain();delay.delayTime.value=.18;wet.gain.value=.16;bus.connect(delay);delay.connect(wet);wet.connect(main);echo=delay}}catch{}
    ctx.onstatechange=()=>{if(audio!==ctx)return;if(ctx.state==='running'){nextBeat=ctx.currentTime;lastSfx={}}audioUI()};
   }
