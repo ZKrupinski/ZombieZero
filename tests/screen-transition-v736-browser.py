@@ -18,9 +18,10 @@ def watch(p,hold=False):
         const pair=document.getAnimations().filter(a=>/^zz-(mosaic-|block-)/.test(a.animationName||''));
         if(hold&&!window.__wipeCaptured&&pair.length>=1){for(const a of pair){a.pause();a.currentTime=Number(a.effect.getTiming().duration)*.40;}window.__wipePair=pair;window.__wipeCaptured=true;setTimeout(release,180);}
         const st=getComputedStyle(el),after=getComputedStyle(el,'::after');
+        const gameState=typeof window.__qaMatchClock==='function'?window.__qaMatchClock():typeof mode==='string'&&typeof clock==='number'?{mode,clock,lives:typeof lives==='number'?lives:null}:null;
         const board=document.querySelector('#field')?.closest('.board')||document.getElementById('game');
         const animations=pair.map(a=>({name:a.animationName,progress:a.effect?.getComputedTiming()?.progress,duration:a.effect?.getTiming()?.duration}));
-        window.__wipeSamples.push({phase:el.dataset.phase,scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(st.getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(st.getPropertyValue('--zz-frame-cell-y')),clip:st.clipPath,opacity:Number(st.opacity),style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:st.backgroundImage,accent:after.animationName,at:performance.now(),animations});
+        window.__wipeSamples.push({phase:el.dataset.phase,scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(st.getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(st.getPropertyValue('--zz-frame-cell-y')),clip:st.clipPath,opacity:Number(st.opacity),style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:st.backgroundImage,accent:after.animationName,at:performance.now(),animations,gameState});
       };
       const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden});sample();});
       observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','hidden']});window.__wipeObserver=observer;
@@ -34,6 +35,11 @@ def history(p,name):
     assert all(x.get("engine")=="compositor" for x in h),(name,h)
     mixed=[x for x in samples if any(a["name"].startswith("zz-mosaic-") and a["duration"] in [320,450] for a in x["animations"])]
     assert mixed,(name,"no active live mosaic animation",h,samples[:12])
+    # A live reveal blocks input; any two adjacent reveal samples with the
+    # same committed game phase must have identical simulation clocks.
+    for a,b in zip(mixed,mixed[1:]):
+        if a['phase']==b['phase']=='revealing' and a['style']==b['style'] and a['gameState'] and b['gameState'] and a['gameState'].get('mode')==b['gameState'].get('mode'):
+            assert a['gameState']==b['gameState'],(name,'simulation advanced during reveal',a['gameState'],b['gameState'])
     assert any(x.get("mosaicReady")=="true" and "face-mosaic-"+str(x.get("mosaic"))+".webp?v=740" in x.get("background","") for x in mixed),(name,"face mosaic not decoded",mixed[:3])
     if name=="title → selection":
         assert all(s["scope"]=="title" and abs(s["box"]["width"]-s["viewport"]["width"])<2 and abs(s["box"]["height"]-s["viewport"]["height"])<2 for s in mixed),(name,mixed[:2])
@@ -73,7 +79,7 @@ with sync_playwright() as pw:
         response=route.fetch();source=response.text()
         anchor="localize();updateSoccerMusicButton();if(embedded)initSound();start();requestAnimationFrame(frame);"
         assert source.count(anchor)==1
-        control="window.__qaEndSoccer=()=>{state.time=.05;state.score[0]=1;state.score[1]=0;state.overtime=false;state.phase='play';};"
+        control="window.__qaMatchClock=()=>({mode:state.phase,tick:state.tick,time:state.time});window.__qaEndSoccer=()=>{state.time=.05;state.score[0]=1;state.score[1]=0;state.overtime=false;state.phase='play';};"
         route.fulfill(response=response,body=source.replace(anchor,control+anchor,1))
     c.route("**/zombie-soccer-view.js*",seed_result)
     p=c.new_page();errors=[];p.on("pageerror",lambda e:(errors.append(str(e)),print("PAGEERROR",e,flush=True)));reports={}

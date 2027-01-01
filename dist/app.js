@@ -272,6 +272,7 @@ function updateLabels(){
   if(action==='loading-shell-ready'){const active=soccerHost;active.loading?.remove();revealSoccerHost(active);return active.coverVisibleAt||Date.now()+(active.wipe?170:0);}
   if(action==='audio-context')return soccerHost.audio;
   if(action==='fullscreen-state')return fullState();
+  if(action==='transition-blocked')return window.ZZScreenFX?.blocksGameplay?.()===true;
   if(action==='fullscreen-ensure')return enterMobileFullscreen();
    if(action==='fullscreen-toggle'){
    const active=document.fullscreenElement||document.webkitFullscreenElement;

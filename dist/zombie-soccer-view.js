@@ -1432,7 +1432,7 @@ function frame(now){
  if(document.hidden){previous=0;acc=0;requestAnimationFrame(frame);return;}
  // revealMatch renders the prepared pitch before the veil opens. Do not
  // advance the match clock or ball while the veil still blocks controls.
- if(window.ZZScreenFX?.blocksGameplay?.()){previous=now;acc=0;requestAnimationFrame(frame);return;}
+ if(window.ZZScreenFX?.blocksGameplay?.()||embedded&&host('transition-blocked')===true){previous=now;acc=0;requestAnimationFrame(frame);return;}
  const dt=Math.min(.065,Math.max(0,(now-(previous||now))/1000));previous=now;
  if(resultHold>0&&state.z?.some(z=>z.cheer)&&!options.open){
   acc+=dt;
