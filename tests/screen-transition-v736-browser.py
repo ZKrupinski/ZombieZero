@@ -38,8 +38,8 @@ def history(p,name):
     for phase in ("covering","revealing"):
         iris=[x for x in mixed if x["phase"]==phase and x["iris"].startswith("circle(")]
         assert len(iris)>=3,(name,phase,"no visible iris animation")
-        assert any(.18*x["maxRadius"]<x["irisRadius"]<.82*x["maxRadius"] for x in iris),(name,phase,"missing intermediate aperture")
-        assert max(x["irisRadius"] for x in iris)-min(x["irisRadius"] for x in iris)>.25*iris[0]["maxRadius"],(name,phase,"iris did not move")
+        assert any(.18*x["maxRadius"]<x["irisRadius"]<.82*x["maxRadius"] for x in iris),(name,phase,"missing intermediate aperture",[(x["iris"],x["at"],x["animations"]) for x in iris])
+        assert max(x["irisRadius"] for x in iris)-min(x["irisRadius"] for x in iris)>.25*iris[0]["maxRadius"],(name,phase,"iris did not move",[(x["iris"],x["at"]) for x in iris])
     # A live reveal blocks input; any two adjacent reveal samples with the
     # same committed game phase must have identical simulation clocks.
     for a,b in zip(mixed,mixed[1:]):

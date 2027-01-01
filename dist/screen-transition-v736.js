@@ -102,13 +102,31 @@
   s.watchdog=setTimeout(()=>{if(valid(s))void reveal(s.id)},12000);
   return s.covered.promise;
  }
+ // Give the incoming scene a real painted frame behind the closed iris.
+ // In particular the first title/menu or canvas draw can be expensive.
+ // Start the animation only after that draw, not while it is blocking paint.
+ function readyPaint(){
+  if(typeof requestAnimationFrame!=='function'||document.hidden)return Promise.resolve();
+  return new Promise(resolve=>{
+   let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(guard);resolve();};
+   const guard=setTimeout(finish,2000);
+   requestAnimationFrame(()=>requestAnimationFrame(finish));
+  });
+ }
  async function reveal(ticket){
   const s=active;if(!s||ticket!=null&&ticket!==s.id)return;
   if(phase==='covering')await s.covered.promise;
   if(!valid(s))return;
   if(phase==='revealing')return s.done.promise;
-  clearTimeout(s.watchdog);frameBoard(s);mark('revealing');
-  if(reduced()||document.hidden)end(s);
+  clearTimeout(s.watchdog);
+  // Logical reveal ticket lets the incoming game draw once while the
+  // visible layer is still fully closed; input and simulation stay frozen.
+  phase='revealing';
+  if(reduced()||document.hidden){end(s);return s.done.promise;}
+  await readyPaint();
+  if(!valid(s))return;
+  frameBoard(s);mark('revealing');
+  if(document.hidden)end(s);
   else animate(s,'zz-mosaic-reveal',REVEAL_MS,end);
   return s.done.promise;
  }
