@@ -946,6 +946,7 @@ function pickMusic(boss){
 }
 function beginMusic(boss,when){
  musicTrack=pickMusic(boss);musicBoss=boss;musicTheme=musicTrack.name;beat=0;nextBeat=when;
+ window.ZZComboRhythm?.resetBeat();
  musicTempo=boss?172:146+((Math.max(1,wave)-1)%3)*4;
  $('track').textContent='♫ '+musicTheme;
 }
@@ -1009,6 +1010,8 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
  while(nextBeat<audio.currentTime+.09&&guard++<4){
   if(beat>=(musicTrack.bars||16)*16)beginMusic(boss,nextBeat);
   const theme=musicTrack,step=60/musicTempo/4,i=beat%64,bar=Math.floor(i/16),sub=i%16;
+  // The visual engine receives the actual scheduled sixteenth-note timestamp.
+  window.ZZComboRhythm?.schedule(nextBeat,beat,step);
   const phrase=Math.floor(beat/64)%4,section=Math.floor(beat/128)%4,modern=!!theme.hook;
   const progression=modern&&(section===1||section===2)?theme.answer:theme.chords;
   const chord=progression[bar],root=theme.root+chord,delay=Math.max(0,nextBeat-audio.currentTime);
@@ -1608,6 +1611,8 @@ function prepareStageEffects(plan){
  plan.effects.promise=(async()=>{
   const throwable=window.ZZThrowablesV159;throwable?.request?.();
   const audioReady=sound?window.ZZAudioDirector?.prepareStage?.(plan.gameMode):null;
+  // Prime the tiny, shared rhythm-lighting atlas even if FX LIGHT was selected.
+  if(active()){window.ZZComboRhythm?.prewarm(g);await pause();}
   if(fxEnabled){
    while(active()&&trailWarmIndex<TRAIL_WARM_COLORS.length){const prev=trailWarmIndex;warmTrailLighting(true);if(prev===trailWarmIndex)break;await pause()}
    while(active()&&warmSelectedBallTint(true)){progress.ballMasks++;await pause()}
@@ -6632,9 +6637,20 @@ function rallyParticlePaintCount(count,shared){
 function useSharedParticleGlow(){
  return fxEnabled&&balls.length>=6&&(particles.length>=32||hitFlashes.length>=4||fx.length>=5);
 }
+// Shared input object prevents per-frame visual-state allocation.
+const comboRhythmInput={};
 function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility();slowTintBeginFrame();trailRenderFrame++;
+ let rhythm=window.ZZComboRhythm;
+ if(rhythm){
+  const v=comboRhythmInput;
+  v.clock=clock;v.count=killTimer>0&&!balls[0]?.held?killCombo:0;v.tier=comboTier(v.count);v.wave=wave;
+  v.active=mode==='playing'&&!window.ZZScreenFX?.blocksGameplay?.()&&!document.hidden;
+  v.enabled=fxEnabled;v.playingAudio=audioRunning()&&sound&&musicEnabled;v.audioTime=audio?.currentTime;
+  v.bpm=musicTempo;v.perfTier=perfTier;v.balls=balls.length;v.enemies=foes.length;
+  if(!rhythm.beginFrame(v))rhythm=null;
+ }
  sharedParticleGlow=useSharedParticleGlow();
- if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
+ if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();rhythm?.floor(g,W,H);rhythm?.ground(g,foes,citizens,car,heroCarShadowFoot(),heroCombinedArtScale(),citizenArtScale(),knockVisualPosition);drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
  const buildingStructures=mode==='building'||mode==='paused'&&resumeMode==='building';
  const structureGlow=fxEnabled?paint=>{paint(g);captureBloom(()=>paint(g))}:null;
  const depthSorted=structureMode&&!buildingStructures&&typeof fortress?.drawDepth==='function';
@@ -6660,8 +6676,8 @@ function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility
   drawEnemyDepth();drawBurningOverlays(null,'bloom');drawFireWaves();
   if(structureMode&&!buildingStructures)fortress?.drawAttackForeground?.(g);
  }
- drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();itemBirths?.paint(g,clock,fxEnabled);for(const item of items)drawFallingItem(item);drawItemPickupFX();
-drawKillCombo();drawBarrelBlasts();
+ drawImpactFlashes();if(has('shield'))luminous(()=>{g.shadowColor='#b9f684';g.shadowBlur=10;rect(21,SHIELD_LINE_Y,408,3,'#b9f684');g.shadowBlur=0});drawHeroStrikePresentation();drawBazooka();itemBirths?.paint(g,clock,fxEnabled);for(const item of items){rhythm?.pickup(g,item.x,item.y);drawFallingItem(item);}drawItemPickupFX();
+drawKillCombo();drawBarrelBlasts();rhythm?.surface(g,W,H);
  // v101: This is set once per render to avoid extra has()/ball-count checks
  // inside each spark and flame loop; standalone legacy tests default to false.
  // Skill artwork is invariant across ball counts and measured frame load.
@@ -6682,6 +6698,7 @@ drawKillCombo();drawBarrelBlasts();
   // Capture only the single continuous ribbon, not all fire ornaments.
   if(elementalTrail&&trailPath.length>=2)captureBloom(()=>drawElementalTrailBody(b,r,trailPath,has('fire'),has('pierce'),.46));
   if(elementalTrail)drawSimpleSkillTrailAccent(b,r,trailPath);
+  rhythm?.ball(g,b.x,b.y-(b.held?heldBallLift(b,clock,typeof miniBallScale==='function'?miniBallScale():1):0),r,!!elementalTrail);
   drawHeroBallSprite(b,r,palette.main);
  }
  drawBallVanish();
@@ -6711,7 +6728,7 @@ drawJunk();drawBossTrashShots();if(fx.length)luminous(()=>drawEffects());if(ball
 if(fxEnabled&&(mode==='playing'||mode==='paused'&&resumeMode==='playing'))globalThis.ZZBossCounter?.paint(g,runMode,clock);
 // Citizen cues stay behind dialogue.
 if(typeof drawCitizenProfessionCue==='function')drawCitizenProfessionCue();
-drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();g.restore();drawDanger();drawOutcome();
+rhythm?.foreground(g,W,H);drawEffects(true);drawCriticalPopups();drawActiveItemIcons();drawBubbles();g.restore();drawDanger();drawOutcome();
  drawStageIntro();
  if(runMode!=='endless'&&(mode==='clearing'||mode==='paused'&&resumeMode==='clearing'))drawClear();
 }
