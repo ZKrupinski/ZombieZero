@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Removed the entire charged Rally ultimate and gauge; all existing game progression, saved-stage kill streaks, skill combinations, boss hit feedback, and depth ordering retained.",
+  "status": "SWARM starts with six ranks, adds rows progressively to ten, and dynamically regroups through continuous physical movement while retaining existing dives and safety limits.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v773",
+  "release_version": "v774",
   "release_date": "2027-01-01"
 }

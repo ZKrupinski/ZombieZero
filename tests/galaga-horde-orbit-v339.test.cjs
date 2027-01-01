@@ -126,7 +126,7 @@ assert(code.includes('function wormOrbitOffset(t,side=1){'));
 assert(code.includes('if(wormParade.kind===\'orbit\'){updateGalagaOrbit(dt);return}'));
 assert(code.includes("else if(runMode!=='mini')startLooseHordeParade();"),'DEFENSE retains its original loose parade entry');
 assert(code.includes('wormNextAt=clock+10+Math.random()*4;'));
-assert(source.includes('clearWormParade();wormNextAt=clock+4+Math.random()*2.5;'));
+assert(source.includes("clearWormParade();wormNextAt=clock+(runMode==='mini'?.95+Math.random()*.60:4+Math.random()*2.5);"),'DEFENSE retains its delay while SWARM starts moving earlier');
 assert(source.includes('if(z.wormParade===wormParade&&wormParade){done.push(z);continue}'),
  'normal march never double-advances active circling zombies');
 assert(source.includes('if(!profile||z.wormParade||z.hitHold>0'),
