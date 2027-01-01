@@ -64,3 +64,17 @@ assert.equal(migrated.crane.round,7);assert.equal(migrated.crane.attempts,12);as
 assert.equal(C.modify(migrated,'crane-settle',{x:240},roster,rand),0);assert.equal(C.catchCount(migrated,'z_green_zombie'),1);
 assert.equal(migrated.craneCredits,2);assert.equal(migrated.tickets,9);
 console.log('PASS v776 real stock allocation: 8 common types, 2 unowned per shelf, max six regular heroes, no free reroll, paid refresh, version 8 geometry/stock migration and exact prize/credits');
+
+// Older V5/V6 reopens may not introduce two additional regular characters
+// over and above the two already on the saved shelf.
+for(const version of [5,6,7,8]){
+ const legacy=G.blank();legacy.tickets=10;legacy.craneCredits=2;legacy.craneNuts=7;
+ legacy.crane={version,round:7,kicks:3,attempts:4,bodies:[body('ace','a',180,480),body('ruby','r',245,480),body('liam','l',315,480),body('z_red_barrel','z',380,488),body('z_green_zombie','chute',45,580)]};
+ assert.equal(C.modify(legacy,'crane-init',null,roster,seeded(version)),0);
+ assert.equal(legacy.crane.version,9);assert.equal(legacy.crane.round,7);assert.equal(legacy.crane.attempts,4);
+ assert.deepEqual(Array.from(legacy.crane.bodies.filter(v=>!v.preview&&!C.isZombie(v.id)&&!C.owned(legacy,v.id)),v=>v.id),['ruby','liam']);
+ assert(legacy.crane.bodies.some(v=>v.serial==='chute'));
+ assert.equal(C.modify(legacy,'crane-settle',{x:240},roster,seeded(version)),0);
+ assert.equal(C.catchCount(legacy,'z_green_zombie'),1);assert.equal(legacy.tickets,10);assert.equal(legacy.craneCredits,2);
+}
+console.log('PASS V5/V6/V7/V8 legacy reopen keeps existing two collectibles, does not mint extra regular stock, and awards physical chute exactly once');

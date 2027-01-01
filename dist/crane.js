@@ -588,7 +588,7 @@ window.ZZCrane=(()=>{
   const api=window.ZZNewEnemySprites,stage=Math.floor(Number(d?.best?.campaign)||0);
   const eligible=api&&grade>=1?[...api.eligibleElites(stage,'campaign'),...(grade>=2?api.eligibleBosses(stage,'campaign'):[])]:[];
   const looks=[...new Set([...geometry.keys()].map(k=>k.match(/@([EB][0-9]{2})$/)?.[1]).filter(m=>eligible.includes(m)))];
-  return {grade,featured,heroes,zombies,remaining,returning,preview,newHeroes:heroes.filter(id=>!owned(d,id)),...(looks.length?{looks}:{})};
+  return {grade,featured,heroes,zombies,remaining,returning,preview,newHeroes:heroes.filter(id=>!owned(d,id)),unownedHeroes:ids.filter(id=>!owned(d,id)),...(looks.length?{looks}:{})};
  }
  const hasStock=policy=>!!(policy.heroes.length||policy.zombies.length||policy.returning.length);
  function stockAllowed(board,policy){
@@ -721,7 +721,7 @@ window.ZZCrane=(()=>{
  // replace only surplus stock, never any prize already moving down the chute.
  function migrateV8Board(old,policy,rng){
   const b=copy(old),chute=v=>v.x<LEFT&&v.y>=DIVIDER_TOP;
-  const newSet=new Set(policy.newHeroes),heroCount=new Map(),seenNew=new Set(),remove=new Set();
+  const newSet=new Set(policy.unownedHeroes||policy.newHeroes),heroCount=new Map(),seenNew=new Set(),remove=new Set();
   let kept=0;
   for(const v of b.bodies.filter(v=>!v.preview&&!isZombie(v.id)&&!chute(v)).sort((a,b)=>a.y-b.y)){
    const novel=newSet.has(v.id),n=heroCount.get(v.id)||0;
@@ -743,10 +743,10 @@ window.ZZCrane=(()=>{
   const zombies=policy?.zombies||availableZombies().map(z=>z.id),heroes=policy?.heroes||roster.map(h=>h.id),featured=policy?.featured||null;
   const returning=policy?.returning||[],returnSet=new Set(returning),preview=policy?.preview||null,limit=BOARD_SIZE-(preview?1:0);
   let ids=old?filterStock(old.bodies,{heroes,zombies,featured,remaining:policy?.remaining,returning}).map(v=>v.id).slice(0,limit):[];
-  if(featured&&!ids.includes(featured)&&ids.length>=limit)ids.pop();
-  const missing=featured&&!ids.includes(featured)?featured:null;
+  if(!old&&featured&&!ids.includes(featured)&&ids.length>=limit)ids.pop();
+  const missing=!old&&featured&&!ids.includes(featured)?featured:null;
   const left={...policy?.remaining};for(const id of ids)if(left[id]!=null)left[id]--;
-  ids.push(...cabinetStockIds({heroes:heroes.filter(id=>id!==featured||id===missing),zombies,featured:missing,remaining:left,returning:ids.some(id=>returnSet.has(id))?[]:returning,newHeroes:policy?.newHeroes},limit-ids.length,rng,round));
+  ids.push(...cabinetStockIds({heroes:old?[]:heroes.filter(id=>id!==featured||id===missing),zombies,featured:missing,remaining:left,returning:ids.some(id=>returnSet.has(id))?[]:old?returning.filter(isZombie):returning,newHeroes:old?[]:policy?.newHeroes},limit-ids.length,rng,round));
   const used=new Set(),oldById=new Map(),lookCounts={};
   for(const v of old?.bodies??[])if(variantModel(v.serial)){const g=stockTier(v.id);lookCounts[g]=(lookCounts[g]||0)+1;}
   if(old)for(const v of old.bodies){const q=oldById.get(v.id)||[];q.push(v.serial);oldById.set(v.id,q);}
@@ -1083,11 +1083,11 @@ window.ZZCrane=(()=>{
     if(regular.length||old.bodies.some(v=>v.x<LEFT&&v.y>=DIVIDER_TOP)){d.crane=reconcileBoard(old,policy,rng);return 0;}
     d.crane=makeBoard(roster,rng,(old.round||0)+1,null,policy);return 0;
    }
-   if([7,8].includes(old?.version)&&valid({...old,version:BOARD_VERSION},roster)&&old.bodies.length){
+   if([5,6,7,8].includes(old?.version)&&valid({...old,version:BOARD_VERSION},roster)&&old.bodies.length){
     d.crane=migrateV8Board(old,policy,rng);return 0;
    }
-   if([5,6].includes(old?.version)&&old.bodies?.length){d.crane=populate(roster,rng,old.round||1,old,policy);return 0;}
-   if([2,3,4].includes(old?.version)&&old.bodies?.length&&stockAllowed(old,policy)){d.crane={...old,version:BOARD_VERSION,kicks:old.version===2?3:old.kicks,last:null,bodies:old.bodies.map(v=>({...v,x:clamp(LEFT+(v.x-LEFT)*1.25,LEFT+35,RIGHT-35),y:v.y+120,a:clamp(Math.atan2(Math.sin(v.a),Math.cos(v.a)),-.65,.65),vx:0,vy:0,w:0}))};const pool=roster.filter(h=>tier(h.id)===0);for(let i=0;i<(old.version===4?10:0)&&d.crane.bodies.length<BOARD_SIZE-(policy.preview?1:0);i++){const h=pool[Math.floor(rng()*pool.length)]||roster[0];d.crane.bodies.push(body(h.id,old.round+'-exp-'+i,135+rng()*(RIGHT-185),65,(rng()-.5)*.9));for(let k=0;k<50;k++)step(d.crane.bodies);}if(policy.preview){const d0=body(policy.preview,old.round+'-preview',300,120);d0.preview=true;d.crane.bodies.push(d0);}settle(d.crane.bodies,240);return 0;}
+   if([5,6].includes(old?.version)&&old.bodies?.length){d.crane=populate(roster,rng,old.round||1,migrateV8Board(old,policy,rng),policy);return 0;}
+   if([2,3,4].includes(old?.version)&&old.bodies?.length&&stockAllowed(old,policy)){d.crane={...old,version:BOARD_VERSION,kicks:old.version===2?3:old.kicks,last:null,bodies:old.bodies.map(v=>({...v,x:clamp(LEFT+(v.x-LEFT)*1.25,LEFT+35,RIGHT-35),y:v.y+120,a:clamp(Math.atan2(Math.sin(v.a),Math.cos(v.a)),-.65,.65),vx:0,vy:0,w:0}))};d.crane=migrateV8Board(d.crane,policy,rng);if(policy.preview){const d0=body(policy.preview,old.round+'-preview',300,120);d0.preview=true;d.crane.bodies.push(d0);}settle(d.crane.bodies,240);return 0;}
    d.crane=makeBoard(roster,rng,(old?.round||0)+1,null,policy);return 0;
   }
   if(action==='crane-reset'){
