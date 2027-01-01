@@ -6823,6 +6823,7 @@ function renderHeroes(){
 // Kill streak is independent of the rally hit counter and uses active play time.
 let killCombo=0,killTimer=0,comboPop=0,comboDisplayTime=0,killComboCarryHeld=false;
 function recordKill(){
+ if(killTimer<=0)comboCelebratedTier=-1;
  killCombo=killTimer>0?killCombo+1:1;killTimer=6+growth('comboFocus')*.24+(typeof endlessSkillRank==='function'?endlessSkillRank('comboFocus'):0)*.2;comboPop=.22;comboDisplayTime=1.45;
  if([5,10,20,30,50].includes(killCombo))citizenReaction('combo');
  if(killCombo%(growth('rescue')>=3?4:5)!==0)return;
@@ -6832,13 +6833,22 @@ function recordKill(){
  citizenCue(p,true);effect(p.x,p.y-12,'#91f4d0',65);burst(p.x,p.y-10,'#91f4d0',24);sfx('return');feedback('rescue');toast('시민 +1 복귀! · '+killCombo+' COMBO');
 }
 // The original 5-kill citizen returns remain unchanged; the banner uses
-// six distinct tiers, with visible art/colors independent of combat balance.
+// forty distinct tiers, with visible art/colors independent of combat balance.
 const COMBO_STEPS=[
  {min:2,word:'NICE!'}, {min:5,word:'COOL!'},
  {min:10,word:'GREAT!'}, {min:15,word:'AWESOME!'},
- {min:20,word:'UNSTOPPABLE!'}, {min:30,word:'LEGENDARY!'}
+ {min:20,word:'UNSTOPPABLE!'}, {min:30,word:'LEGENDARY!'},
+ {min:35,word:'MYTHIC!'}, {min:40,word:'DIVINE!'}, {min:45,word:'DEMIGOD!'}, {min:50,word:'GODLIKE!'},
+ {min:60,word:'TITAN!'}, {min:70,word:'RAMPAGE!'}, {min:80,word:'FURY!'}, {min:90,word:'MAYHEM!'},
+ {min:100,word:'IMMORTAL!'}, {min:120,word:'APEX!'}, {min:140,word:'OMEGA!'}, {min:160,word:'HYPER!'},
+ {min:180,word:'OVERDRIVE!'}, {min:200,word:'ASCENDED!'}, {min:225,word:'COMET!'}, {min:250,word:'METEOR!'},
+ {min:275,word:'STELLAR!'}, {min:300,word:'COSMIC!'}, {min:350,word:'NOVA!'}, {min:400,word:'PULSAR!'},
+ {min:450,word:'QUASAR!'}, {min:500,word:'SUPERNOVA!'}, {min:600,word:'NEBULA!'}, {min:700,word:'GALACTIC!'},
+ {min:800,word:'STARFIRE!'}, {min:900,word:'ECLIPSE!'}, {min:1000,word:'UNIVERSE!'}, {min:1250,word:'ETERNAL!'},
+ {min:1500,word:'TIMELESS!'}, {min:1750,word:'INFINITY!'}, {min:2000,word:'UNBOUND!'}, {min:2500,word:'ZENITH!'},
+ {min:3000,word:'LIMITLESS!'}, {min:5000,word:'BEYOND!'}
 ];
-let comboRenderedCount=-1,comboRenderedTier=-1;
+let comboRenderedCount=-1,comboRenderedTier=-1,comboCelebratedTier=-1;
 function comboTier(count){
  let tier=0;
  for(let i=1;i<COMBO_STEPS.length;i++)if(count>=COMBO_STEPS[i].min)tier=i;
@@ -6847,6 +6857,7 @@ function comboTier(count){
 function drawKillCombo(){
  const el=$('combo-overlay');
  if(!el)return;
+ if(killCombo<2||killTimer<=0){comboCelebratedTier=-1;}
  if(killCombo<2||killTimer<=0||comboDisplayTime<=0||!['playing','clearing','paused'].includes(mode)){
   el.hidden=true;comboRenderedCount=-1;comboRenderedTier=-1;return;
  }
@@ -6856,12 +6867,20 @@ function drawKillCombo(){
   $('combo-praise').textContent=COMBO_STEPS[tier].word;
   if(!el.dataset)el.dataset={};
   el.dataset.tier=String(tier);
+  el.dataset.band=String(tier<6?0:1+Math.floor((tier-6)/6));
+  el.style.setProperty?.('--combo-digit-scale',String(Math.min(1,3.65/count.length)));
+  // Only a genuine new high-tier milestone gets the premium flash. A short
+  // HUD fade or subsequent kill within the same tier must not replay it.
+  const milestone=tier>=6&&tier>comboCelebratedTier;
+  comboCelebratedTier=tier;
   el.setAttribute?.('aria-label',count+' '+zzGameText('연속 처치')+' · '+COMBO_STEPS[tier].word);
   // A short pixel burst on each kill; never restart it on every 60fps frame.
   if(el.classList?.remove&&el.classList?.add){
    el.classList.remove('zz-combo-hit');
+   el.classList.remove('zz-combo-tier-rise');
    void el.offsetWidth;
    el.classList.add('zz-combo-hit');
+   if(milestone)el.classList.add('zz-combo-tier-rise');
   }
   comboRenderedCount=killCombo;comboRenderedTier=tier;
  }

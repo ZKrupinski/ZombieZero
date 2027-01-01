@@ -3093,3 +3093,73 @@ body input:not([type=hidden]),body textarea,body select,body [contenteditable]:n
 #mode-unlock-dialog button{box-sizing:border-box;width:min(100%,154px);min-height:46px;margin:0 auto;padding:9px 12px;border:1px solid #ffe6a5;border-radius:8px;background:linear-gradient(#ffe488,#e89a2b);color:#261524;font:400 13px/1.3 'Press Start 2P','Courier New',monospace;font-synthesis:none;letter-spacing:.06em;cursor:pointer}
 #mode-unlock-dialog button:focus-visible{outline:2px solid #fef1ca;outline-offset:3px}
 #mode-unlock-dialog button:active{transform:translateY(1px)}
+
+
+/* v786: compact arcade prestige ladder; unique voxel colors at every high tier.
+   Keep the original 163×44 game-space footprint, timers and gameplay untouched. */
+.zz-combo-overlay[data-tier="6"]{--cube-face:#5eedab;--cube-top:#cafee6;--cube-side:#226f7d;--combo-edge:#5eedab;--combo-glow:#5eedabbb;--combo-core:#cafee6}
+.zz-combo-overlay[data-tier="7"]{--cube-face:#b7e2ff;--cube-top:#f0f8ff;--cube-side:#5362b4;--combo-edge:#b7e2ff;--combo-glow:#b7e2ffbb;--combo-core:#f0f8ff}
+.zz-combo-overlay[data-tier="8"]{--cube-face:#ff7856;--cube-top:#ffe3be;--cube-side:#9c3458;--combo-edge:#ff7856;--combo-glow:#ff7856bb;--combo-core:#ffe3be}
+.zz-combo-overlay[data-tier="9"]{--cube-face:#ffc530;--cube-top:#fff6ab;--cube-side:#aa6c29;--combo-edge:#ffc530;--combo-glow:#ffc530bb;--combo-core:#fff6ab}
+.zz-combo-overlay[data-tier="10"]{--cube-face:#8dccff;--cube-top:#d9f2ff;--cube-side:#3645a2;--combo-edge:#8dccff;--combo-glow:#8dccffbb;--combo-core:#d9f2ff}
+.zz-combo-overlay[data-tier="11"]{--cube-face:#ff4e84;--cube-top:#ffd5e8;--cube-side:#a32b66;--combo-edge:#ff4e84;--combo-glow:#ff4e84bb;--combo-core:#ffd5e8}
+.zz-combo-overlay[data-tier="12"]{--cube-face:#8ef2cd;--cube-top:#dbfff0;--cube-side:#1f827c;--combo-edge:#8ef2cd;--combo-glow:#8ef2cdbb;--combo-core:#dbfff0}
+.zz-combo-overlay[data-tier="13"]{--cube-face:#e6a0ff;--cube-top:#fff0ff;--cube-side:#6434a7;--combo-edge:#e6a0ff;--combo-glow:#e6a0ffbb;--combo-core:#fff0ff}
+.zz-combo-overlay[data-tier="14"]{--cube-face:#fff5c7;--cube-top:#ffffff;--cube-side:#a86f2d;--combo-edge:#fff5c7;--combo-glow:#fff5c7bb;--combo-core:#ffffff}
+.zz-combo-overlay[data-tier="15"]{--cube-face:#86f0ff;--cube-top:#deffff;--cube-side:#2462b8;--combo-edge:#86f0ff;--combo-glow:#86f0ffbb;--combo-core:#deffff}
+.zz-combo-overlay[data-tier="16"]{--cube-face:#ea8cff;--cube-top:#f9e3ff;--cube-side:#6835b8;--combo-edge:#ea8cff;--combo-glow:#ea8cffbb;--combo-core:#f9e3ff}
+.zz-combo-overlay[data-tier="17"]{--cube-face:#ff9e42;--cube-top:#ffecca;--cube-side:#ad404e;--combo-edge:#ff9e42;--combo-glow:#ff9e42bb;--combo-core:#ffecca}
+.zz-combo-overlay[data-tier="18"]{--cube-face:#99ff40;--cube-top:#ebffc3;--cube-side:#386c35;--combo-edge:#99ff40;--combo-glow:#99ff40bb;--combo-core:#ebffc3}
+.zz-combo-overlay[data-tier="19"]{--cube-face:#f7ddff;--cube-top:#ffffff;--cube-side:#7d5bb5;--combo-edge:#f7ddff;--combo-glow:#f7ddffbb;--combo-core:#ffffff}
+.zz-combo-overlay[data-tier="20"]{--cube-face:#41deed;--cube-top:#c9fffd;--cube-side:#264e91;--combo-edge:#41deed;--combo-glow:#41deedbb;--combo-core:#c9fffd}
+.zz-combo-overlay[data-tier="21"]{--cube-face:#ff6b32;--cube-top:#ffe8bd;--cube-side:#922f45;--combo-edge:#ff6b32;--combo-glow:#ff6b32bb;--combo-core:#ffe8bd}
+.zz-combo-overlay[data-tier="22"]{--cube-face:#8ca8ff;--cube-top:#e1e9ff;--cube-side:#4c3699;--combo-edge:#8ca8ff;--combo-glow:#8ca8ffbb;--combo-core:#e1e9ff}
+.zz-combo-overlay[data-tier="23"]{--cube-face:#db77ff;--cube-top:#fff0ff;--cube-side:#733aab;--combo-edge:#db77ff;--combo-glow:#db77ffbb;--combo-core:#fff0ff}
+.zz-combo-overlay[data-tier="24"]{--cube-face:#ffe74f;--cube-top:#fffbbd;--cube-side:#ae6d2a;--combo-edge:#ffe74f;--combo-glow:#ffe74fbb;--combo-core:#fffbbd}
+.zz-combo-overlay[data-tier="25"]{--cube-face:#65f9d0;--cube-top:#d5ffed;--cube-side:#257c9b;--combo-edge:#65f9d0;--combo-glow:#65f9d0bb;--combo-core:#d5ffed}
+.zz-combo-overlay[data-tier="26"]{--cube-face:#ff73a1;--cube-top:#ffe3f9;--cube-side:#794bb7;--combo-edge:#ff73a1;--combo-glow:#ff73a1bb;--combo-core:#ffe3f9}
+.zz-combo-overlay[data-tier="27"]{--cube-face:#ffad55;--cube-top:#fff4d1;--cube-side:#ba4446;--combo-edge:#ffad55;--combo-glow:#ffad55bb;--combo-core:#fff4d1}
+.zz-combo-overlay[data-tier="28"]{--cube-face:#72bdff;--cube-top:#d6eeff;--cube-side:#4947b7;--combo-edge:#72bdff;--combo-glow:#72bdffbb;--combo-core:#d6eeff}
+.zz-combo-overlay[data-tier="29"]{--cube-face:#c0a0ff;--cube-top:#f8e5ff;--cube-side:#673ea5;--combo-edge:#c0a0ff;--combo-glow:#c0a0ffbb;--combo-core:#f8e5ff}
+.zz-combo-overlay[data-tier="30"]{--cube-face:#9afb65;--cube-top:#efffd0;--cube-side:#367e99;--combo-edge:#9afb65;--combo-glow:#9afb65bb;--combo-core:#efffd0}
+.zz-combo-overlay[data-tier="31"]{--cube-face:#ff9961;--cube-top:#ffe4cc;--cube-side:#633a8f;--combo-edge:#ff9961;--combo-glow:#ff9961bb;--combo-core:#ffe4cc}
+.zz-combo-overlay[data-tier="32"]{--cube-face:#6df6ff;--cube-top:#eaffff;--cube-side:#4b43a9;--combo-edge:#6df6ff;--combo-glow:#6df6ffbb;--combo-core:#eaffff}
+.zz-combo-overlay[data-tier="33"]{--cube-face:#f4bbff;--cube-top:#fff0ff;--cube-side:#6735a6;--combo-edge:#f4bbff;--combo-glow:#f4bbffbb;--combo-core:#fff0ff}
+.zz-combo-overlay[data-tier="34"]{--cube-face:#ffd763;--cube-top:#fff8d9;--cube-side:#8f529c;--combo-edge:#ffd763;--combo-glow:#ffd763bb;--combo-core:#fff8d9}
+.zz-combo-overlay[data-tier="35"]{--cube-face:#82ffcf;--cube-top:#e2fff5;--cube-side:#3449bc;--combo-edge:#82ffcf;--combo-glow:#82ffcfbb;--combo-core:#e2fff5}
+.zz-combo-overlay[data-tier="36"]{--cube-face:#95c0ff;--cube-top:#f1f8ff;--cube-side:#8248b4;--combo-edge:#95c0ff;--combo-glow:#95c0ffbb;--combo-core:#f1f8ff}
+.zz-combo-overlay[data-tier="37"]{--cube-face:#ff947c;--cube-top:#fff0d4;--cube-side:#652eae;--combo-edge:#ff947c;--combo-glow:#ff947cbb;--combo-core:#fff0d4}
+.zz-combo-overlay[data-tier="38"]{--cube-face:#f8baff;--cube-top:#fff4ff;--cube-side:#3f7dbe;--combo-edge:#f8baff;--combo-glow:#f8baffbb;--combo-core:#fff4ff}
+.zz-combo-overlay[data-tier="39"]{--cube-face:#f7ffb1;--cube-top:#ffffff;--cube-side:#844ae2;--combo-edge:#f7ffb1;--combo-glow:#f7ffb1bb;--combo-core:#ffffff}
+
+.zz-combo-overlay[data-band]:not([data-band="0"]) .zz-combo-emblem{
+ background:linear-gradient(165deg,#14213965,#131b2b32)!important;
+ border-color:var(--combo-edge)!important;
+ box-shadow:0 0 calc(5px * var(--ui-scale,1)) var(--combo-glow)!important;
+}
+.zz-combo-overlay[data-band]:not([data-band="0"]) .zz-combo-emblem:before{
+ opacity:.76!important;border-top-color:var(--combo-core);border-bottom-color:var(--cube-side)
+}
+.zz-combo-overlay[data-band="2"],.zz-combo-overlay[data-band="3"]{--tier-peak:1.11;--tier-light:1.28}
+.zz-combo-overlay[data-band="4"],.zz-combo-overlay[data-band="5"],.zz-combo-overlay[data-band="6"]{--tier-peak:1.16;--tier-light:1.43}
+.zz-combo-overlay[data-band="4"] .zz-combo-emblem,.zz-combo-overlay[data-band="5"] .zz-combo-emblem,.zz-combo-overlay[data-band="6"] .zz-combo-emblem{
+ background:linear-gradient(155deg,#23264366,#1824352c)!important;
+}
+.stage .zz-combo-overlay[data-band]:not([data-band="0"]) .zz-combo-praise{
+ color:var(--combo-core);filter:none;mix-blend-mode:normal;
+ text-shadow:0 1px 1px #09141c,0 0 calc(5px * var(--ui-scale,1)) var(--combo-glow)!important;
+}
+.portrait-play .zz-combo-overlay .zz-combo-score strong,.landscape-game .zz-combo-overlay .zz-combo-score strong{
+ font-size:calc(19px * var(--ui-scale,1) * var(--combo-digit-scale,1))!important
+}
+.zz-combo-overlay.zz-combo-tier-rise .zz-combo-emblem{
+ animation:zz-combo-prestige-rise .36s cubic-bezier(.19,.8,.22,1) both
+}
+@keyframes zz-combo-prestige-rise{
+ 0%{transform:scale(.88);filter:brightness(1)}
+ 42%{transform:scale(var(--tier-peak,1.08));filter:brightness(var(--tier-light,1.22))}
+ 100%{transform:scale(1);filter:brightness(1)}
+}
+@media(prefers-reduced-motion:reduce){
+ .zz-combo-overlay.zz-combo-tier-rise .zz-combo-emblem{animation:none!important}
+}
