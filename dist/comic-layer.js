@@ -18,7 +18,11 @@
   'comic.01.01':{scale:1.18,tilt:-6,breakBefore:{ja:'感染'},ko:'감염',ja:'感染',en:'infected'},
   'comic.01.02':{tilt:-5,ko:'움직였어',ja:'動いた',en:'moved'},
   'comic.01.03':{tilt:-8,breakBefore:{ko:'쓰레기'},ko:'쓰레기',ja:'ゴミ',en:'trash'},
-  'comic.01.04':{scale:1.12,tilt:-2,breakBefore:{ja:'掃除'},ko:'청소',ja:'掃除',en:'Cleanup'}
+  'comic.01.04':{scale:1.12,tilt:-2,breakBefore:{ja:'掃除'},ko:'청소',ja:'掃除',en:'Cleanup'},
+  'comic.49.p2.dialogue.01':{ko:'내 머리',ja:'カツラ',en:'my hair'},
+  'comic.49.p3.dialogue.01':{ko:'뽑아야',ja:'取る',en:'WIN'},
+  'comic.50.p1.dialogue.01':{ko:'한 마리',ja:'1体',en:'ONE'},
+  'comic.50.p3.dialogue.01':{ko:'한 마리',ja:'1体',en:'ONE'}
  };
  // A few original balloons have room above their tail that the first pass left unused.
  const englishBreaks={
@@ -39,8 +43,7 @@
   'comic.29.p3.dialogue.01':[16,422,61,32],
   'comic.31.p2.dialogue.02':[146,203,76,53],
   'comic.40.p3.dialogue.01':[102,396,60,36],
-  'comic.48.p4.dialogue.01':[33,460,79,33],
-  'comic.50.p4.dialogue.02':[259,451,78,38]
+  'comic.48.p4.dialogue.01':[33,460,79,33]
  };
  // Read the original speech balloon outline in page coordinates. Long
  // upper edges carry the perspective angle; short curved edges and tails
@@ -96,6 +99,8 @@
      el.style.width=(w/page.width*100)+'%';el.style.height=(h/page.height*100)+'%';
     }
     if(clip)mask.style.clipPath=clip;if(paint)mask.style.backgroundColor=paint;
+    // New pages have authored blank balloons and subtitle space. Preserve all artwork pixels.
+    if(page.blankArt)mask.hidden=true;
     // Retouched artwork sits over the old SFX only. Preserve original pixels
     // beyond its feathered patch; keep localized sound lettering separate.
     if(kind==='fx'&&fxClean&&Number.isInteger(fxClean.tile)){

@@ -1078,76 +1078,46 @@ window.ZZComicCopy={
  },
  "49": {
   "comic.49.p1.dialogue.01": {
-   "ko": "새 뽑기다!",
-   "ja": "新しいガチャだ！",
-   "en": "New gacha machine!"
+   "ko": "이번엔 꼭\n뽑는다!",
+   "ja": "今度こそ\n取るぞ！",
+   "en": "I'm winning\nthis time!"
   },
-  "comic.49.p1.dialogue.02": {
-   "ko": "이번엔 나온다!",
-   "ja": "今度こそ当たる！",
-   "en": "This one's a winner!"
-  },
-  "comic.49.p2.sfx.01": {
-   "ko": "빙글빙글~!!",
-   "ja": "ぐるぐる～！！",
-   "en": "WHIRR!"
+  "comic.49.p2.dialogue.01": {
+   "ko": "그건\n내 머리야!",
+   "ja": "それ、僕の\nカツラ！",
+   "en": "That’s\nmy hair!"
   },
   "comic.49.p3.dialogue.01": {
-   "ko": "또 쓰레기통?!",
-   "ja": "またゴミ箱！？",
-   "en": "Another trash can?!"
+   "ko": "내 머리도\n뽑아야 돼?",
+   "ja": "僕のカツラも\n取るの？",
+   "en": "WIN it\nback?!"
   },
-  "comic.49.p4.dialogue.01": {
-   "ko": "…모자로 딱인데?",
-   "ja": "…帽子にぴったりじゃん？",
-   "en": "…Makes a great hat, though."
-  },
-  "comic.49.p4.dialogue.02": {
-   "ko": "그게 맘에 들어?!",
-   "ja": "気に入ったの！？",
-   "en": "You actually like it?!"
+  "comic.49.p0.subtitle.01": {
+   "ko": "머리 뽑기",
+   "ja": "カツラゲット",
+   "en": "Hair Jackpot"
   }
  },
  "50": {
   "comic.50.p1.dialogue.01": {
-   "ko": "오늘의 특선, 쓰레기 스튜!",
-   "ja": "特製ゴミシチュー！",
-   "en": "Special: Trash Stew!"
-  },
-  "comic.50.p1.dialogue.02": {
-   "ko": "오늘은 뭐 넣어?",
-   "ja": "今日は何を入れるの？",
-   "en": "What's in it today?"
+   "ko": "마지막\n한 마리!",
+   "ja": "あと1体だ！",
+   "en": "ONE last\nzombie!"
   },
   "comic.50.p2.dialogue.01": {
-   "ko": "통조림, 헌 운동화… 그리고…",
-   "ja": "缶詰、古いスニーカー…それと…",
-   "en": "A can, an old sneaker… and…"
+   "ko": "반가워요!",
+   "ja": "やっほー！",
+   "en": "HEY!"
   },
   "comic.50.p3.dialogue.01": {
-   "ko": "푹 끓이니 향이 죽이네!",
-   "ja": "煮込むほど、たまらない香り！",
-   "en": "That simmer smells killer!"
+   "ko": "한 마리라고?!",
+   "ja": "1体じゃ\nないの！？",
+   "en": "That's ONE?!"
   },
-  "comic.50.p3.sfx.01": {
-   "ko": "쿠~웅~!",
-   "ja": "ドォ～ン！",
-   "en": "BOOOOM!"
-  },
-  "comic.50.p3.dialogue.02": {
-   "ko": "이게 특제 스튜다!",
-   "ja": "これぞ特製シチュー！",
-   "en": "That's our special stew!"
-  },
-  "comic.50.p4.dialogue.01": {
-   "ko": "…좀비도 식중독이 와?",
-   "ja": "…ゾンビも食中毒になるの？",
-   "en": "…Zombies get food poisoning?"
-  },
-  "comic.50.p4.dialogue.02": {
-   "ko": "다음엔… 신선한 걸로…",
-   "ja": "次は…新鮮なのを…",
-   "en": "Next time… fresh stuff…"
+  "comic.50.p0.subtitle.01": {
+   "ko": "마지막 한 마리",
+   "ja": "あと1体",
+   "en": "One Last Zombie"
   }
  }
 };

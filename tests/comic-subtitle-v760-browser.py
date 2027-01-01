@@ -1,5 +1,5 @@
 """All authored comic layers, all locales/sizes, plus actual visible artwork.
-Proof captures every page and all 22 localizable SFX windows.
+Proof captures every page and all 20 localizable SFX windows.
 """
 import os,functools,http.server,threading,json,io
 from pathlib import Path
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
  target=next(x for x in report if x['stage']=='9' and x['w']==450 and x['lang']=='ko' and x['kind']=='sub')
  print('cases',len(report),'failures',failures[:10],'smallest',[(x['id'],x['lang'],round(x['fs'],1)) for x in small],'stage9',target,flush=True)
  (out/'report.json').write_text(json.dumps(report,indent=2))
- assert len(report)==1890 and not failures
+ assert len(report)==1836 and not failures
  unsafe=[x for x in report if x['kind']=='speech' and (x['safeInset'] is None or x['safeInset']<.5)]
  assert not unsafe,unsafe[:15]
  tilted=[x for x in report if x['stage']=='8' and x['kind']=='speech']
@@ -55,10 +55,10 @@ with sync_playwright() as pw:
    for fx in info['fx']:
     im=shot.crop((max(0,int(fx['left'])-12),max(0,int(fx['top'])-12),min(shot.width,int(fx['right'])+12),min(shot.height,int(fx['bottom'])+12)))
     im=im.resize((im.width*2,im.height*2));im.thumbnail((232,126));fxsheet.paste(im,(fxn%4*240+(240-im.width)//2,fxn//4*150));fd.text((fxn%4*240+6,fxn//4*150+128),fx['id'],fill='white');fxn+=1
-   if stage in (8,9):crop.save(out/f'stage-{stage:02}-{lang}-mounted.png')
+   if stage in (8,9,49,50):crop.save(out/f'stage-{stage:02}-{lang}-mounted.png')
   sheet.save(out/f'all-pages-{lang}.jpg',quality=88);fxsheet.save(out/f'all-sfx-{lang}.jpg',quality=94)
   print('PASS actual art',lang,'50 pages',fxn,'SFX',flush=True)
-  assert fxn==22
+  assert fxn==20
  p.close()
  # Real live entry, not simply isolated mount. Verify requested stage08 every locale.
  for lang in ('ko','en','ja'):
@@ -71,5 +71,15 @@ with sync_playwright() as pw:
   assert p.locator('.zz-comic-clean-patch:not([hidden])').count()==1
   assert p.locator('.zz-comic-letter.fx').inner_text().strip()=={'ko':'파직!','en':'ZAP!','ja':'バチッ！'}[lang]
   p.screenshot(path=str(out/f'stage8-actual-{lang}.png'))
+  for stage in (49,50):
+   p.goto(BASE+'/?lang='+lang,wait_until='load',timeout=120000)
+   p.wait_for_function("typeof showCampaignComic==='function'&&window.ZZComicLayer&&window.ZZScreenFX?.phase()==='idle'",timeout=30000)
+   p.evaluate("stage=>{runMode='campaign';wave=stage;mode='playing';showCampaignComic();}",stage)
+   p.wait_for_function("mode==='stageComic'&&document.querySelector('.zz-comic-sheet')?.style.opacity==='1'&&ZZScreenFX.phase()==='idle'",timeout=45000)
+   assert p.locator('.zz-comic-mask:not([hidden])').count()==0
+   assert p.locator('.zz-comic-letter').count()==4
+   assert p.locator('.zz-comic-sheet>img').get_attribute('src')==f'assets/stages/comics/stage-{stage}.jpg?v=785'
+   assert p.locator('.zz-comic-sheet>img').evaluate('img=>img.naturalWidth===866&&img.naturalHeight===1536')
+   p.screenshot(path=str(out/f'stage{stage}-actual-{lang}.png'))
   ctx.close()
  b.close()

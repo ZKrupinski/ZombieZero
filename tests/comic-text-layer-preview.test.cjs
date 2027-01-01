@@ -18,5 +18,6 @@ for(const [stage,p] of Object.entries(layout)){
  }
  assert.equal(known.size,Object.keys(copy[stage]).length);
 }
-assert.equal(rows,210);assert.equal(fx,22);
-console.log('PASS separated comic geometry and three-language copy: 210 layers across stages 1–50');
+assert.equal(rows,204);assert.equal(fx,20);
+for(const stage of [49,50]){const page=layout[stage];assert(page.blankArt);assert(page.art===`assets/stages/comics/stage-${stage}.jpg?v=785`);assert.deepEqual(Array.from(page.regions,r=>r.kind),["speech","speech","speech","sub"]);assert(page.regions.every(r=>!r.fxClean));}
+console.log('PASS separated comic geometry and three-language copy: 204 layers across stages 1–50');
