@@ -208,6 +208,9 @@ function updateLabels(){
  function closeSoccer(undoEntry){
   const active=soccerHost;if(!active||active.closing)return;active.closing=true;
   const commit=()=>{if(soccerHost!==active)return;
+   // Fullscreen may place the Soccer host outside the body's stacking
+   // context. Return the one CRT sheet before destroying that host.
+   const crt=active.host.querySelector?.('#zz-crt-screen');if(crt?.parentElement===active.host)document.body.prepend(crt);
    soccerHost=null;active.host.remove();main.inert=active.wasInert;
    void active.audio?.close().catch(()=>{});window.ZZSyncAudioWindow?.();
    if(undoEntry&&active.history&&window.history.state?.zzSoccer)window.history.back();
@@ -215,9 +218,14 @@ function updateLabels(){
   };
   if(window.ZZScreenFX)void window.ZZScreenFX.swap(commit,'return');else commit();
  }
+ function moveCRTIntoSoccer(host){
+  // Fullscreen may attach host outside body. Keep the single sheet on
+  // the outgoing scene until the atomic host reveal, then move it once.
+  const crt=button('zz-crt-screen');if(crt?.parentElement&&crt.parentElement!==host)host.appendChild(crt);
+ }
  function revealSoccerHost(active){
   const show=()=>{if(soccerHost!==active||active.closing||active.shown)return;
-   active.shown=true;active.coverVisibleAt=Date.now();active.host.style.visibility='visible';
+   active.shown=true;active.coverVisibleAt=Date.now();moveCRTIntoSoccer(active.host);active.host.style.visibility='visible';
    void window.ZZScreenFX?.reveal?.();
   };
   if(active.wipe)void active.wipe.then(show);else show();
@@ -242,6 +250,9 @@ function updateLabels(){
   if(soundEnabled)try{audio=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}
   soccerHost={host,frame,audio,loading,wasInert:main.inert,history:false,wipe,shown:false};main.inert=true;
   try{window.history.pushState({...window.history.state,zzSoccer:true},'');soccerHost.history=true;}catch{}
+  // During an asynchronous wipe, keep CRT on the outgoing lobby until
+  // revealSoccerHost's synchronous show. The no-wipe path is immediate.
+  if(!wipe)moveCRTIntoSoccer(host);
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(host);
   const active=soccerHost;
   if(loading){

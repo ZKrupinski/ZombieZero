@@ -1,0 +1,78 @@
+/* v780: a quiet CRT phosphor-glass finish, not a second renderer.
+   One static composited sheet: pastel toe/shoulder color mix, narrow
+   horizontal scanlines, stationary fine grain, and soft edge falloff.
+   No backdrop-filter, shader, animation, distortion or frame-loop work. */
+:root {
+ --zz-crt-vignette: radial-gradient(ellipse farthest-corner at 50% 49%,transparent 42%,rgba(20,19,35,.018) 58%,rgba(14,16,31,.065) 78%,rgba(11,12,24,.155) 100%);
+ --zz-crt-lines: repeating-linear-gradient(to bottom,rgba(16,19,31,.073) 0px,rgba(16,19,31,.073) 1px,transparent 1px,transparent 3px);
+ --zz-crt-grain: url("data:image/png;base64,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");
+ /* The small neutral warm-lilac mix lifts blacks and softens highlights
+    equally, without a white wash or loss of any sprite detail. */
+ --zz-crt-color: linear-gradient(rgba(169,158,174,.065),rgba(169,158,174,.065));
+}
+#zz-crt-screen,dialog::after {
+ pointer-events:none!important;
+ user-select:none;-webkit-user-select:none;
+ z-index:2147483647;
+ background-image:var(--zz-crt-vignette),var(--zz-crt-lines),var(--zz-crt-grain),var(--zz-crt-color);
+ background-position:center,0 0,0 0,center;
+ background-size:100% 100%,auto,64px 64px,100% 100%;
+ background-repeat:no-repeat,repeat,repeat,no-repeat;
+ contain:paint;
+}
+#zz-crt-screen {
+ position:fixed;display:block;inset:0;
+ transform:translateZ(0);
+ /* Screen-space texture doesn't slide with the two scene snapshots. */
+ view-transition-name:zz-crt-screen;
+}
+/* Title and initial launch cover are full-screen. Every other top-level
+   route (including the outer Soccer loader) shares fit()'s exact board. */
+html:is(.portrait-play,.landscape-game):not(.zz-scene-title):not(.zz-scene-loading):not(.zz-launching) #zz-crt-screen {
+ inset:auto;left:var(--board-offset-x,0px);top:var(--board-offset-y,0px);
+ width:var(--board-width,100vw);height:var(--board-height,100dvh);
+}
+/* Standalone Soccer has the same exact 450:710 game surface. The embedded
+   game is covered once by the parent's sheet—even its own top-layer modals. */
+html.zz-crt-soccer #zz-crt-screen {
+ inset:0;margin:auto;width:min(100%,calc(var(--soc-vh,100dvh) * 450 / 710));
+ height:min(var(--soc-vh,100dvh),calc(100vw * 710 / 450));
+}
+html.zz-crt-embedded #zz-crt-screen,html.zz-crt-off #zz-crt-screen {
+ display:none!important;view-transition-name:none;
+}
+/* Native showModal() is above normal document z-order. Its own static
+   sheet covers the visible content, not the document's already-graded
+   backdrop. Match its scrollport rather than moving with scrolled content. */
+dialog::after {
+ content:"";display:block;position:absolute;inset:0;
+ border-radius:inherit;
+ transform:translate3d(var(--zz-crt-scroll-x,0px),var(--zz-crt-scroll-y,0px),0);
+}
+/* Crane's native dialog spans the viewport; grade the actual cabinet
+   board only, not the transparent sides or dimmed backdrop. */
+html:not(.zz-crt-off) #radio-dialog[open]#radio-dialog::after {
+ content:""!important;display:block!important;position:absolute;
+ inset:auto;left:var(--board-offset-x,0px);top:var(--board-offset-y,0px);
+ width:var(--board-width,100%);height:var(--board-height,100%);border-radius:0;
+}
+html.zz-crt-embedded dialog::after,html.zz-crt-off dialog::after,
+html.zz-crt-off #radio-dialog[open]#radio-dialog::after {
+ content:none!important;display:none!important;
+}
+/* During a native snapshot the separately captured master sheet covers both
+   complete scenes. Do not also bake a modal-local sheet into that snapshot. */
+html[data-zz-transition]:has(#zz-screen-wipe[data-engine="native"]:not([hidden])) dialog::after {visibility:hidden!important}
+/* Wipe keeps its hit shield. In a native transition, the separately
+   captured glass stays over both scenes with no doubled/shifted scanlines. */
+#zz-screen-wipe {z-index:2147483646!important}
+::view-transition-group(zz-crt-screen){z-index:10;animation:none!important;overflow:hidden}
+::view-transition-image-pair(zz-crt-screen){isolation:isolate}
+::view-transition-old(zz-crt-screen){animation:none!important;opacity:0!important}
+::view-transition-new(zz-crt-screen){animation:none!important;opacity:1!important;mix-blend-mode:normal}
+/* No flicker in reduced motion; keep a system-enforced contrast mode clear. */
+@media(forced-colors:active){
+ #zz-crt-screen,dialog::after,html:not(.zz-crt-off) #radio-dialog[open]#radio-dialog::after {
+  content:none!important;display:none!important;view-transition-name:none!important;
+ }
+}
