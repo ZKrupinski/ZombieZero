@@ -21,6 +21,11 @@
   'comic.01.04':{scale:1.12,tilt:-2,breakBefore:{ja:'掃除'},ko:'청소',ja:'掃除',en:'Cleanup'}
  };
  // A few original balloons have room above their tail that the first pass left unused.
+ const englishBreaks={
+  'comic.03.01':'moved',
+  'comic.05.01':'Huh?',
+  'comic.07.p2.dialogue.01':'dodged'
+ };
  const japaneseBreaks={
   'comic.06.p3.dialogue.01':'飛ばす',
   'comic.07.p1.dialogue.01':'え？',
@@ -119,7 +124,7 @@
     inner.style.setProperty('--tilt',(balloon?balloon.angle:style?.tilt??rotation)+'deg');
     const effective=dict[id][language]?.trim()?language:fallback;
     let copy=dict[id][effective];
-    const cue=style?.breakBefore?.[effective]||(effective==='ja'?japaneseBreaks[id]:null), split=cue?copy.indexOf(cue):-1;
+    const cue=style?.breakBefore?.[effective]||(effective==='ja'?japaneseBreaks[id]:effective==='en'?englishBreaks[id]:null), split=cue?copy.indexOf(cue):-1;
     if(split>0)copy=copy.slice(0,split).trimEnd()+'\n'+copy.slice(split);
     const accent=style?.[effective], mark=accent?copy.indexOf(accent):-1;
     if(mark>=0){

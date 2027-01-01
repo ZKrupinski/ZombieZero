@@ -48,7 +48,7 @@ window.ZZComicCopy={
   "comic.03.01": {
    "ko": "쓰레기봉투가… 움직인다?!",
    "ja": "ゴミ袋が…動いた！？",
-   "en": "Did that trash bag just… move?!"
+   "en": "That bag moved?!"
   },
   "comic.03.02": {
    "ko": "잠깐… 저건 너무 크잖아?!",
@@ -97,7 +97,7 @@ window.ZZComicCopy={
   "comic.05.01": {
    "ko": "분리수거 끝… 어?!",
    "ja": "分別完了…えっ！？",
-   "en": "Recycling sorted… Huh?!"
+   "en": "Recycling done… Huh?!"
   },
   "comic.05.02": {
    "ko": "봉투가 공을 튕겨?!",
@@ -139,7 +139,7 @@ window.ZZComicCopy={
   "comic.06.p3.dialogue.01": {
    "ko": "둘 다 날려!",
    "ja": "まとめて飛ばす！",
-   "en": "Both of you, out!"
+   "en": "Both out!"
   },
   "comic.06.p0.subtitle.01": {
    "ko": "쓰레기통의 반격",
@@ -156,7 +156,7 @@ window.ZZComicCopy={
   "comic.07.p2.dialogue.01": {
    "ko": "생수병이 공을 피해?!",
    "ja": "ペットボトルがボールをよけた！？",
-   "en": "Did that bottle just dodge the ball?!"
+   "en": "The bottle dodged?!"
   },
   "comic.07.p3.dialogue.01": {
    "ko": "그럼 꺾어서!",
@@ -871,8 +871,8 @@ window.ZZComicCopy={
   },
   "comic.40.p3.dialogue.01": {
    "ko": "교대 언제 와요?",
-   "ja": "交代、いつ来るの？",
-   "en": "Where's my relief?"
+   "ja": "交代まだ？",
+   "en": "Relief yet?"
   },
   "comic.40.p0.subtitle.01": {
    "ko": "기념 경품",
@@ -1067,7 +1067,7 @@ window.ZZComicCopy={
   },
   "comic.48.p4.dialogue.01": {
    "ko": "…결국 다 썼네.",
-   "ja": "…結局、全部使ったね。",
+   "ja": "全部使ったね。",
    "en": "…We used it all."
   },
   "comic.48.p4.dialogue.02": {
