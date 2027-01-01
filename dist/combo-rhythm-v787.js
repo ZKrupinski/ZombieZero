@@ -320,5 +320,5 @@
   FRAME.sparks=sparkStamps;finish(g);
  }
  function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
- window.ZZComboRhythm=Object.freeze({prewarm,schedule,resetBeat,beginFrame,floor,ground,ball,pickup,foreground,surface,snapshot});
+ window.ZZComboRhythm=Object.freeze({prewarm,schedule,resetBeat,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
 })();

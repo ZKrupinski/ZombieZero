@@ -375,6 +375,9 @@ function drawHardGroundShadow(cx,foot,width,depth=6,cast=true,alpha=.30){
  g.restore();
 }
 function drawWorldGroundShadows(){
+ // Rhythm reflections share the original ground pass and remain behind planted shadows.
+ const rhythm=typeof window!=='undefined'?window.ZZComboRhythm:null;
+ if(rhythm?.isActive()){rhythm.floor(g,W,H);rhythm.ground(g,foes,citizens,car,heroCarShadowFoot(),heroCombinedArtScale(),citizenArtScale(),knockVisualPosition);}
  // Large trash-bag boss: approved 256px sprite has transparent space below
  // its visible feet. Only its cast-shadow foot pivot gets an upward trim.
  // Keep sprite positions, collider, ground contact and all other mobs intact.
@@ -946,7 +949,7 @@ function pickMusic(boss){
 }
 function beginMusic(boss,when){
  musicTrack=pickMusic(boss);musicBoss=boss;musicTheme=musicTrack.name;beat=0;nextBeat=when;
- window.ZZComboRhythm?.resetBeat();
+ if(typeof window!=='undefined')window.ZZComboRhythm?.resetBeat();
  musicTempo=boss?172:146+((Math.max(1,wave)-1)%3)*4;
  $('track').textContent='♫ '+musicTheme;
 }
@@ -1011,7 +1014,7 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
   if(beat>=(musicTrack.bars||16)*16)beginMusic(boss,nextBeat);
   const theme=musicTrack,step=60/musicTempo/4,i=beat%64,bar=Math.floor(i/16),sub=i%16;
   // The visual engine receives the actual scheduled sixteenth-note timestamp.
-  window.ZZComboRhythm?.schedule(nextBeat,beat,step);
+  if(typeof window!=='undefined')window.ZZComboRhythm?.schedule(nextBeat,beat,step);
   const phrase=Math.floor(beat/64)%4,section=Math.floor(beat/128)%4,modern=!!theme.hook;
   const progression=modern&&(section===1||section===2)?theme.answer:theme.chords;
   const chord=progression[bar],root=theme.root+chord,delay=Math.max(0,nextBeat-audio.currentTime);
@@ -6650,7 +6653,7 @@ function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility
   if(!rhythm.beginFrame(v))rhythm=null;
  }
  sharedParticleGlow=useSharedParticleGlow();
- if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();rhythm?.floor(g,W,H);rhythm?.ground(g,foes,citizens,car,heroCarShadowFoot(),heroCombinedArtScale(),citizenArtScale(),knockVisualPosition);drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
+ if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
  const buildingStructures=mode==='building'||mode==='paused'&&resumeMode==='building';
  const structureGlow=fxEnabled?paint=>{paint(g);captureBloom(()=>paint(g))}:null;
  const depthSorted=structureMode&&!buildingStructures&&typeof fortress?.drawDepth==='function';
@@ -6697,8 +6700,8 @@ drawKillCombo();drawBarrelBlasts();rhythm?.surface(g,W,H);
   }
   // Capture only the single continuous ribbon, not all fire ornaments.
   if(elementalTrail&&trailPath.length>=2)captureBloom(()=>drawElementalTrailBody(b,r,trailPath,has('fire'),has('pierce'),.46));
-  if(elementalTrail)drawSimpleSkillTrailAccent(b,r,trailPath);
   rhythm?.ball(g,b.x,b.y-(b.held?heldBallLift(b,clock,typeof miniBallScale==='function'?miniBallScale():1):0),r,!!elementalTrail);
+  if(elementalTrail)drawSimpleSkillTrailAccent(b,r,trailPath);
   drawHeroBallSprite(b,r,palette.main);
  }
  drawBallVanish();
