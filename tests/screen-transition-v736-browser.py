@@ -8,16 +8,16 @@ BASE="http://127.0.0.1:4173"
 FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"mechanic":False,"tickets":10,"badges":0,"best":{"campaign":3,"mini":3,"fortress":3,"endless":3},"levels":{"grip":0,"wide":0,"cushion":0},"loads":[{"0":"grip"}],"xp":[12],"craneStarterGrant":10,"craneCredits":0,"craneReserved":False}}
 def idle(p):p.wait_for_function("window.ZZScreenFX?.phase()==='idle'&&document.getElementById('zz-screen-wipe')?.hidden",timeout=20000)
 def watch(p,hold=False):
-    # Real compositor animations; only screenshot routes sample the actual
-    # CSSAnimation at 40 percent, then release it. Other routes are timed.
+    # Sample the actual unmodified frame-paced iris; never seek or pause it.
     p.evaluate("""hold=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];window.__wipeCaptured=false;window.__wipeHold=hold;window.__wipePair=[];const el=document.getElementById('zz-screen-wipe');
       const release=()=>{for(const a of window.__wipePair)a.play();window.__wipePair=[];};window.__wipeRelease=release;
       const rect=target=>{const r=target?.getBoundingClientRect();return r?{left:r.left,top:r.top,width:r.width,height:r.height}:null;};
       const sample=()=>{
         if(!['covering','revealing'].includes(el.dataset.phase)||el.hidden)return;
         const pair=document.getAnimations().filter(a=>/^zz-(mosaic-|block-)/.test(a.animationName||''));
-        if(hold&&!window.__wipeCaptured&&pair.length>=1){for(const a of pair){a.pause();a.currentTime=Number(a.effect.getTiming().duration)*.40;}window.__wipePair=pair;window.__wipeCaptured=true;setTimeout(release,180);}
         const st=getComputedStyle(el),art=getComputedStyle(el.querySelector('#zz-screen-wipe-art'));
+        const radius=parseFloat(art.clipPath.slice(7)),maximum=parseFloat(art.getPropertyValue('--zz-iris-radius'));
+        if(hold&&!window.__wipeCaptured&&pair.length>=1&&radius>.28*maximum&&radius<.75*maximum)window.__wipeCaptured=true;
         const gameState=typeof window.__qaMatchClock==='function'?window.__qaMatchClock():typeof mode==='string'&&typeof clock==='number'?{mode,clock,lives:typeof lives==='number'?lives:null}:null;
         const board=document.querySelector('#field')?.closest('.board')||document.getElementById('game');
         const animations=pair.map(a=>({name:a.animationName,progress:a.effect?.getComputedTiming()?.progress,duration:a.effect?.getTiming()?.duration}));

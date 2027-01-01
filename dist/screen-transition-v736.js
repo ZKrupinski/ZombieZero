@@ -78,15 +78,28 @@
   if(root?.dataset){delete root.dataset.zzTransition;delete root.dataset.zzFrameScope;}
   mark('idle');active=null;s.done.resolve();
  }
- // A CSSAnimation completion is the primary gate. A short guard handles
- // invisible documents and old WebViews without a never-resolving promise.
+ // Drive just the single compositor iris from painted frames. A long
+ // render/decode stall must not consume most of the visible animation:
+ // cap advancement at 70 ms per painted frame. No screen copies or
+ // per-cell DOM work; background/reduced-motion routes remain instant.
  function animate(s,name,ms,finish){
   const running=art.getAnimations?.().find(a=>a.animationName===name);
-  let settled=false;
-  const complete=()=>{if(settled)return;settled=true;clearTimeout(timer);if(valid(s))finish(s)};
-  // A real CSS animation owns its duration; never truncate it if paint stalls.
-  const timer=setTimeout(complete,running?ms+3000:ms+100);
-  if(running)running.finished.then(complete,complete);
+  let settled=false,raf=0;
+  const complete=()=>{if(settled)return;settled=true;clearTimeout(timer);if(raf&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);if(valid(s))finish(s)};
+  const canDrive=running&&typeof requestAnimationFrame==='function';
+  const timer=setTimeout(complete,canDrive?Math.max(8000,ms*6):ms+100);
+  if(canDrive){
+   running.pause();running.currentTime=0;
+   let last=null,elapsed=0;
+   const step=now=>{
+    if(settled||!valid(s))return;
+    if(document.hidden){complete();return;}
+    if(last!==null)elapsed=Math.min(ms,elapsed+Math.min(70,Math.max(0,now-last)));
+    last=now;running.currentTime=elapsed;
+    if(elapsed>=ms)complete();else raf=requestAnimationFrame(step);
+   };
+   raf=requestAnimationFrame(step);
+  }else if(running)running.finished.then(complete,complete);
   else if(!art.getAnimations){clearTimeout(timer);setTimeout(complete,ms);}
  }
  function cover(instant=false,style='dissolve'){
