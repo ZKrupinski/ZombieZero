@@ -38,9 +38,10 @@
    // When a translation has not been delivered, keep the separately rendered Korean source.
    const fallback='ko';
    const mf=document.createDocumentFragment(),lf=document.createDocumentFragment(),samples={};
-   for(const {id,kind,box,textBox=box,clip,font,maskArt,paint,rotation=0} of rows){
+   for(const {id,kind,box,textBox=box,clip,font,maskArt,paint,rotation=0,fxStyle} of rows){
     const mask=document.createElement('div'),letter=document.createElement('div'),inner=document.createElement('span');
     mask.className='zz-comic-mask '+kind;letter.className='zz-comic-letter '+kind;
+    if(kind==='fx'&&fxStyle){mask.dataset.fx=fxStyle;letter.dataset.fx=fxStyle;}
     const writingArea=roomyBoxes[id]||textBox;
     if(writingArea[2]/page.width<.205)letter.classList.add('tight');
     for(const [el,[x,y,w,h]] of [[mask,box],[letter,writingArea]]){
@@ -55,7 +56,8 @@
     }
     const style=opening[id];
     // Subtitles are display lettering, not dialogue. Fit against their own authored box.
-    const target=kind==='sub'?writingArea[3]/page.width*100*.88:kind==='speech'?Math.max(font*1.35,4.8):font*1.08;
+    const height=writingArea[3]/page.width*100;
+    const target=kind==='sub'?height*.94:kind==='speech'?Math.max(font*1.5,Math.min(8.4,height*.68)):Math.max(font*1.75,Math.min(13.5,height*.83));
     letter.style.fontSize=target*(style?.scale??1)+'cqw';
     inner.style.setProperty('--tilt',(style?.tilt??rotation)+'deg');
     const effective=dict[id][language]?.trim()?language:fallback;
@@ -92,49 +94,41 @@
     fit();
    });
   };
+  // Fit the optically centered ink, rather than a tiny fixed font. Test
+  // both one-line and balanced multi-line composition for all three languages.
+  // Fonts are already decoded before sizing. Measure rotated/skewed ink too.
   function fit(){
    for(const letter of letters.children){
     const inner=letter.firstElementChild;inner.style.fontSize='';
     const target=parseFloat(getComputedStyle(letter).fontSize);
     if(!target||!letter.clientHeight)continue;
+    const kind=letter.classList.contains('fx')?'fx':letter.classList.contains('sub')?'sub':'speech';
     const fits=()=>{
      const box=letter.getBoundingClientRect(),ink=inner.getBoundingClientRect();
-     return ink.top>=box.top+.5&&ink.bottom<=box.bottom-.5
-      &&ink.left>=box.left+.5&&ink.right<=box.right-.5
-      &&inner.scrollWidth<=inner.clientWidth+1;
+     const px=parseFloat(getComputedStyle(inner).fontSize)||1,pad=Math.max(.5,px*(kind==='fx'?.055:.025));
+     return ink.top>=box.top+pad&&ink.bottom<=box.bottom-pad
+      &&ink.left>=box.left+pad&&ink.right<=box.right-pad
+      &&inner.scrollWidth<=inner.clientWidth+1&&inner.scrollHeight<=inner.clientHeight+1;
     };
-    if(letter.classList.contains('sub')){
-     // Prefer a strong single line; long localizations may use two balanced lines
-     // when that materially improves the size. Both preserve the authored plate.
-     const layout=(whiteSpace)=>{
-      inner.style.whiteSpace=whiteSpace;
-      // Measure the full unwrapped line, not a flex-shrunken text box.
-      inner.style.width=whiteSpace==='nowrap'?'max-content':'';
-      inner.style.maxWidth=whiteSpace==='nowrap'?'none':'';
-     };
-     const fill=(whiteSpace)=>{
-      layout(whiteSpace);
-      let lo=1,hi=target;
-      for(let step=0;step<10;step++){
-       const px=(lo+hi)/2;inner.style.fontSize=px+'px';
-       if(fits()&&inner.getBoundingClientRect().width<=letter.clientWidth*.94)lo=px;else hi=px;
-      }
-      return lo;
-     };
-     const single=fill('nowrap'), balanced=fill('normal');
-     const wrap=balanced>single*1.22;
-     layout(wrap?'normal':'nowrap');
-     inner.style.fontSize=(wrap?balanced:single)+'px';
-     continue;
-    }
-    if(fits())continue;
-    let low=Math.min(6,target),high=target;
-    // Keep the largest legible size that fits the authored safe area.
-    for(let step=0;step<8;step++){
-     const px=(low+high)/2;inner.style.fontSize=px+'px';
-     if(fits())low=px;else high=px;
-    }
-    inner.style.fontSize=low+'px';
+    const layout=nowrap=>{
+     inner.style.whiteSpace=nowrap?'nowrap':'pre-line';
+     inner.style.width=nowrap?'max-content':'';
+     inner.style.maxWidth=nowrap?'none':'94%';
+    };
+    const fill=nowrap=>{
+     layout(nowrap);
+     let low=1,high=target;
+     for(let step=0;step<10;step++){
+      const px=(low+high)/2;inner.style.fontSize=px+'px';
+      if(fits())low=px;else high=px;
+     }
+     return low;
+    };
+    const explicit=inner.textContent.includes('\n');
+    const single=explicit?0:fill(true),balanced=fill(false);
+    const wrap=explicit||balanced>single*(kind==='fx'?1.25:kind==='sub'?1.22:1.10);
+    layout(!wrap);
+    inner.style.fontSize=(wrap?balanced:single)+'px';
    }
   }
   function resize(){

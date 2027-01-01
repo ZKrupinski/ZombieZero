@@ -32,3 +32,36 @@
 .zz-comic-letter>span.zz-comic-font-fallback:lang(ko){font-family:'Noto Sans KR',sans-serif}
 .zz-comic-letter>span.zz-comic-font-fallback:lang(ja){font-family:'Hiragino Sans','Noto Sans JP',sans-serif}
 .zz-comic-letter>span.zz-comic-font-fallback:lang(en){font-family:system-ui,sans-serif}
+
+/* v784 illustrated comic lettering: clean original speech silhouettes,
+   heavier ink, and source-specific stylized effect silhouettes. */
+.zz-comic-letter>span{flex:none;max-width:94%;line-height:1.04;overflow-wrap:normal;text-wrap:balance}
+.zz-comic-letter.speech>span{-webkit-text-stroke:.026em currentColor;paint-order:stroke fill;letter-spacing:.006em}
+.zz-comic-letter.speech>span:lang(ko){--ink-slant:-3deg}
+.zz-comic-letter.speech>span:lang(ja){--ink-slant:-2deg}
+.zz-comic-letter.speech>span:lang(en){--ink-slant:0deg}
+.zz-comic-letter.tight>span{--ink-slant:0deg}
+.zz-comic-mask.fx{border-radius:0;background:#241a35}
+.zz-comic-mask.fx[data-fx="violet"]{background:linear-gradient(155deg,#342254,#1e1528 72%)}
+.zz-comic-mask.fx[data-fx="electric"]{background:linear-gradient(155deg,#263e65,#201830 70%)}
+.zz-comic-mask.fx[data-fx="teal"]{background:linear-gradient(145deg,#245465,#122d37)}
+.zz-comic-mask.fx[data-fx="amber"]{background:linear-gradient(150deg,#75503a,#312525 80%)}
+.zz-comic-mask.fx[data-fx="toxic"]{background:linear-gradient(145deg,#4c6230,#263021)}
+/* These SFX already had a beautiful illustrated balloon. Fill only the ink
+   polygon and let the original outline, burst rays and tail remain visible. */
+.zz-comic-mask.fx:is([data-fx="red"],[data-fx="black"]){background:#fffdfa}
+.zz-comic-mask.fx[data-fx="yellow"]{background:#ffed19}
+.zz-comic-letter.fx{color:#ffeb39;line-height:.95;text-shadow:none}
+.zz-comic-letter.fx>span{white-space:nowrap;max-width:94%;line-height:.98;
+ -webkit-text-stroke:.075em currentColor;paint-order:stroke fill;letter-spacing:-.018em;
+ text-shadow:-.065em -.065em #120e18,.065em -.065em #120e18,-.065em .065em #120e18,.065em .065em #120e18,0 .11em #120e18}
+.zz-comic-letter.fx>span:lang(ko),.zz-comic-letter.fx>span:lang(ja){--ink-slant:-8deg}
+.zz-comic-letter.fx>span:lang(en){--ink-slant:-6deg}
+.zz-comic-letter.fx[data-fx="toxic"]{color:#c9ff28}
+.zz-comic-letter.fx[data-fx="teal"]{color:#fff3d4}
+.zz-comic-letter.fx[data-fx="electric"]{color:#ffec42}
+.zz-comic-letter.fx:is([data-fx="red"],[data-fx="yellow"]){color:#b40e0b}
+.zz-comic-letter.fx[data-fx="black"]{color:#171216}
+.zz-comic-letter.fx:is([data-fx="red"],[data-fx="yellow"],[data-fx="black"])>span{
+ text-shadow:none;-webkit-text-stroke:.068em currentColor;--ink-slant:-8deg}
+.zz-comic-letter.sub>span{-webkit-text-stroke:.055em currentColor;line-height:.98;letter-spacing:.005em}

@@ -291,16 +291,17 @@ window.ZZComicLayout={
      65,
      51
     ],
-    "clip": null,
+    "clip": "polygon(3.1% 57.3%,14.1% 14.1%,19.2% 11.5%,26.2% 8.8%,49.7% 2.0%,84.1% 0.0%,100.0% 83.2%,100.0% 100.0%,95.6% 100.0%,67.5% 100.0%,10.6% 91.2%,7.0% 84.4%,3.2% 64.1%)",
     "font": 5,
     "fontFamily": "display",
-    "rotation": 0,
+    "rotation": -7,
     "textBox": [
-     67,
-     214,
-     65,
-     51
-    ]
+     68,
+     215,
+     63,
+     49
+    ],
+    "fxStyle": "violet"
    },
    {
     "id": "comic.04.03",
@@ -417,16 +418,17 @@ window.ZZComicLayout={
      64,
      52
     ],
-    "clip": null,
+    "clip": "polygon(1.7% 63.3%,13.9% 22.1%,17.8% 15.3%,25.0% 12.6%,49.5% 5.9%,58.6% 4.4%,82.6% 4.2%,90.8% 4.8%,98.9% 98.6%,11.6% 98.2%,6.2% 91.6%,2.0% 72.1%)",
     "font": 5,
     "fontFamily": "display",
-    "rotation": 0,
+    "rotation": -7,
     "textBox": [
-     141,
-     223,
-     64,
-     52
-    ]
+     142,
+     224,
+     62,
+     50
+    ],
+    "fxStyle": "violet"
    },
    {
     "id": "comic.05.04",
@@ -522,14 +524,15 @@ window.ZZComicLayout={
      57
     ],
     "textBox": [
-     54,
-     277,
-     69,
-     57
+     55,
+     278,
+     67,
+     55
     ],
-    "clip": null,
+    "clip": "polygon(0.0% 62.5%,9.3% 0.0%,92.3% 0.0%,100.0% 58.6%,100.0% 100.0%,0.0% 100.0%)",
     "font": 4,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "violet"
    },
    {
     "id": "comic.06.p3.dialogue.01",
@@ -705,14 +708,15 @@ window.ZZComicLayout={
      57
     ],
     "textBox": [
-     149,
-     210,
-     95,
-     57
+     150,
+     211,
+     93,
+     55
     ],
-    "clip": null,
+    "clip": "polygon(3.7% 91.1%,6.3% 54.8%,7.4% 47.0%,35.3% 22.6%,39.1% 20.1%,78.9% 5.9%,92.0% 5.0%,96.3% 5.3%,100.0% 100.0%,3.8% 96.7%)",
     "font": 4,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "electric"
    },
    {
     "id": "comic.08.p3.dialogue.01",
@@ -888,14 +892,15 @@ window.ZZComicLayout={
      84
     ],
     "textBox": [
-     309,
-     207,
-     91,
-     84
+     310,
+     208,
+     89,
+     82
     ],
-    "clip": null,
+    "clip": "polygon(0.0% 1.5%,1.5% 0.0%,89.1% 6.4%,100.0% 87.0%,100.0% 98.1%,39.2% 92.8%,10.1% 84.3%,5.9% 67.5%,0.0% 2.7%)",
     "font": 4,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "violet"
    },
    {
     "id": "comic.10.p3.dialogue.01",
@@ -1249,15 +1254,16 @@ window.ZZComicLayout={
      42
     ],
     "textBox": [
-     152,
+     150,
      199,
-     45,
+     49,
      40
     ],
-    "clip": null,
+    "clip": "polygon(2.0% 47.9%,4.1% 33.7%,12.3% 27.5%,23.1% 20.5%,42.9% 9.9%,96.1% 0.0%,100.0% 12.2%,95.8% 59.4%,93.5% 68.1%,84.8% 74.5%,12.4% 100.0%,2.4% 67.5%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "teal"
    },
    {
     "id": "comic.14.p3.dialogue.01",
@@ -1335,15 +1341,16 @@ window.ZZComicLayout={
      51
     ],
     "textBox": [
-     262,
+     260,
      190,
-     66,
+     70,
      49
     ],
-    "clip": null,
+    "clip": "polygon(2.9% 60.6%,5.6% 40.5%,17.4% 21.6%,21.9% 18.8%,47.1% 9.8%,89.2% 3.2%,93.5% 3.6%,98.1% 14.5%,98.3% 20.9%,86.9% 74.1%,80.9% 79.0%,10.1% 100.0%,3.1% 67.2%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "violet"
    },
    {
     "id": "comic.15.p3.dialogue.01",
@@ -1858,14 +1865,15 @@ window.ZZComicLayout={
     ],
     "textBox": [
      27,
-     200,
-     74,
-     42
+     204,
+     54,
+     32
     ],
-    "clip": null,
+    "clip": "polygon(2% 22%,57% 0%,65% 3%,65% 58%,56% 81%,9% 87%,2% 80%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": 0,
+    "fxStyle": "red"
    },
    {
     "id": "comic.22.p3.dialogue.01",
@@ -2135,15 +2143,16 @@ window.ZZComicLayout={
      57
     ],
     "textBox": [
-     16,
-     215,
-     77,
-     55
+     21,
+     219,
+     68,
+     47
     ],
-    "clip": null,
+    "clip": "polygon(7% 20%,92% 0%,100% 0%,97% 65%,76% 100%,0% 100%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": 0,
+    "fxStyle": "red"
    },
    {
     "id": "comic.25.p3.dialogue.01",
@@ -2241,15 +2250,16 @@ window.ZZComicLayout={
      57
     ],
     "textBox": [
-     213,
+     211,
      366,
-     110,
+     114,
      55
     ],
-    "clip": null,
+    "clip": "polygon(0.0% 0.0%,45.3% 0.0%,91.9% 0.6%,95.5% 10.0%,90.5% 56.8%,56.8% 100.0%,38.4% 100.0%,0.6% 100.0%,0.0% 90.9%,0.0% 51.2%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "amber"
    },
    {
     "id": "comic.26.p0.subtitle.01",
@@ -2307,15 +2317,16 @@ window.ZZComicLayout={
      38
     ],
     "textBox": [
-     157,
-     174,
-     37,
-     36
+     156,
+     176,
+     38,
+     30
     ],
-    "clip": null,
+    "clip": "polygon(0% 23%,86% 4%,96% 12%,85% 67%,62% 97%,0% 87%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": 0,
+    "fxStyle": "red"
    },
    {
     "id": "comic.27.p3.dialogue.01",
@@ -2393,15 +2404,16 @@ window.ZZComicLayout={
      52
     ],
     "textBox": [
-     274,
-     175,
-     62,
-     26
+     278,
+     173,
+     64,
+     38
     ],
-    "clip": "polygon(85.71% 71.15%,16.88% 98.08%,3.90% 73.08%,0.00% 65.38%,0.00% 17.31%,1.30% 11.54%,3.90% 9.62%,71.43% 0.00%,83.12% 3.85%,97.40% 21.15%,98.70% 23.08%,98.70% 26.92%,96.10% 36.54%,88.31% 63.46%)",
+    "clip": "polygon(9% 22%,89% 8%,92% 14%,89% 69%,15% 88%,7% 77%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": 0,
+    "fxStyle": "red"
    },
    {
     "id": "comic.28.p3.dialogue.01",
@@ -2605,15 +2617,16 @@ window.ZZComicLayout={
      36
     ],
     "textBox": [
-     280,
+     278,
      434,
-     38,
+     42,
      34
     ],
-    "clip": null,
+    "clip": "polygon(0.0% 74.3%,7.2% 27.4%,50.9% 0.0%,93.3% 0.0%,100.0% 0.0%,100.0% 22.1%,75.5% 67.7%,0.0% 99.2%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "amber"
    },
    {
     "id": "comic.30.p0.subtitle.01",
@@ -2863,15 +2876,16 @@ window.ZZComicLayout={
      45
     ],
     "textBox": [
-     163,
-     220,
-     31,
-     19
+     159,
+     217,
+     37,
+     29
     ],
-    "clip": "polygon(0.00% 97.78%,0.00% 55.56%,3.92% 37.78%,5.88% 33.33%,15.69% 20.00%,21.57% 13.33%,64.71% 0.00%,66.67% 0.00%,84.31% 6.67%,90.20% 13.33%,98.04% 24.44%,98.04% 28.89%,90.20% 55.56%,80.39% 66.67%,74.51% 71.11%)",
+    "clip": "polygon(4% 41%,70% 5%,89% 18%,88% 69%,9% 80%,3% 63%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": 0,
+    "fxStyle": "black"
    },
    {
     "id": "comic.33.p3.dialogue.01",
@@ -3147,15 +3161,16 @@ window.ZZComicLayout={
      44
     ],
     "textBox": [
-     30,
-     207,
-     32,
-     28
+     27,
+     209,
+     42,
+     31
     ],
-    "clip": "polygon(0.00% 72.73%,5.00% 43.18%,21.67% 2.27%,23.33% 0.00%,30.00% 0.00%,81.67% 2.27%,96.67% 13.64%,98.33% 38.64%,98.33% 40.91%,76.67% 79.55%,35.00% 97.73%,25.00% 95.45%,6.67% 90.91%)",
+    "clip": "polygon(17% 37%,78% 13%,86% 22%,82% 75%,14% 88%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": 0,
+    "fxStyle": "black"
    },
    {
     "id": "comic.37.p3.dialogue.01",
@@ -3299,15 +3314,16 @@ window.ZZComicLayout={
      38
     ],
     "textBox": [
-     291,
+     289,
      216,
-     49,
+     53,
      36
     ],
-    "clip": null,
+    "clip": "polygon(3.7% 54.0%,7.5% 31.8%,11.4% 25.2%,27.5% 16.4%,41.6% 10.9%,88.2% 13.3%,92.3% 22.8%,86.9% 63.8%,82.0% 85.7%,11.1% 96.7%,3.8% 60.2%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "teal"
    },
    {
     "id": "comic.39.p3.dialogue.01",
@@ -3583,15 +3599,16 @@ window.ZZComicLayout={
      58
     ],
     "textBox": [
-     233,
+     231,
      203,
-     96,
+     100,
      56
     ],
-    "clip": null,
+    "clip": "polygon(0.0% 0.0%,78.1% 0.0%,88.5% 1.3%,91.1% 27.6%,84.0% 70.1%,36.6% 100.0%,29.1% 100.0%,8.2% 80.4%,0.0% 17.1%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "amber"
    },
    {
     "id": "comic.43.p3.dialogue.01",
@@ -3669,15 +3686,16 @@ window.ZZComicLayout={
      65
     ],
     "textBox": [
-     281,
+     279,
      196,
-     50,
+     54,
      63
     ],
-    "clip": null,
+    "clip": "polygon(2.0% 69.2%,3.6% 60.1%,20.0% 14.5%,48.4% 7.7%,76.2% 3.6%,87.8% 4.0%,92.3% 43.9%,91.0% 54.6%,71.9% 91.2%,60.9% 100.0%,54.6% 100.0%,17.9% 100.0%,11.6% 97.1%,2.1% 71.0%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -3,
+    "fxStyle": "amber"
    },
    {
     "id": "comic.44.p3.dialogue.01",
@@ -3841,15 +3859,16 @@ window.ZZComicLayout={
      79
     ],
     "textBox": [
-     261,
-     215,
-     92,
-     77
+     270,
+     224,
+     74,
+     56
     ],
-    "clip": null,
+    "clip": "polygon(14% 24%,90% 8%,97% 13%,91% 67%,48% 86%,17% 86%,10% 57%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": 0,
+    "fxStyle": "yellow"
    },
    {
     "id": "comic.46.p3.dialogue.01",
@@ -3947,15 +3966,16 @@ window.ZZComicLayout={
      53
     ],
     "textBox": [
-     313,
-     193,
-     42,
-     51
+     310,
+     197,
+     39,
+     43
     ],
-    "clip": null,
+    "clip": "polygon(0% 20%,72% 10%,78% 22%,74% 67%,42% 88%,0% 79%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": 0,
+    "fxStyle": "yellow"
    },
    {
     "id": "comic.47.p3.dialogue.01",
@@ -4239,15 +4259,16 @@ window.ZZComicLayout={
      45
     ],
     "textBox": [
-     26,
+     24,
      171,
-     110,
+     114,
      43
     ],
-    "clip": null,
+    "clip": "polygon(10.3% 53.6%,11.2% 46.2%,21.7% 33.2%,36.6% 19.8%,59.0% 8.5%,72.7% 3.8%,99.8% 0.0%,100.0% 81.9%,100.0% 100.0%,56.7% 100.0%,14.1% 85.7%,11.4% 80.6%,10.4% 63.4%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -7,
+    "fxStyle": "violet"
    },
    {
     "id": "comic.49.p3.dialogue.01",
@@ -4405,15 +4426,16 @@ window.ZZComicLayout={
      50
     ],
     "textBox": [
-     139,
+     137,
      309,
-     96,
+     100,
      48
     ],
-    "clip": null,
+    "clip": "polygon(0.0% 99.7%,5.9% 26.6%,8.9% 24.3%,15.9% 19.6%,20.9% 17.0%,57.9% 2.3%,64.8% 3.2%,99.9% 15.8%,100.0% 74.3%,100.0% 100.0%,47.4% 100.0%)",
     "paint": null,
     "font": 4.7,
-    "rotation": 0
+    "rotation": -3,
+    "fxStyle": "toxic"
    },
    {
     "id": "comic.50.p3.dialogue.02",
