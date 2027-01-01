@@ -18,7 +18,7 @@
  // 40 letter ranks remain under the same continuous seven intensity envelopes.
  const peaks=[0,.19,.32,.48,.63,.77,.91,.98];
  const gates=[0,5,15,30,50,100,300,1000];
- const canvasW=768,canvasH=256,cell=64;
+ const canvasW=1536,canvasH=512,cell=64,fieldCell=128;
  let atlas=null,ready=false,failed=false,media=null,hud=null,hudBeat=null;
  let scheduledAt=NaN,scheduledIndex=0,scheduledStep=60/146/4;
  let energy=0,lastClock=NaN,lastTier=0,lastLive=false,live=false;
@@ -62,6 +62,66 @@
     const oct=()=>{a.beginPath();for(let k=0;k<8;k++){const t=(k+.5)*TAU/8,xx=Math.cos(t)*25,yy=Math.sin(t)*25;k?a.lineTo(xx,yy):a.moveTo(xx,yy)}a.closePath()};
     for(const [width,alpha] of [[12,.04],[9,.065],[6,.11],[3.5,.25],[1.65,.68]]){
      oct();a.strokeStyle=rgba(alpha);a.lineWidth=width;a.lineJoin='bevel';a.stroke();
+    }
+    a.restore();
+   }
+   // Two high-density, prepainted light-field masks per palette. Each
+   // represents dozens of volumetric motes and light streaks in ONE
+   // bitmap draw. The higher tiers stay rich even on the lowest FX budget.
+   for(let i=0;i<colors.length;i++){
+    const [r,g,b]=rgb(colors[i]),rgba=q=>'rgba('+r+','+g+','+b+','+q+')';
+    const ox=i*fieldCell;
+    const rand=k=>((k*733+97)%997)/997;
+    const glow=(x,y,s,alpha)=>{
+     const gr=a.createRadialGradient(x,y,0,x,y,s);
+     gr.addColorStop(0,rgba(alpha));gr.addColorStop(.28,rgba(alpha*.48));gr.addColorStop(1,rgba(0));
+     a.fillStyle=gr;a.fillRect(x-s,y-s,s*2,s*2);
+    };
+    const gem=(x,y,s,alpha)=>{
+     a.fillStyle=rgba(alpha*.50);a.fillRect(x-s,y-s,s*2,s*2);
+     a.fillStyle=rgba(alpha*.92);a.fillRect(x-s*.60,y-s*.60,s*1.20,s*1.20);
+     a.fillStyle='rgba(255,255,245,'+(alpha*.82)+')';a.fillRect(x-s*.55,y-s*.55,s*.73,s*.73);
+    };
+    // Nebular wave: irregular luminous arc fragments plus variable-size
+    // faceted particles, not an outline drawn on the game board.
+    a.save();a.translate(ox,256);a.beginPath();a.rect(0,0,128,128);a.clip();
+    const gr=a.createRadialGradient(64,64,16,64,64,63);
+    [[0,0],[.21,.015],[.48,.055],[.63,.13],[.78,.07],[.93,.015],[1,0]].forEach(([p,q])=>gr.addColorStop(p,rgba(q)));
+    a.fillStyle=gr;a.fillRect(0,0,128,128);
+    for(let j=0;j<13;j++){
+     const theta=rand(j+7)*TAU,rad=27+rand(j+71)*30,span=.14+rand(j+151)*.54;
+     a.strokeStyle=rgba(.10+rand(j+201)*.09);a.lineWidth=3.6+rand(j+60)*2.5;a.lineCap='round';
+     a.beginPath();a.arc(64,64,rad,theta,theta+span);a.stroke();
+     a.strokeStyle=rgba(.38+rand(j+91)*.32);a.lineWidth=.55+rand(j+173)*.65;
+     a.beginPath();a.arc(64,64,rad,theta+.04,theta+span-.02);a.stroke();
+    }
+    for(let j=0;j<76;j++){
+     const theta=rand(j+23)*TAU,rad=25+rand(j+127)*35,px=64+Math.cos(theta)*rad,py=64+Math.sin(theta)*rad;
+     const size=.35+rand(j+341)*1.1,alpha=.25+rand(j+187)*.64;
+     if(j%4===0)glow(px,py,2.4+size*1.5,alpha*.52);
+     gem(px,py,size,alpha);
+    }
+    a.restore();
+    // Aurora / comet-dust field. Curved bands of coloured light with
+    // luminous dust and intermittent reflections. Long glows move through
+    // the backdrop while the point cores remain crisp on smaller screens.
+    a.save();a.translate(ox,384);a.beginPath();a.rect(0,0,128,128);a.clip();
+    for(let j=0;j<3;j++){
+     const y=16+j*29;
+     const beam=a.createLinearGradient(0,y-24,128,y+24);
+     [[0,0],[.15,.04],[.35,.12],[.55,.22],[.77,.12],[1,0]].forEach(([p,q])=>beam.addColorStop(p,rgba(q)));
+     a.fillStyle=beam;a.beginPath();a.moveTo(-8,y+30);a.bezierCurveTo(26,y-22,80,y+32,136,y-12);
+     a.bezierCurveTo(84,y+49,30,y-2,-8,y+47);a.closePath();a.fill();
+     a.strokeStyle=rgba(.11+j*.045);a.lineWidth=2.3;
+     a.beginPath();a.moveTo(-6,y+37);a.bezierCurveTo(28,y-15,84,y+40,134,y-4);a.stroke();
+    }
+    for(let j=0;j<88;j++){
+     const px=rand(j+11)*124+2,lane=j%3,center=17+lane*30+Math.sin(px*.052+lane*.75)*13;
+     const py=center+(rand(j+129)-.5)*31;
+     if(py<4||py>124)continue;
+     const size=.28+rand(j+123)*1.0,alpha=.14+rand(j+231)*.56;
+     if(j%5===0)glow(px,py,3.6+size,alpha*.60);
+     gem(px,py,size,alpha);
     }
     a.restore();
    }
@@ -144,6 +204,13 @@
   g.globalAlpha=clamp(alpha,0,.78);g.drawImage(atlas,index*64,row*64,64,64,x-w/2,y-h/2,w,h);
   renderedStamps++;FRAME.stamps=renderedStamps;return true;
  }
+ function field(g,index,kind,x,y,w,h,alpha,angle=0){
+  if(alpha<=.008||renderedStamps>=FRAME.budget)return;
+  g.save();g.translate(x,y);if(angle)g.rotate(angle);
+  g.globalAlpha=clamp(alpha,0,.81);
+  g.drawImage(atlas,index*128,256+kind*128,128,128,-w/2,-h/2,w,h);
+  g.restore();renderedStamps++;FRAME.stamps=renderedStamps;
+ }
  function start(g){g.save();g.globalCompositeOperation='lighter';g.shadowBlur=0;g.shadowColor='transparent';}
  function finish(g){g.restore();}
  function floor(g,W,H){
@@ -175,18 +242,31 @@
      stamp(g,accent,1,0,0,W*1.08,100,a*(.11+.065*beat));g.restore();}
    }
   }
-  if(peakLayer>=5){
+  if(peakLayer>=3){
+   const flow=fract(phase/(peakLayer>=6?16:32)),dir=pattern===1?-1:1;
+   field(g,palette,1,W*.5+(flow-.5)*45,H*.5,W*1.06,H*.96,a*(.28+.23*beat),dir*(.15+.14*Math.sin(phase*TAU/64)));
+   if(peakLayer>=5)
+    field(g,accent,1,W*.5-(flow-.5)*60,H*.50,W*1.10,H*.91,a*(.22+.24*accentPulse),-dir*.28);
+  }
+  if(peakLayer>=4){
    const travel=fract(phase/8),y=H*(.13+.72*travel);
    // A pair of broad, low-alpha converging ribbons adds scale while the
    // playing field remains much darker than the emissive sprites.
    stamp(g,accent,1,W*.5,y,W*.91,75,a*.22*(.3+.7*beat));
    // A phrase opens a luminous octagonal wave on the road. Expansion and
    // fade are continuous, not a flash. One warm/cool wave per two beats.
-   const t=fract(phase/8),size=80+t*W*.95;
-   stamp(g,palette,3,W*.5,H*.51,size,size*.68,a*.63*Math.sin(Math.PI*t));
-   if(peakLayer>=6){
-    const q=fract((phase+4)/8),r=72+q*W*.94;
-    stamp(g,accent,3,W*.5,H*.54,r,r*.67,a*.52*Math.sin(Math.PI*q));
+   const period=peakLayer>=6?4:8,t=fract(phase/period),size=155+t*W*.92,rotation=(measure%8)*.30+phase*.012;
+   // Multi-fragment expanding wave. The complex bitmap has dozens of
+   // facets and fine glow trails; no single vector-shaped circle.
+   field(g,palette,0,W*.5,H*.48,size,size*.82,a*.80*Math.sin(Math.PI*t),rotation);
+   if(peakLayer>=5){
+    const q=fract((phase+period*.5)/period),r=145+q*W*.93;
+    field(g,accent,0,W*.5,H*.55,r,r*.82,a*.70*Math.sin(Math.PI*q),-rotation*.6);
+   }
+   if(peakLayer>=7){
+    const q=fract(phase/8+.33),shift=Math.sin(phase*TAU/32)*W*.14;
+    field(g,(measure&1)?accent:palette,0,W*.5+shift,H*.35,162+q*W*.62,(162+q*W*.62)*.72,a*.48*Math.sin(Math.PI*q),rotation*.8+.8);
+    stamp(g,accent,0,W*(.5+.17*Math.sin(phase*TAU/64)),H*.48,W*.9,H*.68,a*(.10+.11*beat));
    }
    // Sweeping lit planes look like environmental spotlights, not HUD
    // lines. The brightest core remains below the character and ball art.
@@ -197,13 +277,11 @@
      g.save();g.translate(W*.5,H*(.20+.62*shift));g.rotate(side*(i?-.42:.54));
      stamp(g,i?accent:palette,1,0,0,W*1.34,i?78:106,a*(.18+.20*beat));g.restore();
     }
-    if(!dense&&peakLayer>=7){
-     stamp(g,accent,0,W*(.5+.17*Math.sin(phase*TAU/64)),H*.48,W*.9,H*.68,a*(.09+.11*beat));
-    }
+
    }
    // Spatial bands of luminous little facets travel through the stage
    // on eighth/sixteenth divisions. They remain UNDER all live actors/ball.
-   const facets=perf===2?3:dense||perf===1?6:peakLayer===7?16:10;
+   const facets=perf===2?2:dense||perf===1?4:peakLayer===7?10:7;
    for(let k=0;k<facets;k++){
     const t=fract(phase/(subdivision*10)+k/facets);
     const seed=(k*37+lastTier*13)%101;
@@ -257,7 +335,7 @@
   start(g);
   // Paint behind the actual bitmap. Elemental skills keep their own hue
   // and distinct trail; the musical reflection is deliberately subdued.
-  const a=energy*(elemental?.095:.23)*(0.45+.55*beatPulse),size=r*(elemental?4.5:5.2);
+  const a=energy*(elemental?.10:.30)*(0.45+.55*beatPulse),size=r*(elemental?4.5:5.2);
   stamp(g,elemental?11:palette,0,x,y,size,size,a);
   if(peakLayer>=4&&!elemental&&perf<2)stamp(g,accent,1,x,y,size*1.18,size*.58,energy*.12*accentPulse);
   finish(g);

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const src=fs.readFileSync('dist/combo-rhythm-v787.js','utf8'),game=fs.readFileSync('dist/game.js','utf8');
 const no=()=>{},gradient={addColorStop:no};
 let creates=0,saves=0,paints=0,media={matches:false};
-const g={save(){saves++},restore(){saves--},drawImage(){paints++},fillRect:no,beginPath:no,rect:no,clip:no,moveTo:no,lineTo:no,closePath:no,fill:no,stroke:no,translate:no,rotate:no,
+const g={save(){saves++},restore(){saves--},drawImage(){paints++},fillRect:no,beginPath:no,rect:no,clip:no,moveTo:no,lineTo:no,bezierCurveTo:no,arc:no,closePath:no,fill:no,stroke:no,translate:no,rotate:no,
  createRadialGradient:()=>gradient,createLinearGradient:()=>gradient};
 const hud={attrs:{},style:{setProperty:no,removeProperty:no},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]}};
 const window={},context={window,document:{createElement(){creates++;return{getContext:()=>g}},querySelector:()=>hud},matchMedia:()=>media,Math};
