@@ -21,3 +21,22 @@ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selec
 #overlay>#mini-horde{--zz-icon-slot:-.5;--zz-icon-x:33.333333%}
 #overlay>#fortress-horde{--zz-icon-slot:.5;--zz-icon-x:66.666667%}
 #overlay>#soccer-entry{--zz-icon-slot:1.5;--zz-icon-x:100%;--zz-badge-rim:#88d888;--zz-badge-top:#2a685e;--zz-badge-bottom:#0d3838;--zz-badge-text:#f2ffe0}
+
+/* A separate illustrated badge in the upper left. The checkpoint marker
+   occupies the opposite corner and the mode nameplate remains untouched. */
+html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>[data-mode-name][data-mode-new="true"]:not(:disabled)>.zz-mode-new-badge{
+ position:absolute!important;display:block!important;inset:1% auto auto 1%!important;
+ width:58%!important;height:auto!important;aspect-ratio:124/52!important;
+ background:url("assets/ui/mode-new-v775.svg") center/contain no-repeat!important;
+ z-index:8!important;pointer-events:none!important;transform-origin:35% 45%;
+ animation:zz-new-mode-pulse 1.15s ease-in-out infinite!important;
+}
+.zz-mode-new-badge{display:none}
+@keyframes zz-new-mode-pulse{
+ 0%,100%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 2px #ffcf48)}
+ 49%{opacity:.4;transform:scale(.96);filter:drop-shadow(0 0 0 #ffcf4800)}
+ 75%{opacity:1;transform:scale(1.04);filter:drop-shadow(0 0 4px #ffdc60)}
+}
+@media(prefers-reduced-motion:reduce){
+ html:is(.portrait-play,.landscape-game,:root) .stage #overlay[data-screen="selection"]>[data-mode-name][data-mode-new="true"]:not(:disabled)>.zz-mode-new-badge{animation:none!important}
+}

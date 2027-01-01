@@ -14,7 +14,7 @@
   currentStage:['ステージ','STAGE'], progress:['{0}/50 クリア','{0}/50 CLEARED'],
   hearts:['残りライフ：{0}','Lives remaining: {0}'],
   modeUnlock:['新モード解放','NEW MODE UNLOCKED'],
-  modeAvailable:['メインメニューからプレイできます。','Available from the main menu.'],
+  modeAvailable:['OKで今のモードを続けます。','OK to continue this mode.'],
   modeRequirement:['{0}のステージ{1}をクリア','CLEAR {0} STAGE {1}'],
   guideSwarm:["小さくても大群だ。角度をつけて打ち返せ。","Tiny zombies. Big swarm. Bank your shots."],
   guideDefense:["サーブ前に装置を置け。防衛ラインを守れ。","Build before you serve. Hold the line."],
@@ -54,7 +54,7 @@
  };
  const koreanCopy={
  "modeUnlock": "새 모드 해금!",
- "modeAvailable": "메인 메뉴에서 플레이할 수 있어요.",
+ "modeAvailable": "확인하면 현재 모드가 계속됩니다.",
  "guideSwarm": "작지만 많다. 공을 비스듬히 쳐서 뚫어라.",
  "guideDefense": "서브 전에 장치를 놓고 방어선을 지켜라.",
  "guideEndless": "끝없이 몰려온다. 얼마나 버틸래?",

@@ -6,13 +6,17 @@ on:
       - 'dist/game.js'
       - 'dist/locale-preview.js'
       - 'dist/style.css'
+      - 'dist/progression.js'
+      - 'dist/mode-icons-v654.css'
+      - 'dist/assets/ui/mode-new-v775.svg'
+      - 'tests/mode-discovery-v775*'
       - 'dist/mode-loading-v724.css'
       - 'tests/mode-unlock-popup-v745-browser.py'
       - '.github/workflows/mode-unlock-popup-v745.yml'
 jobs:
   mobile:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,8 +28,11 @@ jobs:
       - run: |
           python -m http.server 4187 --directory dist >/tmp/zz-unlock-http.log 2>&1 &
           python tests/mode-unlock-popup-v745-browser.py
+          python tests/mode-discovery-v775-browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: unlock-popup-mobile-proof
-          path: /tmp/zz-unlock-popup/
+          path: |
+            /tmp/zz-unlock-popup/
+            /tmp/zz-mode-discovery-v775/
