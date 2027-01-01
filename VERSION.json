@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Subtle CRT pastel/vignette refinements, snapshot-free live mosaic scene transitions, slower visible cover and reveal, no per-frame game loop changes.",
+  "status": "Preserve CRT grade; 650ms circular mosaic cover and 780ms iris reveal with full input shield and atomic scene swap.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v781",
+  "release_version": "v782",
   "release_date": "2027-01-01"
 }

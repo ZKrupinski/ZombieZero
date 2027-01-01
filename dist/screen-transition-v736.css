@@ -1,4 +1,4 @@
-/* v781: live scenes share a GPU-friendly mascot mosaic veil. */
+/* v782: live scenes share a circular mascot iris; the fixed parent remains a complete input shield. */
 #zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate;overflow:hidden;contain:paint;transform:translateZ(0);clip-path:inset(0)}
 #zz-screen-wipe[hidden]{display:none!important}
 #zz-screen-wipe{
@@ -23,42 +23,40 @@
  inset:auto;left:var(--zz-frame-left);top:var(--zz-frame-top);width:var(--zz-frame-width);height:var(--zz-frame-height);
  --zz-cell-x:var(--zz-frame-cell-x);--zz-cell-y:var(--zz-frame-cell-y);overflow:hidden;
 }
-/* The full patterned veil intentionally covers the swap. Its opacity
-   blends with the still-live outgoing/incoming scene. The independent
-   accent travels on a fixed mask using transforms only, not animated
-   mask geometry, canvas copies, blur or browser snapshots. */
-#zz-screen-wipe {
+/* One immutable mosaic surface, revealed by a moving circular aperture.
+   Clip only the art, never the input shield. The scene switches only once
+   the circle covers every corner; the inverse iris reveals the new scene.
+   Do not scale the texture or use a full-screen alpha dissolve: the moving
+   edge must remain visible for the entire animation. */
+#zz-screen-wipe{
+ --zz-iris-x:50%;--zz-iris-y:50%;--zz-iris-radius:70.72%;
+}
+#zz-screen-wipe[data-style="menu"]{--zz-iris-y:42%;--zz-iris-radius:83%}
+#zz-screen-wipe[data-style="return"]{--zz-iris-x:58%;--zz-iris-y:56%;--zz-iris-radius:83%}
+#zz-screen-wipe[data-style="comic"]{--zz-iris-x:43%;--zz-iris-y:41%;--zz-iris-radius:84%}
+#zz-screen-wipe[data-style="play"]{--zz-iris-y:62%;--zz-iris-radius:88%}
+#zz-screen-wipe[data-style="load"]{--zz-iris-x:55%;--zz-iris-y:47%;--zz-iris-radius:79%}
+#zz-screen-wipe-art{
+ position:absolute;inset:0;pointer-events:none;
  background-color:#17212b;background-image:var(--zz-block-art);
+ background-size:inherit;background-repeat:inherit;background-position:inherit;
+ clip-path:circle(var(--zz-iris-radius) at var(--zz-iris-x) var(--zz-iris-y));
+ transform:translateZ(0);
 }
-#zz-screen-wipe[data-mosaic-ready="false"]{background-image:linear-gradient(135deg,#72836b,#273c3e)}
-#zz-screen-wipe[data-phase="covering"]{animation:zz-mosaic-cover 320ms cubic-bezier(.3,.12,.5,1) both}
-#zz-screen-wipe[data-phase="covered"]{opacity:1}
-#zz-screen-wipe[data-phase="revealing"]{animation:zz-mosaic-reveal 450ms cubic-bezier(.22,.56,.25,1) both}
-@keyframes zz-mosaic-cover{from{opacity:0}to{opacity:1}}
-@keyframes zz-mosaic-reveal{from{opacity:1}to{opacity:0}}
-#zz-screen-wipe::after{
- content:"";position:absolute;inset:0;pointer-events:none;
- background-image:var(--zz-block-art);
- background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*8);
- background-position:calc(var(--zz-cell-x)*var(--zz-face-x,0)) calc(var(--zz-cell-y)*var(--zz-face-y,0));
- mask-image:linear-gradient(135deg,transparent 24%,#000 43%,#000 57%,transparent 76%);
- background-repeat:repeat;opacity:0;transform:translateZ(0);
+#zz-screen-wipe[data-mosaic-ready="false"] #zz-screen-wipe-art{background-image:linear-gradient(135deg,#72836b,#273c3e)}
+#zz-screen-wipe[data-instant="true"] #zz-screen-wipe-art{background-image:none;background-color:#070b13}
+#zz-screen-wipe[data-phase="covering"] #zz-screen-wipe-art{animation:zz-mosaic-cover 650ms cubic-bezier(.38,.10,.62,.90) both}
+#zz-screen-wipe[data-phase="covered"] #zz-screen-wipe-art{clip-path:none}
+#zz-screen-wipe[data-phase="revealing"] #zz-screen-wipe-art{animation:zz-mosaic-reveal 780ms cubic-bezier(.38,.10,.62,.90) both}
+@keyframes zz-mosaic-cover{
+ from{clip-path:circle(0% at var(--zz-iris-x) var(--zz-iris-y))}
+ to{clip-path:circle(var(--zz-iris-radius) at var(--zz-iris-x) var(--zz-iris-y))}
 }
-#zz-screen-wipe[data-mosaic-ready="false"]::after,#zz-screen-wipe[data-instant="true"]::after{display:none}
-#zz-screen-wipe[data-instant="true"]{background-image:none;background-color:#070b13;}
-#zz-screen-wipe[data-phase="covering"]::after,
-#zz-screen-wipe[data-phase="revealing"]::after{animation:zz-block-forward 320ms ease-out both}
-#zz-screen-wipe[data-phase="revealing"]::after{animation-duration:450ms}
-#zz-screen-wipe[data-style="return"]::after{animation-name:zz-block-back}
-#zz-screen-wipe[data-style="comic"]::after{animation-name:zz-block-comic;mask-image:linear-gradient(165deg,transparent 24%,#000 43%,#000 57%,transparent 76%)}
-#zz-screen-wipe[data-style="play"]::after{animation-name:zz-block-impact;mask-image:radial-gradient(ellipse,transparent 22%,#000 40%,#000 56%,transparent 73%)}
-#zz-screen-wipe[data-style="load"]::after{animation-name:zz-block-loader;mask-image:linear-gradient(45deg,transparent 24%,#000 43%,#000 57%,transparent 76%)}
-@keyframes zz-block-forward{0%{opacity:0;transform:translate(-70%,-50%)}45%{opacity:1}100%{opacity:0;transform:translate(70%,50%)}}
-@keyframes zz-block-back{0%{opacity:0;transform:translate(70%,50%)}45%{opacity:1}100%{opacity:0;transform:translate(-70%,-50%)}}
-@keyframes zz-block-comic{0%{opacity:0;transform:translateY(-70%)}45%{opacity:1}100%{opacity:0;transform:translateY(70%)}}
-@keyframes zz-block-impact{0%{opacity:0;transform:scale(.35)}45%{opacity:1}100%{opacity:0;transform:scale(2.1)}}
-@keyframes zz-block-loader{0%{opacity:0;transform:translate(70%,-50%)}45%{opacity:1}100%{opacity:0;transform:translate(-70%,50%)}}
-@media(prefers-reduced-motion:reduce){#zz-screen-wipe,#zz-screen-wipe::after{animation:none!important}}
+@keyframes zz-mosaic-reveal{
+ from{clip-path:circle(var(--zz-iris-radius) at var(--zz-iris-x) var(--zz-iris-y))}
+ to{clip-path:circle(0% at var(--zz-iris-x) var(--zz-iris-y))}
+}
+@media(prefers-reduced-motion:reduce){#zz-screen-wipe-art{animation:none!important;clip-path:none!important}}
 
 /* Popups gently settle into place. Full-page dialogs use a distinct
    layered slide, not a clipping polygon. Existing modal semantics stay. */

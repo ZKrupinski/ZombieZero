@@ -13,7 +13,7 @@ vm.runInNewContext(source,ctx);
  const old=await fx.cover();await fx.reveal(old);const current=await fx.cover();await fx.reveal(old);
  assert.equal(fx.phase(),'covered','stale reveal cannot uncover the next screen');await fx.reveal(current);
  assert.equal(fx.phase(),'idle');assert(layer.hidden);
- assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(!source.includes('startViewTransition'));assert(css.includes('zz-mosaic-cover 320ms'));assert(css.includes('zz-mosaic-reveal 450ms'));assert(!/mask-(position|size)\s*:|filter\s*:/i.test(css));for(const name of ['zz-block-forward','zz-block-back','zz-block-comic','zz-block-impact','zz-block-loader'])assert(css.includes('@keyframes '+name));
+ assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(!source.includes('startViewTransition'));assert(css.includes('zz-mosaic-cover 650ms'));assert(css.includes('zz-mosaic-reveal 780ms'));assert(css.includes('#zz-screen-wipe-art'));assert(css.includes('clip-path:circle(0%'));assert(css.includes('pointer-events:auto'));assert(!/mask-(position|size)\s*:|filter\s*:/i.test(css));for(const name of ['menu','return','comic','play','load'])assert(css.includes('data-style="'+name+'"'));
  const vars={},fallbackLayer={hidden:false,dataset:{},setAttribute(){},style:{setProperty(k,v){vars[k]=v;}}},fallbackWin={innerWidth:749,innerHeight:832,matchMedia:()=>({matches:false})};
  vm.runInNewContext(source,{window:fallbackWin,document:{body:{appendChild(){}},documentElement:{dataset:{}},createElement:()=>fallbackLayer},setTimeout,clearTimeout});
  const legacy=fallbackWin.ZZScreenFX;

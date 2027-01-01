@@ -1,10 +1,11 @@
-/* ZOMBIE ZERO v781: board-framed live cinematic overlap with randomized mascot-face veil. */
+/* ZOMBIE ZERO v782: board-framed live radial iris with randomized mascot-face veil. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  const layer=document.createElement('div');
  layer.id='zz-screen-wipe';layer.hidden=true;layer.setAttribute('aria-hidden','true');
+ const art=document.createElement('div');art.id='zz-screen-wipe-art';layer.appendChild?.(art);
  document.body.appendChild(layer);
 
  // Pre-decode the three immutable face grids in the background. No per-cell
@@ -65,7 +66,7 @@
  // No browser snapshot or async update callback: the live outgoing scene
  // remains responsive to painting while the pre-decoded mosaic moves,
  // and the incoming scene is committed only behind the fully opaque veil.
- const COVER_MS=320,REVEAL_MS=450;
+ const COVER_MS=650,REVEAL_MS=780;
  let phase='idle',serial=0,active=null;
  const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
  function mark(next){phase=next;layer.dataset.phase=next;}
@@ -77,15 +78,29 @@
   if(root?.dataset){delete root.dataset.zzTransition;delete root.dataset.zzFrameScope;}
   mark('idle');active=null;s.done.resolve();
  }
- // A CSSAnimation completion is the primary gate. A short guard handles
- // invisible documents and old WebViews without a never-resolving promise.
+ // Drive just the single compositor iris from painted frames. A long
+ // render/decode stall must not consume most of the visible animation:
+ // cap advancement at 70 ms per painted frame. No screen copies or
+ // per-cell DOM work; background/reduced-motion routes remain instant.
  function animate(s,name,ms,finish){
-  const running=layer.getAnimations?.().find(a=>a.animationName===name);
-  let settled=false;
-  const complete=()=>{if(settled)return;settled=true;clearTimeout(timer);if(valid(s))finish(s)};
-  const timer=setTimeout(complete,ms+100);
-  if(running)running.finished.then(complete,complete);
-  else if(!layer.getAnimations){clearTimeout(timer);setTimeout(complete,ms);}
+  const running=art.getAnimations?.().find(a=>a.animationName===name);
+  let settled=false,raf=0;
+  const complete=()=>{if(settled)return;settled=true;clearTimeout(timer);if(raf&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);if(valid(s))finish(s)};
+  const canDrive=running&&typeof requestAnimationFrame==='function';
+  const timer=setTimeout(complete,canDrive?Math.max(8000,ms*6):ms+100);
+  if(canDrive){
+   running.pause();running.currentTime=0;
+   let last=null,elapsed=0;
+   const step=now=>{
+    if(settled||!valid(s))return;
+    if(document.hidden){complete();return;}
+    if(last!==null)elapsed=Math.min(ms,elapsed+Math.min(70,Math.max(0,now-last)));
+    last=now;running.currentTime=elapsed;
+    if(elapsed>=ms)complete();else raf=requestAnimationFrame(step);
+   };
+   raf=requestAnimationFrame(step);
+  }else if(running)running.finished.then(complete,complete);
+  else if(!art.getAnimations){clearTimeout(timer);setTimeout(complete,ms);}
  }
  function cover(instant=false,style='dissolve'){
   if(active&&(phase==='covering'||phase==='covered'))return active.covered.promise;
@@ -101,13 +116,31 @@
   s.watchdog=setTimeout(()=>{if(valid(s))void reveal(s.id)},12000);
   return s.covered.promise;
  }
+ // Give the incoming scene a real painted frame behind the closed iris.
+ // In particular the first title/menu or canvas draw can be expensive.
+ // Start the animation only after that draw, not while it is blocking paint.
+ function readyPaint(){
+  if(typeof requestAnimationFrame!=='function'||document.hidden)return Promise.resolve();
+  return new Promise(resolve=>{
+   let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(guard);resolve();};
+   const guard=setTimeout(finish,2000);
+   requestAnimationFrame(()=>requestAnimationFrame(finish));
+  });
+ }
  async function reveal(ticket){
   const s=active;if(!s||ticket!=null&&ticket!==s.id)return;
   if(phase==='covering')await s.covered.promise;
   if(!valid(s))return;
   if(phase==='revealing')return s.done.promise;
-  clearTimeout(s.watchdog);frameBoard(s);mark('revealing');
-  if(reduced()||document.hidden)end(s);
+  clearTimeout(s.watchdog);
+  // Logical reveal ticket lets the incoming game draw once while the
+  // visible layer is still fully closed; input and simulation stay frozen.
+  phase='revealing';
+  if(reduced()||document.hidden){end(s);return s.done.promise;}
+  await readyPaint();
+  if(!valid(s))return;
+  frameBoard(s);mark('revealing');
+  if(document.hidden)end(s);
   else animate(s,'zz-mosaic-reveal',REVEAL_MS,end);
   return s.done.promise;
  }
