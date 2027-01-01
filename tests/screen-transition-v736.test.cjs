@@ -6,14 +6,14 @@ const w={matchMedia:()=>({matches:true})},ctx={window:w,document:{body,createEle
 vm.runInNewContext(source,ctx);
 (async()=>{
  const fx=w.ZZScreenFX;assert.equal(body.children.length,1);assert(layer.hidden);
- const a=fx.cover(),b=fx.cover();assert.equal(await a,await b);assert.equal(fx.phase(),'covered');assert(fx.busy());assert(!layer.hidden);
- await fx.reveal(await a);assert(layer.hidden);assert.equal(fx.phase(),'idle');
+ const a=fx.cover(),b=fx.cover();assert.equal(await a,await b);assert.equal(fx.phase(),'covered');assert(fx.busy());assert(fx.blocksGameplay());assert(!fx.snapshotPlaying());assert(!layer.hidden);
+ await fx.reveal(await a);assert(layer.hidden);assert.equal(fx.phase(),'idle');assert(!fx.blocksGameplay());
  let committed=0;await fx.swap(()=>{assert.equal(fx.phase(),'covered');committed++});await fx.reveal();assert.equal(committed,1);
  assert(layer.hidden);
  const old=await fx.cover();await fx.reveal(old);const current=await fx.cover();await fx.reveal(old);
  assert.equal(fx.phase(),'covered','stale reveal cannot uncover the next screen');await fx.reveal(current);
  assert.equal(fx.phase(),'idle');assert(layer.hidden);
- assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(css.includes('::view-transition-old(root)'));assert(css.includes('zz-menu-in'));assert(css.includes('zz-comic-in'));assert(css.includes('zz-play-in'));assert(!css.includes('zz-wipe-cover'));assert(css.includes('view-transition-name:zz-block-veil'));assert(css.includes('::view-transition-new(zz-block-veil)'));for(const name of ['zz-block-forward','zz-block-back','zz-block-comic','zz-block-impact','zz-block-loader'])assert(css.includes('@keyframes '+name));
+ assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(!source.includes('startViewTransition'));assert(css.includes('zz-mosaic-cover 320ms'));assert(css.includes('zz-mosaic-reveal 450ms'));assert(!/mask-(position|size)\s*:|filter\s*:/i.test(css));for(const name of ['zz-block-forward','zz-block-back','zz-block-comic','zz-block-impact','zz-block-loader'])assert(css.includes('@keyframes '+name));
  const vars={},fallbackLayer={hidden:false,dataset:{},setAttribute(){},style:{setProperty(k,v){vars[k]=v;}}},fallbackWin={innerWidth:749,innerHeight:832,matchMedia:()=>({matches:false})};
  vm.runInNewContext(source,{window:fallbackWin,document:{body:{appendChild(){}},documentElement:{dataset:{}},createElement:()=>fallbackLayer},setTimeout,clearTimeout});
  const legacy=fallbackWin.ZZScreenFX;
@@ -29,7 +29,7 @@ vm.runInNewContext(source,ctx);
  assert.ok(Math.abs(parseFloat(vars['--zz-frame-cell-y'])*11-bh)<1e-8);
  assert(css.includes('clip-path:inset(0)'));assert(['0','1','2'].includes(first));await legacy.reveal(start);
  const next=await legacy.cover(false,'return');assert.notEqual(fallbackLayer.dataset.mosaic,first,'next transition changes mosaic');assert.match(fallbackLayer.dataset.mosaicOffset,/^-?\d+,-?\d+$/);await legacy.reveal(next);
- const ticket=await legacy.cover(false,'comic');assert.equal(legacy.phase(),'covered');assert.equal(fallbackLayer.dataset.engine,'fallback');assert.equal(fallbackLayer.dataset.style,'comic');
+ const ticket=await legacy.cover(false,'comic');assert.equal(legacy.phase(),'covered');assert.equal(fallbackLayer.dataset.engine,'compositor');assert.equal(fallbackLayer.dataset.style,'comic');
  await legacy.reveal(ticket);assert(fallbackLayer.hidden);assert.equal(legacy.phase(),'idle');
- console.log('PASS shared cover, stale token protection, reduced motion, cinematic overlap CSS and no stuck pointer layer.');
+ console.log('PASS shared cover, stale token protection, reduced motion, live cinematic CSS and no stuck pointer layer.');
 })().catch(e=>{console.error(e);process.exitCode=1});

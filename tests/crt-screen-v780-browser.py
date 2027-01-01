@@ -67,6 +67,26 @@ def pair(p,name,region=None,frames=()):
         d=ImageDraw.Draw(panel);d.text((8,9),'BEFORE / ORIGINAL',fill='white');d.text((fa.width+8,9),'AFTER / CRT',fill='white')
         panel.save(OUT/f'{name}-ab.jpg',quality=94)
         report[name]={"rgb_delta":delta,"pixel_size":a.size,"surface":region}
+        if name in ('title','campaign','radio','soccer'):
+            # Exact prior v780 glass values, same frozen scene and viewport;
+            # this comparison retains the already approved scanlines/grain.
+            p.evaluate("""()=>{const s=document.documentElement.style;s.setProperty('--zz-crt-color','linear-gradient(rgba(169,158,174,.065),rgba(169,158,174,.065))');s.setProperty('--zz-crt-vignette','radial-gradient(ellipse farthest-corner at 50% 49%,transparent 42%,rgba(20,19,35,.018) 58%,rgba(14,16,31,.065) 78%,rgba(11,12,24,.155) 100%)')}""")
+            settle(p)
+            prior=Image.open(io.BytesIO(p.screenshot(animations='allow',timeout=60000))).convert('RGB')
+            if region:
+                w=p.evaluate("innerWidth");h=p.evaluate("innerHeight")
+                x,y,rw,rh=region;sx=prior.width/w;sy=prior.height/h
+                prior=prior.crop((round(x*sx),round(y*sy),round((x+rw)*sx),round((y+rh)*sy)))
+            p.evaluate("""()=>{const s=document.documentElement.style;s.removeProperty('--zz-crt-color');s.removeProperty('--zz-crt-vignette')}""")
+            prior.save(OUT/f'{name}-v780.png')
+            dd=ImageStat.Stat(ImageChops.difference(prior,b)).mean
+            assert .2<sum(dd)/3<12,(name,dd)
+            pa,pb=prior.copy(),b.copy()
+            if pa.width>550:pa.thumbnail((550,1300));pb.thumbnail((550,1300))
+            grade=Image.new('RGB',(pa.width*2,pa.height+30),'#172335');grade.paste(pa,(0,30));grade.paste(pb,(pa.width,30))
+            g=ImageDraw.Draw(grade);g.text((8,9),'v780 APPROVED',fill='white');g.text((pa.width+8,9),'v781 REFINED',fill='white')
+            grade.save(OUT/f'{name}-grade-ab.jpg',quality=96)
+            report[name]['v780_to_v781_rgb_delta']=dd
         print('PASS A/B',name,delta,flush=True)
     finally:
         p.evaluate("()=>document.documentElement.classList.remove('zz-crt-off')")
