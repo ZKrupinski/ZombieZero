@@ -64,14 +64,16 @@ with sync_playwright() as pw:
    # Physics remains frozen only to compare the same actual game frame.
    stage(p,1000)
    seen=[];spec=[]
-   for i in range(12):
-    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.beatPulse>.60&&!seen.includes(f.pattern)}",arg=seen,timeout=14000)
+   while len(seen)<12:
+    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.beatPulse>.60&&!seen.includes(f.pattern)}",arg=seen,timeout=55000)
     f=p.evaluate("ZZComboRhythm.snapshot()")
+    if f['pattern'] in seen:continue
     seen.append(f['pattern']);spec.append(f)
+    print('captured live phrase',f['patternName'],len(seen),flush=True)
     name=f['patternName'].replace(' ','-')
     p.screenshot(path=str(OUT/f'pattern-{f["pattern"]:02}-{name}.jpg'),type='jpeg',quality=93,scale='css')
     if f['pattern'] in [2,6,11]:
-     for j in range(12):
+     for j in range(6):
       p.screenshot(path=str(OUT/f'frame-{f["pattern"]:02}-{j:02}.jpg'),type='jpeg',quality=84,scale='css')
       p.wait_for_timeout(55)
    assert len(set(seen))==12 and all(f['eqSource']=='spectrum' and f['eqStamps']>0 for f in spec),seen

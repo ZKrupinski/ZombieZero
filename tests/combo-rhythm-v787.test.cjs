@@ -69,6 +69,16 @@ for(let slot=0;slot<12;slot++){
  if(slot)assert(f.patternBlend<1,'new phrase blends, not hard cuts');
 }
 assert.equal(seen.size,12,'full no-repeat pattern deck across musical phrases');
+const beforeReset=api.snapshot().pattern;
+api.resetBeat();clock+=.016;
+api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:200});
+assert.equal(api.snapshot().pattern,beforeReset,'scheduler gap keeps the current style');
+api.schedule(200.07,0,.10);clock+=.016;
+api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:200});
+assert.equal(api.snapshot().pattern,beforeReset,'future downbeat does not change the pattern early');
+clock+=.1;api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:200.09});
+assert.equal(api.snapshot().pattern,(beforeReset+5)%12,'one transition at next track actual downbeat');
+
 const captured=api.snapshot();assert.equal(captured.eqSource,'spectrum');
 clock+=.016;api.beginFrame({clock,count:1000,tier:32,active:true,enabled:false,playingAudio:true,audioTime:150});
 assert.equal(api.snapshot().eqSource,'idle');assert.equal(api.snapshot().eqStamps,0);assert.equal(api.snapshot().eqReads,captured.eqReads);

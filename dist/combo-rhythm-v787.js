@@ -25,7 +25,7 @@
  let analyser=null,analysisBus=null,analysisContext=null,spectrum=null,lastSpectrumAt=-Infinity,eqSource='idle',eqReads=0,eqStamps=0;
  let previousPattern=0,patternKey=null,patternBlend=1,patternInitialized=false;
  let atlas=null,ready=false,failed=false,media=null,hud=null,hudBeat=null;
- let scheduledAt=NaN,scheduledIndex=0,scheduledStep=60/146/4;
+ let scheduledAt=NaN,scheduledIndex=0,scheduledStep=60/146/4,trackEpoch=0;
  let energy=0,lastClock=NaN,lastTier=0,lastLive=false,live=false;
  let phase=0,whole=0,eighth=0,sixteenth=0,measure=0,stage=0,palette=0,accent=1,pattern=0,subdivision=4;
  let beatPulse=0,accentPulse=0,fastPulse=0,peakLayer=0,perf=0,dense=false,lightBudget=0,particleBudget=0;
@@ -207,7 +207,7 @@
    scheduledAt=time;scheduledIndex=index;scheduledStep=step;
   }
  }
- function resetBeat(){scheduledAt=NaN;}
+ function resetBeat(){scheduledAt=NaN;trackEpoch++;}
  const fract=n=>n-Math.floor(n);
  const softPulse=(p,a=.105,k=5.7)=>p<a?p/a:Math.exp(-k*(p-a));
  function profile(count){
@@ -262,8 +262,12 @@
   // Rotate every two or three MUSICAL bars, with an uninterrupted deck
   // across song loops. A step of five traverses all 12 styles before any
   // repeat, including when a new song resets its local note counter.
-  const nextKey=wave+':'+Math.floor(phase/(peakLayer>=6?32:48));
-  if(peakLayer>=3&&nextKey!==patternKey){
+  // The lookahead anchor may be in the future at a song change. Hold
+  // the previous pattern until the scheduled downbeat actually arrives;
+  // brief audio-clock gaps cannot skip entries in the twelve-style deck.
+  const nextKey=synced&&phase>=0?wave+':audio:'+trackEpoch+':'+Math.floor(phase/32):
+   !playingAudio?wave+':silent:'+Math.floor(phase/32):null;
+  if(peakLayer>=3&&nextKey!==null&&nextKey!==patternKey){
    const next=patternInitialized?(pattern+5)%PATTERN_NAMES.length:((lastTier*5+wave*7)%PATTERN_NAMES.length);
    previousPattern=patternInitialized?pattern:next;pattern=next;
    patternBlend=patternKey===null?1:0;patternKey=nextKey;patternInitialized=true;
