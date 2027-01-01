@@ -69,6 +69,52 @@ with sync_playwright() as pw:
         p.wait_for_function("document.getElementById('combo-number').textContent==='5'&&!document.getElementById('combo-overlay').hidden",timeout=5000)
         p.screenshot(path=str(OUT/(m+'-next-kill.png')))
         for k in ['tickets','chips','xp']:assert hit[k]==clear[k],hit
+        if m=='campaign':
+            # Actual production HUD, not a fake isolated banner. The same
+            # recordKill entry point is used for every milestone. Freeze the
+            # stage clock only for visual measurement; restore state afterwards.
+            p.emulate_media(reduced_motion='reduce')
+            p.evaluate("""()=>{window.__comboProofState={mode,killCombo,killTimer,comboDisplayTime,comboPop,comboCelebratedTier};mode='paused'}""")
+            tiers=p.evaluate("COMBO_STEPS.map(({min,word})=>[min,word])")
+            assert len(tiers)==40 and tiers[5]==[30,'LEGENDARY!'] and tiers[-1]==[5000,'BEYOND!'],tiers
+            high=[]
+            for w,h in ((320,568),(390,844),(675,1065)):
+                p.set_viewport_size({'width':w,'height':h})
+                p.evaluate("async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}")
+                results=p.evaluate("""(tiers)=>{
+                  let rows=[];let el=$('combo-overlay'),em=el.querySelector('.zz-combo-emblem'),word=$('combo-praise'),num=$('combo-number'),score=el.querySelector('.zz-combo-score');
+                  const fits=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
+                  for(const [idx,[threshold,label]] of tiers.entries()){
+                    killTimer=6;killCombo=threshold-1;recordKill();drawKillCombo();
+                    const box=em.getBoundingClientRect(),wr=word.getBoundingClientRect(),sr=score.getBoundingClientRect();
+                    rows.push({idx,count:num.textContent,label:word.textContent,tier:el.dataset.tier,color:getComputedStyle(el).getPropertyValue('--combo-core').trim(),visible:!el.hidden,fit:fits(wr,box)&&fits(sr,box)&&word.scrollWidth<=word.clientWidth+1,font:parseFloat(getComputedStyle(word).fontSize),burst:el.classList.contains('zz-combo-tier-rise')});
+                  }
+                  // Even very long carried counts retain every digit.
+                  killCombo=100000;killTimer=6;comboDisplayTime=1.45;drawKillCombo();
+                  const huge={count:num.textContent,fit:fits(score.getBoundingClientRect(),em.getBoundingClientRect())};
+                  return {rows,huge};
+                }""",tiers)
+                assert all(r['visible'] and r['fit'] and r['label']==tiers[r['idx']][1] and r['count']==str(tiers[r['idx']][0]) and r['tier']==str(r['idx']) for r in results['rows']),[r for r in results['rows'] if not r['fit']]
+                assert len({r['label'] for r in results['rows']})==40
+                assert len({r['color'] for r in results['rows'][6:]})>=30
+                assert results['huge']=={'count':'100000','fit':True},results['huge']
+                assert all(r['font']==results['rows'][5]['font'] for r in results['rows'][6:]),results
+                high.append({'viewport':[w,h],**results})
+            p.set_viewport_size({'width':390,'height':844})
+            p.evaluate("async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}")
+            for threshold in [30,35,50,100,200,500,1000,5000]:
+                p.evaluate("(n)=>{killCombo=n;killTimer=6;comboDisplayTime=1.45;drawKillCombo()}",threshold)
+                p.screenshot(path=str(OUT/f'prestige-{threshold:04}.png'))
+            p.evaluate("""()=>{killTimer=0;killCombo=0;drawKillCombo();killCombo=34;killTimer=6;recordKill();drawKillCombo();
+                if(!$('combo-overlay').classList.contains('zz-combo-tier-rise'))throw Error('new tier did not pulse');
+                comboDisplayTime=0;drawKillCombo();recordKill();drawKillCombo();
+                if($('combo-overlay').classList.contains('zz-combo-tier-rise'))throw Error('same tier replayed milestone pulse');
+                Object.assign(window.__comboProofState,{});
+                ({mode,killCombo,killTimer,comboDisplayTime,comboPop,comboCelebratedTier}=window.__comboProofState);
+                delete window.__comboProofState;drawKillCombo()}""")
+            p.emulate_media(reduced_motion='no-preference')
+            (OUT/'prestige-layout.json').write_text(json.dumps(high,indent=2))
+            print('PASS 40 prestige tiers × 3 actual responsive HUD sizes, 6-digit count and one-shot milestone',flush=True)
         p.evaluate("killTimer=.02;update(.03)");assert state(p)['killCombo']==0
         p.evaluate("killCombo=9;killTimer=6;lives=2;balls=[newBall(225,H+80,0,400,false)];update(.016)")
         missed=state(p);assert missed['killCombo']==0 and missed['killTimer']==0 and missed['held'],missed
