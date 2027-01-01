@@ -48,7 +48,7 @@ window.ZZComicCopy={
   "comic.03.01": {
    "ko": "쓰레기봉투가… 움직인다?!",
    "ja": "ゴミ袋が…動いた！？",
-   "en": "Did that trash bag just… move?!"
+   "en": "That bag moved?!"
   },
   "comic.03.02": {
    "ko": "잠깐… 저건 너무 크잖아?!",
@@ -97,7 +97,7 @@ window.ZZComicCopy={
   "comic.05.01": {
    "ko": "분리수거 끝… 어?!",
    "ja": "分別完了…えっ！？",
-   "en": "Recycling sorted… Huh?!"
+   "en": "Recycling done… Huh?!"
   },
   "comic.05.02": {
    "ko": "봉투가 공을 튕겨?!",
@@ -139,7 +139,7 @@ window.ZZComicCopy={
   "comic.06.p3.dialogue.01": {
    "ko": "둘 다 날려!",
    "ja": "まとめて飛ばす！",
-   "en": "Both of you, out!"
+   "en": "Both out!"
   },
   "comic.06.p0.subtitle.01": {
    "ko": "쓰레기통의 반격",
@@ -156,7 +156,7 @@ window.ZZComicCopy={
   "comic.07.p2.dialogue.01": {
    "ko": "생수병이 공을 피해?!",
    "ja": "ペットボトルがボールをよけた！？",
-   "en": "Did that bottle just dodge the ball?!"
+   "en": "The bottle dodged?!"
   },
   "comic.07.p3.dialogue.01": {
    "ko": "그럼 꺾어서!",
@@ -417,7 +417,7 @@ window.ZZComicCopy={
   },
   "comic.18.p0.subtitle.01": {
    "ko": "한 칸씩",
-   "ja": "一つずつお詰めください",
+   "ja": "少しずつ詰めて",
    "en": "Move Over"
   }
  },
@@ -623,7 +623,7 @@ window.ZZComicCopy={
   "comic.28.p3.dialogue.01": {
    "ko": "못 오신 분은 손 드세요.",
    "ja": "来てない人は手を挙げて。",
-   "en": "Raise your hand if you're absent."
+   "en": "Absent? Hands up!"
   },
   "comic.28.p0.subtitle.01": {
    "ko": "전원 참석",
@@ -644,8 +644,8 @@ window.ZZComicCopy={
   },
   "comic.29.p3.dialogue.01": {
    "ko": "오늘 생일이잖아.",
-   "ja": "今日、誕生日でしょ。",
-   "en": "It's your birthday, remember?"
+   "ja": "誕生日でしょ。",
+   "en": "It's your birthday!"
   },
   "comic.29.p0.subtitle.01": {
    "ko": "숨바꼭질",
@@ -737,8 +737,8 @@ window.ZZComicCopy={
   },
   "comic.33.p2.sfx.01": {
    "ko": "슥슥",
-   "ja": "サッサッ",
-   "en": "SCRITCH"
+   "ja": "サッ！",
+   "en": "SWISH"
   },
   "comic.33.p3.dialogue.01": {
    "ko": "셋 다 나네.",
@@ -777,7 +777,7 @@ window.ZZComicCopy={
   "comic.35.p3.dialogue.01": {
    "ko": "얼굴은 별도니?",
    "ja": "顔は別売りなの？",
-   "en": "Is the face sold separately?"
+   "en": "Face sold separately?"
   },
   "comic.35.p0.subtitle.01": {
    "ko": "선생님 초상화",
@@ -799,7 +799,7 @@ window.ZZComicCopy={
   "comic.36.p0.subtitle.01": {
    "ko": "액자 값",
    "ja": "額縁のお値段",
-   "en": "The Price of the Frame"
+   "en": "Frame Price"
   }
  },
  "37": {
@@ -871,8 +871,8 @@ window.ZZComicCopy={
   },
   "comic.40.p3.dialogue.01": {
    "ko": "교대 언제 와요?",
-   "ja": "交代、いつ来るの？",
-   "en": "When's my relief coming?"
+   "ja": "交代まだ？",
+   "en": "Relief yet?"
   },
   "comic.40.p0.subtitle.01": {
    "ko": "기념 경품",
@@ -1067,7 +1067,7 @@ window.ZZComicCopy={
   },
   "comic.48.p4.dialogue.01": {
    "ko": "…결국 다 썼네.",
-   "ja": "…結局、全部使ったね。",
+   "ja": "全部使ったね。",
    "en": "…We used it all."
   },
   "comic.48.p4.dialogue.02": {
@@ -1104,15 +1104,15 @@ window.ZZComicCopy={
   },
   "comic.49.p4.dialogue.02": {
    "ko": "그게 맘에 들어?!",
-   "ja": "それ、気に入ったの！？",
+   "ja": "気に入ったの！？",
    "en": "You actually like it?!"
   }
  },
  "50": {
   "comic.50.p1.dialogue.01": {
    "ko": "오늘의 특선, 쓰레기 스튜!",
-   "ja": "本日の特製、ゴミシチュー！",
-   "en": "Today's special: Trash Stew!"
+   "ja": "特製ゴミシチュー！",
+   "en": "Special: Trash Stew!"
   },
   "comic.50.p1.dialogue.02": {
    "ko": "오늘은 뭐 넣어?",
@@ -1147,7 +1147,7 @@ window.ZZComicCopy={
   "comic.50.p4.dialogue.02": {
    "ko": "다음엔… 신선한 걸로…",
    "ja": "次は…新鮮なのを…",
-   "en": "Next time… fresh ingredients…"
+   "en": "Next time… fresh stuff…"
   }
  }
 };
