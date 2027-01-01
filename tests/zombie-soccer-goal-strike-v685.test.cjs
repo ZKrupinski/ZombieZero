@@ -35,7 +35,7 @@ const goals=[{id:'home'},{id:'away'}],netImpulse=[null,null],goalLabels=[null,nu
 const ctx=vm.createContext({
  S,W:S.W,H:S.H,CX:S.CX,CY:S.CY,Y1:S.Y1,BALL_R:S.BALL_R,DT:S.DT,
  GOAL_STRIKE:.095,GOAL_VISUAL:.56,nativeY:1,colors:['#70d5ff','#ff7777'],reducedMotion:{matches:false},
- itemBirths:null,cue(){},tr:(k,v)=>v,superArt:{},goals,netImpulse,goalLabels,scoredBalls,
+ itemBirths:null,keeperVictoryAge:[Infinity,Infinity],cue(){},tr:(k,v)=>v,superArt:{},goals,netImpulse,goalLabels,scoredBalls,
  sharpImage:()=>true,comicBeat:0,paths:new Map(),banners:[],sparks:[],impactFX:[],pulses:[],state:{balls:[]},
  ballStamp:(...x)=>ballStamps.push(x),ring:(...x)=>rings.push(x),g,
  document:{hidden:false},navigator:{vibrate:(...x)=>{calls.push({k:'vibrate',args:x});return true;}},

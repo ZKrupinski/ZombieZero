@@ -11,12 +11,13 @@ function images(id){
  if(!get(id)||typeof Image==='undefined')return [];
  if(cache.has(id))return cache.get(id);
  if(cache.size>=4)cache.delete(cache.keys().next().value);
- const result=['poses','ball','portrait'].map(k=>{const img=new Image();img.decoding='async';img.src=path(id)+'-'+k+'.webp';return img;});
+ const result=['poses','ball','portrait','motions'].map(k=>{const img=new Image();img.decoding='async';img.src=path(id)+'-'+k+'.webp';return img;});
  cache.set(id,result);return result;
 }
 const faceScale=id=>23.625*192/(get(id).geometry.face*108);
 const frame=(attacking,phase)=>attacking?(phase<.48?2:phase<.84?1:0):0;
+const motionFrame=(victory,seconds)=>{const n=Math.floor(Math.max(0,seconds)*(victory?10:8))%8;return {sx:n%4*192,sy:(Math.floor(n/4)+(victory?2:0))*192};};
 const palette=id=>get(id)?.palette;
 const ids=rows.map(h=>h.id);
-return {rows,ids,get,roster,path,images,faceScale,frame,palette};
+return {rows,ids,get,roster,path,images,faceScale,frame,motionFrame,palette};
 });
