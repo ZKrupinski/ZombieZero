@@ -1165,9 +1165,9 @@ const MODE_UNLOCK_GUIDE={
 };
 let stageUnlockPending=null,stageUnlockDialog=null;
 function canStartMode(id){return window.ZZProgression?.modeUnlocked?.(id)??true;}
-function showStageModeUnlock(id){
+function showStageModeUnlock(id,onConfirmed){
  const guide=MODE_UNLOCK_GUIDE[id];
- if(!guide||!document.body||typeof document.createElement!=='function')return false;
+ if(!guide||stageUnlockDialog?.open||!document.body||typeof document.createElement!=='function')return false;
  const dialog=document.createElement('dialog');
  if(typeof dialog.showModal!=='function')return false;
  dialog.id='mode-unlock-dialog';
@@ -1178,17 +1178,31 @@ function showStageModeUnlock(id){
  tag.className='mode-unlock-tag';tag.textContent=zzTranslate('modeUnlock','새 모드 해금!');
  title.id='mode-unlock-title';title.textContent=guide.name;
  description.id='mode-unlock-description';description.textContent=guide.description;
- info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','메인 메뉴에서 플레이할 수 있어요.');
+ info.className='mode-unlock-info';info.textContent=zzTranslate('modeAvailable','확인하면 현재 모드가 계속됩니다.');
  ok.type='button';ok.textContent='OK';ok.autofocus=true;
- ok.onclick=()=>dialog.close();
+ let confirmed=false;
+ ok.onclick=()=>{confirmed=true;dialog.close();};
  dialog.addEventListener('cancel',event=>event.preventDefault());
- dialog.addEventListener('close',()=>{dialog.remove();if(stageUnlockDialog===dialog)stageUnlockDialog=null;releaseInput();keys={};},{once:true});
+ dialog.addEventListener('close',()=>{
+  dialog.remove();if(stageUnlockDialog===dialog)stageUnlockDialog=null;releaseInput();keys={};
+  if(confirmed){window.ZZProgression?.acknowledgeModeUnlock?.(id);onConfirmed?.();}
+  else if(onConfirmed)showStageModeUnlock(id,onConfirmed);
+  else stageUnlockPending=id;
+ },{once:true});
  dialog.append(tag,title,art,description,info,ok);
- (document.fullscreenElement||document.body).appendChild(dialog);
+ (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(dialog);
  try{dialog.showModal();}catch{dialog.remove();return false;}
  stageUnlockDialog=dialog;
- if(window.ZZModeLoading?.show)void window.ZZModeLoading.show(dialog,guide.asset,()=>stageUnlockDialog===dialog&&dialog.open);
- else art.src='./assets/loading-v724/'+guide.asset+'.webp';
+ const fallback=()=>{if(stageUnlockDialog!==dialog||!dialog.open)return;
+  if(dialog.dataset)delete dialog.dataset.atomicPending;
+  art.src='./assets/loading-v724/'+guide.asset+'.webp';
+ };
+ if(window.ZZModeLoading?.show){
+  // A rejected/slow illustration must never swallow the modal's only OK.
+  try{Promise.resolve(window.ZZModeLoading.show(dialog,guide.asset,()=>stageUnlockDialog===dialog&&dialog.open)).catch(fallback);
+   setTimeout(()=>{if(dialog.dataset?.atomicPending)fallback();},4500);
+  }catch{fallback();}
+ }else fallback();
  globalThis.ZZAudioCue?.('unlock',225,.94,true);releaseInput();keys={};
  return true;
 }
@@ -1208,6 +1222,8 @@ function launchZombieSoccer(){
  const context={character:hero().id,roster,lang,sound};
  let query='?v=759&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
+ // Both routes below are an accepted Soccer entry, never a mere menu visit.
+ window.ZZProgression?.visitMode?.('soccer');endlessUI();
  if(window.ZZOpenSoccer?.(query,sound))return;
  window.location.assign('./zombie-soccer.html'+query);
 }
@@ -1219,6 +1235,14 @@ function endlessUI(){
  const soccer=$('soccer-entry');
 
  const requirement=(id,previous)=>{const stage=window.ZZProgression?.MODE_UNLOCK_STAGE?.[id]??3;return window.ZZLocale?.t('modeRequirement','CLEAR {0} STAGE {1}',previous,stage)??('CLEAR '+previous+' STAGE '+stage);};
+ const markNew=(button,id,visible)=>{
+  const fresh=!!(visible&&window.ZZProgression?.modeNew?.(id));
+  button.setAttribute?.('data-mode-new',String(fresh));
+  if(fresh&&typeof document!=='undefined'&&typeof document.createElement==='function'&&button.appendChild){
+   const badge=document.createElement('span');badge.className='zz-mode-new-badge';badge.setAttribute('aria-hidden','true');button.appendChild(badge);
+  }
+  return fresh;
+ };
  const configure=(button,id,label,previous,launch)=>{
   if(!button)return;
   const menu=mode==='menu',allowed=canStartMode(id);
@@ -1227,7 +1251,8 @@ function endlessUI(){
   const visibleLabel=localeText(label);
   button.textContent=visibleLabel;
   const name=allowed?visibleLabel:visibleLabel+' · '+requirement(id,localeText(previous));
-  button.title=name;button.setAttribute('aria-label',name);
+  const fresh=markNew(button,id,menu&&allowed);
+  button.title=name;button.setAttribute('aria-label',fresh?name+' · NEW':name);
   button.onclick=menu&&allowed?launch:null;
  };
  configure(mini,'mini','SWARM','CAMPAIGN',()=>start('mini'));
@@ -1239,14 +1264,15 @@ function endlessUI(){
   el.disabled=!allowed;el.setAttribute('data-mode-locked',String(!allowed));
   el.textContent=localeText('ENDLESS');
   el.title=allowed?el.textContent:el.textContent+' · '+requirement('endless',localeText('DEFENSE'));
-  el.setAttribute('aria-label',el.title);
+  const fresh=markNew(el,'endless',allowed);
+  el.setAttribute('aria-label',fresh?el.title+' · NEW':el.title);
   el.onclick=allowed?()=>start('endless'):null;
  }else if(mode==='over'){
   el.disabled=false;el.setAttribute('data-mode-locked','false');
-  el.textContent=localeText('MAIN MENU');el.title='';
+  el.textContent=localeText('MAIN MENU');el.title='';markNew(el,'endless',false);
   el.setAttribute('aria-label',localeText('캐릭터 선택 화면으로 돌아가기'));
   el.onclick=backToSelection;
- }else el.onclick=null;
+ }else{el.onclick=null;el.setAttribute?.('data-mode-new','false');}
  if(typeof updateCheckpointControls==='function')updateCheckpointControls();
 }
 const STAND_BANNER_SECONDS=2.45,STAND_WAVE_SECONDS=.64,STAND_MOVE_SECONDS=.66;
@@ -3245,7 +3271,7 @@ function beginEndlessShift(){
  const wasSoccerLocked=progression?.modeUnlocked&&!progression.modeUnlocked('soccer');
  if(typeof checkpointState==='function')progression?.queueClearCheckpoint?.(checkpointState(wave+1,true));
  const awarded=window.ZZProgression?.grant?.('wave',wave-50,10,selectedHero);
- stageUnlockPending=awarded&&wasSoccerLocked&&progression.modeUnlocked('soccer')?'soccer':null;
+ stageUnlockPending=progression?.pendingModeUnlock?.('endless',wave-50)??(awarded&&wasSoccerLocked&&progression.modeUnlocked('soccer')?'soccer':null);
  prepareStageIntro();
  mode='endlessShift';endlessShiftTime=0;endlessShiftSpawned=false;
  endlessBackgroundWait=0;
@@ -3264,7 +3290,7 @@ function beginClear(){
  const locked=progression?.modeUnlocked?Object.keys(MODE_UNLOCK_GUIDE).filter(id=>!progression.modeUnlocked(id)):[];
  if(typeof checkpointState==='function')progression?.queueClearCheckpoint?.(wave===50?null:checkpointState(wave+1,true));
  const awarded=window.ZZProgression?.grant?.('wave',wave,10,selectedHero);
- stageUnlockPending=awarded?locked.find(id=>progression.modeUnlocked(id))||null:null;
+ stageUnlockPending=progression?.pendingModeUnlock?.(runMode,wave)??(awarded?locked.find(id=>progression.modeUnlocked(id))||null:null);
  mode='clearing';clearTime=0;clearTextTime=0;clearBurst=0;items=[];itemBirths?.clear();
  // Keep this celebration and the final corpse entirely free of next-stage
  // requests; the loading cover owns all heavy preparation after the result.
@@ -3679,6 +3705,7 @@ function startPrepared(selectedMode){
   $('message').textContent=checkpointText('저장 정보를 읽을 수 없습니다. 다시 선택하세요.','Checkpoint unavailable. Please select again.','保存データを読み込めません。選び直してください。');
   return;
  }
+ progression?.visitMode?.(selectedMode);
  nextStageLoad=null;window.ZZEndlessGrowth?.reset();
  killCombo=0;killTimer=0;comboPop=0;comboDisplayTime=0;killComboCarryHeld=false;
  window.ZZGarage?.load(selectedHero,progression?.garage());
@@ -3704,6 +3731,7 @@ function startPrepared(selectedMode){
   toast(saved?'STAGE '+String(runMode==='endless'?endlessWaveNumber():wave).padStart(2,'0'):runMode==='endless'?'ENDLESS · 끝없는 생존 도전!':isFortress()?'DEFENSE · 드래그로 방벽을 건설하세요!':isMiniHorde()?'MINI HORDE · 작은 좀비들의 대군!':'STAGE 01 · 준비!');
   prepareStageIntro();saveCheckpointBoundary();showCampaignComic();
  }
+ function continueArena(){
  if(saved?.pendingGrowth&&runMode==='endless'){
   // The clear/reward was already committed; resolve the interrupted card once
   // before releasing the next stage. Never invoke the previous stage again.
@@ -3722,6 +3750,15 @@ function startPrepared(selectedMode){
   ready();return;
  }
  openArena();
+ }
+ // A process kill after the clear transaction used to lose the RAM-only
+ // notice. Resume at the already-saved stage without granting it again.
+ const missed=saved&&progression?.pendingModeUnlock?.(runMode,runMode==='endless'?wave-51:wave-1);
+ if(missed){
+  mode='stageLoading';$('overlay').hidden=true;
+  if(showStageModeUnlock(missed,continueArena))return;
+ }
+ continueArena();
 }
 // Random signed upward launch angle on every serve; retain original ball speed.
 function backToSelection(){

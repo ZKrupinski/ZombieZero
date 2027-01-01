@@ -5,6 +5,9 @@
  const L=(value,...args)=>window.ZZWorkshopLocale?.t(value,...args)??value.replace(/\{(\d+)\}/g,(token,i)=>args[i]??token);
  const STORE_KEY='zz-growth-v1';
  const MAX_LEVEL=5;
+ const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:3,fortress:3,endless:3,soccer:3});
+ const MODE_UNLOCK_FROM=Object.freeze({mini:'campaign',fortress:'mini',endless:'fortress',soccer:'endless'});
+ const discoverableModes=Object.keys(MODE_UNLOCK_FROM);
  const MAX_ENDLESS_WAVE=Number.MAX_SAFE_INTEGER-1;
  const MAX_ENDLESS_STAGE=MAX_ENDLESS_WAVE-50;
  const PRICES=[15,30,55,90,145];
@@ -65,7 +68,7 @@
  const skillJokes={dual:'공이 하나 더!',triple:'공이 세 개!',power:'한 방이 묵직!',fire:'좀비 구이!',slow:'좀비 느릿!',pierce:'줄줄이 뻥!',shield:'잠깐 무적!',bazooka:'바주카 오래!',rescue:'시민 후다닥!',citizenArmor:'한 번 더!',citizenCrit:'가끔 대박!',citizenPower:'투척 더 아프게!',bazookaPower:'더 세고 넓게!',bazookaReload:'장전 후딱!',lastStand:'아직 안 끝났어!',poisonResist:'침 맞아도 버텨!',detox:'독이 쏙쏙!',recover:'회복 재빨리!',mental:'그로기 짧게!',comboFocus:'콤보 끊지 마!',itemMagnet:'멀리서도 줍줍!',sweetSpot:'라켓 더 넓게!'};
 
  const map=Object.fromEntries(defs.map(d=>[d.id,d]));
- let state={version:1,chips:0,levels:{},claims:{},runSeq:0,legacyUnlockedModes:[],checkpoints:{},endlessProgress:{version:1,levels:{}}};
+ let state={version:1,chips:0,levels:{},claims:{},runSeq:0,legacyUnlockedModes:[],modeDiscoveries:{},checkpoints:{},endlessProgress:{version:1,levels:{}}};
  const endlessCaps={attack:5,guard:5,speed:5,duration:5,resist:5,life:2,...Object.fromEntries(defs.map(d=>[d.id,3]))};
  const endlessRank=id=>Object.hasOwn(endlessCaps,id)?int(state.endlessProgress.levels[id],0,endlessCaps[id]):0;
  const endlessRanks=()=>Object.fromEntries(Object.keys(endlessCaps).map(id=>[id,endlessRank(id)]));
@@ -120,6 +123,17 @@
    state.legacyUnlockedModes=Array.isArray(raw.legacyUnlockedModes)
     ?['mini','fortress','endless'].filter(mode=>raw.legacyUnlockedModes.includes(mode))
     :['mini','fortress','endless'].filter((_,i)=>legacyWave>=(i+1)*10);
+   // New-mode discovery is part of the same record as the awarded clear.
+   // Older profiles keep their unlocks; only provably unplayed combat modes
+   // get a migration badge (Soccer has no comparable saved clear counter).
+   for(const id of discoverableModes){
+    const unlocked=state.legacyUnlockedModes.includes(id)||Number(raw.garage?.best?.[MODE_UNLOCK_FROM[id]]||0)>=MODE_UNLOCK_STAGE[id];
+    if(!unlocked)continue;
+    const prior=raw.modeDiscoveries?.[id];
+    if(prior&&typeof prior==='object')state.modeDiscoveries[id]={notice:prior.notice===true,new:prior.new===true};
+    else if(!raw.modeDiscoveries&&id!=='soccer'&&!raw.garage?.best?.[id]&&!raw.checkpoints?.[id])
+     state.modeDiscoveries[id]={notice:false,new:true};
+   }
    state.chips=int(raw.chips,0,1e9);
    state.runSeq=int(raw.runSeq,0,1e9);
    for(const mode of checkpointModes){const entry=sanitizeCheckpoint(mode,raw.checkpoints?.[mode]);if(entry)state.checkpoints[mode]=entry;}
@@ -284,7 +298,9 @@
   if(window.ZZSeason&&window.ZZGarage)window.ZZSeason.track(garage(),kind);
   if(kind==='wave'&&window.ZZGarage){
    const data=garage(),coins=data.tickets;
+   const candidates=discoverableModes.filter(id=>MODE_UNLOCK_FROM[id]===runMode&&!modeUnlocked(id));
    window.ZZGarage.reward(data,runMode,stage,heroIndex);
+   for(const id of candidates)if(modeUnlocked(id))state.modeDiscoveries[id]={notice:true,new:true};
    if(run){run.clears++;run.coins+=data.tickets-coins}
   }
   state.chips=int(state.chips+int(amount,0,1000),0,1e9);
@@ -313,13 +329,23 @@
   // Append only: preserve every existing slot and every saved reward.
   return window.ZZGarage.expandRoster(data);
  }
- const MODE_UNLOCK_STAGE=Object.freeze({campaign:0,mini:3,fortress:3,endless:3,soccer:3});
- const MODE_UNLOCK_FROM=Object.freeze({mini:'campaign',fortress:'mini',endless:'fortress',soccer:'endless'});
  function modeUnlocked(mode){
   if(!Object.prototype.hasOwnProperty.call(MODE_UNLOCK_STAGE,mode))return false;
   if(mode==='campaign'||state.legacyUnlockedModes.includes(mode))return true;
   const prerequisite=MODE_UNLOCK_FROM[mode];
   return Number(garage().best?.[prerequisite]||0)>=MODE_UNLOCK_STAGE[mode];
+ }
+ function pendingModeUnlock(source,stage=Infinity){
+  return discoverableModes.find(id=>MODE_UNLOCK_FROM[id]===source&&stage>=MODE_UNLOCK_STAGE[id]&&state.modeDiscoveries[id]?.notice&&modeUnlocked(id))||null;
+ }
+ function modeNew(id){return discoverableModes.includes(id)&&modeUnlocked(id)&&state.modeDiscoveries[id]?.new===true;}
+ function acknowledgeModeUnlock(id){
+  if(!discoverableModes.includes(id)||!state.modeDiscoveries[id]?.notice)return false;
+  state.modeDiscoveries[id].notice=false;save();return true;
+ }
+ function visitMode(id){
+  if(!modeNew(id))return false;
+  state.modeDiscoveries[id]={notice:false,new:false};save();return true;
  }
  function garageAction(action,id,hero){
   if(!window.ZZGarage.isOwned(hero,garage()))return false;
@@ -599,7 +625,7 @@
  if(typeof document!=='undefined')initUI();
  window.ZZProgression={
   goals,missions,claimGoal,records,finishRun,endlessRank,endlessRanks,commitEndlessGrowth,checkpoint,saveCheckpoint,resumeRun,suspendRun,hasActiveCheckpoint,queueClearCheckpoint,
-  version:1,garage,garageAction,modeUnlocked,MODE_UNLOCK_STAGE,MODE_UNLOCK_FROM,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
+  version:1,garage,garageAction,modeUnlocked,pendingModeUnlock,modeNew,acknowledgeModeUnlock,visitMode,MODE_UNLOCK_STAGE,MODE_UNLOCK_FROM,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
   duration,fireProfile,rescueKills,rescueAbsent,citizenGuardChance,citizenCriticalChance,citizenDamage,
   bazookaDamage,bazookaRadiusBonus,bazookaInterval,lastStandDistance,lastStandUses,
   poisonFactor,detoxRate,poisonGrace,groggySeconds,comboSeconds,pickupWidth,paddleBonus,

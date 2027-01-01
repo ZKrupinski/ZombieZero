@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "SWARM starts with six ranks, adds rows progressively to ten, and dynamically regroups through continuous physical movement while retaining existing dives and safety limits.",
+  "status": "Persist new-mode notices with their stage-clear award, restore interrupted alerts and animate NEW badges until first actual mode entry.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v774",
+  "release_version": "v775",
   "release_date": "2027-01-01"
 }

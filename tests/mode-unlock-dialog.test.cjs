@@ -45,9 +45,9 @@ sandbox.URLSearchParams=URLSearchParams;
 sandbox.document.documentElement={lang:'ko'};
 const localeSource=fs.readFileSync('dist/locale-preview.js','utf8');
 const expected={
- ko:['새 모드 해금!','메인 메뉴에서 플레이할 수 있어요.'],
- en:['NEW MODE UNLOCKED','Available from the main menu.'],
- ja:['新モード解放','メインメニューからプレイできます。']
+ ko:['새 모드 해금!','확인하면 현재 모드가 계속됩니다.'],
+ en:['NEW MODE UNLOCKED','OK to continue this mode.'],
+ ja:['新モード解放','OKで今のモードを続けます。']
 };
 const modeNames={mini:'SWARM',fortress:'DEFENSE',endless:'ENDLESS',soccer:'SOCCER'};
 for(const [lang,[tag,info]] of Object.entries(expected)){

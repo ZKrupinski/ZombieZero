@@ -8,9 +8,9 @@ OUT=Path(os.getenv('ZZ_TEST_OUTPUT','/tmp/zz-unlock-popup'))
 OUT.mkdir(parents=True,exist_ok=True)
 modes={'mini':'SWARM','fortress':'DEFENSE','endless':'ENDLESS','soccer':'SOCCER'}
 copy={
- 'ko':('새 모드 해금!','메인 메뉴에서 플레이할 수 있어요.'),
- 'en':('NEW MODE UNLOCKED','Available from the main menu.'),
- 'ja':('新モード解放','メインメニューからプレイできます。'),
+ 'ko':('새 모드 해금!','확인하면 현재 모드가 계속됩니다.'),
+ 'en':('NEW MODE UNLOCKED','OK to continue this mode.'),
+ 'ja':('新モード解放','OKで今のモードを続けます。'),
 }
 with sync_playwright() as pw:
     browser=pw.chromium.launch(args=['--disable-dev-shm-usage','--no-sandbox'])
