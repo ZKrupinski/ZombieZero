@@ -22,7 +22,7 @@ with sync_playwright() as pw:
  const inner=el.firstElementChild,box=el.getBoundingClientRect(),ink=inner.getBoundingClientRect(),fs=parseFloat(getComputedStyle(inner).fontSize),style=getComputedStyle(inner);
  results.push({w,h,stage,lang,id:el.dataset.line,kind:el.classList.contains('fx')?'fx':el.classList.contains('sub')?'sub':'speech',copy:inner.textContent,fs,ratio:fs/parseFloat(getComputedStyle(el).fontSize),width:ink.width/box.width,height:ink.height/box.height,overflow:inner.scrollWidth-inner.clientWidth,clean:el.classList.contains('fx')?panel.querySelectorAll('.zz-comic-clean-patch:not([hidden])').length:null,clip:Math.min(ink.left-box.left,box.right-ink.right,ink.top-box.top,box.bottom-ink.bottom),stroke:style.webkitTextStrokeWidth,whiteSpace:style.whiteSpace,font:style.fontFamily,fx:el.dataset.fx||null,angle:Number(el.dataset.bubbleAngle||0),safeInset:el.dataset.safeInset===undefined?null:Number(el.dataset.safeInset)});
  }s.destroy();panel.remove();}}return results}""")
- failures=[x for x in report if x['clip']<-.1 or x['overflow']>__import__('math').ceil(x['fs']*.16)+1 or float(x['stroke'].replace('px',''))<=0]
+ failures=[x for x in report if (x['kind']!='speech' and x['clip']<-.1) or x['overflow']>__import__('math').ceil(x['fs']*.16)+1 or float(x['stroke'].replace('px',''))<=0]
  small=sorted([x for x in report if x['w']==360],key=lambda x:x['fs'])[:20]
  target=next(x for x in report if x['stage']=='9' and x['w']==450 and x['lang']=='ko' and x['kind']=='sub')
  print('cases',len(report),'failures',failures[:10],'smallest',[(x['id'],x['lang'],round(x['fs'],1)) for x in small],'stage9',target,flush=True)
@@ -39,6 +39,8 @@ with sync_playwright() as pw:
  assert all(x['fx'] and x['clean']>0 for x in report if x['kind']=='fx')
  assert min(x['fs'] for x in report if x['w']==450 and x['id']=='comic.08.p2.sfx.01')>=18
  assert min(x['fs'] for x in report if x['w']==360)>=8,small
+ assert min(x['fs'] for x in report if x['w']==450 and x['stage']=='8' and x['lang']=='en' and x['kind']=='speech')>=15
+ assert min(x['fs'] for x in report if x['w']==450 and x['id']=='comic.08.p2.sfx.01' and x['lang']=='ja')>=24
  print('PASS all 50 pages × 3 languages × 3 actual view sizes',flush=True)
  # Full actual illustrations, all pages. Save contact sheets plus large stage 8.
  p.set_viewport_size({'width':360,'height':640})

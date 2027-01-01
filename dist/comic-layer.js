@@ -2,7 +2,7 @@
 (()=>{
  const stages=window.ZZComicLayout;
  const base={ko:'ko',ja:'ja',en:'en'};
- const specs={ko:'400 16px "ZZ Comic Korean"',ja:'400 16px "ZZ Comic Japanese"',en:'700 16px "ZZ Comic English"'};
+ const specs={ko:'400 16px "ZZ Comic Korean"',ja:'400 16px "ZZ Comic Japanese"',en:'400 16px "ZZ Comic English"'};
  const LETTERING_WAIT_MS=1200;
  const SFX_CLEAN_ATLAS='assets/stages/comics/sfx-clean-v784.webp?v=784';
  let cleanAtlasReady=null;
@@ -123,6 +123,7 @@
     if(balloon){balloons.set(letter,balloon);letter.dataset.bubbleAngle=String(balloon.angle);}
     inner.style.setProperty('--tilt',(balloon?balloon.angle:style?.tilt??rotation)+'deg');
     const effective=dict[id][language]?.trim()?language:fallback;
+    if((effective==='en'&&kind==='speech')||(effective==='ja'&&kind==='fx'))letter.style.fontSize=target*(style?.scale??1)*1.22+'cqw';
     let copy=dict[id][effective];
     const cue=style?.breakBefore?.[effective]||(effective==='ja'?japaneseBreaks[id]:effective==='en'?englishBreaks[id]:null), split=cue?copy.indexOf(cue):-1;
     if(split>0)copy=copy.slice(0,split).trimEnd()+'\n'+copy.slice(split);
@@ -132,6 +133,7 @@
      emphasis.textContent=accent;
      inner.append(copy.slice(0,mark),emphasis,copy.slice(mark+accent.length));
     }else inner.textContent=copy;
+    inner.dataset.originalCopy=copy;
     samples[effective]=(samples[effective]||'')+copy;
     // Start in a stable fallback; opt into the local face only if it is ready.
     inner.lang=effective;inner.className='zz-comic-font-fallback';letter.dataset.line=id;letter.append(inner);
@@ -182,9 +184,8 @@
     const fits=()=>{
      const box=letter.getBoundingClientRect(),ink=inner.getBoundingClientRect();
      const px=parseFloat(getComputedStyle(inner).fontSize)||1,pad=Math.max(.6,px*(kind==='fx'?.065:.035));
-     return ink.top>=box.top+pad&&ink.bottom<=box.bottom-pad
-      &&ink.left>=box.left+pad&&ink.right<=box.right-pad
-      &&inner.scrollWidth<=inner.clientWidth+Math.ceil(px*.16)+1&&safeInset()>=.6;
+     const inRect=ink.top>=box.top+pad&&ink.bottom<=box.bottom-pad&&ink.left>=box.left+pad&&ink.right<=box.right-pad;
+     return (balloon||inRect)&&inner.scrollWidth<=inner.clientWidth+Math.ceil(px*.16)+1&&safeInset()>=.8;
     };
     const layout=nowrap=>{
      // Authored phrase breaks remain exactly as authored (no extra mid-word wrap).
@@ -201,7 +202,42 @@
      }
      return low;
     };
-    const explicit=inner.textContent.includes('\n');
+    const original=inner.dataset.originalCopy||inner.textContent;
+    const plainEnglish=kind==='speech'&&inner.lang==='en'&&!inner.children.length&&!original.includes('\n');
+    if(plainEnglish){
+     const words=original.trim().split(/\s+/);
+     // For short dialogue, choose 1–4 balanced word lines based on measured ink.
+     // The widest word controls the fit; keep meaningful whole words.
+     const candidates=[original];
+     for(let n=2;n<=Math.min(4,words.length);n++){
+      let best='',cost=Infinity;
+      const visit=(from,lines)=>{
+       if(lines.length===n-1){
+        const list=[...lines,words.slice(from).join(' ')],lengths=list.map(x=>x.length);
+        const avg=lengths.reduce((a,b)=>a+b,0)/n;
+        const score=Math.max(...lengths)*2+lengths.reduce((a,b)=>a+(b-avg)**2,0)*.08;
+        if(score<cost){cost=score;best=list.join('\n');}return;
+       }
+       for(let i=from+1;i<=words.length-(n-1-lines.length);i++)visit(i,[...lines,words.slice(from,i).join(' ')]);
+      };
+      // Comic lines are intentionally short. Avoid combinatorial work for unusual copy.
+      if(words.length<=17){visit(0,[]);if(best)candidates.push(best);}
+     }
+     let chosen=original,chosenSize=0;
+     inner.style.whiteSpace='pre';inner.style.width='max-content';inner.style.maxWidth='none';
+     for(const candidate of candidates){
+      inner.textContent=candidate;
+      let low=1,high=target;
+      for(let step=0;step<10;step++){
+       const px=(low+high)/2;inner.style.fontSize=px+'px';if(fits())low=px;else high=px;
+      }
+      if(low>chosenSize+.15){chosenSize=low;chosen=candidate;}
+     }
+     inner.textContent=chosen;inner.style.fontSize=chosenSize+'px';
+     if(balloon)letter.dataset.safeInset=String(safeInset());
+     continue;
+    }
+    const explicit=original.includes('\n');
     const single=explicit?0:fill(true),balanced=fill(false);
     const wrap=explicit||balanced>single*(kind==='fx'?1.25:kind==='sub'?1.22:inner.lang==='ja'?1.22:1.10);
     layout(!wrap);
