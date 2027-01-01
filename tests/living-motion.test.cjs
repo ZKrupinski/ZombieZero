@@ -18,13 +18,28 @@ const poseProbe=vm.runInContext(`(()=>{
   for(const z of actors){z.x+=(z===west?-1:1)*1.5;updateLivingEnemyPose(z,1/60,14/60)}
  }
  const lean=actors.map(z=>z._bodyLean);
- if(!(lean[0]>.025&&lean[1]<-.025))throw Error('travel direction controls body weight '+lean);
- for(const z of actors){const displacement=Math.abs(z._bodyLean)*Math.max(18,z.h*1.3),limit=z.newEnemyId?1.5:z.boss?3:2.5;if(displacement>limit+1e-7)throw Error('sprite tilt outside cap')}
+ if(!(lean[0]>.18&&lean[1]<-.18))throw Error('travel direction controls body weight '+lean);
+ for(const z of actors)if(Math.abs(z._bodyLean)>combatLeanLimit(z)+1e-7)throw Error('walk tilt outside cap');
  east.impactX=-1;east.recoil=.29;
  for(let i=0;i<12;i++)updateLivingEnemyPose(east,1/60,14/60);
- if(east._bodyLean>=-.02)throw Error('recoil not directional');
+ if(east._bodyLean>=-.25)throw Error('recoil too weak / not directional');
  east.fortressFrozenUntil=clock+3;updateLivingEnemyPose(east,1/60,14/60);
  if(east._bodyLean!==0)throw Error('frozen sprite leaned');
+ // Vertical march selects alternating weighted feet; no stationary sway only.
+ const forward={x:110,y:100,w:33,h:44,seed:3};
+ let min=1,max=-1;
+ for(let i=0;i<90;i++){clock+=1/60;enemyAnimationClock+=1/60;forward.y+=.18;updateLivingEnemyPose(forward,1/60,14/60);min=Math.min(min,forward._bodyLean);max=Math.max(max,forward._bodyLean)}
+ if(min>-.105||max<.105)throw Error('vertical walk has no visible alternating weight '+min+','+max);
+ // Reserved chain motion starts only at its own staggered contact. Verify
+ // delay, full lean, and settle without using a direct recoil.
+ const chain={x:120,y:100,w:33,h:44,seed:2,knockFromX:100,knockFromY:100,knockChain:true,knockDuration:.52,knockDelay:.25,knockFreeze:0,knockTime:.52};
+ updateLivingEnemyPose(chain,1/60,14/60);if(chain._bodyLean)throw Error('chain leans during waiting delay');
+ chain.knockTime=.20;for(let i=0;i<10;i++)updateLivingEnemyPose(chain,1/60,14/60);
+ if(chain._bodyLean<.33)throw Error('chain recoil unreadable '+chain._bodyLean);
+ const death={x:150,y:200,w:33,h:44,seed:2},flight=deathMotionFor(death,{x:-300,y:-400});
+ if(Math.abs(flight.dx+10.2)>.001||Math.abs(flight.dy+13.6)>.001||flight.angle>-.5)throw Error('lethal drift/angle incorrect '+JSON.stringify(flight));
+ const depth=deathDepthFoot({z:death,t:.26,motion:flight});
+ if(Math.abs(depth-(enemyGroundDepth(death)+flight.dy))>.001)throw Error('corpse depth does not follow drift');
  const b=newBall(180,250,430,0,false),trace=[];
  for(let i=0;i<72;i++){
   if(i===36){b.vx=-430;ballImpact(b,'x',-1,'wall')}
@@ -35,7 +50,7 @@ const poseProbe=vm.runInContext(`(()=>{
  }
  if(trace[32]<9||trace[70]>-9)throw Error('wider rolling rate or reversal missing '+trace[32]+','+trace[70]);
  if(Math.abs(trace[36]-trace[35])>3.5)throw Error('abrupt rotation reversal');
- return {lean,rollAtSpeed:trace[32],rollAfterWall:trace[70],reversalStep:trace[36]-trace[35]};
+ return {lean,forward:[min,max],chain:chain._bodyLean,death:flight,rollAtSpeed:trace[32],rollAfterWall:trace[70],reversalStep:trace[36]-trace[35]};
 })()`,runtime());
 console.log('Pose/roll proof',JSON.stringify(poseProbe));
 // Compare full actual simulation, not fabricated motion: identical seeded
@@ -73,4 +88,32 @@ for(const mode of ['campaign','mini','fortress','endless']){
  assert.deepEqual(Array.from(a.snapshots),Array.from(b.snapshots),mode+' exact deterministic replay');
  assert(a.frames>=60,mode+' exercised enough combat');
  console.log('Physics unchanged:',mode,a.frames+' frames',a.remaining+' enemies',a.balls+' balls');
+}
+// Real ball contacts and staggered chain, with visible directional lethal
+// movement in both ordinary and mini modes. Fixture positions only; update()
+// performs the actual swept ball collision, damage and reserved knock plan.
+for(const playMode of ['campaign','mini','fortress','endless']){
+ const sb=runtime();sb.playMode=playMode;
+ const out=vm.runInContext(`(()=>{
+  start(playMode);wave=1;rack();mode='playing';clearSkills();clock=0;enemyAnimationClock=0;
+  const cast=foes.filter(z=>z.form===0&&!z.boss&&!Number.isInteger(z.eliteKind)).slice(0,5);
+  const [a,b,d,lethal,guard]=cast,w=a.w,h=a.h;
+  for(let k=0;k<cast.length;k++){const z=cast[k];z.hp=9;z.max=12;z.row=k<3?0:k;z.col=k;delete z.arrivalTime;delete z.wormParade;}
+  a.x=118;a.y=200;b.x=a.x+w+1;b.y=200;d.x=b.x+w+1;d.y=200;
+  lethal.x=230;lethal.y=345;lethal.hp=1;guard.x=365;guard.y=90;
+  foes=cast;balls=[newBall(72,200+h*.5,420,0,false),newBall(180,345+h*.5,420,0,false)];
+  let maxHit=0,maxChain=0,death=null,chainWait=false;
+  for(let i=0;i<56;i++){
+   update(1/60);
+   if(a.hp<9)maxHit=Math.max(maxHit,a._bodyLean||0);
+   if(b.knockChain&&b.knockTime>0){maxChain=Math.max(maxChain,b._bodyLean||0);if(knockMotionProgress(b)===0)chainWait=true}
+   death??=enemyDeaths.find(x=>x.source===lethal)?.motion;
+   if(mode!=='playing')break;
+  }
+  return {maxHit,maxChain,chainWait,death,hitHP:a.hp,score};
+ })()`,sb);
+ assert(out.hitHP<9&&out.maxHit>.19,playMode+' actual contact '+JSON.stringify(out));
+ assert(out.chainWait&&out.maxChain>.18,playMode+' delayed chain '+JSON.stringify(out));
+ assert(out.death?.dx>8&&out.death.angle>.4,playMode+' actual lethal visual '+JSON.stringify(out));
+ console.log('Actual ball/chain/death proof',playMode,JSON.stringify(out));
 }
