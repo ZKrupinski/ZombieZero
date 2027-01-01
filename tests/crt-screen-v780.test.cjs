@@ -20,8 +20,9 @@ assert(!/backdrop-filter\s*:|filter\s*:|animation:\s*zz-|@keyframes/.test(css),'
 assert(!/requestAnimationFrame|setInterval|setTimeout|drawImage|getImageData/.test(js),'no draw-loop or polling');
 assert.equal((js.match(/addEventListener/g)||[]).length,1);
 const app=fs.readFileSync('dist/app.js','utf8');
-assert(app.includes("const crt=button('zz-crt-screen');if(crt?.parentElement)host.appendChild(crt)"));
+assert(app.includes("const crt=button('zz-crt-screen');if(crt?.parentElement&&crt.parentElement!==host)host.appendChild(crt)"));
 assert(app.includes("if(crt?.parentElement===active.host)document.body.prepend(crt)"));
+assert(app.includes("moveCRTIntoSoccer(active.host);active.host.style.visibility='visible'"));
 assert(js.includes("dialog?.tagName!=='DIALOG'"));
 const png=Buffer.from(css.match(/data:image\/png;base64,([^"]+)/)[1],'base64');
 assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),64);assert.equal(png.readUInt32BE(20),64);

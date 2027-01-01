@@ -218,9 +218,14 @@ function updateLabels(){
   };
   if(window.ZZScreenFX)void window.ZZScreenFX.swap(commit,'return');else commit();
  }
+ function moveCRTIntoSoccer(host){
+  // Fullscreen may attach host outside body. Keep the single sheet on
+  // the outgoing scene until the atomic host reveal, then move it once.
+  const crt=button('zz-crt-screen');if(crt?.parentElement&&crt.parentElement!==host)host.appendChild(crt);
+ }
  function revealSoccerHost(active){
   const show=()=>{if(soccerHost!==active||active.closing||active.shown)return;
-   active.shown=true;active.coverVisibleAt=Date.now();active.host.style.visibility='visible';
+   active.shown=true;active.coverVisibleAt=Date.now();moveCRTIntoSoccer(active.host);active.host.style.visibility='visible';
    void window.ZZScreenFX?.reveal?.();
   };
   if(active.wipe)void active.wipe.then(show);else show();
@@ -245,9 +250,9 @@ function updateLabels(){
   if(soundEnabled)try{audio=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}
   soccerHost={host,frame,audio,loading,wasInert:main.inert,history:false,wipe,shown:false};main.inert=true;
   try{window.history.pushState({...window.history.state,zzSoccer:true},'');soccerHost.history=true;}catch{}
-  // Move, never clone, the single screen-space CRT glass to the same
-  // stacking context as the iframe (also when host is a root child).
-  const crt=button('zz-crt-screen');if(crt?.parentElement)host.appendChild(crt);
+  // During an asynchronous wipe, keep CRT on the outgoing lobby until
+  // revealSoccerHost's synchronous show. The no-wipe path is immediate.
+  if(!wipe)moveCRTIntoSoccer(host);
   (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(host);
   const active=soccerHost;
   if(loading){
