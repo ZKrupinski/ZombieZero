@@ -1,0 +1,36 @@
+name: Combo rhythm lighting browser QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/combo-rhythm-v787.js'
+      - 'dist/game.js'
+      - 'dist/style.css'
+      - 'tests/combo-rhythm-v787*'
+      - '.github/workflows/combo-rhythm-v787.yml'
+permissions:
+  contents: read
+jobs:
+  rhythm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node tests/combo-rhythm-v787.test.cjs
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 4191 --directory dist >/tmp/zz-rhythm-http.log 2>&1 &
+          python tests/combo-rhythm-v787-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combo-rhythm-proof
+          path: combo-rhythm-proof

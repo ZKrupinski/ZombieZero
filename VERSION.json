@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "40 distinct arcade kill-combo tiers, 34 concise English praise labels beyond LEGENDARY; tier-specific voxel palettes, bounded milestone pulse, existing streak and citizen rules unchanged.",
+  "status": "Rhythm-synchronized visual lighting across 40 combo tiers: original battle BGM clock, seven layered intensity envelopes, prewarmed voxel light atlas, arena and actor reflections, ball highlights, perimeter spark streams; no gameplay or music changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v786",
+  "release_version": "v787",
   "release_date": "2027-01-02"
 }

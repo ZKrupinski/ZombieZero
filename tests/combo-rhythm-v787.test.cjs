@@ -1,0 +1,53 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync('dist/combo-rhythm-v787.js','utf8'),game=fs.readFileSync('dist/game.js','utf8');
+const no=()=>{},gradient={addColorStop:no};
+let creates=0,saves=0,paints=0,media={matches:false};
+const g={save(){saves++},restore(){saves--},drawImage(){paints++},fillRect:no,beginPath:no,rect:no,clip:no,moveTo:no,lineTo:no,bezierCurveTo:no,arc:no,closePath:no,fill:no,stroke:no,translate:no,rotate:no,
+ createRadialGradient:()=>gradient,createLinearGradient:()=>gradient};
+const hud={attrs:{},style:{setProperty:no,removeProperty:no},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]}};
+const window={},context={window,document:{createElement(){creates++;return{getContext:()=>g}},querySelector:()=>hud},matchMedia:()=>media,Math};
+vm.createContext(context);vm.runInContext(src,context);
+const api=window.ZZComboRhythm;assert(api.prewarm(g));assert.equal(api.prewarm(g),api.prewarm());assert.equal(creates,1);assert.equal(saves,0);
+let clock=0;
+function sample(count,tier,opts={}){
+ for(let k=0;k<60;k++){clock+=1/60;api.beginFrame({clock,count,tier,wave:2,active:true,enabled:true,bpm:150,...opts});}
+ return api.snapshot();
+}
+let low=sample(5,1),mid=sample(30,5),high=sample(1000,32);
+assert(low.active&&low.level===1&&mid.level===3&&high.level===7);
+assert(low.energy<mid.energy&&mid.energy<high.energy&&high.energy>.9);
+assert.equal(low.subdivision,4);assert.equal(mid.subdivision,4);assert.equal(high.subdivision,1);
+assert.notEqual(low.palette,mid.palette);
+api.schedule(100,100,.1);
+clock+=1/60;api.beginFrame({clock,count:1000,tier:32,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:99.95});
+let snap=api.snapshot();assert.equal(snap.source,'audio');assert(Math.abs(snap.phase-99.5)<1e-8);assert.equal(snap.quarter,24);
+clock+=1/60;api.beginFrame({clock,count:1000,tier:32,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:100.025});
+snap=api.snapshot();assert(Math.abs(snap.phase-100.25)<1e-8);assert.equal(snap.quarter,25);
+api.resetBeat();clock+=1/60;api.beginFrame({clock,count:1000,tier:32,active:true,enabled:true,bpm:172,playingAudio:true,audioTime:100.025});
+assert.equal(api.snapshot().source,'silent-clock');
+const foes=Array.from({length:144},(_,i)=>({x:25+i%18*22,y:80+Math.floor(i/18)*39,w:22,h:25,hp:1,miniScale:.65}));
+const citizens=Array.from({length:18},(_,i)=>({x:35+i*22,y:682,alive:true}));const before=JSON.stringify({foes,citizens});
+for(const perfTier of [0,1,2]){
+ sample(5000,39,{perfTier,balls:6,enemies:144});
+ const at=paints;api.floor(g,450,710);api.ground(g,foes,citizens,225,627,.6,.8,z=>z);
+ for(let i=0;i<20;i++)api.pickup(g,100+i,200);api.surface(g,450,710);
+ for(let i=0;i<6;i++)api.ball(g,150+i*20,300,12,true);api.foreground(g,450,710);
+ const a=api.snapshot();
+ assert(a.stamps<=a.budget&&a.stamps===paints-at&&a.actors<=a.maxActorStamps&&a.sparks<=a.maxSparks,JSON.stringify(a));
+ assert.equal(saves,0);assert.equal(creates,1);assert.equal(JSON.stringify({foes,citizens}),before);
+ console.log('dense six balls / 144 zombies',perfTier,a.stamps,'of',a.budget,'stamps');
+}
+const hi=api.snapshot().energy;
+clock+=.1;api.beginFrame({clock,count:0,tier:0,active:true,enabled:true,bpm:150});
+assert(api.snapshot().energy<hi&&api.snapshot().energy>0,'not an abrupt cut');
+sample(0,0);sample(0,0);assert.equal(api.snapshot().active,false);
+sample(1000,32);clock+=.016;assert.equal(api.beginFrame({clock,count:1000,tier:32,active:true,enabled:false}),false);
+assert.equal(api.snapshot().energy,0);assert(!hud.attrs['data-zz-rhythm']);
+sample(1000,32);clock+=.016;assert.equal(api.beginFrame({clock,count:1000,tier:32,active:false,enabled:true}),false);
+media.matches=true;assert.equal(sample(1000,32).active,false);
+assert(game.includes('window.ZZComboRhythm?.schedule(nextBeat,beat,step)'),'actual scheduled music clock');
+assert(game.includes('window.ZZComboRhythm?.prewarm(g)'),'before gameplay');
+assert(game.includes("v.count=killTimer>0&&!balls[0]?.held?killCombo:0"),'only active real streak');
+assert(game.includes('if(!rhythm.beginFrame(v))rhythm=null;'),'zero rendering when inactive');
+console.log('PASS 7 intensity bands, lookahead clock interpolation, bound six-ball budget, no actor mutation, smooth loss and all off states.');

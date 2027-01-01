@@ -3163,3 +3163,14 @@ body input:not([type=hidden]),body textarea,body select,body [contenteditable]:n
 @media(prefers-reduced-motion:reduce){
  .zz-combo-overlay.zz-combo-tier-rise .zz-combo-emblem{animation:none!important}
 }
+
+/* Rhythmic HUD glints only; score and labels retain their original positions
+   and actual contrast. A quarter-note accent, not a rapidly flashing panel. */
+.machine>.hud[data-zz-rhythm] #score,.machine>.hud[data-zz-rhythm] #wave{
+ text-shadow:0 1px 1px #071721,0 0 4px var(--zz-rhythm-color),0 0 8px #ffe37573!important;
+}
+.machine>.hud[data-zz-rhythm="0"] #score,.machine>.hud[data-zz-rhythm="0"] #wave{animation:zz-rhythm-hud-a var(--zz-rhythm-beat-ms,400ms) ease-out both}
+.machine>.hud[data-zz-rhythm="1"] #score,.machine>.hud[data-zz-rhythm="1"] #wave{animation:zz-rhythm-hud-b var(--zz-rhythm-beat-ms,400ms) ease-out both}
+@keyframes zz-rhythm-hud-a{0%{filter:brightness(1)}18%{filter:brightness(1.13)}100%{filter:brightness(1)}}
+@keyframes zz-rhythm-hud-b{0%{filter:brightness(1)}18%{filter:brightness(1.13)}100%{filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.machine>.hud[data-zz-rhythm] #score,.machine>.hud[data-zz-rhythm] #wave{animation:none!important}}
