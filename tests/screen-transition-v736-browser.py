@@ -1,6 +1,7 @@
 """Actual mobile title, menus, comic, stage and soccer transition lifecycle."""
-import json,time,re
+import json,time,re,io,math
 from pathlib import Path
+from PIL import Image
 from playwright.sync_api import sync_playwright
 OUT=Path("screen-transition-qa");OUT.mkdir(exist_ok=True)
 BASE="http://127.0.0.1:4173"
@@ -9,28 +10,46 @@ FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"mechanic":False,"ticket
 def idle(p):p.wait_for_function("window.ZZScreenFX?.phase()==='idle'&&document.getElementById('zz-screen-wipe')?.hidden",timeout=20000)
 def watch(p,hold=False):
     # Sample the real frame-paced polygon, never seek or pause it.
-    p.evaluate("""hold=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];window.__wipeCaptured=false;window.__wipeHold=hold;window.__wipePair=[];const el=document.getElementById('zz-screen-wipe');
+    p.evaluate(r"""hold=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];window.__wipeCaptured=false;window.__wipeHold=hold;window.__wipePair=[];const el=document.getElementById('zz-screen-wipe');
       const release=()=>{for(const a of window.__wipePair)a.play();window.__wipePair=[];};window.__wipeRelease=release;
       const rect=target=>{const r=target?.getBoundingClientRect();return r?{left:r.left,top:r.top,width:r.width,height:r.height}:null;};
-      const coverage=clip=>{
-        if(clip==='none')return 1;
+      const maskLayers=value=>{let depth=0,start=0,out=[];for(let i=0;i<value.length;i++){if(value[i]==='(')depth++;else if(value[i]===')')depth--;else if(value[i]===','&&depth===0){out.push(value.slice(start,i).trim());start=i+1;}}out.push(value.slice(start).trim());return out;};
+      const alphaSampler=(art,box)=>{
+        const mask=art.maskImage;
+        if(mask&&mask!=='none'){
+          const base=maskLayers(mask)[0];
+          const stops=[...base.matchAll(/rgba?\(([^)]+)\)\s*(-?[0-9.]+)%/g)].map(m=>{const nums=m[1].split(',').map(Number);return [Number(m[2]),nums.length>3?nums[3]:1];});
+          if(stops.length<2)return null;
+          const interpolate=q=>{if(q<=stops[0][0])return stops[0][1];for(let i=1;i<stops.length;i++){if(q<=stops[i][0]){const [x,a]=stops[i-1],[y,b]=stops[i];return y===x?b:a+(b-a)*(q-x)/(y-x);}}return stops.at(-1)[1];};
+          if(base.startsWith('radial-gradient')){
+            const pos=base.match(/at (-?[0-9.]+)% (-?[0-9.]+)%/);
+            const cx=box.width*(pos?Number(pos[1]):50)/100,cy=box.height*(pos?Number(pos[2]):50)/100;
+            const radius=Math.max(...[[0,0],[box.width,0],[box.width,box.height],[0,box.height]].map(([x,y])=>Math.hypot(x-cx,y-cy)));
+            return (x,y)=>interpolate(Math.hypot(x*box.width/100-cx,y*box.height/100-cy)/radius*100);
+          }
+          const a=Number(base.match(/linear-gradient\((-?[0-9.]+)deg/)?.[1]??180)*Math.PI/180,nx=Math.sin(a),ny=-Math.cos(a);
+          const projections=[[0,0],[box.width,0],[box.width,box.height],[0,box.height]].map(([x,y])=>nx*x+ny*y);
+          const min=Math.min(...projections),max=Math.max(...projections);
+          return (x,y)=>interpolate((nx*x*box.width/100+ny*y*box.height/100-min)/(max-min)*100);
+        }
+        const clip=art.clipPath;if(clip==='none')return ()=>1;
         const n=[...clip.matchAll(/(-?[0-9.]+)%/g)].map(m=>Number(m[1])),pts=[];
         for(let i=0;i<n.length;i+=2)pts.push([n[i],n[i+1]]);
-        if(pts.length<4)return -1;
-        const contains=(x,y)=>{let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [a,b]=pts[i],[c,d]=pts[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;}return inside;};
-        let count=0;for(let y=5;y<100;y+=10)for(let x=5;x<100;x+=10)if(contains(x,y))count++;
-        return count/100;
+        if(pts.length<4)return null;
+        return (x,y)=>{let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [a,b]=pts[i],[c,d]=pts[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;}return Number(inside);};
       };
+      const directionPoints={down:[[50,8],[50,92]],up:[[50,92],[50,8]],right:[[8,50],[92,50]],left:[[92,50],[8,50]],'down-right':[[8,8],[92,92]],'down-left':[[92,8],[8,92]],'up-right':[[8,92],[92,8]],'up-left':[[92,92],[8,8]],iris:[[50,50],[7,7],[93,7],[7,93],[93,93]]};
       const sample=()=>{
         if(!['covering','revealing'].includes(el.dataset.phase)||el.hidden)return;
         const pair=document.getAnimations().filter(a=>/^zz-(mosaic-|block-)/.test(a.animationName||''));
         const st=getComputedStyle(el),art=getComputedStyle(el.querySelector('#zz-screen-wipe-art'));
-        const fraction=coverage(art.clipPath);
+        const alpha=alphaSampler(art,rect(el));let fraction=-1,edgePoints=[];
+        if(alpha){let total=0;for(let y=5;y<100;y+=10)for(let x=5;x<100;x+=10)total+=alpha(x,y);fraction=total/100;edgePoints=(directionPoints[el.dataset.wipe]||directionPoints.down).map(q=>alpha(...q));}
         if(hold&&!window.__wipeCaptured&&pair.length>=1&&fraction>.18&&fraction<.82)window.__wipeCaptured=true;
         const gameState=typeof window.__qaMatchClock==='function'?window.__qaMatchClock():typeof mode==='string'&&typeof clock==='number'?{mode,clock,lives:typeof lives==='number'?lives:null}:null;
         const board=document.querySelector('#field')?.closest('.board')||document.getElementById('game');
         const animations=pair.map(a=>({name:a.animationName,progress:a.effect?.getComputedTiming()?.progress,duration:a.effect?.getTiming()?.duration}));
-        window.__wipeSamples.push({phase:el.dataset.phase,ticket:window.ZZScreenFX.revealTicket(),scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(st.getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(st.getPropertyValue('--zz-frame-cell-y')),clip:st.clipPath,iris:art.clipPath,fraction,wipe:el.dataset.wipe,transitionId:el.dataset.transitionId,opacity:Number(art.opacity),style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:art.backgroundImage,accent:art.animationName,at:performance.now(),animations,gameState});
+        window.__wipeSamples.push({phase:el.dataset.phase,ticket:window.ZZScreenFX.revealTicket(),scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(st.getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(st.getPropertyValue('--zz-frame-cell-y')),clip:st.clipPath,iris:art.clipPath,mask:art.maskImage,composite:art.maskComposite,edge:el.dataset.edge,progress:parseFloat(art.getPropertyValue('--zz-feather-progress')),fraction,edgePoints,wipe:el.dataset.wipe,transitionId:el.dataset.transitionId,opacity:Number(art.opacity),style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:art.backgroundImage,accent:art.animationName,at:performance.now(),animations,gameState});
       };
       const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden});sample();});
       observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','hidden']});window.__wipeObserver=observer;
@@ -45,13 +64,14 @@ def history(p,name):
     mixed=[x for x in samples if any(a["name"].startswith("zz-mosaic-") and a["duration"] in [650,780] for a in x["animations"])]
     assert mixed,(name,"no active live mosaic animation",h,samples[:12])
     for phase in ("covering","revealing"):
-        frames=[x for x in mixed if x["phase"]==phase and x["iris"].startswith("polygon(")]
-        assert len(frames)>=3,(name,phase,"no visible polygon animation")
+        frames=[x for x in mixed if x["phase"]==phase and x["edge"]=="dots" and ("gradient(" in x["mask"]) and x["fraction"]>=0]
+        assert len(frames)>=3,(name,phase,"no visible halftone animation")
         assert any(.12<x["fraction"]<.88 for x in frames),(name,phase,"missing intermediate aperture",[(x["fraction"],x["wipe"],x["at"],x["animations"]) for x in frames])
-        assert max(x["fraction"] for x in frames)-min(x["fraction"] for x in frames)>.25,(name,phase,"aperture did not move")
+        assert max(x["fraction"] for x in frames)-min(x["fraction"] for x in frames)>.25,(name,phase,"feather did not move")
         for x,y in zip(frames,frames[1:]):
             if x["transitionId"]==y["transitionId"]:
                 assert (y["fraction"]>=x["fraction"]-.015 if phase=="covering" else y["fraction"]<=x["fraction"]+.015),(name,phase,"non-monotonic coverage",x["fraction"],y["fraction"])
+        assert all("intersect" in x["composite"] and x["mask"].count("gradient(")==3 for x in frames),(name,phase,"halftone composition missing")
     # A live reveal blocks input; any two adjacent reveal samples with the
     # same committed game phase must have identical simulation clocks.
     for a,b in zip(mixed,mixed[1:]):
@@ -187,13 +207,6 @@ with sync_playwright() as pw:
     # Real selection UI, production API and CSS: cover / reveal every one
     # of the nine directions exactly once using the natural shuffled bag.
     # No forced animation seek. The geometry is sampled from computed styles.
-    def inside(clip,x,y):
-        vals=[float(n) for n in re.findall(r"(-?[0-9.]+)%",clip)]
-        pts=list(zip(vals[::2],vals[1::2]));v=False
-        for i,(a,b) in enumerate(pts):
-            c,d=pts[i-1]
-            if ((b>y)!=(d>y)) and x<(c-a)*(y-b)/(d-b)+a:v=not v
-        return v
     source_dest={"down":((50,8),(50,92)),"up":((50,92),(50,8)),"right":((8,50),(92,50)),"left":((92,50),(8,50)),"down-right":((8,8),(92,92)),"down-left":((92,8),(8,92)),"up-right":((8,92),(92,8)),"up-left":((92,92),(8,8))}
     directions=set();last_direction=None
     for n in range(17):
@@ -205,7 +218,7 @@ with sync_playwright() as pw:
         new=direction not in directions
         if new:p.screenshot(path=str(OUT/(direction+"-cover.png")))
         p.wait_for_function("ZZScreenFX.phase()==='covered'",timeout=20000)
-        assert p.evaluate("()=>{let e=document.getElementById('zz-screen-wipe');return getComputedStyle(e.firstElementChild).clipPath==='none'&&ZZScreenFX.blocksGameplay()}")
+        assert p.evaluate("()=>{let e=document.getElementById('zz-screen-wipe');return getComputedStyle(e.firstElementChild).clipPath==='none'&&getComputedStyle(e.firstElementChild).maskImage==='none'&&ZZScreenFX.blocksGameplay()}")
         p.evaluate("()=>{void ZZScreenFX.reveal()}")
         p.wait_for_function("()=>document.getElementById('zz-screen-wipe').dataset.phase==='revealing'&&window.__wipeSamples.some(s=>s.phase==='revealing'&&s.fraction>.28&&s.fraction<.72)",timeout=20000)
         if new:p.screenshot(path=str(OUT/(direction+"-reveal.png")))
@@ -215,16 +228,84 @@ with sync_playwright() as pw:
             samples=[x for x in route["mixed"] if x["phase"]==phase and x["animations"] and .25<x["animations"][0]["progress"]<.75]
             assert samples,(direction,phase,"missing moving frame")
             mid=min(samples,key=lambda x:abs(x["animations"][0]["progress"]-.5))
-            clip=mid["iris"]
+            edge=mid["edgePoints"]
             if direction=="iris":
-                assert not inside(clip,50,50),(phase,clip)
-                assert all(inside(clip,*q) for q in [(7,7),(93,7),(7,93),(93,93)]),(phase,clip)
+                assert edge[0]<.25 and min(edge[1:])>.75,(phase,direction,edge)
             else:
-                src,dst=source_dest[direction];assert inside(clip,*(src if phase=="covering" else dst)),(phase,direction,clip)
-                assert not inside(clip,*(dst if phase=="covering" else src)),(phase,direction,clip)
+                assert (edge[0]>.75 and edge[1]<.25 if phase=="covering" else edge[0]<.25 and edge[1]>.75),(phase,direction,edge)
         directions.add(direction)
         if len(directions)==9:break
     assert directions==set(source_dest)|{"iris"},directions
     print("PASS all 9 natural directions; true outside-in iris; both midframes in each; no adjacent repeat",flush=True)
+    # Pixel-alpha proof uses the SAME runtime JS/CSS/bitmap in a simple
+    # board with known solid live scenes. This makes alpha measurable
+    # independent of changing menu art, not an imitation of the effect.
+    # The real game route screenshots above remain entirely unmodified.
+    qa=b.new_page(viewport={"width":450,"height":710},device_scale_factor=1)
+    qa.set_content('<base href="'+BASE+'/"><link rel="stylesheet" href="screen-transition-v736.css?v=783-halftone"><style>html,body{padding:0;margin:0;overflow:hidden} #game{position:fixed;inset:0;background:rgb(250,100,180)}</style><div id="game"></div><script src="screen-transition-v736.js?v=783-halftone"></script>',wait_until="load")
+    qa.wait_for_function("!!window.ZZScreenFX");qa.wait_for_timeout(1100)
+    colors=((250,100,180),(80,180,245))
+    def rgba_image(data):return Image.open(io.BytesIO(data)).convert("RGB")
+    def pixel_alpha(mid,full,bg,direction,center):
+        m,f=mid.load(),full.load();w,h=mid.size
+        if direction=="iris":
+            cx,cy=center[0]*w,center[1]*h
+            radius=max(math.hypot(x-cx,y-cy) for x,y in ((0,0),(w,0),(w,h),(0,h)))
+            projection=lambda x,y:math.hypot(x-cx,y-cy)/radius
+        else:
+            dx,dy={"down":(0,1),"up":(0,-1),"right":(1,0),"left":(-1,0),"down-right":(1,1),"down-left":(-1,1),"up-right":(1,-1),"up-left":(-1,-1)}[direction]
+            p=[dx*x+dy*y for x,y in ((0,0),(w,0),(w,h),(0,h))];lo,hi=min(p),max(p)
+            projection=lambda x,y:(dx*x+dy*y-lo)/(hi-lo)
+        buckets={};mixed=0;count=0
+        for y in range(1,h-1,2):
+            for x in range(1,w-1,2):
+                target,actual=f[x,y],m[x,y]
+                d=[target[i]-bg[i] for i in range(3)];den=sum(v*v for v in d)
+                if den<2400:continue
+                alpha=max(0,min(1,sum((actual[i]-bg[i])*d[i] for i in range(3))/den));count+=1
+                if .07<alpha<.93:mixed+=1
+                buckets.setdefault(int(projection(x,y)*140),[]).append(alpha)
+        spreads=[]
+        for vals in buckets.values():
+            if len(vals)<25:continue
+            vals.sort();q10=vals[len(vals)//10];q90=vals[len(vals)*9//10]
+            if .02<sum(vals)/len(vals)<.98:spreads.append(q90-q10)
+        spreads.sort(reverse=True)
+        # A broad plain gradient would have nearly identical alpha at the
+        # same projected distance. Dot/core composition gives substantial
+        # within-row/circle bands of darker and lighter alpha.
+        assert count and mixed/count>.045,(direction,"feather too narrow",mixed/count)
+        assert sum(s>.16 for s in spreads)>=4,(direction,"no halftone alpha",spreads[:12])
+        return {"mixedFraction":round(mixed/count,4),"dotSpreads":[round(s,3) for s in spreads[:8]],"mixedBins":sum(s>.16 for s in spreads)}
+    probes={}
+    for n in range(9):
+        qa.evaluate("(c)=>document.getElementById('game').style.backgroundColor='rgb('+c.join(',')+')'",colors[0])
+        qa.evaluate("()=>{void ZZScreenFX.cover(false,'menu')}")
+        qa.wait_for_function("()=>{let e=document.getElementById('zz-screen-wipe');return e.dataset.phase==='covering'&&parseFloat(getComputedStyle(e.firstElementChild).getPropertyValue('--zz-feather-progress'))>32}")
+        info=qa.evaluate("()=>{const e=document.getElementById('zz-screen-wipe');return {direction:e.dataset.wipe,mode:e.dataset.edge,center:e.style.getPropertyValue('--zz-iris-center').split(' ').map(v=>parseFloat(v)/100)}}")
+        direction=info["direction"];assert info["mode"]=="dots",info
+        group="iris" if direction=="iris" else "diagonal" if "-" in direction else "cardinal"
+        new=group not in probes
+        if new:
+            cover=rgba_image(qa.screenshot(path=str(OUT/(group+"-alpha-cover.png"))))
+        qa.wait_for_function("ZZScreenFX.phase()==='covered'")
+        assert qa.evaluate("()=>getComputedStyle(document.getElementById('zz-screen-wipe-art')).maskImage==='none'")
+        if new:
+            full=rgba_image(qa.screenshot(path=str(OUT/(group+"-alpha-opaque.png"))))
+            assert sum(1 for rgb in full.getdata() if rgb==colors[0])/(450*710)<.005,(group,"cover leaked known scene")
+            cp=pixel_alpha(cover,full,colors[0],direction,info["center"])
+        qa.evaluate("(c)=>{document.getElementById('game').style.backgroundColor='rgb('+c.join(',')+')';void ZZScreenFX.reveal()}",colors[1])
+        qa.wait_for_function("()=>{let e=document.getElementById('zz-screen-wipe');return e.dataset.phase==='revealing'&&parseFloat(getComputedStyle(e.firstElementChild).getPropertyValue('--zz-feather-progress'))>32}")
+        if new:
+            reveal=rgba_image(qa.screenshot(path=str(OUT/(group+"-alpha-reveal.png"))))
+            rp=pixel_alpha(reveal,full,colors[1],direction,info["center"])
+            probes[group]={"wipe":direction,"cover":cp,"reveal":rp};print("PIXEL HALFTONE",group,probes[group],flush=True)
+        idle(qa)
+        if new:
+            final=rgba_image(qa.screenshot());assert all(rgb==colors[1] for rgb in final.getdata()),(group,"reveal did not finish")
+        if len(probes)==3:break
+    qa.close();assert set(probes)=={"iris","cardinal","diagonal"},probes
+    (OUT/"halftone-pixel-proof.json").write_text(json.dumps(probes,indent=2))
+    print("PASS measured broad dot feather at actual pixels, 100% opaque swap and transparent finish across all three families",flush=True)
     (OUT/"report.json").write_text(json.dumps(reports,indent=2));print("PASS all screen routes, live scene/veil overlap, all 9 directions, no stuck covers",flush=True)
     c.close();b.close()

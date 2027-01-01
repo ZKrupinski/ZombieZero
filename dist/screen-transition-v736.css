@@ -1,4 +1,4 @@
-/* v783: board-framed iris plus 8 directional wipes; fixed parent is the complete input shield. */
+/* v783: board-framed iris + 8 directional wipes with a wide, retro halftone alpha edge. */
 #zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate;overflow:hidden;contain:paint;transform:translateZ(0);clip-path:inset(0)}
 #zz-screen-wipe[hidden]{display:none!important}
 #zz-screen-wipe{
@@ -21,21 +21,33 @@
  inset:auto;left:var(--zz-frame-left);top:var(--zz-frame-top);width:var(--zz-frame-width);height:var(--zz-frame-height);
  --zz-cell-x:var(--zz-frame-cell-x);--zz-cell-y:var(--zz-frame-cell-y);overflow:hidden;
 }
-/* Clip only the art, never the input shield. JS sets four polygon
-   endpoints once per geometry; only the single clip-path animation is
-   frame-paced. Outside-in iris covers the edges first; the opposite
-   loop opens from the center. The straight wipe moves in a constant
-   direction for both cover and reveal. */
+/* Clip only the art, never the input shield. The hard path remains a
+   compatibility fallback. Modern WebViews animate one registered numeric
+   progress value; the bitmap stays sharp behind a broad 20% alpha band.
+   A second alpha envelope intersects a small STATIC dot texture, then
+   adds only that band to the smooth baseline. Fully closed pixels are
+   opaque and fully open pixels are transparent, with no scene snapshot. */
+@property --zz-feather-progress{syntax:"<percentage>";inherits:false;initial-value:0%}
 #zz-screen-wipe-art{
  position:absolute;inset:0;pointer-events:none;
  background-color:#17212b;background-image:var(--zz-block-art);
  background-size:inherit;background-repeat:inherit;background-position:inherit;
  clip-path:none;
  transform:translateZ(0);
+ --zz-feather-progress:0%;
+ --zz-mask-base:calc(var(--zz-feather-progress) * 1.2 - 20%);
+ --zz-out-stops:#000 var(--zz-mask-base),rgba(0,0,0,.94) calc(var(--zz-mask-base) + 3%),rgba(0,0,0,.60) calc(var(--zz-mask-base) + 7%),rgba(0,0,0,.25) calc(var(--zz-mask-base) + 12%),rgba(0,0,0,.04) calc(var(--zz-mask-base) + 17%),transparent calc(var(--zz-mask-base) + 20%);
+ --zz-in-stops:transparent var(--zz-mask-base),rgba(0,0,0,.04) calc(var(--zz-mask-base) + 3%),rgba(0,0,0,.25) calc(var(--zz-mask-base) + 8%),rgba(0,0,0,.60) calc(var(--zz-mask-base) + 13%),rgba(0,0,0,.94) calc(var(--zz-mask-base) + 17%),#000 calc(var(--zz-mask-base) + 20%);
+ --zz-dot-stops:transparent var(--zz-mask-base),rgba(0,0,0,.48) calc(var(--zz-mask-base) + 4%),rgba(0,0,0,.94) calc(var(--zz-mask-base) + 8%),rgba(0,0,0,.96) calc(var(--zz-mask-base) + 12%),rgba(0,0,0,.42) calc(var(--zz-mask-base) + 16%),transparent calc(var(--zz-mask-base) + 20%);
+ --zz-dot-pattern:radial-gradient(circle at center,#000 0% 35%,rgba(0,0,0,.85) 40%,transparent 44%);
+ --zz-dot-pitch:clamp(5px,calc(var(--zz-cell-x)*.15),11px);
+ --zz-base-mask:linear-gradient(var(--zz-wipe-angle,180deg),var(--zz-out-stops));
+ --zz-envelope-mask:linear-gradient(var(--zz-wipe-angle,180deg),var(--zz-dot-stops));
+ mask-image:none;
 }
 #zz-screen-wipe[data-instant="true"] #zz-screen-wipe-art{background-image:none;background-color:#070b13}
 #zz-screen-wipe[data-phase="covering"] #zz-screen-wipe-art{animation:zz-mosaic-cover 650ms cubic-bezier(.38,.10,.62,.90) both}
-#zz-screen-wipe[data-phase="covered"] #zz-screen-wipe-art{clip-path:none}
+#zz-screen-wipe[data-phase="covered"] #zz-screen-wipe-art{clip-path:none;mask-image:none}
 #zz-screen-wipe[data-phase="revealing"] #zz-screen-wipe-art{animation:zz-mosaic-reveal 780ms cubic-bezier(.38,.10,.62,.90) both}
 @keyframes zz-mosaic-cover{
  from{clip-path:var(--zz-wipe-start)}
@@ -45,7 +57,38 @@
  from{clip-path:var(--zz-wipe-reveal-full)}
  to{clip-path:var(--zz-wipe-reveal-end)}
 }
-@media(prefers-reduced-motion:reduce){#zz-screen-wipe-art{animation:none!important;clip-path:none!important}}
+/* Reverse iris changes only the direction of the 20% radial alpha band.
+   At time zero its hole exceeds the complete board; at swap it is closed.
+   The reveal expands the hole from the center so the NEW scene shows first. */
+#zz-screen-wipe[data-phase="revealing"] #zz-screen-wipe-art{
+ --zz-base-mask:linear-gradient(var(--zz-wipe-angle,180deg),var(--zz-in-stops));
+}
+#zz-screen-wipe[data-wipe="iris"] #zz-screen-wipe-art{
+ --zz-base-mask:radial-gradient(circle farthest-corner at var(--zz-iris-center,50% 50%),var(--zz-in-stops));
+ --zz-envelope-mask:radial-gradient(circle farthest-corner at var(--zz-iris-center,50% 50%),var(--zz-dot-stops));
+}
+#zz-screen-wipe[data-wipe="iris"][data-phase="covering"] #zz-screen-wipe-art{
+ --zz-mask-base:calc(100% - var(--zz-feather-progress) * 1.2);
+}
+#zz-screen-wipe:is([data-edge="dots"],[data-edge="soft"])[data-phase="covering"] #zz-screen-wipe-art{
+ animation:zz-mosaic-cover-soft 650ms cubic-bezier(.38,.10,.62,.90) both;
+ clip-path:none;mask-image:var(--zz-base-mask);
+}
+#zz-screen-wipe:is([data-edge="dots"],[data-edge="soft"])[data-phase="revealing"] #zz-screen-wipe-art{
+ animation:zz-mosaic-reveal-soft 780ms cubic-bezier(.38,.10,.62,.90) both;
+ clip-path:none;mask-image:var(--zz-base-mask);
+}
+#zz-screen-wipe[data-edge="dots"]:is([data-phase="covering"],[data-phase="revealing"]) #zz-screen-wipe-art{
+ /* bottom-up: envelope intersects repeated dots, baseline adds it.
+    The size/repeat is constant (even on a slow frame); only progress moves. */
+ mask-image:var(--zz-base-mask),var(--zz-envelope-mask),var(--zz-dot-pattern);
+ mask-composite:add,intersect;
+ mask-repeat:no-repeat,no-repeat,repeat;
+ mask-size:100% 100%,100% 100%,var(--zz-dot-pitch) var(--zz-dot-pitch);
+}
+@keyframes zz-mosaic-cover-soft{from{--zz-feather-progress:0%}to{--zz-feather-progress:100%}}
+@keyframes zz-mosaic-reveal-soft{from{--zz-feather-progress:0%}to{--zz-feather-progress:100%}}
+@media(prefers-reduced-motion:reduce){#zz-screen-wipe-art{animation:none!important;clip-path:none!important;mask-image:none!important}}
 
 /* Popups gently settle into place. Full-page dialogs use a distinct
    layered slide, not a clipping polygon. Existing modal semantics stay. */

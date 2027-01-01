@@ -4,7 +4,7 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Nine nonrepeating frame-paced screen wipes (outside-in iris + 8 directions), six opaque tilted face-mosaic sheets, preserve CRT and fixed board/input shield.",
+  "status": "Nine nonrepeating frame-paced wipes with a broad 20% comic halftone feather, six tilted face-mosaic sheets, preserve CRT and fixed board/input shield.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
   "release_version": "v783",
   "release_date": "2027-01-01"

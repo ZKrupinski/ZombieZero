@@ -5,14 +5,14 @@ const layer={hidden:false,dataset:{},setAttribute(){}};const body={children:[],a
 const w={matchMedia:()=>({matches:true})},ctx={window:w,document:{body,createElement:()=>layer},setTimeout,clearTimeout,requestAnimationFrame:f=>setTimeout(f,0)};
 vm.runInNewContext(source,ctx);
 
-function makeHarness(){
+function makeHarness(edge='hard'){
  const vars={},callbacks=new Map(),timers=new Map();let seq=0,art,layer;
- const animation={currentTime:0,pause(){},get animationName(){return layer.dataset.phase==='covering'?'zz-mosaic-cover':'zz-mosaic-reveal';}};
+ const animation={currentTime:0,pause(){},get animationName(){return (layer.dataset.phase==='covering'?'zz-mosaic-cover':'zz-mosaic-reveal')+(edge==='hard'?'':'-soft');}};
  const doc={body:{appendChild(){}},hidden:true,documentElement:{dataset:{}},createElement(){
   const el={hidden:false,dataset:{},style:{setProperty(k,v){vars[k]=v;}},appendChild(){},setAttribute(){},getAnimations(){return [animation]}};
   if(!layer)layer=el;else art=el;return el;
  }};
- const win={innerWidth:749,innerHeight:832,matchMedia:()=>({matches:false})};
+ const win={innerWidth:749,innerHeight:832,matchMedia:()=>({matches:false})};if(edge!=='hard')win.CSS={registerProperty(){},supports:(p)=>p==='mask-composite'?edge==='dots':true};
  class FakeImage{set src(v){this.onload?.();}}
  const raf=f=>{callbacks.set(++seq,f);return seq;};const caf=id=>callbacks.delete(id);
  const timer=f=>{timers.set(++seq,f);return seq;};const clear=id=>timers.delete(id);
@@ -38,7 +38,7 @@ const sourceDest={down:[[50,8],[50,92]],up:[[50,92],[50,8]],right:[[8,50],[92,50
  const old=await fx.cover();await fx.reveal(old);const current=await fx.cover();await fx.reveal(old);
  assert.equal(fx.phase(),'covered','stale reveal cannot uncover the next screen');await fx.reveal(current);
  assert.equal(fx.phase(),'idle');assert(layer.hidden);
- assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(!source.includes('startViewTransition'));assert(css.includes('zz-mosaic-cover 650ms'));assert(css.includes('zz-mosaic-reveal 780ms'));assert(css.includes('#zz-screen-wipe-art'));assert(css.includes('pointer-events:auto'));assert(!/mask-(position|size)\s*:|filter\s*:/i.test(css));for(const name of ['menu','return','comic','play','load'])assert(source.includes("'"+name+"'"));
+ assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(!source.includes('startViewTransition'));assert(css.includes('zz-mosaic-cover 650ms'));assert(css.includes('zz-mosaic-reveal 780ms'));assert(css.includes('#zz-screen-wipe-art'));assert(css.includes('pointer-events:auto'));assert(!/(?:^|[;{])\s*(?:filter|backdrop-filter)\s*:/im.test(css));assert(css.includes('@property --zz-feather-progress'));assert(css.includes('mask-composite:add,intersect'));assert(css.includes('mask-size:100% 100%,100% 100%,var(--zz-dot-pitch) var(--zz-dot-pitch)'));assert(css.includes('zz-mosaic-cover-soft 650ms'));assert(css.includes('zz-mosaic-reveal-soft 780ms'));for(const name of ['menu','return','comic','play','load'])assert(source.includes("'"+name+"'"));
  const manifest=JSON.parse(fs.readFileSync('dist/assets/ip/renewal-v2/transition/mosaics-v783.json','utf8'));
  assert.equal(manifest.cols,8);assert.equal(manifest.rows,12);assert.equal(manifest.looks.length,36);assert.equal(manifest.patterns.length,6);
  const layouts=new Set();
@@ -73,11 +73,13 @@ const sourceDest={down:[[50,8],[50,92]],up:[[50,92],[50,8]],right:[[8,50],[92,50
  }
  assert.equal(new Set(seen.slice(0,9)).size,9);assert.equal(new Set(seen.slice(9,18)).size,9);assert.notEqual(seen[8],seen[9]);
  // A 600ms render stall may advance at most 70ms of either real CSS animation.
+ assert.equal(h.layer.dataset.edge,'hard');
  h.doc.hidden=false;
  const pending=legacy.cover(false,'play');h.tick(16);h.tick(600);assert.equal(h.animation.currentTime,70);assert.equal(legacy.phase(),'covering');
  for(let i=0;i<10;i++)h.tick(70);const ticket=await pending;assert.equal(legacy.phase(),'covered');
  const rev=legacy.reveal(ticket);h.tick(16);h.tick(16);await Promise.resolve();h.tick(16);h.tick(600);
  assert.equal(h.animation.currentTime,70);assert.equal(legacy.phase(),'revealing');assert(legacy.blocksGameplay());
  for(let i=0;i<12;i++)h.tick(70);await rev;assert(h.layer.hidden);assert.equal(legacy.phase(),'idle');
- console.log('PASS nine no-repeat wipes, all endpoints and directed midpoints, 6 tilted 96-cell atlases, both 600ms render stalls, input shield and stale token protection.');
+ for(const kind of ['dots','soft']){const m=makeHarness(kind),f=m.win.ZZScreenFX;m.doc.hidden=false;const pending=f.cover(false,'play');assert.equal(m.layer.dataset.edge,kind);m.tick(16);m.tick(600);assert.equal(m.animation.currentTime,70);for(let i=0;i<10;i++)m.tick(70);const tid=await pending;assert.equal(f.phase(),'covered');const opening=f.reveal(tid);m.tick(16);m.tick(16);await Promise.resolve();m.tick(16);m.tick(600);assert.equal(m.animation.currentTime,70);for(let i=0;i<12;i++)m.tick(70);await opening;assert.equal(f.phase(),'idle');}
+ console.log('PASS feather/dot fallback, nine no-repeat wipes, all endpoints and directed midpoints, 6 tilted 96-cell atlases, both 600ms render stalls, input shield and stale token protection.');
 })().catch(e=>{console.error(e);process.exitCode=1});

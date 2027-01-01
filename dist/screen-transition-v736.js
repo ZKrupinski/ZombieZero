@@ -1,4 +1,4 @@
-/* ZOMBIE ZERO v783: 9 board-framed live wipe directions and tilted mascot mosaic. */
+/* ZOMBIE ZERO v783: 9 frame-paced halftone feather wipes and tilted mascot mosaic. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
@@ -57,7 +57,18 @@
  // diagonal fronts straight, regardless of phone/title/desktop aspect ratio.
  // Every endpoint pair has the same polygon topology for CSS interpolation.
  const vectors={down:[0,1],up:[0,-1],right:[1,0],left:[-1,0],'down-right':[1,1],'down-left':[-1,1],'up-right':[1,-1],'up-left':[-1,-1]};
+ const angles={down:180,up:0,right:90,left:270,'down-right':135,'down-left':225,'up-right':45,'up-left':315};
+ function edgeMode(){
+  const css=window.CSS;
+  // Registered progress interpolates in CSS; unsupported WebViews retain the
+  // hard polygon animation. Standard mask compositing adds the halftone only
+  // in the feather band, never on the fully opaque art.
+  if(!css?.registerProperty||!css.supports?.('mask-image','linear-gradient(180deg, #000 calc(40% * 1.2 - 20%), transparent 40%)'))return 'hard';
+  return css.supports('mask-composite','add, intersect')?'dots':'soft';
+ }
  function applyWipe(s,w,h){
+  layer.style?.setProperty('--zz-wipe-angle',(angles[s.wipe]??180)+'deg');
+  layer.style?.setProperty('--zz-iris-center',s.irisX*100+'% '+s.irisY*100+'%');
   const point=(x,y)=>(x/w*100).toFixed(4)+'% '+(y/h*100).toFixed(4)+'%';
   const polygon=(pts,even=false)=>'polygon('+(even?'evenodd, ':'')+pts.map(p=>point(p[0],p[1])).join(', ')+')';
   const corners=[[0,0],[w,0],[w,h],[0,h]];
@@ -162,14 +173,14 @@
   if(active&&(phase==='covering'||phase==='covered'))return active.covered.promise;
   if(active&&phase==='revealing')return active.done.promise.then(()=>cover(instant,style));
   const kind=styles.has(style)?style:'dissolve';
-  const s=active={id:++serial,kind,titleFrame:titleFrame(),covered:deferred(),done:deferred(),watchdog:0,wipe:chooseWipe(),irisX:.46+mosaicRandom(9)/100,irisY:.44+mosaicRandom(13)/100};
-  layer.dataset.wipe=s.wipe;layer.dataset.transitionId=String(s.id);
+  const s=active={id:++serial,kind,titleFrame:titleFrame(),covered:deferred(),done:deferred(),watchdog:0,wipe:chooseWipe(),edge:edgeMode(),irisX:.46+mosaicRandom(9)/100,irisY:.44+mosaicRandom(13)/100};
+  layer.dataset.wipe=s.wipe;layer.dataset.edge=s.edge;layer.dataset.transitionId=String(s.id);
   frameBoard(s);
   if(!reduced())chooseMosaic();
   layer.hidden=false;layer.dataset.instant=String(instant);layer.dataset.style=kind;layer.dataset.engine='compositor';delete layer.dataset.skip;mark('covering');
   if(root?.dataset)root.dataset.zzTransition=kind;
   if(instant||reduced()||document.hidden)commit(s);
-  else animate(s,'zz-mosaic-cover',COVER_MS,commit);
+  else animate(s,s.edge==='hard'?'zz-mosaic-cover':'zz-mosaic-cover-soft',COVER_MS,commit);
   s.watchdog=setTimeout(()=>{if(valid(s))void reveal(s.id)},12000);
   return s.covered.promise;
  }
@@ -198,7 +209,7 @@
   if(!valid(s))return;
   frameBoard(s);mark('revealing');
   if(document.hidden)end(s);
-  else animate(s,'zz-mosaic-reveal',REVEAL_MS,end);
+  else animate(s,s.edge==='hard'?'zz-mosaic-reveal':'zz-mosaic-reveal-soft',REVEAL_MS,end);
   return s.done.promise;
  }
  async function swap(change,style='dissolve'){
