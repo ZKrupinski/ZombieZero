@@ -8,45 +8,32 @@ BASE="http://127.0.0.1:4173"
 FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"mechanic":False,"tickets":10,"badges":0,"best":{"campaign":3,"mini":3,"fortress":3,"endless":3},"levels":{"grip":0,"wide":0,"cushion":0},"loads":[{"0":"grip"}],"xp":[12],"craneStarterGrant":10,"craneCredits":0,"craneReserved":False}}
 def idle(p):p.wait_for_function("window.ZZScreenFX?.phase()==='idle'&&document.getElementById('zz-screen-wipe')?.hidden",timeout=20000)
 def watch(p,hold=False):
-    # Slow software-rendered CI can miss all intermediate rAF callbacks.
-    # Capture the genuine browser snapshot animation at its 40% keyframe,
-    # then resume the same running animations, never alter the scene itself.
+    # Real compositor animations; only screenshot routes sample the actual
+    # CSSAnimation at 40 percent, then release it. Other routes are timed.
     p.evaluate("""hold=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];window.__wipeCaptured=false;window.__wipeHold=hold;window.__wipePair=[];const el=document.getElementById('zz-screen-wipe');
       const release=()=>{for(const a of window.__wipePair)a.play();window.__wipePair=[];};window.__wipeRelease=release;
-      const record=()=>{const a=getComputedStyle(document.documentElement,'::view-transition-old(root)'),b=getComputedStyle(document.documentElement,'::view-transition-new(root)');
-        const animations=document.getAnimations().filter(x=>typeof x.animationName==='string'&&x.animationName.startsWith('zz-')).map(x=>({name:x.animationName,progress:x.effect?.getComputedTiming()?.progress,keyframes:x.effect?.getKeyframes()?.map(k=>({offset:k.offset,opacity:k.opacity}))}));
-        const rect=target=>{const r=target?.getBoundingClientRect();return r?{left:r.left,top:r.top,width:r.width,height:r.height}:null;};
+      const rect=target=>{const r=target?.getBoundingClientRect();return r?{left:r.left,top:r.top,width:r.width,height:r.height}:null;};
+      const sample=()=>{
+        if(!['covering','revealing'].includes(el.dataset.phase)||el.hidden)return;
+        const pair=document.getAnimations().filter(a=>/^zz-(mosaic-|block-)/.test(a.animationName||''));
+        if(hold&&!window.__wipeCaptured&&pair.length>=1){for(const a of pair){a.pause();a.currentTime=Number(a.effect.getTiming().duration)*.40;}window.__wipePair=pair;window.__wipeCaptured=true;setTimeout(release,180);}
+        const st=getComputedStyle(el),after=getComputedStyle(el,'::after');
         const board=document.querySelector('#field')?.closest('.board')||document.getElementById('game');
-        const g=getComputedStyle(document.documentElement,'::view-transition-group(zz-block-veil)');
-        window.__wipeSamples.push({scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(getComputedStyle(el).getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(getComputedStyle(el).getPropertyValue('--zz-frame-cell-y')),clip:g.clipPath,old:Number(a.opacity),next:Number(b.opacity),oldName:a.animationName,nextName:b.animationName,style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:getComputedStyle(el).backgroundImage,at:performance.now(),animations});};
-      let sampled=false;const sample=()=>{
-        if(el.dataset.overlap==='true'){
-          if(!sampled){const pair=document.getAnimations().filter(a=>/^zz-(shot|menu|return|comic|play|load)-(in|out)$/.test(a.animationName||'')||/^zz-block-(forward|back|comic|impact|loader)$/.test(a.animationName||''));
-            if(pair.length===3){sampled=true;for(const a of pair){a.pause();a.currentTime=Number(a.effect.getTiming().duration)*.40;}window.__wipePair=pair;
-              record();window.__wipeCaptured=true;if(!window.__wipeHold)release();else setTimeout(release,850);}
-          }
-          record();
-        }else sampled=false;
+        const animations=pair.map(a=>({name:a.animationName,progress:a.effect?.getComputedTiming()?.progress,duration:a.effect?.getTiming()?.duration}));
+        window.__wipeSamples.push({phase:el.dataset.phase,scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(st.getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(st.getPropertyValue('--zz-frame-cell-y')),clip:st.clipPath,opacity:Number(st.opacity),style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:st.backgroundImage,accent:after.animationName,at:performance.now(),animations});
       };
-      const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden,overlap:el.dataset.overlap,skip:el.dataset.skip});sample();});
-      observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','data-overlap','data-skip','hidden']});window.__wipeObserver=observer;
-      const loop=()=>{sample();window.__wipeSample=requestAnimationFrame(loop)};loop();}""",hold)
+      const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden});sample();});
+      observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','hidden']});window.__wipeObserver=observer;
+      const loop=()=>{sample();window.__wipeSample=requestAnimationFrame(loop)};loop();
+      window.__wipeClick=null;document.addEventListener('click',()=>{if(window.__wipeClick===null)window.__wipeClick=performance.now();},{once:true,capture:true});
+    }""",hold)
 def history(p,name):
     h=p.evaluate("window.__wipeHistory");phases=[x["phase"] for x in h]
     samples=p.evaluate("window.__wipeSamples")
     assert "covering" in phases and "covered" in phases and "revealing" in phases and phases[-1]=="idle",(name,h)
-    # Chromium does not always expose animated opacity via getComputedStyle
-    # for view-transition pseudo-elements; inspect the CSSAnimation itself.
-    def simultaneous(sample):
-        if sample["old"]>.4 and .08<sample["next"]<.94 and sample["oldName"].startswith("zz-") and sample["nextName"].startswith("zz-"):return True
-        old=next((a for a in sample["animations"] if a["name"].endswith("-out")),None)
-        incoming=next((a for a in sample["animations"] if a["name"].endswith("-in")),None)
-        return bool(old and incoming and old["progress"] is not None and incoming["progress"] is not None and .08<incoming["progress"]<.68 and old["progress"]<.7 and str(old["keyframes"][0].get("opacity"))=="1" and str(incoming["keyframes"][0].get("opacity"))=="0")
-    mixed=[x for x in samples if simultaneous(x)]
-    assert mixed,(name,"no actual old/new overlap",h,samples[:12])
-    # Require an actual independent named block-veil animation at the overlap midpoint.
-    veils=[a for sample in mixed for a in sample["animations"] if a["name"].startswith("zz-block-") and a["progress"] is not None and .08<a["progress"]<.92]
-    assert veils,(name,"no active cube-texture sweep",mixed[:3])
+    assert all(x.get("engine")=="compositor" for x in h),(name,h)
+    mixed=[x for x in samples if any(a["name"].startswith("zz-mosaic-") and a["duration"] in [320,450] for a in x["animations"])]
+    assert mixed,(name,"no active live mosaic animation",h,samples[:12])
     assert any(x.get("mosaicReady")=="true" and "face-mosaic-"+str(x.get("mosaic"))+".webp?v=740" in x.get("background","") for x in mixed),(name,"face mosaic not decoded",mixed[:3])
     if name=="title → selection":
         assert all(s["scope"]=="title" and abs(s["box"]["width"]-s["viewport"]["width"])<2 and abs(s["box"]["height"]-s["viewport"]["height"])<2 for s in mixed),(name,mixed[:2])
@@ -56,18 +43,22 @@ def history(p,name):
             assert all(abs(s["box"][k]-s["board"][k])<2 for k in ["left","top","width","height"]),(name,s)
             assert abs(s["box"]["width"]*710/s["box"]["height"]-450)<2,(name,s)
             assert abs(s["cellX"]*7-s["box"]["width"])<1 and abs(s["cellY"]*11-s["box"]["height"])<1,(name,s)
-            assert s["clip"]!="none",(name,"veil overscan must be clipped",s)
-    print("PASS",name,"overlap",len(mixed),"styles",sorted({x["style"] for x in mixed}),"veils",sorted({a["name"] for a in veils}),flush=True)
-    return {"phases":phases,"mixed":mixed}
+            assert s["clip"]!="none",(name,s)
+    timing=[];previous=None
+    for item in h:
+        if previous and previous["phase"]!=item["phase"]:timing.append({"from":previous["phase"],"to":item["phase"],"ms":round(item["at"]-previous["at"],1)})
+        if not previous or previous["phase"]!=item["phase"]:previous=item
+    timing_click=p.evaluate("window.__wipeClick")
+    first=next(x for x in h if x["phase"]=="covering")
+    first_visible=next((x for x in mixed if .05<x["opacity"]<.95),None)
+    metrics={"click_to_cover_ms":round(first["at"]-timing_click,1) if timing_click is not None else None,"click_to_partly_visible_ms":round(first_visible["at"]-timing_click,1) if first_visible and timing_click is not None else None,"phases":timing}
+    print("PASS",name,"styles",sorted({x["style"] for x in mixed}),"timing",metrics,flush=True)
+    return {"phases":phases,"mixed":mixed,"timing":metrics}
 def capture_overlap(p,name,surface=None):
     try:
         p.wait_for_function("window.__wipeCaptured===true",timeout=45000)
         print("MIDFRAME",name,p.evaluate("window.__wipeSamples.slice(-2)"),flush=True)
         (surface or p).screenshot(path=str(OUT/(name+"-overlap.png")))
-    except Exception:
-        print("CAPTURE FAILED",name,p.evaluate("()=>({h:window.__wipeHistory,samples:window.__wipeSamples?.slice(0,12),native:typeof document.startViewTransition,fullscreen:!!document.fullscreenElement,hidden:document.hidden,phase:ZZScreenFX.phase()})"),flush=True)
-        (surface or p).screenshot(path=str(OUT/(name+"-capture-failed.png")))
-        raise
     finally:
         p.evaluate("()=>{window.__wipeHold=false;window.__wipeRelease?.()}")
 def click(p,s):
@@ -172,5 +163,5 @@ with sync_playwright() as pw:
     veils={a["name"] for route in reports.values() for sample in route["mixed"] for a in sample["animations"] if a["name"].startswith("zz-block-")}
     assert {"zz-block-forward","zz-block-back","zz-block-comic","zz-block-impact","zz-block-loader"}<=veils,veils
     arrangements={(x.get("mosaic"),x.get("mosaicOffset")) for route in reports.values() for x in route["mixed"]};assert len(arrangements)>=4,arrangements
-    (OUT/"report.json").write_text(json.dumps(reports,indent=2));print("PASS all screen routes, actual old/new overlap, five distinct styles, no stuck covers",flush=True)
+    (OUT/"report.json").write_text(json.dumps(reports,indent=2));print("PASS all screen routes, live scene/veil overlap, five distinct styles, no stuck covers",flush=True)
     c.close();b.close()

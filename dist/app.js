@@ -211,6 +211,7 @@ function updateLabels(){
    // Fullscreen may place the Soccer host outside the body's stacking
    // context. Return the one CRT sheet before destroying that host.
    const crt=active.host.querySelector?.('#zz-crt-screen');if(crt?.parentElement===active.host)document.body.prepend(crt);
+   const veil=active.host.querySelector?.('#zz-screen-wipe');if(veil?.parentElement===active.host)document.body.appendChild(veil);
    soccerHost=null;active.host.remove();main.inert=active.wasInert;
    void active.audio?.close().catch(()=>{});window.ZZSyncAudioWindow?.();
    if(undoEntry&&active.history&&window.history.state?.zzSoccer)window.history.back();
@@ -222,6 +223,7 @@ function updateLabels(){
   // Fullscreen may attach host outside body. Keep the single sheet on
   // the outgoing scene until the atomic host reveal, then move it once.
   const crt=button('zz-crt-screen');if(crt?.parentElement&&crt.parentElement!==host)host.appendChild(crt);
+  const veil=button('zz-screen-wipe');if(veil?.parentElement&&veil.parentElement!==host)host.appendChild(veil);
  }
  function revealSoccerHost(active){
   const show=()=>{if(soccerHost!==active||active.closing||active.shown)return;

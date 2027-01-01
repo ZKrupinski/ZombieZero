@@ -1,4 +1,4 @@
-/* ZOMBIE ZERO v741: board-framed cinematic overlap with randomized mascot-face veil. */
+/* ZOMBIE ZERO v781: board-framed live cinematic overlap with randomized mascot-face veil. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
@@ -62,63 +62,42 @@
   }
  }
  const styles=new Set(['dissolve','menu','return','comic','play','load']);
+ // No browser snapshot or async update callback: the live outgoing scene
+ // remains responsive to painting while the pre-decoded mosaic moves,
+ // and the incoming scene is committed only behind the fully opaque veil.
+ const COVER_MS=320,REVEAL_MS=450;
  let phase='idle',serial=0,active=null;
- const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
  function mark(next){phase=next;layer.dataset.phase=next;}
  function valid(s){return active===s;}
  function commit(s){if(!valid(s))return;mark('covered');s.covered.resolve(s.id);}
  function end(s){
   if(!valid(s))return;
-  clearTimeout(s.guard);clearTimeout(s.holdTimer);clearTimeout(s.watchdog);
-  s.release.resolve();layer.hidden=true;delete layer.dataset.overlap;
+  clearTimeout(s.watchdog);layer.hidden=true;
   if(root?.dataset){delete root.dataset.zzTransition;delete root.dataset.zzFrameScope;}
   mark('idle');active=null;s.done.resolve();
  }
- function fallback(s,instant=false){
-  if(!valid(s))return;
-  s.engine='fallback';layer.dataset.engine='fallback';
-  if(instant){commit(s);return;}
-  mark('covering');void sleep(145).then(()=>{if(valid(s)&&phase==='covering')commit(s);});
+ // A CSSAnimation completion is the primary gate. A short guard handles
+ // invisible documents and old WebViews without a never-resolving promise.
+ function animate(s,name,ms,finish){
+  const running=layer.getAnimations?.().find(a=>a.animationName===name);
+  let settled=false;
+  const complete=()=>{if(settled)return;settled=true;clearTimeout(timer);if(valid(s))finish(s)};
+  const timer=setTimeout(complete,ms+100);
+  if(running)running.finished.then(complete,complete);
+  else if(!layer.getAnimations){clearTimeout(timer);setTimeout(complete,ms);}
  }
  function cover(instant=false,style='dissolve'){
   if(active&&(phase==='covering'||phase==='covered'))return active.covered.promise;
   if(active&&phase==='revealing')return active.done.promise.then(()=>cover(instant,style));
   const kind=styles.has(style)?style:'dissolve';
-  const s=active={id:++serial,kind,titleFrame:titleFrame(),engine:'fallback',covered:deferred(),release:deferred(),done:deferred(),guard:0,holdTimer:0,watchdog:0,transition:null};
+  const s=active={id:++serial,kind,titleFrame:titleFrame(),covered:deferred(),done:deferred(),watchdog:0};
   frameBoard(s);
   if(!reduced())chooseMosaic();
-  layer.hidden=false;layer.dataset.style=kind;delete layer.dataset.overlap;delete layer.dataset.skip;mark('covering');
+  layer.hidden=false;layer.dataset.instant=String(instant);layer.dataset.style=kind;layer.dataset.engine='compositor';delete layer.dataset.skip;mark('covering');
   if(root?.dataset)root.dataset.zzTransition=kind;
-  // Reduced motion and initial black entrance never allocate snapshots.
-  if(instant||reduced()||typeof document.startViewTransition!=='function'||document.hidden){
-   fallback(s,instant||reduced());s.watchdog=setTimeout(()=>{if(valid(s))void reveal(s.id)},12000);
-   return s.covered.promise;
-  }
-  // The browser takes the actual old DOM/canvas frame. The scene is only
-  // committed inside its snapshot update, and the incoming frame stays
-  // hidden until the caller says its assets are ready.
-  s.engine='native';layer.dataset.engine='native';
-  try{
-   s.transition=document.startViewTransition(()=>{
-    if(!valid(s)||s.engine!=='native')return;
-    clearTimeout(s.guard);commit(s);
-    // A very slow resource must not freeze a view transition indefinitely.
-    // Fall back to a gentle dim hold rather than reveal incomplete artwork.
-    s.holdTimer=setTimeout(()=>{
-     if(!valid(s)||phase!=='covered'||s.engine!=='native')return;
-     s.engine='fallback';layer.dataset.engine='fallback';s.release.resolve();
-     s.transition?.skipTransition?.();
-    },2200);
-    return s.release.promise;
-   });
-   // A skipped transition may reject ready normally. Consume all promises.
-   s.transition.ready.catch(error=>{if(valid(s))layer.dataset.skip=String(error?.message||error).slice(0,240)});s.transition.updateCallbackDone.catch(()=>{});s.transition.finished.catch(()=>{});
-   s.guard=setTimeout(()=>{
-    if(!valid(s)||phase!=='covering')return;
-    s.transition?.skipTransition?.();s.release.resolve();fallback(s,false);
-   },1500);
-  }catch{fallback(s,false);}
+  if(instant||reduced()||document.hidden)commit(s);
+  else animate(s,'zz-mosaic-cover',COVER_MS,commit);
   s.watchdog=setTimeout(()=>{if(valid(s))void reveal(s.id)},12000);
   return s.covered.promise;
  }
@@ -127,30 +106,18 @@
   if(phase==='covering')await s.covered.promise;
   if(!valid(s))return;
   if(phase==='revealing')return s.done.promise;
-  clearTimeout(s.holdTimer);clearTimeout(s.guard);clearTimeout(s.watchdog);
-  frameBoard(s);
-  mark('revealing');
-  if(s.engine==='native'&&s.transition){
-   s.release.resolve();
-   try{
-    await Promise.race([s.transition.ready,sleep(1500).then(()=>{throw Error('View transition ready timeout')})]);
-    if(valid(s))layer.dataset.overlap='true';
-    await Promise.race([s.transition.finished,sleep(1250)]);
-    if(valid(s))s.transition.skipTransition?.();
-   }catch{/* The browser may skip on visibility or viewport changes. */}
-   end(s);return s.done.promise;
-  }
-  s.release.resolve();
-  if(!reduced())await sleep(260);
-  end(s);return s.done.promise;
+  clearTimeout(s.watchdog);frameBoard(s);mark('revealing');
+  if(reduced()||document.hidden)end(s);
+  else animate(s,'zz-mosaic-reveal',REVEAL_MS,end);
+  return s.done.promise;
  }
  async function swap(change,style='dissolve'){
   const id=await cover(false,style);
   try{return change();}finally{void reveal(id);}
  }
- // A mobile fullscreen/orientation change may occur during a fallback.
- window.addEventListener?.('resize',()=>{if(active&&!active.titleFrame&&active.engine==='fallback')frameBoard(active);});
- window.visualViewport?.addEventListener?.('resize',()=>{if(active&&!active.titleFrame&&active.engine==='fallback')frameBoard(active);});
+ window.addEventListener?.('resize',()=>{if(active&&!active.titleFrame)frameBoard(active);});
+ window.visualViewport?.addEventListener?.('resize',()=>{if(active&&!active.titleFrame)frameBoard(active);});
  function fromBlack(){return cover(true,'dissolve').then(reveal);}
- window.ZZScreenFX=Object.freeze({cover,reveal,swap,fromBlack,busy:()=>phase!=='idle',phase:()=>phase,snapshotPlaying:()=>active?.engine==='native'&&phase==='revealing'&&layer.dataset.overlap==='true'});
+ // Keep the compatibility method: there are no snapshot intervals now.
+ window.ZZScreenFX=Object.freeze({cover,reveal,swap,fromBlack,busy:()=>phase!=='idle',phase:()=>phase,snapshotPlaying:()=>false});
 })();

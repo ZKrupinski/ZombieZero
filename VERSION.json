@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Unified static CRT glass across title, loading, all combat/Soccer modes and menus; subtle pastel color mix, scanlines, grain and soft vignette without game-render loop changes.",
+  "status": "Subtle CRT pastel/vignette refinements, snapshot-free live mosaic scene transitions, slower visible cover and reveal, no per-frame game loop changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v780",
+  "release_version": "v781",
   "release_date": "2027-01-01"
 }

@@ -1,7 +1,6 @@
-/* v741: board-framed native scene overlap with a separately composited mascot-face mosaic sweep. */
-#zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate}
+/* v781: live scenes share a GPU-friendly mascot mosaic veil. */
+#zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate;overflow:hidden;contain:paint;transform:translateZ(0);clip-path:inset(0)}
 #zz-screen-wipe[hidden]{display:none!important}
-#zz-screen-wipe[data-engine="native"]{background-color:transparent;background-image:none;view-transition-name:zz-block-veil}
 #zz-screen-wipe{
  /* 8x8 pre-baked mosaics of approved modular front-facing zombie heads.
     The same single composited bitmap layer replaces the old generic cubes. */
@@ -24,144 +23,60 @@
  inset:auto;left:var(--zz-frame-left);top:var(--zz-frame-top);width:var(--zz-frame-width);height:var(--zz-frame-height);
  --zz-cell-x:var(--zz-frame-cell-x);--zz-cell-y:var(--zz-frame-cell-y);overflow:hidden;
 }
-#zz-screen-wipe[data-engine="native"][data-phase="revealing"]{background-image:var(--zz-block-art)}
-#zz-screen-wipe[data-engine="fallback"]{background-image:radial-gradient(ellipse at 52% 45%,#182233 0%,#0b111e 62%,#070b13 100%);background-size:100% 100%;background-position:center}
-#zz-screen-wipe[data-engine="fallback"][data-phase="covering"]{animation:zz-cinema-dim 145ms ease-in-out both}
-#zz-screen-wipe[data-engine="fallback"][data-phase="covered"]{opacity:1}
-#zz-screen-wipe[data-engine="fallback"][data-phase="revealing"]{animation:zz-cinema-undim 260ms cubic-bezier(.25,.68,.25,1) both}
-#zz-screen-wipe[data-engine="fallback"][data-phase="revealing"]::after{
- content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--zz-block-art);
- background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*8);background-repeat:repeat;
+/* The full patterned veil intentionally covers the swap. Its opacity
+   blends with the still-live outgoing/incoming scene. The independent
+   accent travels on a fixed mask using transforms only, not animated
+   mask geometry, canvas copies, blur or browser snapshots. */
+#zz-screen-wipe {
+ background-color:#17212b;background-image:var(--zz-block-art);
+}
+#zz-screen-wipe[data-mosaic-ready="false"]{background-image:linear-gradient(135deg,#72836b,#273c3e)}
+#zz-screen-wipe[data-phase="covering"]{animation:zz-mosaic-cover 320ms cubic-bezier(.3,.12,.5,1) both}
+#zz-screen-wipe[data-phase="covered"]{opacity:1}
+#zz-screen-wipe[data-phase="revealing"]{animation:zz-mosaic-reveal 450ms cubic-bezier(.22,.56,.25,1) both}
+@keyframes zz-mosaic-cover{from{opacity:0}to{opacity:1}}
+@keyframes zz-mosaic-reveal{from{opacity:1}to{opacity:0}}
+#zz-screen-wipe::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background-image:var(--zz-block-art);
+ background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*8);
  background-position:calc(var(--zz-cell-x)*var(--zz-face-x,0)) calc(var(--zz-cell-y)*var(--zz-face-y,0));
- mask-image:linear-gradient(135deg,transparent 40%,#000 47%,#000 53%,transparent 60%);mask-size:260% 260%;mask-repeat:no-repeat;
- animation:zz-block-forward 260ms linear both;
+ mask-image:linear-gradient(135deg,transparent 24%,#000 43%,#000 57%,transparent 76%);
+ background-repeat:repeat;opacity:0;transform:translateZ(0);
 }
-@media(prefers-reduced-motion:reduce){#zz-screen-wipe[data-engine="fallback"]::after{display:none!important}}
-@keyframes zz-cinema-dim{from{opacity:0}to{opacity:1}}
-@keyframes zz-cinema-undim{from{opacity:1}to{opacity:0}}
-
-/* Keep the outgoing shot beneath the incoming shot throughout the dissolve.
-   Both fill the viewport; modest overscan avoids exposed seams. */
-::view-transition{pointer-events:auto}
-::view-transition-group(root){animation-duration:580ms;animation-timing-function:cubic-bezier(.35,.04,.25,1)}
-::view-transition-image-pair(root){isolation:isolate}
-::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:580ms;animation-fill-mode:both;animation-timing-function:cubic-bezier(.35,.04,.25,1);transform-origin:50% 50%}
-::view-transition-old(root){animation-name:zz-shot-out}
-::view-transition-new(root){animation-name:zz-shot-in}
-@keyframes zz-shot-out{0%{opacity:1;transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:scale(1.028)}}
-@keyframes zz-shot-in{0%{opacity:0;transform:scale(1.022)}100%{opacity:1;transform:scale(1)}}
-html[data-zz-transition="menu"]::view-transition-old(root){animation-name:zz-menu-out}
-html[data-zz-transition="menu"]::view-transition-new(root){animation-name:zz-menu-in}
-@keyframes zz-menu-out{0%{opacity:1;transform:scale(1)}76%{opacity:1}100%{opacity:0;transform:translateX(-6%) scale(1.14)}}
-@keyframes zz-menu-in{0%{opacity:0;transform:translateX(6%) scale(1.14)}100%{opacity:1;transform:translateX(0) scale(1)}}
-html[data-zz-transition="return"]::view-transition-old(root){animation-name:zz-return-out}
-html[data-zz-transition="return"]::view-transition-new(root){animation-name:zz-return-in}
-@keyframes zz-return-out{0%{opacity:1;transform:scale(1)}74%{opacity:1}100%{opacity:0;transform:translateX(6%) scale(1.14)}}
-@keyframes zz-return-in{0%{opacity:0;transform:translateX(-6%) scale(1.14)}100%{opacity:1;transform:scale(1)}}
-html[data-zz-transition="comic"]::view-transition-group(root),
-html[data-zz-transition="comic"]::view-transition-old(root),html[data-zz-transition="comic"]::view-transition-new(root){animation-duration:590ms}
-html[data-zz-transition="comic"]::view-transition-old(root){animation-name:zz-comic-out}
-html[data-zz-transition="comic"]::view-transition-new(root){animation-name:zz-comic-in}
-@keyframes zz-comic-out{0%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-4%) scale(1.10)}}
-@keyframes zz-comic-in{0%{opacity:0;transform:translateY(4%) scale(1.10)}100%{opacity:1;transform:scale(1)}}
-html[data-zz-transition="play"]::view-transition-group(root),
-html[data-zz-transition="play"]::view-transition-old(root),html[data-zz-transition="play"]::view-transition-new(root){animation-duration:520ms}
-html[data-zz-transition="play"]::view-transition-old(root){animation-name:zz-play-out}
-html[data-zz-transition="play"]::view-transition-new(root){animation-name:zz-play-in}
-@keyframes zz-play-out{0%{opacity:1;transform:scale(1)}68%{opacity:1}100%{opacity:0;transform:scale(1.06)}}
-@keyframes zz-play-in{0%{opacity:0;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
-html[data-zz-transition="load"]::view-transition-old(root){animation-name:zz-load-out}
-html[data-zz-transition="load"]::view-transition-new(root){animation-name:zz-load-in}
-@keyframes zz-load-out{0%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(1.018)}}
-@keyframes zz-load-in{0%{opacity:0;transform:scale(.992);filter:blur(2px)}100%{opacity:1;transform:scale(1);filter:blur(0px)}}
-
-
-/* Independent snapshot: the texture is NOT baked into either of the two
-   actual scene images. A feathered travelling mask lets both scenes show
-   through at once; the moving mascot faces briefly accent the blend.
-   No DOM tile per cell, no draw loop or transition-time image requests. */
-::view-transition-group(zz-block-veil){z-index:2;animation:none;overflow:hidden;clip-path:inset(0)}
-::view-transition-image-pair(zz-block-veil){isolation:isolate}
-::view-transition-old(zz-block-veil){animation:none;opacity:0}
-::view-transition-new(zz-block-veil){
- mix-blend-mode:normal;transform-origin:center;animation:zz-block-forward 580ms linear both;
- mask-image:linear-gradient(135deg,transparent 40%,#000 47%,#000 53%,transparent 60%);
- mask-size:260% 260%;mask-repeat:no-repeat;mask-position:100% 100%;
-}
-/* Keep the grid flush with the board at every keyframe. Only the mask
-   travels; the old title viewport keeps its previous zoom/slide accent. */
-html[data-zz-frame-scope="board"]::view-transition-new(zz-block-veil),
-#zz-screen-wipe[data-scope="board"][data-engine="fallback"]::after{transform:none!important}
-@keyframes zz-block-forward{
- 0%{opacity:0;mask-position:100% 100%;transform:scale(1.025)}
- 28%{opacity:.87}
- 48%{opacity:.92}
- 74%{opacity:.72}
- 100%{opacity:0;mask-position:0% 0%;transform:scale(1.025)}
-}
-html[data-zz-transition="return"]::view-transition-new(zz-block-veil){
- animation-name:zz-block-back;mask-image:linear-gradient(135deg,transparent 40%,#000 47%,#000 53%,transparent 60%);
-}
-@keyframes zz-block-back{
- 0%{opacity:0;mask-position:0% 0%;transform:scale(1.025)}
- 29%{opacity:.84}
- 48%{opacity:.9}
- 74%{opacity:.7}
- 100%{opacity:0;mask-position:100% 100%;transform:scale(1.025)}
-}
-html[data-zz-transition="comic"]::view-transition-new(zz-block-veil){
- animation:zz-block-comic 590ms linear both;
- mask-image:linear-gradient(163deg,transparent 36%,#000 45%,#000 55%,transparent 64%);
-}
-@keyframes zz-block-comic{
- 0%{opacity:0;mask-position:52% 100%;transform:translateY(-2%) scale(1.08)}
- 30%{opacity:.79}
- 51%{opacity:.87}
- 76%{opacity:.64}
- 100%{opacity:0;mask-position:48% 0%;transform:translateY(2%) scale(1.08)}
-}
-html[data-zz-transition="play"]::view-transition-new(zz-block-veil){
- animation:zz-block-impact 520ms linear both;
- mask-image:radial-gradient(ellipse,transparent 19%,#000 36%,#000 57%,transparent 73%);
- mask-size:20% 20%;mask-position:center;mask-repeat:no-repeat;
-}
-@keyframes zz-block-impact{
- 0%{opacity:0;mask-size:20% 20%;transform:scale(1.01)}
- 25%{opacity:.9;mask-size:77% 77%}
- 52%{opacity:.9;mask-size:153% 153%}
- 76%{opacity:.65;mask-size:240% 240%}
- 100%{opacity:0;mask-size:330% 330%;transform:scale(1.04)}
-}
-html[data-zz-transition="load"]::view-transition-new(zz-block-veil){
- animation:zz-block-loader 580ms linear both;
- mask-image:linear-gradient(45deg,transparent 41%,#000 47%,#000 53%,transparent 59%);
-}
-@keyframes zz-block-loader{
- 0%{opacity:0;mask-position:0% 100%;transform:scale(1.015)}
- 29%{opacity:.74}
- 49%{opacity:.85}
- 75%{opacity:.65}
- 100%{opacity:0;mask-position:100% 0%;transform:scale(1.015)}
-}
-@media(prefers-reduced-motion:reduce){::view-transition-new(zz-block-veil),::view-transition-old(zz-block-veil){animation:none!important;opacity:0!important}}
+#zz-screen-wipe[data-mosaic-ready="false"]::after,#zz-screen-wipe[data-instant="true"]::after{display:none}
+#zz-screen-wipe[data-instant="true"]{background-image:none;background-color:#070b13;}
+#zz-screen-wipe[data-phase="covering"]::after,
+#zz-screen-wipe[data-phase="revealing"]::after{animation:zz-block-forward 320ms ease-out both}
+#zz-screen-wipe[data-phase="revealing"]::after{animation-duration:450ms}
+#zz-screen-wipe[data-style="return"]::after{animation-name:zz-block-back}
+#zz-screen-wipe[data-style="comic"]::after{animation-name:zz-block-comic;mask-image:linear-gradient(165deg,transparent 24%,#000 43%,#000 57%,transparent 76%)}
+#zz-screen-wipe[data-style="play"]::after{animation-name:zz-block-impact;mask-image:radial-gradient(ellipse,transparent 22%,#000 40%,#000 56%,transparent 73%)}
+#zz-screen-wipe[data-style="load"]::after{animation-name:zz-block-loader;mask-image:linear-gradient(45deg,transparent 24%,#000 43%,#000 57%,transparent 76%)}
+@keyframes zz-block-forward{0%{opacity:0;transform:translate(-70%,-50%)}45%{opacity:1}100%{opacity:0;transform:translate(70%,50%)}}
+@keyframes zz-block-back{0%{opacity:0;transform:translate(70%,50%)}45%{opacity:1}100%{opacity:0;transform:translate(-70%,-50%)}}
+@keyframes zz-block-comic{0%{opacity:0;transform:translateY(-70%)}45%{opacity:1}100%{opacity:0;transform:translateY(70%)}}
+@keyframes zz-block-impact{0%{opacity:0;transform:scale(.35)}45%{opacity:1}100%{opacity:0;transform:scale(2.1)}}
+@keyframes zz-block-loader{0%{opacity:0;transform:translate(70%,-50%)}45%{opacity:1}100%{opacity:0;transform:translate(-70%,50%)}}
+@media(prefers-reduced-motion:reduce){#zz-screen-wipe,#zz-screen-wipe::after{animation:none!important}}
 
 /* Popups gently settle into place. Full-page dialogs use a distinct
    layered slide, not a clipping polygon. Existing modal semantics stay. */
-dialog[open]{animation:zz-popup-appear 230ms cubic-bezier(.18,.8,.25,1) both;transform-origin:center}
-dialog[open]::backdrop{animation:zz-popup-backdrop 180ms ease-out both}
-#garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open]{animation:zz-page-dialog-in 320ms cubic-bezier(.22,.76,.24,1) both}
-#overlay[data-screen="pause"]:not([hidden]),#overlay[data-screen="results"]:not([hidden]),#end-card:not([hidden]){animation:zz-overlay-in 260ms cubic-bezier(.20,.78,.25,1) both}
+dialog[open]{animation:zz-popup-appear 280ms cubic-bezier(.18,.8,.25,1) both;transform-origin:center}
+dialog[open]::backdrop{animation:zz-popup-backdrop 210ms ease-out both}
+#garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open]{animation:zz-page-dialog-in 380ms cubic-bezier(.22,.76,.24,1) both}
+#overlay[data-screen="pause"]:not([hidden]),#overlay[data-screen="results"]:not([hidden]),#end-card:not([hidden]){animation:zz-overlay-in 320ms cubic-bezier(.20,.78,.25,1) both}
 @keyframes zz-popup-appear{from{opacity:0;scale:.94;translate:0 8px}to{opacity:1;scale:1;translate:0 0}}
 @keyframes zz-popup-backdrop{from{opacity:0}to{opacity:1}}
 @keyframes zz-page-dialog-in{from{opacity:0;scale:.975;translate:10px 0}to{opacity:1;scale:1;translate:0 0}}
 @keyframes zz-overlay-in{from{opacity:0;scale:.97;translate:0 5px}to{opacity:1;scale:1;translate:0 0}}
 @supports (transition-behavior:allow-discrete){
- dialog{transition:opacity 200ms ease-in,scale 200ms ease-in,translate 200ms ease-in,display 200ms allow-discrete,overlay 200ms allow-discrete}
+ dialog{transition:opacity 230ms ease-in,scale 230ms ease-in,translate 230ms ease-in,display 230ms allow-discrete,overlay 230ms allow-discrete}
  dialog:not([open]){opacity:0;scale:.97;translate:0 5px}
  dialog[open]{opacity:1;scale:1;translate:0 0}
  #garage-dialog:not([open]),#upgrade-dialog:not([open]),#radio-dialog:not([open]),#career-dialog:not([open]){translate:10px 0}
 }
 @media(prefers-reduced-motion:reduce){
  dialog{transition:none!important}
- ::view-transition-group(root),::view-transition-old(root),::view-transition-new(root),dialog[open],dialog[open]::backdrop,#garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open],#overlay[data-screen="pause"]:not([hidden]),#overlay[data-screen="results"]:not([hidden]),#end-card:not([hidden]){animation:none!important}
+ dialog[open],dialog[open]::backdrop,#garage-dialog[open],#upgrade-dialog[open],#radio-dialog[open],#career-dialog[open],#overlay[data-screen="pause"]:not([hidden]),#overlay[data-screen="results"]:not([hidden]),#end-card:not([hidden]){animation:none!important}
 }
