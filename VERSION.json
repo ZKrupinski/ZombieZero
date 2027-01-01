@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Combat modes gain grounded, movement-responsive rigid zombie lean and travel-linked ball roll with rebound reversal. Existing collision/trajectory/scores, illustrated hero poses, Crane pacing and Soccer gameplay are unchanged.",
+  "status": "Visible grounded walk lean, directional direct/chain recoil, and short directional lethal drift with preserved original explosion art. All combat physics, collision, score and Soccer gameplay remain unchanged.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v778",
+  "release_version": "v779",
   "release_date": "2027-01-01"
 }

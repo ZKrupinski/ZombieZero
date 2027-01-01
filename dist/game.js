@@ -398,8 +398,11 @@ function drawWorldGroundShadows(){
  for(const d of enemyDeaths){
   if((d.t||0)>=d.split)continue;
   const z=d.z,fade=Math.max(0,1-d.t/d.split);
-  if(z.newEnemyId&&window.ZZNewEnemySprites?.shadowAt(g,z.newEnemyId,z.x+z.w*.5,z.y+z.h+2*(z.miniScale||1),(z.miniScale||1)*window.ZZNewEnemySprites.scaleFor(z,window.ZZNewEnemySprites.catalog[z.newEnemyId]),fade*.30))continue;
-  drawHardGroundShadow(z.x+z.w*.5,zombieGroundShadowFoot(z),z.w*.83,
+  const motion=d.rocketBlast||d.motion;
+  const travel=motion?1-Math.pow(1-Math.min(1,d.t/(d.rocketBlast?.32:.26)),3):0;
+  const dx=(motion?.dx||0)*travel,dy=(motion?.dy||0)*travel;
+  if(z.newEnemyId&&window.ZZNewEnemySprites?.shadowAt(g,z.newEnemyId,z.x+z.w*.5+dx,z.y+z.h+2*(z.miniScale||1)+dy,(z.miniScale||1)*window.ZZNewEnemySprites.scaleFor(z,window.ZZNewEnemySprites.catalog[z.newEnemyId]),fade*.30))continue;
+  drawHardGroundShadow(z.x+z.w*.5+dx,zombieGroundShadowFoot(z)+dy,z.w*.83,
     z.boss?14:8.5,true,(z.boss?.28:.27)*fade);
  }
 }
@@ -3879,7 +3882,8 @@ function burst(x,y,color,n=12,pierceHit=false){
   const velocity=340+Math.random()*340;
   const life=.14+Math.random()*.15;
   const p=typeof particlePool!=='undefined'?(particlePool.pop()||{}):{};
-  p.x=x;p.y=y;p.vx=Math.cos(angle)*velocity;p.vy=Math.sin(angle)*velocity-30;
+  const drift=arguments[5];
+  p.x=x;p.y=y;p.vx=Math.cos(angle)*velocity+(drift?.x||0);p.vy=Math.sin(angle)*velocity-30+(drift?.y||0);
   p.t=p.life=life;p.color=color;p.size=4+Math.random()*4;p.pierceHit=!!pierceHit;particles.push(p);
  }
 }
@@ -4403,14 +4407,15 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   !burning&&(piercingCritical||z.hp>0&&!critical),false,!!impact?.rocketBlast);
  score+=z.hp<=0?(z.boss?1500:100*z.max)+Math.min(combo,10)*10:25;
  if(!impact?.rocketBlast&&(z.hp<=0||critical||burning))burst(hitPosition.x+z.w/2,hitPosition.y+z.h/2,
-  extraColor||(burning?'#ff985f':critical?'#fff6be':TYPES[z.kind].color),piercingCritical?6:z.boss?20:burning?3:12,piercingCritical);
+  extraColor||(burning?'#ff985f':critical?'#fff6be':TYPES[z.kind].color),piercingCritical?6:z.boss?20:burning?3:12,piercingCritical,
+  z.hp<=0&&!burning&&impact?{x:(impact.x||0)/(Math.hypot(impact.x||0,impact.y||0)||1)*105,y:(impact.y||0)/(Math.hypot(impact.x||0,impact.y||0)||1)*105}:null);
  if(!burning&&amount>=2&&!z.boss)sfx('powerhit');
  if(!burning&&z.hp>0){
   if(z.boss)sfx('bosshit');
   else if(amount<2)sfx('hit');
  }
  if(z.hp<=0){
-  if(impact?.rocketBlast)enemyDeath(z,critical,impact.rocketBlast);else enemyDeath(z,critical);
+  if(impact?.rocketBlast)enemyDeath(z,critical,impact.rocketBlast);else enemyDeath(z,critical,null,burning?null:impact);
    if(z.boss)window.ZZProgression?.grant?.('boss',wave,25);
   if(critical)burst(z.x+z.w/2,z.y+8,'#fff0ad',piercingCritical?5:17,piercingCritical);
   recordKill();if(z.boss)citizenReaction('boss');foes.splice(foes.indexOf(z),1);
@@ -5070,6 +5075,7 @@ function enemyReaction(z,n,impact,ballHit=true){
  const length=Math.hypot(impact?.x??0,impact?.y??-1)||1;
  z.impactX=(impact?.x??0)/length;z.impactY=(impact?.y??-1)/length;
  z.recoil=.29;
+ if(ballHit)z._bodyLean=impactLeanSide(z,z.impactX,z.impactY)*combatLeanLimit(z,true)*.72;
  if(z.eliteMotion){
   delete z.eliteMotion;z.eliteNextMove=clock+(z.eliteKind===2?.55:1.1);
  }
@@ -5095,7 +5101,17 @@ function rocketDeathFlight(z,blast){
   lift:(z.boss?17:25)*Math.max(.68,size)
  };
 }
-function enemyDeath(z,critical=false,blast=null){
+// Lethal slide follows the real incoming velocity, not the next collider
+// location. Keep the atlas explosion intact and never move a living body.
+function deathMotionFor(z,impact){
+ const x=impact?.x||0,y=impact?.y||0,m=Math.hypot(x,y);
+ if(m<.01)return null;
+ const nx=x/m,ny=y/m,scale=z.miniScale||1,dist=(z.boss?18:17)*Math.max(.60,scale);
+ const dx=clamp(z.x+nx*dist,Math.min(z.x,18),Math.max(z.x,W-z.w-18))-z.x;
+ const dy=clamp(z.y+ny*dist,Math.min(z.y,16),Math.max(z.y,H-z.h-16))-z.y;
+ return {dx,dy,angle:impactLeanSide(z,nx,ny)*(z.boss?.36:.53)};
+}
+function enemyDeath(z,critical=false,blast=null,impact=null){
  if(z.newEnemyId)window.ZZNewEnemySprites?.cancel(z,clock);
  enemyAnim(z);
  // The green mascot uses its approved 8+10-frame death atlas, rather than
@@ -5113,32 +5129,56 @@ function enemyDeath(z,critical=false,blast=null){
   const position=typeof knockVisualPosition==='function'?knockVisualPosition(z):z;
   const sprite={...z,x:position.x,y:position.y,flash:0};
   enemyDeaths.push({source:z,z:sprite,critical,spriteMode,t:0,freeze,split:Math.max(.52,split)+freeze,done:false,rocketBlast:rocketDeathFlight(sprite,blast)});
- }else enemyDeaths.push({source:z,z:{...z,flash:.12},critical,spriteMode,t:0,freeze,split:split+freeze,done:false});}
-// The same grounded visual weight seen in Soccer, but bounded to the
-// combat sprites' real contact silhouettes. Sample the actual resolved
-// movement once per simulation tick, not input, animation or planned path.
-// No gameplay position, pose clock, hit timer, shadow or collider is edited.
+ }else{
+  const position=typeof knockVisualPosition==='function'?knockVisualPosition(z):z;
+  const sprite={...z,x:position.x,y:position.y,flash:.12};
+  const motion=deathMotionFor(sprite,impact);
+  enemyDeaths.push({source:z,z:sprite,critical,spriteMode,t:0,freeze,split:split+freeze,done:false,motion});
+ }
+}
+// Rigid body weight shifting, independent of gameplay movement/collision.
+// Screen-plane lean follows lateral travel. Pure forward movement alternates
+// foot weight; a head-on contact gets a deterministic side fall, while the
+// actual displacement and death slide retain the original full XY vector.
+function impactLeanSide(z,x,y){
+ return Math.abs(x)>.10?Math.sign(x):((z.col||0)+(z.row||0)+Math.floor((z.seed||0)*4))%2?1:-1;
+}
+function combatLeanLimit(z,hit=false){
+ const h=Math.max(18,z.h||44),scale=z.miniScale||1;
+ const cap=hit?(z.boss?.34:z.newEnemyId?.33:.46):(z.boss?.20:z.newEnemyId?.21:.245);
+ const pixels=hit?(z.boss?15:z.newEnemyId?10:17):(z.boss?10:z.newEnemyId?7:11);
+ return Math.min(cap,pixels*Math.max(.60,scale)/h);
+}
 function updateLivingEnemyPose(z,dt,blend){
- const dx=Number.isFinite(z._leanX)?z.x-z._leanX:0;
- z._leanX=z.x;
+ const dx=Number.isFinite(z._leanX)?z.x-z._leanX:0,dy=Number.isFinite(z._leanY)?z.y-z._leanY:0;
+ z._leanX=z.x;z._leanY=z.y;
  const planted=z.fortressFrozenUntil>clock||z.trashStopUntil>clock||
   z.moleHop||z.moleLaunch||z.arrivalTime>0;
  if(planted){z._bodyLean=0;return}
- const height=Math.max(18,z.h*1.3);
- // Precise renewed enemy contact strips have a smaller visual allowance
- // than ordinary walkers; large silhouettes cannot swing further at the head.
- const limit=Math.min(.105,(z.newEnemyId?1.5:z.boss?3:2.5)/height);
+ const walk=combatLeanLimit(z),hit=combatLeanLimit(z,true);
  const side=(z.seed||0)*.73+(z.col||0)*.61+(z.row||0)*1.19;
- const sway=Math.sin(enemyAnimationClock*4.6+side)*limit*.29;
- const activeKnock=(z.knockTime||0)>0||(z.recoil||0)>0;
- let target;
- if(activeKnock){
-  // A hit's original direction owns the lean; don't mistake a committed
-  // knockback destination for a one-frame dash.
-  const recoil=Math.max(0,Math.min(1,(z.recoil||0)/.22));
-  target=(z.impactX||0)*limit*recoil;
- }else target=clamp(dx/Math.max(.001,dt)*.002+sway,-limit,limit);
- z._bodyLean=clamp((z._bodyLean||0)+(target-(z._bodyLean||0))*blend,-limit,limit);
+ const recoil=clamp((z.recoil||0)/.29,0,1);
+ let target=0;
+ if(z.knockTime>0&&Number.isFinite(z.knockFromX)){
+  const progress=knockMotionProgress(z);
+  const x=z.x-z.knockFromX,y=z.y-z.knockFromY,m=Math.hypot(x,y)||1;
+  // Chain recipients tilt at their staggered visual contact, not when the
+  // future destination is first reserved by the solver.
+  const chain=progress>0?Math.min(1,progress*9)*Math.min(1,(1-progress)*4):0;
+  const signed=impactLeanSide(z,x/m,y/m);
+  const direct=z.knockChain?0:recoil*.85;
+  target=signed*hit*Math.max(chain,direct);
+ }else if(recoil>0){
+  target=impactLeanSide(z,z.impactX||0,z.impactY||0)*hit*Math.min(1,recoil*1.55);
+ }else{
+  const vx=dx/Math.max(.001,dt),vy=dy/Math.max(.001,dt);
+  const moving=clamp(Math.abs(vy)/8,0,1);
+  const sway=Math.sin(enemyAnimationClock*6.2+side)*walk*(.17+.63*moving);
+  target=Math.abs(vx)>1?Math.sign(vx)*Math.min(walk,.075+Math.abs(vx)*.008)+sway*.16:sway;
+  target=clamp(target,-walk,walk);
+ }
+ const response=(recoil>0||z.knockTime>0)?Math.min(1,dt*24):blend;
+ z._bodyLean=clamp((z._bodyLean||0)+(target-(z._bodyLean||0))*response,-hit,hit);
 }
 function updateEnemyVisuals(dt){
  for(const ghost of dodgeGhosts)ghost.t+=dt;
@@ -5180,12 +5220,19 @@ function drawEnemyDeaths(){
    const u=Math.min(1,d.t/.32),distance=1-Math.pow(1-u,3),arc=Math.sin(Math.PI*u);
    g.save();g.translate(rocket.dx*distance,rocket.dy*distance-rocket.lift*arc);
   }
+  const motion=d.motion;
+  if(motion){
+   const u=Math.min(1,d.t/.26),distance=1-Math.pow(1-u,3);
+   const angle=motion.angle*(.62+.38*distance);
+   const x=d.z.x+d.z.w*.5,y=enemyGroundDepth(d.z);
+   g.save();g.translate(motion.dx*distance,motion.dy*distance);g.translate(x,y);g.rotate(angle);g.translate(-x,-y);
+  }
   if(d.t<(d.freeze||0)){
    g.save();
    const t=d.t/Math.max(.001,d.freeze||.105);
    g.filter=t<.68?'brightness(2.25) saturate(.52)':'brightness(1.64) saturate(.83)';
    const jitter=hitShakeOffset(d.t,d.freeze||.105,!!d.z.boss);
-   g.translate(jitter.x,jitter.y);zombie(d.z);g.restore();if(rocket)g.restore();continue;
+   g.translate(jitter.x,jitter.y);zombie(d.z);g.restore();if(motion)g.restore();if(rocket)g.restore();continue;
   }
   const elapsed=Math.max(0,d.t-(d.freeze||0));
   const duration=Math.max(.01,d.split-(d.freeze||0));
@@ -5226,7 +5273,7 @@ function drawEnemyDeaths(){
    else if(d.spriteMode&&window.ZZGreenDeath?.ready===true)
     window.ZZGreenDeath.draw(g,d.z,d.critical,elapsed);
   }
-  g.restore();if(rocket)g.restore();
+  g.restore();if(motion)g.restore();if(rocket)g.restore();
  }
 }
 // Apply a single uniform canvas transform to the APPROVED bitmap renderers,
@@ -6533,11 +6580,11 @@ function enemyGroundDepth(z){
 function structureDepthFoot(z){return enemyGroundDepth(knockVisualPosition(z));}
 function deathDepthFoot(d){
  // Dead actors are rendered from their stored pose, not the live tween.
- // Only the rocket's ground displacement changes depth; airborne lift,
+ // Actual corpse ground displacement changes depth; airborne lift,
  // jitter, bloom, and animation fragments must not reorder the bodies.
- const rocket=d.rocketBlast;
- const distance=rocket?1-Math.pow(1-Math.min(1,d.t/.32),3):0;
- return enemyGroundDepth(d.z)+(rocket?rocket.dy*distance:0);
+ const motion=d.rocketBlast||d.motion;
+ const distance=motion?1-Math.pow(1-Math.min(1,d.t/(d.rocketBlast?.32:.26)),3):0;
+ return enemyGroundDepth(d.z)+(motion?motion.dy*distance:0);
 }
 function drawDepthZombie(z){
  drawStruckZombie(z);
