@@ -84,7 +84,7 @@
   const running=art.getAnimations?.().find(a=>a.animationName===name);
   let settled=false;
   const complete=()=>{if(settled)return;settled=true;clearTimeout(timer);if(valid(s))finish(s)};
-  const timer=setTimeout(complete,ms+100);
+  // A real CSS animation owns its duration. Do not cut it off because\n  // rendering or a debugger briefly stalled its timeline. The longer guard\n  // is a safety net only for a lost animation finish event.\n  const timer=setTimeout(complete,running?ms+3000:ms+100);
   if(running)running.finished.then(complete,complete);
   else if(!art.getAnimations){clearTimeout(timer);setTimeout(complete,ms);}
  }
