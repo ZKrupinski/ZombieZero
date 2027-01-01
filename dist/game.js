@@ -1222,8 +1222,9 @@ function launchZombieSoccer(){
  const context={character:hero().id,roster,lang,sound};
  let query='?v=759&lang='+encodeURIComponent(lang);
  try{sessionStorage.setItem('zz-soccer-v654',JSON.stringify(context));query+='&from=main';}catch{}
- if(window.ZZOpenSoccer?.(query,sound)){window.ZZProgression?.visitMode?.('soccer');endlessUI();return;}
- window.ZZProgression?.visitMode?.('soccer');
+ // Both routes below are an accepted Soccer entry, never a mere menu visit.
+ window.ZZProgression?.visitMode?.('soccer');endlessUI();
+ if(window.ZZOpenSoccer?.(query,sound))return;
  window.location.assign('./zombie-soccer.html'+query);
 }
 function endlessUI(){
