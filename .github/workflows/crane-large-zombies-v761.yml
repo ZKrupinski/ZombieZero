@@ -6,11 +6,12 @@ on:
       - 'dist/crane.js'
       - 'dist/crane-ui.js'
       - 'tests/crane-large-zombies-v761*'
+      - 'tests/crane-pacing-v776.test.cjs'
       - '.github/workflows/crane-large-zombies-v761.yml'
 jobs:
   claw:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: node tests/crane-large-zombies-v761.test.cjs
+      - run: node tests/crane-pacing-v776.test.cjs
       - run: node tools/rebuild-throwables-atlas-v237.cjs
       - run: node tools/polish-throwables-atlas-v238.cjs
       - run: pip install playwright Pillow
