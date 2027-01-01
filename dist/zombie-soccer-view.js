@@ -168,11 +168,11 @@ function syncSoccerMusic(){
 function updateSoccerMusicButton(){const button=$('soc-bgm');if(button){button.textContent=musicEnabled?'BGM ON':'BGM OFF';button.setAttribute('aria-pressed',String(musicEnabled));}}
 $('sound').textContent=muted?tr('sndOff','소리 끔'):tr('sndOn','소리 켬');
 $('sound').setAttribute('aria-pressed',String(!muted));
-const sheets=new Map();
+const sheets=new Map(),keeperVictoryAge=[Infinity,Infinity];
 function keeperSheets(id){
  const spec=heroArt[id]||heroArt.ace;
  if(!sheets.has(id)){
-  if(window.ZZHeroExpansion?.get(id)){const im=art('assets/ip/'+spec[0]);sheets.set(id,[im,im,2]);}
+  if(window.ZZHeroExpansion?.get(id)){const im=art('assets/ip/'+spec[0]);sheets.set(id,[im,im,2,art(window.ZZHeroExpansion.path(id)+'-motions.webp')]);}
   else if(typeof spec[0]==='number'){
    // A single lossless sheet holds this keeper’s original frames, idle above swing.
    const im=art('assets/ip/soccer-keeper-'+(heroArt[id]?id:'ace')+'-v689.webp');
@@ -470,7 +470,7 @@ function prepareMatch(){
   if(clubs.some(k=>{const spec=S.clubFor?.(k)??S.CLUBS[k];return spec.asset&&!window.ZZSpriteGeometry?.[spec.asset]?.walkUnion;}))
    throw new Error('Missing soccer sprite geometry');
   const images=new Set([plan.pitch.image,ballArt,...goals,atlas?.image,...clubs.map(clubImage).filter(Boolean),...(plan.bossPair?.flatMap(bossImages)??plan.bossArt??[]),
-     ...plan.heroes.flatMap(h=>keeperSheets(h.id).slice(0,2))]);
+     ...plan.heroes.flatMap(h=>{const [a,b,,motions]=keeperSheets(h.id);return motions?[a,b,motions]:[a,b]})]);
   const impacts=matchImage(impactHD,false)
     .catch(()=>matchImage(impactSmall??=art('assets/fx/impact-bursts-mono-v123.png')));
   const useRenewal=window.ZZRenewalBridge?.enabled&&clubs.some(k=>(S.clubFor?.(k)??S.CLUBS[k]).code==='GRN');
@@ -542,7 +542,7 @@ function revealMatch(){
  else state=S.make(seed,MATCH_SECONDS,match,pair,S.difficultyForStreak(winStreak));
  window.ZZNewEnemySprites?.retain(plan.newIds??[],'soccer-active');
  window.ZZNewEnemySprites?.retain([],'soccer-next');
- itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);goalLabels.fill(null);scoredBalls.length=retiredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=impactFX.length=0;
+ itemBirths?.clear();soundAt.clear();seen=0;paths.clear();netImpulse.fill(null);goalLabels.fill(null);keeperVictoryAge.fill(Infinity);scoredBalls.length=retiredBalls.length=0;resultHold=0;goldenBallId=null;pulses.length=sparks.length=impactFX.length=0;
  acc=0;inputX=null;ptr=null;keys.clear();playing=true;paused=false;
  scoreBoards.fill(null);fitRenderSurface();render();
  menu('play');loadingUI();root.dataset.socVisible='true';
@@ -660,6 +660,7 @@ function event(e){
   impactFX.push({x,y,t:0,id:e.id,kind:e.type,skill:e.skill});if(impactFX.length>36)impactFX.shift();
  }
  if(e.type==='goal'||e.type==='own'){
+  keeperVictoryAge[e.team]=0;
   const end=e.y<CY?1:0;
   const oldPath=paths.get(e.ballId),angle=oldPath?.angle??(end?-Math.PI/2:Math.PI/2);
   const hit={age:0,end,start:Math.abs(e.y-(end?S.Y0:Y1)),x:e.x,lane:e.x<CX-31?0:e.x>CX+31?2:1,
@@ -734,14 +735,17 @@ function actor(p,keeper,t,pose=null){
   g.translate(dx,dy-(pose.jump||0));if(angle)g.rotate(angle);
  }
  if(keeper){
-  const id=match[p.team].id,[idleSheet,strikeSheet,row]=keeperSheets(id);
-  const busy=p.hit>0&&sharpImage(strikeSheet),im=busy?strikeSheet:idleSheet;
+  const id=match[p.team].id,[idleSheet,strikeSheet,row,motions]=keeperSheets(id);
+  const ex=window.ZZHeroExpansion?.get(id),victory=!!ex&&keeperVictoryAge[p.team]<1.35;
+  // A real ball contact interrupts the celebration; the other keeper keeps driving.
+  const busy=p.hit>0&&sharpImage(strikeSheet);
+  const motionReady=!!ex&&!busy&&sharpImage(motions),im=busy?strikeSheet:motionReady?motions:idleSheet;
   const frame=busy?Math.max(0,Math.min(7,Math.floor((1-p.hit/p.hitSpan)*8))):Math.floor(t*7+p.team*3)%8;
   if(sharpImage(im)){
    if(p.team)g.scale(-1,1);
-   const ex=window.ZZHeroExpansion?.get(id);
+   const cel=motionReady?window.ZZHeroExpansion.motionFrame(victory,victory?keeperVictoryAge[p.team]:t+p.team*.37):null;
    const exFrame=ex?window.ZZHeroExpansion.frame(busy,frame/8):0;
-   const sx=(ex?exFrame:row>=0?frame:frame%4)*192,sy=ex?0:(row>=0?(busy?1:0):Math.floor(frame/4))*192;
+   const sx=cel?cel.sx:(ex?exFrame:row>=0?frame:frame%4)*192,sy=cel?cel.sy:ex?0:(row>=0?(busy?1:0):Math.floor(frame/4))*192;
    const [w,h,base]=ex?[ex.geometry.keeperGeom[0],ex.geometry.keeperGeom[1],ex.geometry.foot]:(keeperPose[id]||keeperPose.ace)[busy?1:0][frame];
    const n=p.faceScale??Math.min(S.KEEPER_HEIGHT*p.artScale/h,p.widthCap/w);
    const draw=192*n,origin=(p.team?S.AWAY_ANCHOR:0)-base*n;
@@ -1472,6 +1476,8 @@ function frame(now){
   for(let j=impactFX.length-1;j>=0;j--){if((impactFX[j].t+=dt)>.242)impactFX.splice(j,1);}
   for(let j=pulses.length-1;j>=0;j--){if((pulses[j].life-=dt)<=0)pulses.splice(j,1)}
  }
+ // Render-only clock continues through a golden-goal freeze, but not pause.
+ if(!paused&&!document.hidden)for(let team=0;team<2;team++)keeperVictoryAge[team]+=dt;
  if(!paused&&!document.hidden){
   for(let j=retiredBalls.length-1;j>=0;j--)if((retiredBalls[j].age+=dt)>=RETIRE_SECONDS)retiredBalls.splice(j,1);
   for(let j=scoredBalls.length-1;j>=0;j--)if((scoredBalls[j].age+=dt)>=GOAL_VISUAL)scoredBalls.splice(j,1);

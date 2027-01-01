@@ -28,7 +28,7 @@ const ctx={window,Date:{now:()=>now},document:{hidden:false,fonts:{load:async()=
  chosen:{id:'ace'},matchRivals:[{id:'ruby'},{id:'liam'}],MATCH_SECONDS:90,
  prepared:null,wantsMatch:false,hasMatch:false,lastClubs:[],lastRival:null,match:null,state:null,winStreak:0,acc:0,comicBeat:0,inputX:null,ptr:null,playing:false,paused:false,seen:0,
  fitRenderSurface(){},render(){painted.push({state:ctx.state,wasVisible:root.dataset.socVisible==='true'});},menu(){},
- itemBirths:null,soundAt:new Map(),paths:new Map(),netImpulse:[],goalLabels:[{age:1,color:"red"},{age:.5,color:"blue"}],pulses:[],sparks:[],banners:[],impactFX:[],scoreBoards:[],keys:new Set(),scoredBalls:[],retiredBalls:[],resultHold:0,goldenBallId:null};
+ itemBirths:null,soundAt:new Map(),paths:new Map(),netImpulse:[],keeperVictoryAge:[Infinity,Infinity],goalLabels:[{age:1,color:"red"},{age:.5,color:"blue"}],pulses:[],sparks:[],banners:[],impactFX:[],scoreBoards:[],keys:new Set(),scoredBalls:[],retiredBalls:[],resultHold:0,goldenBallId:null};
 vm.createContext(ctx);vm.runInContext(source,ctx);
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{

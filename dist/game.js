@@ -4926,11 +4926,16 @@ function player(){
 function playerSprite(){
  const ex=selectedHero>=11?window.ZZHeroExpansion?.rows[selectedHero-11]:null;
  if(ex){
-  const [sheet,,portrait]=window.ZZHeroExpansion.images(ex.id),size=108,foot=627+VIEW_DELTA;
+  const api=window.ZZHeroExpansion,[sheet,,portrait,motions]=api.images(ex.id),size=108,foot=627+VIEW_DELTA;
   const phase=heroAttackTime>0?Math.max(0,1-heroAttackTime/HERO_ATTACK_DURATION):0;
-  const frame=window.ZZHeroExpansion.frame(heroAttackTime>0,phase);
-  g.save();if(mode==='clearing'||mode==='paused'&&resumeMode==='clearing')g.translate(0,-Math.abs(Math.sin(clearTime*7))*4);
-  if(sheet?.naturalWidth===576&&sheet.naturalHeight===192)drawHeroBitmap(sheet,frame*192,0,192,192,car-size/2,foot-ex.geometry.foot*size/192,size,size);
+  const shownMode=mode==='paused'?resumeMode:mode;
+  const victory=shownMode==='clearing'||shownMode==='endlessShift'&&!endlessShiftSpawned;
+  const attacking=heroAttackTime>0&&!victory;
+  const frame=api.frame(attacking,phase);
+  const cel=api.motionFrame(victory,victory?clock:clock+selectedHero*.13);
+  g.save();
+  if(!attacking&&motions?.naturalWidth===768&&motions.naturalHeight===768)drawHeroBitmap(motions,cel.sx,cel.sy,192,192,car-size/2,foot-ex.geometry.foot*size/192,size,size);
+  else if(sheet?.naturalWidth===576&&sheet.naturalHeight===192)drawHeroBitmap(sheet,frame*192,0,192,192,car-size/2,foot-ex.geometry.foot*size/192,size,size);
   else if(portrait?.naturalWidth)drawHeroBitmap(portrait,car-size/2,foot-249*size/256,size,size);
   g.restore();return;
  }
