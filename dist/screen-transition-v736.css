@@ -1,18 +1,16 @@
-/* v782: live scenes share a circular mascot iris; the fixed parent remains a complete input shield. */
+/* v783: board-framed iris plus 8 directional wipes; fixed parent is the complete input shield. */
 #zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate;overflow:hidden;contain:paint;transform:translateZ(0);clip-path:inset(0)}
 #zz-screen-wipe[hidden]{display:none!important}
 #zz-screen-wipe{
- /* 8x8 pre-baked mosaics of approved modular front-facing zombie heads.
-    The same single composited bitmap layer replaces the old generic cubes. */
+ /* Six 8x12 pre-baked mosaics of the approved front-facing zombie heads,
+    each independently tilted, with the old 8x8 image as startup fallback. */
  --zz-face-cell:clamp(44px,10.5vw,70px);
  --zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-0.webp?v=740-v754-illustrative");
  --zz-cell-x:var(--zz-face-cell);--zz-cell-y:var(--zz-face-cell);
- background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*8);
+ background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*var(--zz-mosaic-rows,8));
  background-repeat:repeat;
  background-position:calc(var(--zz-cell-x)*var(--zz-face-x,0)) calc(var(--zz-cell-y)*var(--zz-face-y,0));
 }
-#zz-screen-wipe[data-mosaic="1"]{--zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-1.webp?v=740-v754-illustrative")}
-#zz-screen-wipe[data-mosaic="2"]{--zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-2.webp?v=740-v754-illustrative")}
 #zz-screen-wipe[data-style="return"]{--zz-face-cell:clamp(41px,9.8vw,63px)}
 #zz-screen-wipe[data-style="comic"]{--zz-face-cell:clamp(50px,12.5vw,82px)}
 #zz-screen-wipe[data-style="play"]{--zz-face-cell:clamp(43px,10vw,65px)}
@@ -23,38 +21,29 @@
  inset:auto;left:var(--zz-frame-left);top:var(--zz-frame-top);width:var(--zz-frame-width);height:var(--zz-frame-height);
  --zz-cell-x:var(--zz-frame-cell-x);--zz-cell-y:var(--zz-frame-cell-y);overflow:hidden;
 }
-/* One immutable mosaic surface, revealed by a moving circular aperture.
-   Clip only the art, never the input shield. The scene switches only once
-   the circle covers every corner; the inverse iris reveals the new scene.
-   Do not scale the texture or use a full-screen alpha dissolve: the moving
-   edge must remain visible for the entire animation. */
-#zz-screen-wipe{
- --zz-iris-x:50%;--zz-iris-y:50%;--zz-iris-radius:70.72%;
-}
-#zz-screen-wipe[data-style="menu"]{--zz-iris-y:42%;--zz-iris-radius:83%}
-#zz-screen-wipe[data-style="return"]{--zz-iris-x:58%;--zz-iris-y:56%;--zz-iris-radius:83%}
-#zz-screen-wipe[data-style="comic"]{--zz-iris-x:43%;--zz-iris-y:41%;--zz-iris-radius:84%}
-#zz-screen-wipe[data-style="play"]{--zz-iris-y:62%;--zz-iris-radius:88%}
-#zz-screen-wipe[data-style="load"]{--zz-iris-x:55%;--zz-iris-y:47%;--zz-iris-radius:79%}
+/* Clip only the art, never the input shield. JS sets four polygon
+   endpoints once per geometry; only the single clip-path animation is
+   frame-paced. Outside-in iris covers the edges first; the opposite
+   loop opens from the center. The straight wipe moves in a constant
+   direction for both cover and reveal. */
 #zz-screen-wipe-art{
  position:absolute;inset:0;pointer-events:none;
  background-color:#17212b;background-image:var(--zz-block-art);
  background-size:inherit;background-repeat:inherit;background-position:inherit;
- clip-path:circle(var(--zz-iris-radius) at var(--zz-iris-x) var(--zz-iris-y));
+ clip-path:none;
  transform:translateZ(0);
 }
-#zz-screen-wipe[data-mosaic-ready="false"] #zz-screen-wipe-art{background-image:linear-gradient(135deg,#72836b,#273c3e)}
 #zz-screen-wipe[data-instant="true"] #zz-screen-wipe-art{background-image:none;background-color:#070b13}
 #zz-screen-wipe[data-phase="covering"] #zz-screen-wipe-art{animation:zz-mosaic-cover 650ms cubic-bezier(.38,.10,.62,.90) both}
 #zz-screen-wipe[data-phase="covered"] #zz-screen-wipe-art{clip-path:none}
 #zz-screen-wipe[data-phase="revealing"] #zz-screen-wipe-art{animation:zz-mosaic-reveal 780ms cubic-bezier(.38,.10,.62,.90) both}
 @keyframes zz-mosaic-cover{
- from{clip-path:circle(0% at var(--zz-iris-x) var(--zz-iris-y))}
- to{clip-path:circle(var(--zz-iris-radius) at var(--zz-iris-x) var(--zz-iris-y))}
+ from{clip-path:var(--zz-wipe-start)}
+ to{clip-path:var(--zz-wipe-full)}
 }
 @keyframes zz-mosaic-reveal{
- from{clip-path:circle(var(--zz-iris-radius) at var(--zz-iris-x) var(--zz-iris-y))}
- to{clip-path:circle(0% at var(--zz-iris-x) var(--zz-iris-y))}
+ from{clip-path:var(--zz-wipe-reveal-full)}
+ to{clip-path:var(--zz-wipe-reveal-end)}
 }
 @media(prefers-reduced-motion:reduce){#zz-screen-wipe-art{animation:none!important;clip-path:none!important}}
 

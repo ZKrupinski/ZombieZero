@@ -1,5 +1,5 @@
 """Actual mobile title, menus, comic, stage and soccer transition lifecycle."""
-import json,time
+import json,time,re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 OUT=Path("screen-transition-qa");OUT.mkdir(exist_ok=True)
@@ -8,20 +8,29 @@ BASE="http://127.0.0.1:4173"
 FIXTURE={"version":1,"legacyUnlockedModes":[],"garage":{"mechanic":False,"tickets":10,"badges":0,"best":{"campaign":3,"mini":3,"fortress":3,"endless":3},"levels":{"grip":0,"wide":0,"cushion":0},"loads":[{"0":"grip"}],"xp":[12],"craneStarterGrant":10,"craneCredits":0,"craneReserved":False}}
 def idle(p):p.wait_for_function("window.ZZScreenFX?.phase()==='idle'&&document.getElementById('zz-screen-wipe')?.hidden",timeout=20000)
 def watch(p,hold=False):
-    # Sample the actual unmodified frame-paced iris; never seek or pause it.
+    # Sample the real frame-paced polygon, never seek or pause it.
     p.evaluate("""hold=>{window.__wipeObserver?.disconnect();cancelAnimationFrame(window.__wipeSample||0);window.__wipeHistory=[];window.__wipeSamples=[];window.__wipeCaptured=false;window.__wipeHold=hold;window.__wipePair=[];const el=document.getElementById('zz-screen-wipe');
       const release=()=>{for(const a of window.__wipePair)a.play();window.__wipePair=[];};window.__wipeRelease=release;
       const rect=target=>{const r=target?.getBoundingClientRect();return r?{left:r.left,top:r.top,width:r.width,height:r.height}:null;};
+      const coverage=clip=>{
+        if(clip==='none')return 1;
+        const n=[...clip.matchAll(/(-?[0-9.]+)%/g)].map(m=>Number(m[1])),pts=[];
+        for(let i=0;i<n.length;i+=2)pts.push([n[i],n[i+1]]);
+        if(pts.length<4)return -1;
+        const contains=(x,y)=>{let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [a,b]=pts[i],[c,d]=pts[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;}return inside;};
+        let count=0;for(let y=5;y<100;y+=10)for(let x=5;x<100;x+=10)if(contains(x,y))count++;
+        return count/100;
+      };
       const sample=()=>{
         if(!['covering','revealing'].includes(el.dataset.phase)||el.hidden)return;
         const pair=document.getAnimations().filter(a=>/^zz-(mosaic-|block-)/.test(a.animationName||''));
         const st=getComputedStyle(el),art=getComputedStyle(el.querySelector('#zz-screen-wipe-art'));
-        const radius=parseFloat(art.clipPath.slice(7)),maximum=parseFloat(art.getPropertyValue('--zz-iris-radius'));
-        if(hold&&!window.__wipeCaptured&&pair.length>=1&&radius>.28*maximum&&radius<.75*maximum)window.__wipeCaptured=true;
+        const fraction=coverage(art.clipPath);
+        if(hold&&!window.__wipeCaptured&&pair.length>=1&&fraction>.18&&fraction<.82)window.__wipeCaptured=true;
         const gameState=typeof window.__qaMatchClock==='function'?window.__qaMatchClock():typeof mode==='string'&&typeof clock==='number'?{mode,clock,lives:typeof lives==='number'?lives:null}:null;
         const board=document.querySelector('#field')?.closest('.board')||document.getElementById('game');
         const animations=pair.map(a=>({name:a.animationName,progress:a.effect?.getComputedTiming()?.progress,duration:a.effect?.getTiming()?.duration}));
-        window.__wipeSamples.push({phase:el.dataset.phase,ticket:window.ZZScreenFX.revealTicket(),scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(st.getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(st.getPropertyValue('--zz-frame-cell-y')),clip:st.clipPath,iris:art.clipPath,irisRadius:parseFloat(art.clipPath.slice(7)),maxRadius:parseFloat(art.getPropertyValue('--zz-iris-radius')),opacity:Number(art.opacity),style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:art.backgroundImage,accent:art.animationName,at:performance.now(),animations,gameState});
+        window.__wipeSamples.push({phase:el.dataset.phase,ticket:window.ZZScreenFX.revealTicket(),scope:el.dataset.scope,box:rect(el),board:rect(board),viewport:{width:innerWidth,height:innerHeight},cellX:parseFloat(st.getPropertyValue('--zz-frame-cell-x')),cellY:parseFloat(st.getPropertyValue('--zz-frame-cell-y')),clip:st.clipPath,iris:art.clipPath,fraction,wipe:el.dataset.wipe,transitionId:el.dataset.transitionId,opacity:Number(art.opacity),style:el.dataset.style,mosaic:el.dataset.mosaic,mosaicReady:el.dataset.mosaicReady,mosaicOffset:el.dataset.mosaicOffset,background:art.backgroundImage,accent:art.animationName,at:performance.now(),animations,gameState});
       };
       const observer=new MutationObserver(()=>{window.__wipeHistory.push({phase:el.dataset.phase,engine:el.dataset.engine,style:el.dataset.style,at:performance.now(),hidden:el.hidden});sample();});
       observer.observe(el,{attributes:true,attributeFilter:['data-phase','data-engine','data-style','hidden']});window.__wipeObserver=observer;
@@ -36,16 +45,19 @@ def history(p,name):
     mixed=[x for x in samples if any(a["name"].startswith("zz-mosaic-") and a["duration"] in [650,780] for a in x["animations"])]
     assert mixed,(name,"no active live mosaic animation",h,samples[:12])
     for phase in ("covering","revealing"):
-        iris=[x for x in mixed if x["phase"]==phase and x["iris"].startswith("circle(")]
-        assert len(iris)>=3,(name,phase,"no visible iris animation")
-        assert any(.18*x["maxRadius"]<x["irisRadius"]<.82*x["maxRadius"] for x in iris),(name,phase,"missing intermediate aperture",[(x["iris"],x["at"],x["animations"]) for x in iris])
-        assert max(x["irisRadius"] for x in iris)-min(x["irisRadius"] for x in iris)>.25*iris[0]["maxRadius"],(name,phase,"iris did not move",[(x["iris"],x["at"]) for x in iris])
+        frames=[x for x in mixed if x["phase"]==phase and x["iris"].startswith("polygon(")]
+        assert len(frames)>=3,(name,phase,"no visible polygon animation")
+        assert any(.12<x["fraction"]<.88 for x in frames),(name,phase,"missing intermediate aperture",[(x["fraction"],x["wipe"],x["at"],x["animations"]) for x in frames])
+        assert max(x["fraction"] for x in frames)-min(x["fraction"] for x in frames)>.25,(name,phase,"aperture did not move")
+        for x,y in zip(frames,frames[1:]):
+            if x["transitionId"]==y["transitionId"]:
+                assert (y["fraction"]>=x["fraction"]-.015 if phase=="covering" else y["fraction"]<=x["fraction"]+.015),(name,phase,"non-monotonic coverage",x["fraction"],y["fraction"])
     # A live reveal blocks input; any two adjacent reveal samples with the
     # same committed game phase must have identical simulation clocks.
     for a,b in zip(mixed,mixed[1:]):
         if a['phase']==b['phase']=='revealing' and a['ticket']==b['ticket'] and a['ticket']>0 and a['gameState'] and b['gameState'] and a['gameState'].get('mode')==b['gameState'].get('mode'):
             assert a['gameState']==b['gameState'],(name,'simulation advanced during reveal',a['gameState'],b['gameState'])
-    assert any(x.get("mosaicReady")=="true" and "face-mosaic-"+str(x.get("mosaic"))+".webp?v=740" in x.get("background","") for x in mixed),(name,"face mosaic not decoded",mixed[:3])
+    assert any(x.get("mosaicReady")=="true" and "face-mosaic-v783-"+str(x.get("mosaic"))+".webp?v=783" in x.get("background","") for x in mixed),(name,"tilted face mosaic not decoded",mixed[:3])
     if name=="title → selection":
         assert all(s["scope"]=="title" and abs(s["box"]["width"]-s["viewport"]["width"])<2 and abs(s["box"]["height"]-s["viewport"]["height"])<2 for s in mixed),(name,mixed[:2])
     else:
@@ -61,7 +73,7 @@ def history(p,name):
         if not previous or previous["phase"]!=item["phase"]:previous=item
     timing_click=p.evaluate("window.__wipeClick")
     first=next(x for x in h if x["phase"]=="covering")
-    first_visible=next((x for x in mixed if .05*x["maxRadius"]<x["irisRadius"]<.95*x["maxRadius"]),None)
+    first_visible=next((x for x in mixed if .05<x["fraction"]<.95),None)
     metrics={"click_to_cover_ms":round(first["at"]-timing_click,1) if timing_click is not None else None,"click_to_partly_visible_ms":round(first_visible["at"]-timing_click,1) if first_visible and timing_click is not None else None,"phases":timing}
     print("PASS",name,"styles",sorted({x["style"] for x in mixed}),"timing",metrics,flush=True)
     return {"phases":phases,"mixed":mixed,"timing":metrics}
@@ -171,7 +183,48 @@ with sync_playwright() as pw:
         click(p,"#garage-close");p.wait_for_function("!document.getElementById('garage-dialog').open",timeout=30000);p.wait_for_timeout(300)
     assert not errors,errors
     styles={x["style"] for route in reports.values() for x in route["mixed"]};assert {"menu","return","comic","play","load"}<=styles,styles
-    centers={s["iris"].split(" at ")[-1] for route in reports.values() for s in route["mixed"]};assert len(centers)>=5,centers
     arrangements={(x.get("mosaic"),x.get("mosaicOffset")) for route in reports.values() for x in route["mixed"]};assert len(arrangements)>=4,arrangements
-    (OUT/"report.json").write_text(json.dumps(reports,indent=2));print("PASS all screen routes, live scene/veil overlap, five distinct styles, no stuck covers",flush=True)
+    # Real selection UI, production API and CSS: cover / reveal every one
+    # of the nine directions exactly once using the natural shuffled bag.
+    # No forced animation seek. The geometry is sampled from computed styles.
+    def inside(clip,x,y):
+        vals=[float(n) for n in re.findall(r"(-?[0-9.]+)%",clip)]
+        pts=list(zip(vals[::2],vals[1::2]));v=False
+        for i,(a,b) in enumerate(pts):
+            c,d=pts[i-1]
+            if ((b>y)!=(d>y)) and x<(c-a)*(y-b)/(d-b)+a:v=not v
+        return v
+    source_dest={"down":((50,8),(50,92)),"up":((50,92),(50,8)),"right":((8,50),(92,50)),"left":((92,50),(8,50)),"down-right":((8,8),(92,92)),"down-left":((92,8),(8,92)),"up-right":((8,92),(92,8)),"up-left":((92,92),(8,8))}
+    directions=set();last_direction=None
+    for n in range(17):
+        watch(p,False)
+        p.evaluate("()=>{void ZZScreenFX.cover(false,'menu')}")
+        p.wait_for_function("()=>{let e=document.getElementById('zz-screen-wipe');return e.dataset.phase==='covering'&&window.__wipeSamples.some(s=>s.phase==='covering'&&s.fraction>.28&&s.fraction<.72)}",timeout=20000)
+        direction=p.locator("#zz-screen-wipe").get_attribute("data-wipe")
+        assert direction!=last_direction,("repeated adjacent wipe",direction);last_direction=direction
+        new=direction not in directions
+        if new:p.screenshot(path=str(OUT/(direction+"-cover.png")))
+        p.wait_for_function("ZZScreenFX.phase()==='covered'",timeout=20000)
+        assert p.evaluate("()=>{let e=document.getElementById('zz-screen-wipe');return getComputedStyle(e.firstElementChild).clipPath==='none'&&ZZScreenFX.blocksGameplay()}")
+        p.evaluate("()=>{void ZZScreenFX.reveal()}")
+        p.wait_for_function("()=>document.getElementById('zz-screen-wipe').dataset.phase==='revealing'&&window.__wipeSamples.some(s=>s.phase==='revealing'&&s.fraction>.28&&s.fraction<.72)",timeout=20000)
+        if new:p.screenshot(path=str(OUT/(direction+"-reveal.png")))
+        idle(p)
+        route=history(p,"direction "+direction);reports["direction-"+str(n)]=route
+        for phase in ("covering","revealing"):
+            samples=[x for x in route["mixed"] if x["phase"]==phase and x["animations"] and .25<x["animations"][0]["progress"]<.75]
+            assert samples,(direction,phase,"missing moving frame")
+            mid=min(samples,key=lambda x:abs(x["animations"][0]["progress"]-.5))
+            clip=mid["iris"]
+            if direction=="iris":
+                assert not inside(clip,50,50),(phase,clip)
+                assert all(inside(clip,*q) for q in [(7,7),(93,7),(7,93),(93,93)]),(phase,clip)
+            else:
+                src,dst=source_dest[direction];assert inside(clip,*(src if phase=="covering" else dst)),(phase,direction,clip)
+                assert not inside(clip,*(dst if phase=="covering" else src)),(phase,direction,clip)
+        directions.add(direction)
+        if len(directions)==9:break
+    assert directions==set(source_dest)|{"iris"},directions
+    print("PASS all 9 natural directions; true outside-in iris; both midframes in each; no adjacent repeat",flush=True)
+    (OUT/"report.json").write_text(json.dumps(reports,indent=2));print("PASS all screen routes, live scene/veil overlap, all 9 directions, no stuck covers",flush=True)
     c.close();b.close()
