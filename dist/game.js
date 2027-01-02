@@ -4230,19 +4230,20 @@ function applyKnockback(z,impact,n=1){
  if(mag<.01)return false;
  // Contact transfers displacement to successive zombies. Attempt shorter
  // shoves when tightly packed ranks, bosses or road edges block the impulse.
- const distance=Math.min(50,36+Math.min(n,5)*3)*enemyDisplacementScale()*(impact.push||1)*([1,.88,.76,.90,.96,.74,.82,.93][z.form]??1);
+ const distance=Math.min(50,36+Math.min(n,5)*3)*enemyDisplacementScale()*(impact.push||1);
+ const resistantDistance=distance*([1,.88,.76,.90,.96,.74,.82,.93][z.form]??1);
  const dirX=vx/mag,dirY=vy/mag;
  for(const factor of [1,.85,.7,.55,.4,.25,.12]){
   const plans=impact.duck?fortress.duckKnockPlan(z,dirX,dirY,foes,insideZombieRoad,impact.struck):new Map();
   if(impact.duck&&!plans.size)return false;
   // Reflect lateral impact at the painted side walls instead of embedding a
   // knocked zombie in a wall. Full chains remain collision-checked as before.
-  const proposedX=z.x+dirX*distance*factor;
+  const proposedX=z.x+dirX*resistantDistance*factor;
   const low=zombieMinX(),high=zombieMaxX(z);
   const reflectedX=proposedX<low?2*low-proposedX:
                    proposedX>high?2*high-proposedX:proposedX;
   const pushX=reflectedX-z.x;
-  const pushY=dirY*distance*factor;
+  const pushY=dirY*resistantDistance*factor;
   if(!impact.duck&&!planKnockPush(z,pushX,pushY,plans))continue;
   let valid=true;
   for(const [a,pa] of plans)
