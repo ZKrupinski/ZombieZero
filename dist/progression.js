@@ -70,7 +70,11 @@
  const map=Object.fromEntries(defs.map(d=>[d.id,d]));
  let state={version:1,chips:0,levels:{},claims:{},runSeq:0,legacyUnlockedModes:[],modeDiscoveries:{},checkpoints:{},endlessProgress:{version:1,levels:{}}};
  const endlessCaps={attack:5,guard:5,speed:5,duration:5,resist:5,life:2,...Object.fromEntries(defs.map(d=>[d.id,3]))};
- const endlessRank=id=>Object.hasOwn(endlessCaps,id)?int(state.endlessProgress.levels[id],0,endlessCaps[id]):0;
+ // Preserve all existing permanent ranks. Physical caps are retained by
+ // ZZEndlessGrowth.baseRank; further ranks are safe, repeatable mastery.
+ const ENDLESS_RANK_MAX=Number.MAX_SAFE_INTEGER-1;
+ let endlessRevision=0;
+ const endlessRank=id=>Object.hasOwn(endlessCaps,id)?int(state.endlessProgress.levels[id],0,ENDLESS_RANK_MAX):0;
  const endlessRanks=()=>Object.fromEntries(Object.keys(endlessCaps).map(id=>[id,endlessRank(id)]));
  let persistedRaw=null;
  let persistedCheckpoints={};
@@ -139,8 +143,8 @@
    for(const mode of checkpointModes){const entry=sanitizeCheckpoint(mode,raw.checkpoints?.[mode]);if(entry)state.checkpoints[mode]=entry;}
    const oldGrowth=state.checkpoints.endless?.extras?.growth;
    const source=raw.endlessProgress?.version===1?raw.endlessProgress.levels:oldGrowth?.version===1?oldGrowth.levels:null;
-   if(source&&typeof source==='object')for(const [id,cap] of Object.entries(endlessCaps)){
-    const value=source[id];if(Number.isInteger(value)&&value>=0&&value<=cap)state.endlessProgress.levels[id]=value;
+   if(source&&typeof source==='object')for(const id of Object.keys(endlessCaps)){
+    const value=source[id];if(Number.isSafeInteger(value)&&value>=0&&value<=ENDLESS_RANK_MAX)state.endlessProgress.levels[id]=value;
    }
    for(const d of defs)state.levels[d.id]=int(raw.levels&&raw.levels[d.id],0,5);
    if(raw.claims&&typeof raw.claims==='object'){
@@ -229,15 +233,33 @@
    const offered=old.extras.growth?.pending;
    if(offered?.wave!==picked.wave||!offered.ids?.map(id=>old.extras.growth.version===1&&id==='recover'?'heal':id).includes(picked.id))return false;
    const id=picked.id,prior=endlessRank(id),ranked=Object.hasOwn(endlessCaps,id);
-   if(ranked?(prior>=endlessCaps[id]||picked.level!==prior+1):id!=='heal')return false;
+   if(ranked?(prior>=ENDLESS_RANK_MAX||picked.level!==prior+1||cp.extras.growth?.levels?.[id]!==picked.level):id!=='heal')return false;
    const ranks=state.endlessProgress.levels;
    state.endlessProgress.levels=ranked?{...ranks,[id]:prior+1}:ranks;
    state.checkpoints.endless=cp;
-   if(save())return true;
+   if(save()){endlessRevision++;return true;}
    state.endlessProgress.levels=ranks;state.checkpoints.endless=old;return false;
   };
   const locks=typeof navigator!=='undefined'&&navigator.locks;
   return locks?.request?locks.request('zz-endless-growth-v2',commit):commit();
+ }
+ // The v767 offer could have only one card after a cap. Upgrade that
+ // exact pending checkpoint atomically, preserving all originally offered
+ // cards. No grant/rank/economy change, and a stale tab still cannot write.
+ function repairEndlessOffer(wave,ids){
+  const old=state.checkpoints.endless;
+  if(runMode!=='endless'||old?.runKey!==runKey||old.pendingGrowth!==wave)return true;
+  if(!Array.isArray(ids)||ids.length!==3||new Set(ids).size!==3||ids.some(id=>!Object.hasOwn(endlessCaps,id)&&id!=='heal'))return false;
+  const growth=old.extras?.growth,offer=growth?.pending;
+  if(offer?.wave!==wave||!Array.isArray(offer.ids))return false;
+  const prior=offer.ids.map(id=>growth.version===1&&id==='recover'?'heal':id);
+  if(prior.length===ids.length&&prior.every((id,i)=>id===ids[i]))return true;
+  if(![1,2].includes(growth.version)||prior.some((id,i)=>ids[i]!==id))return false;
+  if(localStorage.getItem(STORE_KEY)!==persistedRaw)return false;
+  const next={...old,extras:{...old.extras,growth:{...growth,version:3,pending:{wave,ids:ids.slice()}}}};
+  state.checkpoints.endless=next;
+  if(save())return true;
+  state.checkpoints.endless=old;return false;
  }
  function resumeRun(mode,key){
   const cp=checkpoint(mode);
@@ -624,7 +646,7 @@
  }
  if(typeof document!=='undefined')initUI();
  window.ZZProgression={
-  goals,missions,claimGoal,records,finishRun,endlessRank,endlessRanks,commitEndlessGrowth,checkpoint,saveCheckpoint,resumeRun,suspendRun,hasActiveCheckpoint,queueClearCheckpoint,
+  goals,missions,claimGoal,records,finishRun,endlessRank,endlessRanks,endlessRevision:()=>endlessRevision,repairEndlessOffer,commitEndlessGrowth,checkpoint,saveCheckpoint,resumeRun,suspendRun,hasActiveCheckpoint,queueClearCheckpoint,
   version:1,garage,garageAction,modeUnlocked,pendingModeUnlock,modeNew,acknowledgeModeUnlock,visitMode,MODE_UNLOCK_STAGE,MODE_UNLOCK_FROM,defs,level,chips,cost,purchase,startRun,grant,refresh,open,
   duration,fireProfile,rescueKills,rescueAbsent,citizenGuardChance,citizenCriticalChance,citizenDamage,
   bazookaDamage,bazookaRadiusBonus,bazookaInterval,lastStandDistance,lastStandUses,

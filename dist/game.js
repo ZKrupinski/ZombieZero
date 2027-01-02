@@ -135,8 +135,10 @@ const hero=()=>HEROES[selectedHero];
 // Equipped module heart bonuses raise the real maximum for starting and
 // five-wave recovery; never mutate the original character base stats.
 // Run-only multipliers never mutate garage or hero records.
-const endlessSkillRank=id=>typeof runMode!=='undefined'&&runMode==='endless'?(window.ZZEndlessGrowth?.level(id)||0):0;
+const endlessSkillRank=id=>typeof runMode!=='undefined'&&runMode==='endless'?(window.ZZEndlessGrowth?.baseRank?.(id)||0):0;
 const endlessRunBonus=id=>typeof runMode!=='undefined'&&runMode==='endless'?(window.ZZEndlessGrowth?.bonus(id)||0):0;
+// Every over-cap rank strengthens damage without expanding collision geometry, ball count, or timers.
+const endlessMasteryDamage=(kind,z)=>runMode==='endless'?(window.ZZEndlessGrowth?.masteryMultiplier?.(kind,!!(z.boss||Number.isInteger(z.eliteKind)||z.newEnemyId),killCombo>=5&&killTimer>0,has)||1):1;
 const maxHeroLives=()=>hero().lives+Math.max(0,garageCombat().lives||0)+endlessRunBonus('life');
 const growth=id=>window.ZZProgression?.level?.(id)||0;
 // V60 approved 192px idle atlas -> 108px game artwork, top-left = (car-54, PY-59).
@@ -1734,6 +1736,13 @@ function rack(){
    form:3,bossForm,boss:true,flash:0,seed:0,burn:0,burnTick:0,spreadTick:0,
    newEnemyId:window.ZZNewEnemySprites?.ready(plan.newEnemies?.boss)?plan.newEnemies.boss:null});
   if(!isFortress()){sfx('boss');feedback('bossSpawn');}
+ }
+ // After twenty stages, enemy durability grows gently with stage number,
+ // not player ranks, so continued mastery stays valuable. Never enlarge
+ // collision geometry or actor counts. Preserve original score rewards.
+ if(runMode==='endless'&&endlessWaveNumber()>20){
+  const pressure=1+.055*(endlessWaveNumber()-20);
+  for(const z of foes){z.endlessScoreHP=z.max;z.hp=z.max=z.max*pressure;}
  }
  const sprites=window.ZZObjectSprite;
  if(sprites?.retain){
@@ -4371,11 +4380,11 @@ function fortressContact(z,kind,x=0,y=-1,freeze=null){
  hitFlashes.push(flash);
  feedback(z.boss?'bossHit':'hit');sfx(z.boss?'bosshit':'hit');
 }
-function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritical=false){
+function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritical=false,endlessKind='other'){
  if(!foes.includes(z))return;
  const fullHP=z.hp>=z.max,criticalKnockout=!burning&&!!criticalHit&&fullHP&&!z.boss;
  const critical=criticalKnockout||(!burning&&piercingCritical);
- const amount=criticalKnockout?z.hp:n;
+ const amount=criticalKnockout?z.hp:n*endlessMasteryDamage(impact?.rocketBlast?'rocket':endlessKind,z);
  const extraColor=impact?.synergyColor;
  z.hp-=amount;
  z.flash=burning?.12:.22;
@@ -4417,7 +4426,7 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   // Hit and kill values belong to the score calculation, not floating text.
   z.hp<=0?(z.boss?'BOSS BREAK!':critical&&!piercingCritical?'CRITICAL!':''):'',
   !burning&&(piercingCritical||z.hp>0&&!critical),false,!!impact?.rocketBlast);
- score+=z.hp<=0?(z.boss?1500:100*z.max)+Math.min(combo,10)*10:25;
+ score+=z.hp<=0?(z.boss?1500:100*(z.endlessScoreHP??z.max))+Math.min(combo,10)*10:25;
  if(!impact?.rocketBlast&&(z.hp<=0||critical||burning))burst(hitPosition.x+z.w/2,hitPosition.y+z.h/2,
   extraColor||(burning?'#ff985f':critical?'#fff6be':TYPES[z.kind].color),piercingCritical?6:z.boss?20:burning?3:12,piercingCritical,
   z.hp<=0&&!burning&&impact?{x:(impact.x||0)/(Math.hypot(impact.x||0,impact.y||0)||1)*105,y:(impact.y||0)/(Math.hypot(impact.x||0,impact.y||0)||1)*105}:null);
@@ -4521,7 +4530,7 @@ function hit(z,impact=null,piercing=false){
   if(z.throwWindup>0){z.throwWindup=0;z.throwTarget=null;z.throwAt=clock+trashThrowCooldown(z)}
   if(z.spitWindup>0){z.spitWindup=0;z.spitTarget=null;z.spitAt=clock+spitCooldown(z)}
  }
- damage(z,directDamage+(counter?.bonus||0),false,impact,critical,piercing);
+ damage(z,directDamage+(counter?.bonus||0),false,impact,critical,piercing,'ball');
  if(piercing)globalThis.ZZAudioCue?.('pierceHit',fireX,.76);
  if(typeof riotBassImpact==='function')riotBassImpact(fireX,fireY);
  if(echo&&foes.includes(echo)){spawnContact({vx:0,vy:-1},echo.x+echo.w/2,echo.y+echo.h/2,0,1,'enemy');damage(echo,1.35*moduleAttack,false,{x:0,y:-1})}
@@ -4663,7 +4672,7 @@ for(const z of [...foes]){if(z.burn>0){
  }
  if(z.burnTick>=FIRE_TICK_INTERVAL){
   z.burnTick-=FIRE_TICK_INTERVAL;
-  damage(z,FIRE_TICK_DAMAGE,true);
+  damage(z,FIRE_TICK_DAMAGE,true,null,false,false,'fire');
   if(mode!=='playing')return;
  }
 }if(foes.includes(z)&&z.y+z.h>=DEFENSE_Y){if(wave>=20&&standReady()){z.y=DEFENSE_Y-z.h-1;continue}end(()=>z.boss?zzTranslate('lostBoss','The boss breached the defense line.'):zzTranslate('lostHorde','Zombies breached the defense line.'),{type:'breach',x:z.x+z.w/2,y:z.y+z.h/2});return}}
@@ -7978,7 +7987,7 @@ function drawBossTrashShots(){
 }
 function updateCrowd(dt){updateBubbles(dt);if(typeof updateCitizenProfessions==='function')updateCitizenProfessions(dt);for(const p of citizens){if(p.dying>0)p.dying=Math.max(0,p.dying-dt);if(!p.alive&&mode==='playing')p.absent=(p.absent||0)+dt;p.returning=Math.max(0,(p.returning||0)-dt);p.supportTime=Math.max(0,(p.supportTime||0)-dt);}cheerTime=Math.max(0,cheerTime-dt);if(mode==='clearing')return;updateBazooka(dt);if(mode!=='playing')return;for(let i=0;i<junk.length;){const j=junk[i];j.t+=dt;if(j.t>=j.duration){junk.splice(i,1);burst(j.tx,j.ty,'#d9c28b',4);if(foes.includes(j.target)&&Math.hypot(j.target.x+j.target.w/2-j.tx,j.target.y+j.target.h/2-j.ty)<32){queueContact(trashContactFX,j.tx,j.ty,0,1,'enemy',j.target,j.professionBonus>0?1.82:1.4375);globalThis.ZZAudioCue?.('trashHit',j.tx,j.professionBonus>0?.97:.82);const citizenCrit=Math.random()<growth('citizenCrit')*.03+(typeof endlessSkillRank==='function'?endlessSkillRank('citizenCrit'):0)*.02;
  const citizenDamage=(.25+growth('citizenPower')*.05+(typeof endlessSkillRank==='function'?endlessSkillRank('citizenPower'):0)*.04)*(citizenCrit?3:1)+(j.professionBonus||0);
- damage(j.target,citizenDamage,true);
+ damage(j.target,citizenDamage,true,null,false,false,'citizen');
  if(citizenCrit){effect(j.tx,j.ty,'#fff5ad',31);burst(j.tx,j.ty,'#ffe899',7);sfx('hit');feedback('critical')}else feedback('junkHit');
  if(j.target.hp>0&&!(j.target.trashStopUntil>clock)){
   j.target.trashStopUntil=clock+.08;

@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Brighter localized combo lighting and a single luminous fracture with a 1.34s trailing decay on combo break. Slightly stronger CRT scanlines, subtle warm sepia grade, wider and deeper vignette, and sporadic RGB-separated analog tape speckle, with no screen filters or gameplay/audio changes.",
+  "status": "Endless: every stage offers three rank choices, including mastery beyond former physical caps. Every mastery rank boosts all combat damage, plus its ball, active skill, throw, rocket, boss/elite or combo specialty. Original limits, permanent upgrades and prior saves remain intact; modest stage-driven late durability, no score inflation.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v793",
+  "release_version": "v794",
   "release_date": "2027-01-02"
 }

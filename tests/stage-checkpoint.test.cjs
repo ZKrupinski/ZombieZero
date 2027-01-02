@@ -146,7 +146,7 @@ const baseChips=a.p.chips(),baseLevels=JSON.stringify(a.p.debug().levels);
 for(let i=1;i<=100;i++){
  const offered=ranker.offer(i,0,()=>0);
  if(!offered.length)continue;
- const d=ranker.defs.find(d=>d.id===offered[0]);assert(d&&ranker.level(d.id)<d.cap);
+ const d=ranker.defs.find(d=>d.id===offered[0]);assert(d&&offered.length===3);
  const before=ranker.snapshot();
  const base={...payload('endless',i+51),pendingGrowth:i,extras:{growth:before}};
  assert(a.p.saveCheckpoint(base));
@@ -156,12 +156,13 @@ for(let i=1;i<=100;i++){
  assert(!a.p.commitEndlessGrowth({...base,pendingGrowth:0,extras:{growth:chosen}},{id:d.id,wave:i,level:nextRank}));
  assert(ranker.restore(chosen));
 }
-assert(ranker.defs.every(d=>ranker.level(d.id)===d.cap));
+assert(ranker.defs.every(d=>ranker.level(d.id)>=d.cap));
+assert(ranker.masteryProfile().total>0);
 assert.equal(JSON.stringify(a.p.debug().levels),baseLevels);assert.equal(a.p.chips(),baseChips);
-assert.equal(ranker.offer(101,0).length,0);
-assert.equal(ranker.offer(102,1)[0],'heal');
+const diverse=ranker.offer(101,0);assert.equal(diverse.length,3);assert.equal(new Set(diverse.map(ranker.masteryPath)).size,3);
+assert.equal(ranker.offer(102,1).length,3);
 for(const stage of [51,100,500,1000,100001,1000001]){
- const cp={...payload('endless',stage+50),extras:{growth:ranker.snapshot()}};
+ const cp={...payload('endless',stage+50),extras:{growth:{...a.win.ZZEndlessGrowth.snapshot(),lastChoiceWave:stage-1,pending:null}}};
  assert(a.p.saveCheckpoint(cp),String(stage));
  const stale=a;
  a=boot();assert.equal(a.p.checkpoint('endless').wave,stage+50);
@@ -173,13 +174,19 @@ for(const stage of [51,100,500,1000,100001,1000001]){
  assert(a.run('balls.length')<=6&&a.run('active.fire')<60);
  a.run("foes=[];lives=maxHeroLives();mode='playing';beginClear()");
  assert.equal(a.p.checkpoint('endless').wave,stage+51);
- assert.equal(a.p.checkpoint('endless').pendingGrowth,0);
+ assert.equal(a.p.checkpoint('endless').pendingGrowth,stage);
+ const oldCp=a.p.checkpoint('endless'),g=a.win.ZZEndlessGrowth,offered=g.offer(stage,0,()=>0);
+ assert.equal(offered.length,3);
+ const selected=offered[0],next=g.level(selected)+1,current=g.snapshot();
+ const selectedGrowth={...current,lastChoiceWave:stage,pending:null,levels:{...current.levels,[selected]:next}};
+ assert(a.p.commitEndlessGrowth({...oldCp,pendingGrowth:0,extras:{...oldCp.extras,growth:selectedGrowth}},{id:selected,wave:stage,level:next}));
+ assert(g.restore(selectedGrowth));
  a.run("update(.5);update(1.5)");
- assert.equal(a.run('wave'),stage+51,'MAX ranks must not block physical next-stage transition');
+ assert.equal(a.run('wave'),stage+51,'mastery ranks must not block physical next-stage transition');
  assert.equal(a.run('mode'),'playing');
  assert(!stale.p.saveCheckpoint(cp),'stale tab must not overwrite newer growth/checkpoint');
 }
-console.log('PASS all 28 rank caps and all 22 catalog skills, independent wallet, high-stage opening+clear+checkpoint at 51/100/500/1000/100001/1000001, bounded multi-ball, stale writes rejected.');
+console.log('PASS all 28 rank paths beyond base caps and all 22 catalog skills, independent wallet, high-stage opening+clear+checkpoint at 51/100/500/1000/100001/1000001, bounded multi-ball, stale writes rejected.');
 
 // Import a real v764-format checkpoint only once, preserve permanent wallet,
 // then ensure maxed permanent upgrades coexist with all Endless rank caps.
@@ -203,3 +210,52 @@ for(const mode of ['campaign','mini','fortress','endless']){
  assert.equal(a.run("maxHeroLives()"),a.run("hero().lives")+(mode==='endless'?2:0));
 }
 console.log('PASS one-time v764 import and all LV5 permanent × maximum Endless ranks: duration limits, burn caps, six-ball limit and scope across all four combat modes.');
+
+const maxedRanks=Object.fromEntries(a.win.ZZEndlessGrowth.defs.map(d=>[d.id,d.cap]));
+const oldProfile=read();
+saved.set('zz-growth-v1',JSON.stringify({...oldProfile,endlessProgress:{version:1,levels:{...maxedRanks,resist:4}},checkpoints:{}}));
+a=boot();a.p.startRun('endless');
+let legacyPending={version:2,levels:{...maxedRanks,resist:4},lastChoiceWave:10,pending:{wave:11,ids:['resist']}};
+assert(a.p.saveCheckpoint({...payload('endless',62),pendingGrowth:11,extras:{growth:legacyPending}}));
+a=boot();const legacy=a.p.checkpoint('endless');assert(a.p.resumeRun('endless',legacy.runKey));const master=a.win.ZZEndlessGrowth;
+assert(master.restore(legacy.extras.growth));
+let repaired=master.offer(11,0,()=>0);assert.equal(repaired[0],'resist');assert.equal(repaired.length,3);
+assert(a.p.repairEndlessOffer(11,repaired));
+assert.equal(a.p.checkpoint('endless').extras.growth.pending.ids.length,3);
+const beforeMaster=master.masteryProfile().total,chosenMaster=repaired[1],prev=master.level(chosenMaster);
+const chosenState={...master.snapshot(),lastChoiceWave:11,pending:null,levels:{...master.snapshot().levels,[chosenMaster]:prev+1}};
+const now=a.p.checkpoint('endless');
+assert(a.p.commitEndlessGrowth({...now,pendingGrowth:0,extras:{growth:chosenState}},{id:chosenMaster,wave:11,level:prev+1}));
+assert(!a.p.commitEndlessGrowth({...now,pendingGrowth:0,extras:{growth:chosenState}},{id:chosenMaster,wave:11,level:prev+1}));
+assert(master.masteryProfile().total===beforeMaster+1);assert(master.restore(chosenState));
+assert(master.masteryMultiplier('other')>1);
+a=boot();assert.equal(a.p.endlessRank(chosenMaster),prev+1);
+const ordinary=a.p.level('fire');assert.equal(ordinary,5);
+a.run("startPrepared('endless',"+JSON.stringify(a.p.checkpoint('endless'))+")");
+assert.equal(a.run('wave'),62);
+assert(a.run("endlessMasteryDamage('ball',{boss:false})")>1);
+a.run("mode='menu';startPrepared('campaign')");
+assert.equal(a.run("endlessMasteryDamage('ball',{boss:false})"),1);
+console.log('PASS old one-card pending migration, actual mastery rank persisted, no duplicate selection, and other-mode isolation.');
+// Every named mastery branch contributes a real, bounded-in-complexity
+// damage effect. Each selected rank increases all combat damage, and its
+// specialist effect adds a separate bonus; ranks are additive, not powers.
+const masterySeeds=Object.fromEntries(a.win.ZZEndlessGrowth.defs.map(d=>[d.id,d.cap+1]));
+saved.set('zz-growth-v1',JSON.stringify({...read(),endlessProgress:{version:1,levels:masterySeeds},checkpoints:{}}));
+a=boot();const M=a.win.ZZEndlessGrowth;const base=M.masteryMultiplier('other');
+assert(Math.abs(base-3.8)<1e-9);
+assert(M.masteryMultiplier('ball')>base&&M.masteryMultiplier('citizen')>base&&M.masteryMultiplier('rocket')>base&&M.masteryMultiplier('fire')>base);
+assert(M.masteryMultiplier('other',true)>base&&M.masteryMultiplier('other',false,true)>base);
+for(const skill of ['dual','triple','power','fire','slow','pierce','shield'])assert(M.masteryMultiplier('ball',false,false,id=>id===skill)>M.masteryMultiplier('ball'));
+a.run("startPrepared('endless');clearSkills();foes=[{x:170,y:220,w:33,h:44,form:0,kind:0,seed:1,hp:10000,max:10000}];Math.random=()=>.999;");
+const actual=a.run("damage(foes[0],1,false,null,false,false,'ball');10000-foes[0].hp");
+assert(Math.abs(actual-M.masteryMultiplier('ball'))<1e-8);
+for(const kind of ['fire','citizen','rocket']){
+ const val=a.run("foes[0].hp=10000;damage(foes[0],1,true,null,false,false,'"+kind+"');10000-foes[0].hp");
+ assert(Math.abs(val-M.masteryMultiplier(kind))<1e-8,kind);
+}
+assert.equal(a.run("endlessSkillRank('fire')"),3);
+a.run("wave=150;rack()");
+assert(a.run("foes.every(z=>Number.isFinite(z.max)&&z.max>z.endlessScoreHP)"));
+assert(a.run("foes.length<100"));
+console.log('PASS all 28 mastery paths, numerical effect on real HP, late stage durability, no increased geometry or actor count.');
