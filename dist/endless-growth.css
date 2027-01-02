@@ -55,3 +55,9 @@
 #endless-growth-dialog .eg-card:disabled{opacity:.7;cursor:default}
 
 html.zz-endless-hud .machine .hud #wave-number{font-size:calc(14px * var(--ui-scale,1) * var(--zz-wave-shrink,1))!important}
+
+/* Continuous numeric ranks; prevent long translated mastery descriptions
+   from expanding the compact choice panel or its icon grid. */
+#endless-growth-dialog .eg-copy small{overflow-wrap:anywhere}
+#endless-rank-detail .eg-detail-grid button b{white-space:nowrap;max-width:100%;font-size:clamp(8px,2.8vw,12px)}
+#endless-rank-detail .eg-detail-grid button{min-width:0}

@@ -37,7 +37,7 @@ assert.equal(G.choose('attack',1).level,1);assert.equal(G.choose('guard',1),null
 assert.equal(G.bonus('attack'),8);
 const chosen=plain(G.snapshot());
 assert.equal(chosen.lastChoiceWave,1);assert.equal(chosen.pending,null);
-assert(!G.restore({...chosen,levels:{attack:999}}));
+assert(!G.restore({...chosen,levels:{attack:-1}}));
 assert(G.restore({...chosen,lastChoiceWave:0}),'persistent ranks are not tied to current run ordinal');
 assert(!G.restore({...chosen,pending:{wave:2,ids:['attack','attack']}}));
 assert.equal(G.bonus('attack'),8,'malformed snapshots leave current build untouched');
@@ -88,9 +88,21 @@ r("start('endless')");assert.equal(r('wave'),51);assert.equal(G.level('life'),1)
 for(let stage=1;stage<=100;stage++){
  const ids=G.offer(stage,0,()=>0);if(ids.length){assert.equal(new Set(ids).size,ids.length);G.choose(ids[0],stage)}
 }
-for(const d of G.defs)assert.equal(G.level(d.id),d.cap);
-assert.deepEqual(plain(G.offer(101,0)),[]);
-assert.deepEqual(plain(G.offer(102,2)),['heal']);assert.equal(G.choose('heal',102).amount,1);
+for(const d of G.defs)assert(G.level(d.id)>=d.cap);
+const capped=plain(G.snapshot());
+assert(G.restore({...capped,lastChoiceWave:100,pending:null}));
+const ids=G.offer(101,0,()=>0);assert.equal(ids.length,3);
+const chosenRank=G.level(ids[0]);const oldMaster=G.masteryMultiplier('ball');
+assert.equal(G.choose(ids[0],101).level,chosenRank+1);
+assert(G.masteryMultiplier('ball')>oldMaster);
+assert.equal(G.offer(102,2,()=>0).length,3);
+assert.equal(G.bonus('life'),2);
+assert.equal(G.baseRank('attack'),5);
+assert.equal(G.bonus('attack'),40);
+assert(G.restore({version:3,levels:{attack:1000000,guard:1000000,speed:1000000,life:1000000,resist:1000000},lastChoiceWave:0,pending:null}));
+assert(Number.isFinite(G.masteryMultiplier('ball'))&&G.masteryMultiplier('ball')>100);
+assert.equal(G.bonus('guard'),15);assert.equal(G.bonus('speed'),30);assert.equal(G.bonus('life'),2);assert.equal(G.bonus('resist'),35);
+
 const source=fs.readFileSync('dist/game.js','utf8');
 assert(!/fortress\??\.setupEndless/.test(source));
 assert(source.includes("yukiDriveMultiplier()*(1+endlessRunBonus('speed')/100)"));

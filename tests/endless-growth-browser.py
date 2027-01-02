@@ -82,6 +82,53 @@ with sync_playwright() as pw:
         checkpoint.locator('button').nth(1).click()
         page.wait_for_function("runMode==='endless'&&mode==='playing'&&wave===51&&!waitingForStart&&window.ZZScreenFX?.phase()==='idle'",timeout=120000)
         assert page.evaluate("()=>fortress.getWallCount()===0&&Object.values(ZZEndlessGrowth.snapshot().levels).reduce((a,b)=>a+b,0)===1")
+        if lang=='ko':
+            # Reproduce the reported old save: all original caps except
+            # resist Lv4, stage 11 cleared, with only one persisted option.
+            page.evaluate("""()=>{const key='zz-growth-v1',s=JSON.parse(localStorage.getItem(key));
+              const levels=Object.fromEntries(ZZEndlessGrowth.defs.map(d=>[d.id,d.cap]));levels.resist=4;
+              s.endlessProgress={version:1,levels};const cp=s.checkpoints.endless;
+              cp.wave=62;cp.pendingGrowth=11;cp.career.clears=11;
+              cp.extras.growth={version:2,levels,lastChoiceWave:10,pending:{wave:11,ids:['resist']}};
+              localStorage.setItem(key,JSON.stringify(s));}""")
+            page.reload(wait_until='domcontentloaded',timeout=120000)
+            page.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=90000)
+            page.locator('#boot-start').click(timeout=90000)
+            page.wait_for_function("document.getElementById('boot-screen')?.hidden&&ZZScreenFX.phase()==='idle'",timeout=90000)
+            page.locator('#endless').click(timeout=30000)
+            page.locator('#zz-checkpoint-dialog button').first.click(timeout=15000)
+            panel.wait_for(state='visible',timeout=120000)
+            assert panel.locator('.eg-card').count()==3
+            assert panel.locator('.eg-card').first.get_attribute('data-perk')=='resist'
+            assert 'MAX' not in panel.inner_text()
+            page.screenshot(path=str(OUT/'ko-stage11-repaired-three-cards.png'))
+            # Finish the last physical upgrade. All 28 baseranks now maxed.
+            panel.locator('.eg-card').first.tap()
+            page.wait_for_function("wave===62&&mode==='playing'&&!waitingForStart&&ZZScreenFX.phase()==='idle'",timeout=120000)
+            assert page.evaluate("ZZEndlessGrowth.defs.every(d=>ZZEndlessGrowth.baseRank(d.id)===d.cap)")
+            for stage in (12,13,14):
+                page.evaluate("""()=>{serve();foes=[foes[0]];enemyDeath(foes[0],false);
+                  enemyDeaths[0].split=enemyDeaths[0].freeze+.9;foes=[];beginClear()}""")
+                panel.wait_for(state='visible',timeout=15000)
+                assert panel.locator('.eg-card').count()==3 and 'MAX' not in panel.inner_text()
+                assert panel.inner_text().count('모든 피해')==3
+                if stage==12:page.screenshot(path=str(OUT/'ko-stage12-infinite-mastery.png'))
+                chosen=panel.locator('.eg-card').first.get_attribute('data-perk')
+                before=page.evaluate("ZZEndlessGrowth.masteryMultiplier('other')")
+                prior=page.evaluate("id=>ZZEndlessGrowth.level(id)",chosen)
+                panel.locator('.eg-card').first.tap()
+                page.wait_for_function("n=>wave===n+51&&mode==='playing'&&!waitingForStart&&ZZScreenFX.phase()==='idle'",arg=stage,timeout=120000)
+                assert page.evaluate("id=>ZZEndlessGrowth.level(id)",chosen)==prior+1
+                assert page.evaluate("ZZEndlessGrowth.masteryMultiplier('other')")>before
+            # Real hit on an actual enemy body: no growth changes geometry,
+            # extra-ball limit or maximum lives.
+            damage=page.evaluate("""()=>{clearSkills();const z=foes.find(z=>!z.boss);z.hp=z.max=1000;const hp=z.hp;
+              const multiplier=endlessMasteryDamage('ball',z);const old=Math.random;Math.random=()=>.999;
+              try{hit(z)}finally{Math.random=old}
+              activate('dual');activate('triple');return {dealt:hp-z.hp,multiplier,balls:balls.length,life:maxHeroLives(),baseLife:hero().lives};}""")
+            assert damage['dealt']>0 and damage['multiplier']>=1.3 and damage['balls']<=6 and damage['life']<=damage['baseLife']+5,damage
+            page.screenshot(path=str(OUT/'ko-stage15-mastery-actual-hit.png'))
+            print('PASS all-capped actual stages 12–14, legacy offer migration, repeated mastery, real damage',damage,flush=True)
         assert not errors,errors
         print('PASS',lang,width,height,chosen,geometry,played,flush=True)
         context.close()
