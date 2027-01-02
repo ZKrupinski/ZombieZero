@@ -133,11 +133,6 @@ try:
         assert codex.locator('.codex-card canvas').evaluate_all("cs=>cs.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>100))")
         assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2")
         page.screenshot(path=str(out/f'v798-zombies-{i}.png'))
-    page.set_viewport_size({'width':320,'height':568})
-    codex.locator('.codex-filter').first.click()
-    assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2&&Array.from(d.querySelectorAll('.codex-card')).every(c=>{let r=c.getBoundingClientRect(),p=d.getBoundingClientRect();return r.top>=p.top&&r.bottom<=p.bottom&&r.left>=p.left&&r.right<=p.right})")
-    page.screenshot(path=str(out/'v798-small-mobile.png'))
-    page.set_viewport_size({'width':450,'height':710})
     codex.locator('.codex-card').first.click()
     assert codex.locator('.codex-detail canvas').count()==1
     codex.locator('.codex-back').click()
@@ -149,6 +144,35 @@ try:
     (out/'report.json').write_text(json.dumps(dict(initial=initial,probes=probes,final=final,reset=reset),indent=2))
     print('PASS v776 actual paid reset:',len(regular)-len(heroes),'zombies,',len(heroes),'regular heroes,',len(reset['visible']),'distinct render looks,',len(set(new+won_new)),'new drivers',flush=True)
     print('PASS v761 real cabinet: 51 production masks, bounded silhouette sizes, old chute prize, 9 paired capture probes, actual coin and grab',json.dumps(probes),flush=True)
+    # Fullscreen browser windows cannot be resized by Playwright's set_viewport_size.
+    # Open a genuine small mobile context rather than changing the active cabinet's viewport.
+    ctx.close()
+    small=browser.new_context(viewport={'width':320,'height':568},screen={'width':320,'height':568},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers='block')
+    small.add_init_script(f"""if(location.pathname==='/'&&!sessionStorage.getItem('v761-seeded')){{localStorage.setItem('zz-growth-v1',JSON.stringify({json.dumps(save)}));sessionStorage.setItem('v761-seeded','1');}}""")
+    page=small.new_page()
+    page.on('pageerror',lambda exc:errors.append(str(exc)))
+    page.goto(url+'/?lang=en',wait_until='domcontentloaded',timeout=120000)
+    page.locator('#boot-start').tap(timeout=120000)
+    page.wait_for_selector('html.zz-boot-complete',timeout=120000,state='attached')
+    page.locator('#radio-open').click(timeout=90000)
+    page.locator('#radio-dialog[open]').wait_for(timeout=120000)
+    page.locator('#claw-codex-open').click(timeout=30000)
+    codex=page.locator('#claw-codex-dialog[open]')
+    codex.wait_for()
+    codex.locator('.codex-tab').nth(1).click()
+    codex.locator('.codex-filter').first.click()
+    assert codex.locator('.codex-card').count()==36
+    assert page.evaluate("innerWidth<=320&&innerHeight<=568"),page.evaluate("[innerWidth,innerHeight]")
+    assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2&&Array.from(d.querySelectorAll('.codex-card')).every(c=>{let r=c.getBoundingClientRect(),p=d.getBoundingClientRect();return r.top>=p.top&&r.bottom<=p.bottom&&r.left>=p.left&&r.right<=p.right})")
+    page.screenshot(path=str(out/'v798-small-mobile.png'))
+    codex.locator('.codex-card').last.click()
+    assert codex.locator('.codex-detail canvas').count()==1
+    codex.locator('.codex-back').click()
+    codex.locator('.codex-x').click()
+    assert not codex.is_visible()
+    assert not errors,errors
+    print('PASS real 320x568 small-screen codex, 36 mascots, detail and close',flush=True)
+    small.close()
     browser.close()
 finally:
  server.shutdown()
