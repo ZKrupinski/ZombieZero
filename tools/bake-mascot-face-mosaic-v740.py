@@ -72,27 +72,30 @@ def cell(im,look):
     shadow=Image.new('RGBA',tile.size,(0,0,0,0));shadow.putalpha(mask.point(lambda v:int(v*.64)));tile.alpha_composite(shadow)
     tile.alpha_composite(use,(x,y))
     return tile
-tiles=[cell(i,l) for i,l in zip(heads,looks)]
-preview=Image.new('RGBA',(6*CELL,6*CELL))
-for i,t in enumerate(tiles):preview.alpha_composite(t,(i%6*CELL,i//6*CELL))
-# The compact preview is only a development artifact; runtime uses the three mosaics.
-patterns=[]
-for k in range(3):
-    rng=random.Random(74017+k*163)
-    # Cover every approved variant, then a second shuffled bag without neighbouring duplicates.
-    order=[]
-    while len(order)<N*N:
-        pool=list(range(len(tiles)));rng.shuffle(pool)
-        while pool and len(order)<N*N:
-            above=order[len(order)-N] if len(order)>=N else -1
-            left=order[-1] if len(order)%N else -1
-            eligible=[i for i in pool if i not in (above,left)]
-            i=eligible[0] if eligible else pool[0]
-            pool.remove(i);order.append(i)
-    assert len(set(order))==36
-    atlas=Image.new('RGBA',(N*CELL,N*CELL))
-    for at,i in enumerate(order):atlas.alpha_composite(tiles[i],(at%N*CELL,at//N*CELL))
-    path=OUT/f'face-mosaic-{k}.webp';atlas.save(path,'WEBP',quality=86,method=6,exact=True)
-    patterns.append({'file':path.name,'size':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'order':order})
-(OUT/'mosaics.json').write_text(json.dumps({'source':{k:m[k]['sha256'] for k in ('head','face','hair')},'looks':looks,'grid':N,'cell':CELL,'patterns':patterns},indent=2))
-print([p['size'] for p in patterns])
+def main():
+    tiles=[cell(i,l) for i,l in zip(heads,looks)]
+    preview=Image.new('RGBA',(6*CELL,6*CELL))
+    for i,t in enumerate(tiles):preview.alpha_composite(t,(i%6*CELL,i//6*CELL))
+    # The compact preview is only a development artifact; runtime uses the three mosaics.
+    patterns=[]
+    for k in range(3):
+        rng=random.Random(74017+k*163)
+        # Cover every approved variant, then a second shuffled bag without neighbouring duplicates.
+        order=[]
+        while len(order)<N*N:
+            pool=list(range(len(tiles)));rng.shuffle(pool)
+            while pool and len(order)<N*N:
+                above=order[len(order)-N] if len(order)>=N else -1
+                left=order[-1] if len(order)%N else -1
+                eligible=[i for i in pool if i not in (above,left)]
+                i=eligible[0] if eligible else pool[0]
+                pool.remove(i);order.append(i)
+        assert len(set(order))==36
+        atlas=Image.new('RGBA',(N*CELL,N*CELL))
+        for at,i in enumerate(order):atlas.alpha_composite(tiles[i],(at%N*CELL,at//N*CELL))
+        path=OUT/f'face-mosaic-{k}.webp';atlas.save(path,'WEBP',quality=86,method=6,exact=True)
+        patterns.append({'file':path.name,'size':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'order':order})
+    (OUT/'mosaics.json').write_text(json.dumps({'source':{k:m[k]['sha256'] for k in ('head','face','hair')},'looks':looks,'grid':N,'cell':CELL,'patterns':patterns},indent=2))
+    print([p['size'] for p in patterns])
+
+if __name__=="__main__": main()

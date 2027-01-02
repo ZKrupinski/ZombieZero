@@ -77,7 +77,7 @@ def history(p,name):
     for a,b in zip(mixed,mixed[1:]):
         if a['phase']==b['phase']=='revealing' and a['ticket']==b['ticket'] and a['ticket']>0 and a['gameState'] and b['gameState'] and a['gameState'].get('mode')==b['gameState'].get('mode'):
             assert a['gameState']==b['gameState'],(name,'simulation advanced during reveal',a['gameState'],b['gameState'])
-    assert any(x.get("mosaicReady")=="true" and "face-mosaic-v783-"+str(x.get("mosaic"))+".webp?v=783" in x.get("background","") for x in mixed),(name,"tilted face mosaic not decoded",mixed[:3])
+    assert any(x.get("mosaicReady")=="true" and "face-mosaic-v795-"+str(x.get("mosaic"))+".webp?v=795" in x.get("background","") for x in mixed),(name,"dense head mosaic not decoded",mixed[:3])
     if name=="title → selection":
         assert all(s["scope"]=="title" and abs(s["box"]["width"]-s["viewport"]["width"])<2 and abs(s["box"]["height"]-s["viewport"]["height"])<2 for s in mixed),(name,mixed[:2])
     else:

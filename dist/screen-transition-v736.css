@@ -1,13 +1,13 @@
-/* v783: board-framed iris + 8 directional wipes with a wide, retro halftone alpha edge. */
+/* v795: board-framed iris + 8 directional wipes with a wide, retro halftone alpha edge. */
 #zz-screen-wipe{position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;display:block;isolation:isolate;overflow:hidden;contain:paint;transform:translateZ(0);clip-path:inset(0)}
 #zz-screen-wipe[hidden]{display:none!important}
 #zz-screen-wipe{
  /* Six 8x12 pre-baked mosaics of the approved front-facing zombie heads,
-    each independently tilted, with the old 8x8 image as startup fallback. */
+    densely overlapping without individual frames or backing plates. */
  --zz-face-cell:clamp(44px,10.5vw,70px);
- --zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-0.webp?v=740-v754-illustrative");
+ --zz-block-art:url("assets/ip/renewal-v2/transition/face-mosaic-v795-0.webp?v=795");
  --zz-cell-x:var(--zz-face-cell);--zz-cell-y:var(--zz-face-cell);
- background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*var(--zz-mosaic-rows,8));
+ background-size:calc(var(--zz-cell-x)*8) calc(var(--zz-cell-y)*var(--zz-mosaic-rows,12));
  background-repeat:repeat;
  background-position:calc(var(--zz-cell-x)*var(--zz-face-x,0)) calc(var(--zz-cell-y)*var(--zz-face-y,0));
 }
@@ -16,7 +16,7 @@
 #zz-screen-wipe[data-style="play"]{--zz-face-cell:clamp(43px,10vw,65px)}
 #zz-screen-wipe[data-style="load"]{--zz-face-cell:clamp(38px,9vw,60px)}
 /* Exactly 7 by 11 whole face cells. The 450:710 board makes these cells
-   within 0.41% of square, with no partial face at any of the four edges. */
+   within 0.41% of square; the wrapped crowd extends fully to all four edges. */
 #zz-screen-wipe[data-scope="board"]{
  inset:auto;left:var(--zz-frame-left);top:var(--zz-frame-top);width:var(--zz-frame-width);height:var(--zz-frame-height);
  --zz-cell-x:var(--zz-frame-cell-x);--zz-cell-y:var(--zz-frame-cell-y);overflow:hidden;
