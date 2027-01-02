@@ -109,6 +109,14 @@ try:
     page.locator('#claw-codex-open').click(timeout=30000)
     codex=page.locator('#claw-codex-dialog[open]');codex.wait_for()
     assert codex.locator('.codex-card').count()==11
+    # Actual visible iconographic tabs (same atlas, distinct symbols, accessible names).
+    assert codex.locator('.codex-tab .codex-icon').count()==2
+    assert codex.locator('.codex-filter .codex-icon').count()==4
+    assert codex.locator('.codex-filter[aria-label]').count()==4
+    assert codex.locator('.codex-icon').evaluate_all("xs=>xs.every(x=>{let r=x.getBoundingClientRect(),s=getComputedStyle(x);return r.width>=20&&r.height>=20&&Math.abs(r.width-r.height)<2&&s.backgroundImage.includes('tabs.webp')})")
+    assert page.evaluate("async()=>{let i=new Image();i.src='assets/ui/crane-codex-v800/tabs.webp';await i.decode();return i.naturalWidth===768&&i.naturalHeight===576}")
+    selected_tab_bg=codex.locator('.codex-tab[data-active=true]').evaluate('e=>getComputedStyle(e).backgroundImage')
+    page.screenshot(path=str(out/'v800-icon-hero-tabs.png'))
     assert codex.locator('.codex-card[data-owned=true]').count()==11
     assert codex.locator('.codex-claim').is_enabled()
     before=page.evaluate("()=>{let d=ZZProgression.garage();return {board:JSON.stringify(d.crane),tickets:d.tickets,nuts:d.craneNuts}}")
@@ -128,6 +136,8 @@ try:
         assert codex.locator('.codex-card canvas[data-locked=true]').first.evaluate("c=>{let p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]>=250){if(p[i]!==117||p[i+1]!==131||p[i+2]!==152)return false;n++}return n>50}")
     page.screenshot(path=str(out/'v798-hero-silhouettes.png'))
     codex.locator('.codex-tab').nth(1).click()
+    assert codex.locator('.codex-filter .codex-icon').count()==3
+    assert codex.locator('.codex-tab[data-active=true]').evaluate('e=>getComputedStyle(e).backgroundImage')==selected_tab_bg,'hero/zombie share one selected-tab palette'
     collected_mascots=page.evaluate("()=>ZZCrane.collectionGroups(ZZProgression.garage(),HEROES).find(g=>g.id==='mascot').count")
     for i,n in enumerate([collected_mascots,28,16]):
         codex.locator('.codex-filter').nth(i).click()
@@ -192,7 +202,7 @@ try:
     page.wait_for_function("document.querySelector('.codex-content').scrollTop>20",timeout=5000)
     assert codex.locator('.codex-head').bounding_box()==header_before
     assert codex.locator('.codex-footer').bounding_box()==footer_before
-    page.screenshot(path=str(out/'v799-small-mobile-scroll.png'))
+    page.screenshot(path=str(out/'v800-small-mobile-scroll.png'))
     codex.locator('.codex-card').last.scroll_into_view_if_needed()
     scroll_before=pane.evaluate('p=>p.scrollTop')
     codex.locator('.codex-card').last.click()

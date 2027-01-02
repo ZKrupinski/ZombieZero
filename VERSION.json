@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Crane codex matches neon cabinet, book at upper left; 7 classic object elites promoted, combined rewards preserve earlier claims. Mascots show only caught prizes; locked elite/boss/hero sprites are silhouettes.",
+  "status": "Claw collector: 12 custom illustrated neon-metal icons, nine iconic category tabs, 192px alpha atlas predecoded for cabinet entry; preserves v799 elite classes, silhouettes, rewards and scroll.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v799",
+  "release_version": "v800",
   "release_date": "2027-01-02"
 }

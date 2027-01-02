@@ -135,7 +135,7 @@
  let preparation=null,chromePreparation=null;
  const chromeAssets=new Map();
  const buttonSocket='assets/ui/crane-v602/button_socket.png';
- const chromePaths=['assets/ui/crane-v557/arcade-room.webp','assets/ui/close-v203.webp','assets/ip/zombie-zero-bi-v75.png',
+ const chromePaths=['assets/ui/crane-codex-v800/book.webp','assets/ui/crane-codex-v800/chest.webp','assets/ui/crane-codex-v800/nut.webp','assets/ui/crane-codex-v800/tabs.webp','assets/ui/crane-v557/arcade-room.webp','assets/ui/close-v203.webp','assets/ip/zombie-zero-bi-v75.png',
   ...['joy_socket','joy_shaft','joy_front','button_cap'].map(n=>'assets/ui/crane-v549/'+n+'.png'),
   buttonSocket,'assets/ui/crane-v551/kick-foot.png','assets/ui/crane-v599/coin-hand.png','assets/ui/crane-v599/front-mounts.webp',...['credit-panel','reset','coin-slot','digits','coin'].map(n=>'assets/ui/crane-v595/'+n+'.png')];
  async function decodeRequired(img){
