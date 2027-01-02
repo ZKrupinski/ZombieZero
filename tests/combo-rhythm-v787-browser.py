@@ -56,6 +56,17 @@ with sync_playwright() as pw:
   assert actual['fireCubes']>0 and actual['fireDots']>0 and actual['fireBottom']<=710*.70,actual
   p.screenshot(path=str(OUT/f'{m}-impact-fireworks.png'),scale='css')
   assert actual['ringOffset']<45 and actual['ringBottom']<=710*.76,actual
+  if m=='campaign':
+   # Suppress the previous burst, then trigger a fresh actual damage
+   # event near the middle of the enemy formation for a wide-shell proof.
+   p.wait_for_timeout(1150)
+   wideOrigin=p.evaluate("""()=>{const z=foes.filter(z=>z.hp>.1&&z.y<300).sort((a,b)=>(Math.abs(a.x+a.w*.5-225)+.5*Math.abs(a.y+a.h*.5-170))-(Math.abs(b.x+b.w*.5-225)+.5*Math.abs(b.y+b.h*.5-170)))[0];
+    if(!z)throw Error('no central live enemy');damage(z,.01,false,{x:0,y:-1});return ZZComboRhythm.snapshot().impact;}""")
+   p.wait_for_function("ZZComboRhythm.snapshot().fireReach>=115&&ZZComboRhythm.snapshot().fireWide>=3",timeout=3000)
+   wide=p.evaluate("ZZComboRhythm.snapshot()")
+   assert abs(wide['fireOrigin'][0]-wideOrigin['x'])<.01 and wide['fireBottom']<=710*.70,wide
+   p.screenshot(path=str(OUT/'wide-shell-real-impact.png'),scale='css')
+   (OUT/'wide-shell.json').write_text(json.dumps(wide,indent=2))
   # A deterministic contact-only fixture feeds genuine upper zombie
   # centers during the frozen screenshot comparison, never fabricated
   # bottom-board events. Actual damage integration was proved above.
@@ -70,7 +81,7 @@ with sync_playwright() as pw:
    if n:
     assert f['active'] and f['source']=='audio' and f['eqSource']=='spectrum',f
     assert f['eqStamps']>0 and f['eqReads']>0 and max(f['eqBands'])>.025 and f['eqSpan']==710,f
-    assert 0<=f['kickPulse']<=1 and 0<=f['bassPulse']<=1 and 0<=f['snarePulse']<=1,f
+    assert 0<=f['kickPulse']<=1 and 0<=f['bassPulse']<=1 and 0<=f['snarePulse']<=1 and 0<=f['flashPulse']<=1,f
     assert f['ringOffset']<=45 and f['ringBottom']<=710*.76 and f['sweepBottom']<=710*.68+1e-5,f
     # Sample was taken synchronously just after music(), so phase must
     # match the actual scheduled note, not an independent RAF timer.
@@ -116,7 +127,7 @@ with sync_playwright() as pw:
    assert not p.evaluate("ZZComboRhythm.snapshot().active")
    stage(p,1000)
    off=p.evaluate("()=>{fxEnabled=false;draw();return ZZComboRhythm.snapshot()}")
-   assert not off['active'] and off['stamps']==0,off
+   assert not off['active'] and off['stamps']==0 and off['flashPulse']==0,off
    p.evaluate("fxEnabled=true")
    stage(p,1000)
    paused=p.evaluate("()=>{mode='paused';draw();return ZZComboRhythm.snapshot()}")

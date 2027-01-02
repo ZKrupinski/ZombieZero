@@ -91,6 +91,10 @@ const kick=percussionAt(6),snare=percussionAt(4),offKick=percussionAt(10),bossKi
 assert(kick.kickAge<.025&&kick.kickPulse>.6&&kick.bassPulse>.5,kick);
 assert(snare.snareAge<.025&&snare.snarePulse>.55&&snare.kickPulse<.12,snare);
 assert(bossKick.kickPulse>offKick.kickPulse+.35,[bossKick,offKick]);
+const flashKick=percussionAt(6,false,null,9,.014),flashBetween=percussionAt(6,false,null,9,.085);
+const flashSnare=percussionAt(4,false,null,9,.012);
+assert(flashKick.flashPulse>flashBetween.flashPulse+.27&&flashSnare.flashPulse>flashBetween.flashPulse+.20,[flashKick,flashBetween,flashSnare]);
+console.log('PASS sharp localized kick and snare glints peak on actual audio timestamps, decay between notes.');
 // At the close 6→8 / boss 8→10 attack pairs, the outgoing wave
 // remains in the actual draw list at its expanded size.
 for(const [sub,boss] of [[8,false],[10,true]]){
@@ -180,6 +184,15 @@ api.noteImpact(244,192,clock,151);let hiFire=fireFrame(151);
 assert(hiFire.fireCount>=30&&hiFire.fireCount>lo.fireCount&&hiFire.fireCubes>lo.fireCubes&&hiFire.fireTrails>0,hiFire);
 assert.deepEqual([...hiFire.fireOrigin],[244,192]);
 assert(hiFire.fireBottom<710*.70);
+// A single real upper-field contact, with no further impact or beat cue,
+// should produce a genuinely wide shell by the time the ring expands.
+let reach=0,wide=0,wideFrame;
+for(let i=0;i<30;i++){
+ const f=fireFrame(151);if(f.fireReach>reach){reach=f.fireReach;wideFrame=f;}
+ wide=Math.max(wide,f.fireWide);
+}
+assert(reach>=145&&wide>=12&&wideFrame.fireBottom<710*.70,{reach,wide,wideFrame});
+console.log('PASS wide shell at actual impact:',reach.toFixed(1),'logical px;',wide,'sparks at >=90px');
 for(let f=0;f<120;f++)fireFrame(151);
 assert.equal(api.snapshot().fireCount,0,'firework fully dies without new contact');
 api.noteImpact(225,575,clock,151);assert.equal(fireFrame(151).fireCount,0,'no bright player-lane burst');
@@ -194,6 +207,6 @@ for(const perfTier of [0,1,2]){
 }
 assert.equal(fireFrame(174,1000).fireCount,0,'no prior-wave particles');
 api.noteImpact(220,120,clock,174);assert(fireFrame(174).fireCount>0);
-assert.equal(fireFrame(174,1000,{enabled:false}).fireCount,0);
+const fireOff=fireFrame(174,1000,{enabled:false});assert.equal(fireOff.fireCount,0);assert.equal(fireOff.flashPulse,0);
 assert.equal(fireFrame(174).fireCount,0,'no resurrection after FX LIGHT');
 console.log('PASS actual contact-driven vector firework count, combo growth, cube/dot mix, trails, fresh-stage isolation, player lane and adaptive six-ball caps.');

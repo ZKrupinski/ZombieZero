@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Live vector fireworks at real impacts: pooled ballistic 3D rotating cube geometry, crisp point sparks and colored streaks scale with combo tier and musical envelopes. Existing impact-bound radial and sweep lights retained; bounded adaptive rendering, lower aiming lane protected, no gameplay/audio changes.",
+  "status": "Impact cube and spark fireworks fan out to the radius of the radial light rings, with short crisp trails. Actual BGM kick/snare/bass produce fast local glints on existing particles, rings, ground reflections and side EQ, without full-screen strobe or gameplay/audio changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v791",
+  "release_version": "v792",
   "release_date": "2027-01-02"
 }
