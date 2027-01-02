@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Impact cube and spark fireworks fan out to the radius of the radial light rings, with short crisp trails. Actual BGM kick/snare/bass produce fast local glints on existing particles, rings, ground reflections and side EQ, without full-screen strobe or gameplay/audio changes.",
+  "status": "Brighter localized combo lighting and a single luminous fracture with a 1.34s trailing decay on combo break. Slightly stronger CRT scanlines, subtle warm sepia grade, wider and deeper vignette, and sporadic RGB-separated analog tape speckle, with no screen filters or gameplay/audio changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v792",
+  "release_version": "v793",
   "release_date": "2027-01-02"
 }

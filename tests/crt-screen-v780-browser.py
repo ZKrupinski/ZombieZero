@@ -130,6 +130,25 @@ with sync_playwright() as pw:
         if p.locator('#zz-launch-cover').is_visible():surface(p)
         p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=120000);idle(p)
         if not FAST:pair(p,'title',surface(p))
+        if not FAST:
+            # Inspect the actual optical glass at a deterministic moment:
+            # the base glass is static; only the prepainted tape plate moves.
+            tape=p.evaluate("""()=>{const e=document.querySelector('#zz-crt-screen');
+              const a=document.getAnimations().find(a=>a.animationName==='zz-crt-tape-v793');
+              if(!a)return null;a.pause();a.currentTime=0;
+              return {opacity:getComputedStyle(e,'::before').opacity,filter:getComputedStyle(e,'::before').filter};}""")
+            assert tape and float(tape['opacity'])==0 and tape['filter']=='none',tape
+            p.screenshot(path=str(OUT/'tape-quiet.png'))
+            tape=p.evaluate("""()=>{const a=document.getAnimations().find(a=>a.animationName==='zz-crt-tape-v793');
+              a.currentTime=19700*.132;return {opacity:+getComputedStyle(document.querySelector('#zz-crt-screen'),'::before').opacity};}""")
+            assert tape['opacity']>.45,tape
+            p.screenshot(path=str(OUT/'tape-chromatic-dropout.png'))
+            p.emulate_media(reduced_motion='reduce')
+            assert p.locator('#zz-crt-screen').evaluate("e=>getComputedStyle(e,'::before').display")=='none'
+            p.emulate_media(reduced_motion='no-preference')
+            p.evaluate("()=>document.getAnimations().filter(a=>a.animationName==='zz-crt-tape-v793').forEach(a=>a.play())")
+            report['tape_chromatic_dropout']=tape
+
         p.locator('#boot-start').tap(timeout=90000)
         p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(p)
         board=surface(p,'#game')
