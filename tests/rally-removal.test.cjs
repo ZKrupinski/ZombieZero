@@ -5,7 +5,8 @@ assert.ok(!fs.existsSync('dist/rally-ultimate.js')&&!fs.existsSync('dist/rally-u
 assert.ok(!/ZZRallyUltimate|rallyUltimate|rallyShot|rallyDirect|renderRallyUltimateHud/.test(g),'no former mechanic hooks');
 assert.ok(!/rally-ultimate|rally-bolt|rally-charge/.test(h+sw),'no HUD, bootstrap or cache references');
 assert.ok(!p.includes("'rally'"),'legacy charge is ignored, not restored');
-assert.ok(g.includes('damage(z,directDamage+(counter?.bonus||0),false,impact,critical,piercing)'),'only existing boss optional bonus can augment the direct hit');
+assert.ok(g.includes('damage(z,directDamage+(counter?.bonus||0),false,impact,critical,piercing,\'ball\')'),'boss optional bonus retained; ball source tag enables only approved Endless mastery');
+assert(g.includes("const endlessMasteryDamage=(kind,z)=>runMode==='endless'?"),'mastery must remain Endless-only');
 assert.ok(g.includes('const counter=z.boss&&globalThis.ZZBossCounter?.hit(runMode,z,impact'));
 assert.ok(g.includes('applyBallSynergy(z,fireX,fireY,piercing)'),'existing combination remains');
 assert.ok(g.includes('extras.killStreak')&&g.includes('resetBalls(true)'),'v772 streak preserved');

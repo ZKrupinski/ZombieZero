@@ -89,6 +89,7 @@ with sync_playwright() as pw:
               const levels=Object.fromEntries(ZZEndlessGrowth.defs.map(d=>[d.id,d.cap]));levels.resist=4;
               s.endlessProgress={version:1,levels};const cp=s.checkpoints.endless;
               cp.wave=62;cp.pendingGrowth=11;cp.career.clears=11;
+              s.garage.best.endless=11;s.modeDiscoveries={...(s.modeDiscoveries||{}),soccer:{notice:true,new:false}};
               cp.extras.growth={version:2,levels,lastChoiceWave:10,pending:{wave:11,ids:['resist']}};
               localStorage.setItem(key,JSON.stringify(s));}""")
             page.reload(wait_until='domcontentloaded',timeout=120000)
@@ -109,7 +110,13 @@ with sync_playwright() as pw:
             for stage in (12,13,14):
                 page.evaluate("""()=>{serve();foes=[foes[0]];enemyDeath(foes[0],false);
                   enemyDeaths[0].split=enemyDeaths[0].freeze+.9;foes=[];beginClear()}""")
-                panel.wait_for(state='visible',timeout=15000)
+                # A missed legacy unlock notice may legitimately precede
+                # the upgrade. Real players acknowledge it once; preserve
+                # that flow instead of bypassing the reward panel.
+                page.wait_for_function("document.querySelector('#endless-growth-dialog')?.open||stageUnlockDialog?.open",timeout=30000)
+                if page.evaluate("!!stageUnlockDialog?.open"):
+                    page.locator('dialog[open] button').first.click()
+                panel.wait_for(state='visible',timeout=30000)
                 assert panel.locator('.eg-card').count()==3 and 'MAX' not in panel.inner_text()
                 assert panel.inner_text().count('모든 피해')==3
                 if stage==12:page.screenshot(path=str(OUT/'ko-stage12-infinite-mastery.png'))
