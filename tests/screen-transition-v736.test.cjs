@@ -39,11 +39,11 @@ const sourceDest={down:[[50,8],[50,92]],up:[[50,92],[50,8]],right:[[8,50],[92,50
  assert.equal(fx.phase(),'covered','stale reveal cannot uncover the next screen');await fx.reveal(current);
  assert.equal(fx.phase(),'idle');assert(layer.hidden);
  assert(css.includes('z-index:2147483647'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('dialog[open]'));assert(!source.includes('startViewTransition'));assert(css.includes('zz-mosaic-cover 650ms'));assert(css.includes('zz-mosaic-reveal 780ms'));assert(css.includes('#zz-screen-wipe-art'));assert(css.includes('pointer-events:auto'));assert(!/(?:^|[;{])\s*(?:filter|backdrop-filter)\s*:/im.test(css));assert(css.includes('@property --zz-feather-progress'));assert(css.includes('mask-composite:add,intersect'));assert(css.includes('mask-size:100% 100%,100% 100%,var(--zz-dot-pitch) var(--zz-dot-pitch)'));assert(css.includes('zz-mosaic-cover-soft 650ms'));assert(css.includes('zz-mosaic-reveal-soft 780ms'));for(const name of ['menu','return','comic','play','load'])assert(source.includes("'"+name+"'"));
- const manifest=JSON.parse(fs.readFileSync('dist/assets/ip/renewal-v2/transition/mosaics-v783.json','utf8'));
- assert.equal(manifest.cols,8);assert.equal(manifest.rows,12);assert.equal(manifest.looks.length,36);assert.equal(manifest.patterns.length,6);
+ const manifest=JSON.parse(fs.readFileSync('dist/assets/ip/renewal-v2/transition/mosaics-v795.json','utf8'));
+ assert.equal(manifest.layout,"overlapping-heads-only");assert.equal(manifest.cols,8);assert.equal(manifest.rows,12);assert.equal(manifest.looks.length,36);assert.equal(manifest.patterns.length,6);
  const layouts=new Set();
  for(const m of manifest.patterns){
-  const bytes=fs.readFileSync('dist/assets/ip/renewal-v2/transition/'+m.file);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),m.sha256);assert.equal(new Set(m.order).size,36);assert.equal(m.order.length,96);assert.equal(m.angles.length,96);assert.ok(m.angles.every(v=>Math.abs(v)>=3&&Math.abs(v)<=9));assert.ok(m.angles.some(v=>v<0)&&m.angles.some(v=>v>0));
+  const bytes=fs.readFileSync('dist/assets/ip/renewal-v2/transition/'+m.file);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),m.sha256);assert.equal(m.uncovered_pixels,0);assert.ok(m.foreground_coverage>.94);assert.equal(new Set(m.order).size,36);assert.equal(m.order.length,96);assert.equal(m.angles.length,96);assert.ok(m.angles.every(v=>Math.abs(v)>=3&&Math.abs(v)<=9));assert.ok(m.angles.some(v=>v<0)&&m.angles.some(v=>v>0));
   for(let y=0;y<12;y++)for(let x=0;x<8;x++){const f=m.order[y*8+x];assert.notEqual(f,m.order[y*8+(x+1)%8]);assert.notEqual(f,m.order[((y+1)%12)*8+x]);}
   layouts.add(m.order.join(','));
  }

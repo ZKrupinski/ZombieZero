@@ -1,4 +1,4 @@
-/* ZOMBIE ZERO v783: 9 frame-paced halftone feather wipes and tilted mascot mosaic. */
+/* ZOMBIE ZERO v795: 9 frame-paced halftone wipes with densely overlapping mascot faces. */
 (()=>{'use strict';
  if(typeof document==='undefined'||!document.body)return;
  const root=document.documentElement;
@@ -8,8 +8,8 @@
  const art=document.createElement('div');art.id='zz-screen-wipe-art';layer.appendChild?.(art);
  document.body.appendChild(layer);
 
- // Pre-decode six immutable tilted face grids off the gameplay path.
- // Their 8x12 cells cover a 7x11 game board without repeating a full row.
+ // Pre-decode six immutable head-only crowds off the gameplay path.
+ // Their wrapped 8x12 lattice covers a 7x11 game board without cards or gaps.
  // One image layer, no per-face DOM or texture generation at runtime.
  const mosaics=[0,1,2,3,4,5],decodedMosaics=new Set(),mosaicImages=[];
  let lastMosaic=null,lastOffset='',mosaicSeed=(Date.now()^0x783e7a5)>>>0;
@@ -32,8 +32,8 @@
   lastWipe=picked==='iris'&&window.CSS?.supports&&!window.CSS.supports('clip-path','polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%)')?'down':picked;
   return lastWipe;
  }
- function mosaicSource(n){return n==='legacy'?'assets/ip/renewal-v2/transition/face-mosaic-0.webp?v=740-v754-illustrative':'assets/ip/renewal-v2/transition/face-mosaic-v783-'+n+'.webp?v=783';}
- if(typeof Image==='function')for(const n of ['legacy',...mosaics]){
+ function mosaicSource(n){return 'assets/ip/renewal-v2/transition/face-mosaic-v795-'+n+'.webp?v=795';}
+ if(typeof Image==='function')for(const n of mosaics){
   const img=new Image();mosaicImages.push(img);img.decoding='async';
   img.onload=()=>{const markReady=()=>{decodedMosaics.add(n);if(layer.dataset.mosaic===String(n))layer.dataset.mosaicReady='true';};
    if(typeof img.decode==='function')img.decode().then(markReady,markReady);else markReady();
@@ -41,11 +41,11 @@
   img.src=mosaicSource(n);
  }
  function chooseMosaic(){
-  const ready=mosaics.filter(n=>decodedMosaics.has(n)),pool=ready.length?ready:['legacy'];
+  const ready=mosaics.filter(n=>decodedMosaics.has(n)),pool=ready.length?ready:[0];
   const different=pool.filter(n=>n!==lastMosaic),choices=different.length?different:pool;
   const n=choices[mosaicRandom(choices.length)];lastMosaic=n;
   layer.dataset.mosaic=String(n);layer.dataset.mosaicReady=String(decodedMosaics.has(n));
-  const rows=n==='legacy'?8:12;
+  const rows=12;
   let x=-mosaicRandom(8),y=-mosaicRandom(rows);
   if(x+','+y===lastOffset)y=(y-1)%rows;
   lastOffset=x+','+y;layer.dataset.mosaicOffset=lastOffset;
