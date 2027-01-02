@@ -67,6 +67,26 @@ with sync_playwright() as pw:
    assert abs(wide['fireOrigin'][0]-wideOrigin['x'])<.01 and wide['fireBottom']<=710*.70,wide
    p.screenshot(path=str(OUT/'wide-shell-real-impact.png'),scale='css')
    (OUT/'wide-shell.json').write_text(json.dumps(wide,indent=2))
+  if m=='campaign':
+   # Same actual central living enemy and real damage hook, each fever
+   # stage; capture immediately after emission and as the shell expands.
+   fever=[]
+   for n in [5,15,30,50,100]:
+    stage(p,n)
+    p.wait_for_timeout(1150)
+    frame=p.evaluate("""n=>{const z=foes.filter(z=>z.hp>.1&&z.y<240).sort((a,b)=>(Math.abs(a.x+a.w*.5-225)+Math.abs(a.y+a.h*.5-165))-(Math.abs(b.x+b.w*.5-225)+Math.abs(b.y+b.h*.5-165)))[0];
+     if(!z)throw Error('no central living enemy');screenShake.until=0;screenShake.hero=false;screenShake.critical=false;
+     killCombo=n;killTimer=6;const hp=z.hp;damage(z,.01,false,{x:0,y:-1});
+     const shake=screenShake.power,life=screenShake.until-screenShake.started;draw();clock+=.23;draw();
+     return {n,shake,life,hpBefore:hp,hpAfter:z.hp,frame:ZZComboRhythm.snapshot()};}""",n)
+    f=frame['frame']
+    assert f['bloomCount']==1 and f['bloomBottom']<=710*.69+1e-6 and f['bloomOrigin']==f['fireOrigin'],frame
+    assert abs(frame['hpBefore']-frame['hpAfter']-.01)<1e-7 and abs(frame['life']-48)<1e-6,frame
+    fever.append(frame);p.screenshot(path=str(OUT/f'fever-{n:03}.png'),scale='css')
+   assert all(a['shake']<b['shake'] and a['frame']['bloomDiameter']<b['frame']['bloomDiameter'] for a,b in zip(fever,fever[1:])),fever
+   assert fever[-1]['shake']>fever[0]['shake']*1.9 and fever[-1]['frame']['bloomDiameter']>280,fever
+   (OUT/'fever-progression.json').write_text(json.dumps(fever,indent=2))
+   print('PASS controlled real-hit fever and real camera amplitude from 5 to 100',[(f['n'],round(f['shake'],2),round(f['frame']['bloomDiameter'])) for f in fever],flush=True)
   # A deterministic contact-only fixture feeds genuine upper zombie
   # centers during the frozen screenshot comparison, never fabricated
   # bottom-board events. Actual damage integration was proved above.
