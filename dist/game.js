@@ -4394,6 +4394,10 @@ function damage(z,n=1,burning=false,impact=null,criticalHit=false,piercingCritic
   if(z.hp>0&&!piercingCritical)applyKnockback(z,impact,amount);
  }
  const hitPosition=knockVisualPosition(z);
+ // Visual-only recent contact for the BPM-synced radial effect. No
+ // gameplay, scoring or collision changes; passive burn ticks stay quiet.
+ if(!burning&&amount>0&&!impact?.bankSplash&&typeof window!=='undefined'&&typeof wave!=='undefined')
+  window.ZZComboRhythm?.noteImpact?.(hitPosition.x+z.w/2,hitPosition.y+z.h/2,clock,wave);
  let criticalLabel=false;
  if(critical){citizenReaction('critical');
   // V348: at most one live piercing label across all balls. Do not throttle

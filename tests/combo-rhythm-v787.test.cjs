@@ -81,9 +81,10 @@ assert.equal(api.snapshot().pattern,(beforeReset+5)%12,'one transition at next t
 
 // The actual scheduled percussion has a syncopated kick at step 6, not
 // a generic every-quarter pulse. Bass and snare have their own envelopes.
-function percussionAt(sub,boss=false){
+function percussionAt(sub,boss=false,contact=null,wave=9,offset=.018){
  api.setBossBeat(boss);api.schedule(300,sub,.10);clock+=.016;
- api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:300.018});
+ if(contact)api.noteImpact(contact[0],contact[1],clock,wave);
+ api.beginFrame({clock,count:1000,tier:32,wave,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:300+offset});
  return api.snapshot();
 }
 const kick=percussionAt(6),snare=percussionAt(4),offKick=percussionAt(10),bossKick=percussionAt(10,true);
@@ -93,13 +94,44 @@ assert(bossKick.kickPulse>offKick.kickPulse+.35,[bossKick,offKick]);
 // At the close 6→8 / boss 8→10 attack pairs, the outgoing wave
 // remains in the actual draw list at its expanded size.
 for(const [sub,boss] of [[8,false],[10,true]]){
- const f=percussionAt(sub,boss);
+ const start=percussionAt(sub-2,boss,[112,118],11+sub);
+ assert(start.anchor.valid&&start.anchor.x===112);
+ const f=percussionAt(sub,boss,[287,156],11+sub);
  assert.equal(f.priorKickIndex,sub-2);
+ assert(f.outgoing.valid&&f.outgoing.x===112&&f.anchor.valid&&f.anchor.x===287);
  assert(f.priorKickAge>.19&&f.priorKickAge<.25);
  draws=[];api.floor(g,450,710);
  const radial=draws.filter(a=>a.length===9&&a[2]===256&&a[3]===128);
- assert(radial.some(a=>a[7]>240)&&radial.some(a=>a[7]<220),'new and previous expanding rims coexist');
+ assert(radial.some(a=>a[7]>220)&&radial.some(a=>a[7]<220),'new and previous expanding rims coexist');
+ assert(api.snapshot().ringBottom<710*.76&&api.snapshot().ringOffset<45);
 }
+// No fabricated empty-board origin; a fresh contact binds only at the
+// next musical onset. A late impact never moves a wave already traveling.
+let anch=percussionAt(0,false,[125,135],40);
+assert(anch.anchor.valid&&anch.anchor.x===125);
+api.noteImpact(310,202,clock,40);
+anch=percussionAt(0,false,null,40,.12);assert.equal(anch.anchor.x,125);
+anch=percussionAt(6,false,null,40);assert.equal(anch.anchor.x,310);
+draws=[];api.floor(g,450,710);assert(api.snapshot().ringCount>0&&api.snapshot().ringOffset<45);
+// Near the player, deliberately omit the large radial and sweeping effects.
+percussionAt(0,false,[225,575],41);draws=[];api.floor(g,450,710);
+assert.equal(api.snapshot().ringCount,0);assert.equal(api.snapshot().sweepCount,0);
+assert(api.snapshot().eqStamps>0,'EQ remains even with no radial.');
+// A next-stage streak and quiet moments do not produce arbitrary rings.
+percussionAt(0,false,null,42);api.floor(g,450,710);assert.equal(api.snapshot().ringCount,0);
+percussionAt(0,false,[125,135],43);clock+=1.2;
+percussionAt(6,false,null,43);api.floor(g,450,710);assert.equal(api.snapshot().ringCount,0);
+let sawSweep=false;
+for(let k=0;k<12;k++){
+ const wave=80+k;
+ const f=percussionAt(0,false,[220,180],wave,.15);api.floor(g,450,710);
+ const snap=api.snapshot();
+ assert(snap.ringCount>0&&snap.ringOffset<=45&&snap.ringBottom<=710*.76);
+ if(snap.sweepCount){sawSweep=true;assert(snap.sweepBottom<=710*.68+1e-6);}
+}
+assert(sawSweep,'at least one local satin ribbon retained');
+assert(game.includes('window.ZZComboRhythm?.noteImpact?.(hitPosition.x+z.w/2,hitPosition.y+z.h/2,clock,wave)'),'actual damage hook');
+console.log('PASS hit anchors, frozen outgoing wave, stale/no-hit suppression, protected player lane, local ribbon.');
 api.setBossBeat(false);
 for(const perfTier of [0,1,2]){
  sample(1000,32,{perfTier,balls:1,enemies:24});

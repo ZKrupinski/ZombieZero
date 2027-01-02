@@ -40,6 +40,26 @@ with sync_playwright() as pw:
   ctx.add_init_script("localStorage.setItem('zz-growth-v1',"+json.dumps(json.dumps(fixture))+");")
   p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
   enter(p,m)
+  # First prove that a high combo does NOT paint fake empty-field rings.
+  # Then call actual non-lethal damage on a live enemy; the render layer
+  # must receive its true visual position from the normal damage path.
+  p.wait_for_timeout(1200)
+  quiet=stage(p,1000)
+  assert quiet['ringCount']==0 and quiet['sweepCount']==0 and quiet['eqStamps']>0,quiet
+  impact=p.evaluate("""()=>{const z=foes.find(z=>z.hp>.1&&z.y<300);if(!z)throw Error('no live upper enemy');
+   damage(z,.01,false,{x:0,y:-1});const p=knockVisualPosition(z),f=ZZComboRhythm.snapshot();
+   return {expected:[p.x+z.w/2,p.y+z.h/2],impact:f.impact,wave};}""")
+  assert abs(impact['impact']['x']-impact['expected'][0])<.01 and abs(impact['impact']['y']-impact['expected'][1])<.01,impact
+  assert impact['impact']['wave']==impact['wave'],impact
+  p.wait_for_function("ZZComboRhythm.snapshot().ringCount>0&&ZZComboRhythm.snapshot().anchor.valid",timeout=3000)
+  actual=p.evaluate("ZZComboRhythm.snapshot()")
+  assert actual['ringOffset']<45 and actual['ringBottom']<=710*.76,actual
+  # A deterministic contact-only fixture feeds genuine upper zombie
+  # centers during the frozen screenshot comparison, never fabricated
+  # bottom-board events. Actual damage integration was proved above.
+  p.evaluate("""()=>{window.__proofImpactTimer=setInterval(()=>{const a=foes.filter(z=>z.hp>0&&z.y<300);
+   if(!a.length)return;const z=a[Math.floor(clock*3)%a.length],p=knockVisualPosition(z);
+   ZZComboRhythm.noteImpact(p.x+z.w/2,p.y+z.h/2,clock,wave);},220)}""")
   counts=[0,5,15,30,50,100,300,1000,5000] if m=='campaign' else [0,1000]
   proof=[]
   for n in counts:
@@ -49,6 +69,7 @@ with sync_playwright() as pw:
     assert f['active'] and f['source']=='audio' and f['eqSource']=='spectrum',f
     assert f['eqStamps']>0 and f['eqReads']>0 and max(f['eqBands'])>.025 and f['eqSpan']==710,f
     assert 0<=f['kickPulse']<=1 and 0<=f['bassPulse']<=1 and 0<=f['snarePulse']<=1,f
+    assert f['ringOffset']<=45 and f['ringBottom']<=710*.76 and f['sweepBottom']<=710*.68+1e-5,f
     # Sample was taken synchronously just after music(), so phase must
     # match the actual scheduled note, not an independent RAF timer.
     assert abs(f['phase']-f['expected'])<.30,f
@@ -66,7 +87,7 @@ with sync_playwright() as pw:
    stage(p,1000)
    seen=[];spec=[]
    while len(seen)<12:
-    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.kickAge>.10&&f.kickAge<.19&&!seen.includes(f.pattern)}",arg=seen,timeout=55000)
+    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.kickAge>.10&&f.kickAge<.19&&f.ringCount>0&&f.anchor.valid&&!seen.includes(f.pattern)}",arg=seen,timeout=55000)
     f=p.evaluate("ZZComboRhythm.snapshot()")
     if f['pattern'] in seen:continue
     seen.append(f['pattern']);spec.append(f)
@@ -78,12 +99,13 @@ with sync_playwright() as pw:
       p.screenshot(path=str(OUT/f'frame-{f["pattern"]:02}-{j:02}.jpg'),type='jpeg',quality=84,scale='css')
       p.wait_for_timeout(55)
    assert len(set(seen))==12 and all(f['eqSource']=='spectrum' and f['eqStamps']>0 for f in spec),seen
-   assert all(f['eqSpan']==710 for f in spec),spec
+   assert all(f['eqSpan']==710 and f['anchor']['valid'] and f['ringCount']>0 and f['ringOffset']<=45 and f['ringBottom']<=710*.76 for f in spec),spec
+   assert sum(f['sweepCount']>0 for f in spec)>=5,spec
    assert len({tuple(round(v,2) for v in f['eqBands']) for f in spec})>=5,'live band readback evolves with the original music'
    (OUT/'patterns.json').write_text(json.dumps(spec,indent=2))
    print('PASS actual complete 12-pattern no-repeat phrase cycle, live BGM spectrum and changing band readback',seen,flush=True)
    old=p.evaluate("ZZComboRhythm.snapshot().energy")
-   p.evaluate("killCombo=0;killTimer=0;draw()")
+   p.evaluate("clearInterval(window.__proofImpactTimer);killCombo=0;killTimer=0;draw()")
    p.wait_for_timeout(100)
    fade=p.evaluate("ZZComboRhythm.snapshot()")
    assert 0<fade['energy']<old,fade
@@ -122,6 +144,7 @@ with sync_playwright() as pw:
   assert not errors,errors
   rows.append({'mode':m,'frames':proof})
   print('PASS live rhythm',m,'levels',counts,flush=True)
+  p.evaluate("clearInterval(window.__proofImpactTimer)")
   ctx.close()
  b.close()
 (OUT/'report.json').write_text(json.dumps(rows,indent=2))

@@ -20,9 +20,8 @@
  const gates=[0,5,15,30,50,100,300,1000];
  const canvasW=1536,canvasH=512,cell=64,fieldCell=128;
  const PATTERN_NAMES=['ORBIT','DOUBLE HALO','NORTH BLOOM','SOUTH BLOOM','LEFT BLOOM','RIGHT BLOOM','DIAGONAL ECHO','CROSS ECHO','TWIN STARS','SIDE GATES','TRIPLE HALO','STAR SHOWER'];
- // The signature is always an expanding circular kick wave. Phrase
- // variations move its center, diameter and secondary accents, not a
- // continuous screen-wide air current.
+ // Phrase styles specify only small LOCAL offsets and diameter around an
+ // actual recent enemy impact. No absolute screen-position origins.
  const origins=[[.50,.49,1.00],[.50,.52,.89],[.43,.26,.87],[.57,.72,.93],[.23,.51,.88],[.77,.46,.88],[.32,.30,.95],[.68,.70,.94],[.25,.32,.80],[.10,.50,.88],[.50,.45,1.09],[.65,.30,.78]];
  const waveColors=['#32ffb1','#37aaff','#ffbd35','#ff3fa4','#9860ff','#ff742c','#19eaff','#a6ff33','#ff6555','#5775ff','#ef83ff','#e6ff8b'];
  const eqPalette=['#ff315f','#ff782e','#ffe13d','#bbff38','#35fa77','#19eecb','#20cfff','#4380ff','#8254ff','#c943ff','#ff4fc8','#ff8a63'];
@@ -37,6 +36,30 @@
  let beatPulse=0,accentPulse=0,fastPulse=0,peakLayer=0,perf=0,dense=false,lightBudget=0,particleBudget=0;
  let kickPulse=0,bassPulse=0,snarePulse=0,kickAge=0,bassAge=0,snareAge=0,kickIndex=0,priorKickAge=Infinity,priorKickIndex=0,bossBeat=false,eqSpan=0;
  let bassStrength=0,trebleStrength=0;
+ const lastImpact={x:0,y:0,time:-Infinity,wave:-1};
+ const kickAnchor={x:0,y:0,valid:false,index:NaN,epoch:-1,wave:-1,source:false};
+ const outgoingAnchor={x:0,y:0,valid:false,index:NaN,epoch:-1,wave:-1,source:false};
+ let ringCount=0,ringBottom=0,ringOffset=0,sweepCount=0,sweepBottom=0;const contactLifetime=1.10;
+ function noteImpact(x,y,time,wave){
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(time)||!Number.isFinite(wave))return;
+  lastImpact.x=x;lastImpact.y=y;lastImpact.time=time;lastImpact.wave=wave;
+ }
+ function clearAnchors(clearImpact=false){
+  kickAnchor.valid=outgoingAnchor.valid=false;kickAnchor.index=outgoingAnchor.index=NaN;
+  if(clearImpact){lastImpact.time=-Infinity;lastImpact.wave=-1;}
+ }
+ function chooseKickAnchor(clock,wave,synced){
+  if(kickAnchor.index===kickIndex&&kickAnchor.epoch===trackEpoch&&kickAnchor.wave===wave&&kickAnchor.source===synced)return;
+  // Freeze the contact at the musical onset. The previous wave keeps its
+  // own authentic position when a second hit arrives before it decays.
+  Object.assign(outgoingAnchor,kickAnchor);
+  outgoingAnchor.valid=kickAnchor.valid&&kickAnchor.index===priorKickIndex&&kickAnchor.epoch===trackEpoch&&kickAnchor.wave===wave&&kickAnchor.source===synced;
+  const age=clock-lastImpact.time;
+  Object.assign(kickAnchor,{index:kickIndex,epoch:trackEpoch,wave,source:synced,
+   valid:lastImpact.wave===wave&&age>=-.002&&age<=contactLifetime,
+   x:lastImpact.x,y:lastImpact.y});
+ }
+
  let renderedStamps=0,actorStamps=0,sparkStamps=0,pickupStamps=0;
  const FRAME={active:false,energy:0,level:0,phase:0,source:'idle',quarter:0,eighth:0,sixteenth:0,stamps:0,actors:0,sparks:0,budget:0};
  const rgb=hex=>[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
@@ -257,10 +280,11 @@
  }
  function beginFrame({clock=0,count=0,tier=0,wave=1,active=false,enabled=false,playingAudio=false,audioTime=NaN,bpm=146,perfTier=0,balls=1,enemies=0}={}){
   const dt=Number.isFinite(lastClock)?clamp(clock-lastClock,0,.1):0;
+  if(Number.isFinite(lastClock)&&clock<lastClock)clearAnchors(true);
   lastClock=clock;
-  renderedStamps=actorStamps=sparkStamps=pickupStamps=eqStamps=eqSpan=0;
+  renderedStamps=actorStamps=sparkStamps=pickupStamps=eqStamps=eqSpan=ringCount=ringBottom=ringOffset=sweepCount=sweepBottom=0;
   if(!enabled||!active||!ready||media?.matches){
-   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=eqSpan=0;resetEQ();
+   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=eqSpan=0;clearAnchors(true);resetEQ();
    FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;
    return false;
   }
@@ -271,7 +295,7 @@
   // after loss; no pending visual timer can outlive another screen.
   if(!lastLive)energy=0;
   lastLive=true;energy+=(target-energy)*(1-Math.exp(-dt*(target>energy?6.3:3.8)));
-  if(target===0&&energy<.015){energy=0;hudOff();patternKey=null;resetEQ();FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;return false}
+  if(target===0&&energy<.015){energy=0;hudOff();patternKey=null;clearAnchors();resetEQ();FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;return false}
   if(energy<.008){FRAME.active=false;FRAME.energy=energy;return false}
   const synced=playingAudio&&Number.isFinite(audioTime)&&Number.isFinite(scheduledAt)&&audioTime-scheduledAt<.34&&scheduledAt-audioTime<.20;
   // A scheduled note can be up to 90ms ahead; interpolate backwards to the
@@ -308,6 +332,7 @@
   let gap=16;
   for(const k of kicks){const d=(note-k+16)%16;if(d>0&&d<gap)gap=d;}
   priorKickIndex=kickIndex-gap;priorKickAge=kickAge+gap*step;
+  chooseKickAnchor(clock,wave,synced);
   bassStrength=eqSource==='spectrum'?clamp((eqValues[0]+eqValues[1]+eqValues[2])/3):.52;
   trebleStrength=eqSource==='spectrum'?clamp((eqValues[7]+eqValues[8]+eqValues[9])/3):.42;
   kickPulse=beatEnvelope(kickAge,.018,.115)*(.73+.27*bassStrength);
@@ -368,61 +393,65 @@
   }
   eqSpan=H;
  }
+ // Keep the center within ~45 logical pixels of a real enemy hit.
+ // Reduce diameter and luminance as a zombie approaches the driver.
+ // The lowest 24% of the field is reserved for aiming and reading the ball.
+ function drawContactRing(g,W,H,anchor,id,index,age,a,previous=false){
+  if(!anchor.valid||anchor.y>H*.72||age>=.43||a<.012)return;
+  const [ox,oy,scale]=origins[id];
+  const x=clamp(anchor.x+(ox-.5)*32,0,W),y=clamp(anchor.y+(oy-.5)*24,0,H*.72);
+  const zone=clamp(1-(Math.max(0,y-H*.43))/(H*.31),.24,1);
+  const sizeLimit=yy=>Math.min(W*.78,Math.max(52,2*(H*.69-yy)));
+  const life=clamp(age/.43),travel=1-Math.pow(1-life,1.6);
+  const fade=Math.pow(1-life,.70),hit=a*zone*fade*(.87+.40*bassStrength);
+  // All radial draws share the local contact constraint. The upper limit
+  // applies even to echo and bass; nothing flashes in an empty player lane.
+  const draw=(color,xx,yy,desired,alpha,angle,small=false)=>{
+   xx=clamp(xx,0,W);yy=clamp(yy,0,H*.72);
+   const z=Math.min(desired,sizeLimit(yy)),before=renderedStamps;
+   if(small)stamp(g,color,3,xx,yy,z,z*.90,alpha);
+   else field(g,color,0,xx,yy,z,z*.91,alpha,angle);
+   if(renderedStamps>before){ringCount++;ringBottom=Math.max(ringBottom,yy+z*.5);ringOffset=Math.max(ringOffset,Math.hypot(xx-anchor.x,yy-anchor.y));}
+  };
+  draw(palette,x,y,(102+W*.82*travel)*scale,hit,(index%32)*.08);
+  const echo=clamp((age-.045)/.36);
+  if(peakLayer>=3&&age>=.045&&echo<1&&(!previous||perf===0&&!dense))
+   draw(accent,x,y,(59+W*.69*(1-Math.pow(1-echo,1.5)))*scale,a*zone*.85*Math.pow(1-echo,.9),-(index%16)*.13);
+  if(previous)return;
+  const bLife=clamp(bassAge/.22);
+  if(peakLayer>=3&&bLife<1)draw(accent,x,y,(58+W*.32*Math.sqrt(bLife))*scale,a*zone*(.15+.29*bassPulse)*(1-bLife),0,true);
+  if(peakLayer>=4){
+   // Preserve the 12 phrase silhouettes with paired/clustered rings
+   // around this hit only; no mirrored pulse in empty lower field.
+   const dx=(ox<.5?1:-1)*(id===8||id===9?29:21),dy=(oy<.5?1:-1)*17,q=clamp(snareAge/.29);
+   if(id>=6){
+    draw(accent,x+dx,y+dy,75+W*.47*travel,hit*.64,-(index%24)*.12);
+   }else if(q<1){
+    draw(accent,x-dx*.60,y-dy*.50,58+W*.32*q,a*zone*.40*snarePulse,0,true);
+   }
+   if((id===10||id===11)&&peakLayer>=6)
+    draw((palette+5)%12,x-dx,y-dy,66+W*.35*travel,hit*.48,.4);
+  }
+ }
+ // A secondary, beat-shaped satin ribbon remains, as requested. It
+ // traverses only the impact neighborhood, rather than the full board.
+ // Draw behind the main expanding rings; leave the lower lane untouched.
+ function paintImpactSweep(g,W,H,id,a){
+  if(!kickAnchor.valid||kickAnchor.y>H*.56||peakLayer<3||kickAge<.035||kickAge>.34||id%3===0)return;
+  const u=clamp((kickAge-.035)/.305),dir=id%2?1:-1,theta=dir*(id%4<2?.22:.06);
+  const width=W*(.60+.10*(id%3)),height=52+peakLayer*3.3;
+  const halfY=(Math.abs(Math.sin(theta))*width+Math.cos(theta)*height)*.5;
+  const x=clamp(kickAnchor.x+dir*(u-.5)*100,0,W);
+  const y=clamp(kickAnchor.y+Math.sin(u*Math.PI)*8,0,H*.68-halfY);
+  const envelope=Math.sin(Math.PI*u),before=renderedStamps;
+  field(g,accent,1,x,y,width,height,a*envelope*(.22+.09*bassStrength+.05*snarePulse),theta);
+  if(renderedStamps>before){sweepCount++;sweepBottom=Math.max(sweepBottom,y+halfY);}
+ }
  function paintPattern(g,W,H,id,a){
   if(a<.012)return;
-  const [ox,oy,scale]=origins[id],age=kickAge;
-  // Old ring continues expanding with the same center, scale, angle
-  // and envelope instead of collapsing when an adjacent kick arrives.
-  // This costs at most one extra stamp per active phrase; the echo
-  // continues only when the detail budget permits it.
-  if(priorKickAge<.43){
-   const old=clamp(priorKickAge/.43),oldTravel=1-Math.pow(1-old,1.6);
-   const prevX=W*ox+Math.sin(priorKickIndex*.53)*W*.065;
-   const prevY=H*oy+Math.cos(priorKickIndex*.39)*H*.035;
-   const prevR=(118+W*.95*oldTravel)*scale;
-   const oldHit=a*Math.pow(1-old,.70)*(.87+.40*bassStrength);
-   field(g,palette,0,prevX,prevY,prevR,prevR*.91,oldHit,(priorKickIndex%32)*.08);
-   if(peakLayer>=3&&perf===0&&!dense&&priorKickAge<.405){
-    const echo=clamp((priorKickAge-.045)/.36),z=(64+W*.79*(1-Math.pow(1-echo,1.5)))*scale;
-    field(g,accent,0,prevX,prevY,z,z*.94,a*.85*Math.pow(1-echo,.9),-(priorKickIndex%16)*.13);
-   }
-  }
-  // Every actual kick has an expanding circular shock front (including
-  // syncopation), rapid initial growth then a slower decay. It never
-  // sweeps a long curtain across the field.
-  const life=clamp(age/.43),travel=1-Math.pow(1-life,1.6);
-  const radius=(118+W*.95*travel)*scale;
-  const off=Math.sin(kickIndex*.53)*W*.065;
-  const x=W*ox+off,y=H*oy+Math.cos(kickIndex*.39)*H*.035;
-  const fade=Math.pow(1-life,.70),hit=a*fade*(.87+.40*bassStrength);
-  field(g,palette,0,x,y,radius,radius*.91,hit,(kickIndex%32)*.08);
-  // An echo expanding from the same beat, bright arcs but not white
-  // screen fill. Wide color changes come from the actual combo palette.
-  if(peakLayer>=3){
-   const echo=clamp((age-.045)/.36);
-   if(age>=.045&&echo<1){
-    const z=(64+W*.79*(1-Math.pow(1-echo,1.5)))*scale;
-    field(g,accent,0,x,y,z,z*.94,a*.85*Math.pow(1-echo,.9),-(kickIndex%16)*.13);
-   }
-  }
-  // Bass is a tighter second pulse with its own eighth-note clock;
-  // snare adds localized bright sparks along the circumference.
-  const bLife=clamp(bassAge/.22),bSize=(62+W*.42*Math.sqrt(bLife))*scale;
-  if(peakLayer>=3&&bLife<1)stamp(g,accent,3,x,y,bSize,bSize*.90,a*(.15+.29*bassPulse)*(1-bLife));
-  if(peakLayer>=4){
-   const x2=W*(1-ox),y2=H*(1-oy),q=clamp(snareAge/.29);
-   if(id===8||id===9||id===6||id===7||id===10||id===11){
-    const z=75+W*.58*travel;
-    field(g,accent,0,x2,y2,z,z*.91,hit*.68,-(kickIndex%24)*.12);
-   }else if(q<1){
-    const z=65+W*.45*q;
-    stamp(g,accent,3,x2,y2,z,z*.92,a*.45*snarePulse);
-   }
-   if((id===10||id===11)&&peakLayer>=6){
-    const z=70+W*.46*travel;
-    field(g,(palette+5)%12,0,W*.50,H*.25,z,z*.89,hit*.55,.4);
-   }
-  }
+  paintImpactSweep(g,W,H,id,a);
+  if(priorKickAge<.43)drawContactRing(g,W,H,outgoingAnchor,id,priorKickIndex,priorKickAge,a,true);
+  drawContactRing(g,W,H,kickAnchor,id,kickIndex,kickAge,a);
  }
  function floor(g,W,H){
   if(!FRAME.active)return;
@@ -533,6 +562,6 @@
   }
   FRAME.sparks=sparkStamps;finish(g);
  }
- function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
- window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
+ function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
+ window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,noteImpact,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
 })();
