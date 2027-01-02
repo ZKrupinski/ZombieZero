@@ -148,15 +148,25 @@ with sync_playwright() as pw:
                 return p.locator('#zz-crt-screen').evaluate("e=>{const s=getComputedStyle(e,'::before');return {opacity:+s.opacity,filter:s.filter,name:s.animationName}}")
             tape=tape_frame(0)
             assert tape['name']=='zz-crt-tape-v793' and tape['opacity']==0 and tape['filter']=='none',tape
-            p.screenshot(path=str(OUT/'tape-quiet.png'))
+            p.screenshot(path=str(OUT/'tape-quiet.png'),timeout=60000)
             tape=tape_frame(19700*.132)
             assert tape['opacity']>.45,tape
-            p.screenshot(path=str(OUT/'tape-chromatic-dropout.png'))
+            p.screenshot(path=str(OUT/'tape-chromatic-dropout.png'),timeout=60000)
             p.evaluate("()=>document.getElementById('crt-qa-tape').remove()")
             p.emulate_media(reduced_motion='reduce')
             assert p.locator('#zz-crt-screen').evaluate("e=>getComputedStyle(e,'::before').display")=='none'
             p.emulate_media(reduced_motion='no-preference')
             report['tape_chromatic_dropout']=tape
+            # The optical probe intentionally restarts/pauses CSS pseudo-element
+            # animations and changes Chromium media emulation. A fresh page
+            # tests the ordinary boot gesture without inheriting the probe's
+            # compositor state. Keep the same actual mobile context and routes.
+            assert not errors,errors
+            p.close()
+            p=c.new_page();p.on('pageerror',lambda e:errors.append(str(e)))
+            p.goto(BASE+'/?lang=ko',wait_until='domcontentloaded',timeout=120000)
+            p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=120000);idle(p)
+            surface(p)
 
         p.locator('#boot-start').tap(timeout=90000)
         p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(p)
