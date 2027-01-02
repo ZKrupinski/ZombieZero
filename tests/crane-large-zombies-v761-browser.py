@@ -73,8 +73,22 @@ try:
       }return report;
     }""")
     assert all(r['allSingle'] for r in probes) and sum(r['win'] for r in probes)>=7,probes
+    # Real plunger keeps its saturated yellow plastic even while disabled.
+    plunger=page.locator('#claw-drop')
+    assert plunger.get_attribute('data-lamp')=='dark' and plunger.is_disabled()
+    dark=plunger.evaluate("b=>({filter:getComputedStyle(b.querySelector('.grab-cap')).filter,glow:getComputedStyle(b,'::before').opacity})")
+    assert dark['glow']=='0' and 'brightness(1.01)' in dark['filter'] and 'saturate(1.48)' in dark['filter'],dark
+    page.screenshot(path=str(out/'v800-plunger-dark.png'))
     page.locator('#claw-coin-slot').tap()
     page.wait_for_function("ZZProgression.garage().craneCredits===1",timeout=20000)
+    page.wait_for_function("document.getElementById('claw-drop').dataset.lamp==='ready'")
+    plunger.evaluate("b=>{for(const a of b.getAnimations({subtree:true})){a.pause();a.currentTime=440;}}")
+    page.wait_for_timeout(60)
+    lit=plunger.evaluate("b=>({filter:getComputedStyle(b.querySelector('.grab-cap')).filter,glow:Number(getComputedStyle(b,'::before').opacity)})")
+    assert lit['glow']>.6 and 'drop-shadow' in lit['filter'],lit
+    page.screenshot(path=str(out/'v800-plunger-lit.png'))
+    plunger.evaluate("b=>{for(const a of b.getAnimations({subtree:true}))a.play();}")
+
     page.evaluate("__claw761Aim(240)")
     page.locator('#claw-drop').tap()
     page.wait_for_function("ZZProgression.garage().crane.attempts===1&&!ZZProgression.garage().craneReserved",timeout=120000)

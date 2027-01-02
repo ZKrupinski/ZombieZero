@@ -237,7 +237,7 @@ html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#
 #radio-dialog #claw-drop[data-lamp]{animation:none!important;filter:none!important;opacity:1!important}
 #radio-dialog #claw-drop[data-lamp] .grab-cap{
  transition:transform .19s cubic-bezier(.20,.88,.32,1.17),filter .11s ease;animation:none;transform:translateY(0);
- filter:brightness(.72) saturate(.84);will-change:transform;
+ filter:brightness(1.01) saturate(1.48) contrast(1.035);will-change:transform;
 }
 #radio-dialog #claw-drop .grab-front{
  z-index:2;clip-path:polygon(0 51%,15% 51%,22% 59%,29% 65%,35% 68%,42% 69.5%,58% 69.5%,66% 68%,74% 64%,82% 56%,100% 54%,100% 100%,0 100%);
@@ -245,18 +245,29 @@ html:not(.portrait-play):not(.landscape-game) #radio-dialog[open]#radio-dialog>#
 #radio-dialog #claw-drop[data-lamp="ready"] .grab-cap,#radio-dialog #claw-drop[data-lamp="return"] .grab-cap{animation:crane-cap-yellow .86s ease-in-out infinite}
 #radio-dialog #claw-drop[data-lamp="held"] .grab-cap{
  transform:translateY(12.8%);transition:transform .085s cubic-bezier(.38,.05,.55,1),filter .075s ease;
- filter:brightness(1.20) saturate(1.20) drop-shadow(0 0 4px #ffba3280);
+ filter:brightness(1.25) saturate(1.22) drop-shadow(0 0 3px #fff6a9) drop-shadow(0 0 8px #ffce4fba);
 }
 @keyframes crane-cap-yellow{
- 0%,100%{filter:brightness(.80) saturate(.90)}
- 45%,60%{filter:brightness(1.29) saturate(1.18) drop-shadow(0 0 5px #ffc95195)}
+ 0%,100%{filter:brightness(1.01) saturate(1.48) contrast(1.035)}
+ 45%,60%{filter:brightness(1.25) saturate(1.22) drop-shadow(0 0 3px #fff6a9) drop-shadow(0 0 8px #ffce4fba)}
 }
 @media(prefers-reduced-motion:reduce){
  #radio-dialog #claw-coin-slot[data-guide="true"] .coin-guide,#radio-dialog #claw-drop[data-lamp] .grab-cap{animation:none;transition:none}
- #radio-dialog #claw-drop[data-lamp="ready"] .grab-cap,#radio-dialog #claw-drop[data-lamp="return"] .grab-cap{animation:none;filter:brightness(1.19) drop-shadow(0 0 4px #ffbc27)}
+ #radio-dialog #claw-drop[data-lamp="ready"] .grab-cap,#radio-dialog #claw-drop[data-lamp="return"] .grab-cap{animation:none;filter:brightness(1.22) saturate(1.22) drop-shadow(0 0 4px #fff0a6) drop-shadow(0 0 8px #ffbc2788)}
 }
 /* Keep the five-letter pixel label on one line in the recessed plate. */
 #radio-dialog #claw-reset>span{white-space:nowrap;letter-spacing:0;font-size:clamp(6px,calc(var(--crane-h) * .0113),10px)}
 #radio-dialog #claw-reset>small{letter-spacing:0}
 
 #radio-dialog .arc-recruit[hidden]{display:none!important}
+
+/* v800 real translucent yellow-plastic plunger, not a dim disabled graphic.
+   Actual approved cap remains intact; only light colour, emission and reflection
+   change. The controlled press translation / socket masking stay unchanged. */
+#radio-dialog #claw-drop[data-lamp]::before,#radio-dialog #claw-drop[data-lamp]::after{content:'';position:absolute;pointer-events:none;opacity:0;animation:none;transition:opacity .09s ease}
+#radio-dialog #claw-drop[data-lamp]::before{z-index:1;left:1%;right:1%;top:-12%;height:102%;background:radial-gradient(ellipse at 50% 45%,rgba(255,248,156,.70) 0%,rgba(255,194,45,.38) 34%,rgba(255,168,28,.12) 49%,transparent 69%);mix-blend-mode:screen}
+#radio-dialog #claw-drop[data-lamp]::after{z-index:3;left:7%;right:7%;top:35%;height:58%;background:radial-gradient(ellipse at 50% 37%,rgba(255,244,133,.27) 0%,rgba(255,193,36,.18) 36%,transparent 69%);mix-blend-mode:screen}
+#radio-dialog #claw-drop:is([data-lamp="ready"],[data-lamp="return"])::before,#radio-dialog #claw-drop:is([data-lamp="ready"],[data-lamp="return"])::after{animation:crane-plunger-emission-v800 .86s ease-in-out infinite}
+#radio-dialog #claw-drop[data-lamp="held"]::before,#radio-dialog #claw-drop[data-lamp="held"]::after{opacity:.93;animation:none}
+@keyframes crane-plunger-emission-v800{0%,100%{opacity:0}45%,60%{opacity:.97}}
+@media(prefers-reduced-motion:reduce){#radio-dialog #claw-drop:is([data-lamp="ready"],[data-lamp="return"])::before,#radio-dialog #claw-drop:is([data-lamp="ready"],[data-lamp="return"])::after{animation:none;opacity:.83}}
