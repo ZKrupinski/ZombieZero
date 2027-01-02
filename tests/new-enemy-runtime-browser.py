@@ -186,6 +186,51 @@ def counter_probe(p):
       CanvasRenderingContext2D.prototype.fillText=orig;CanvasRenderingContext2D.prototype.strokeText=origStroke;
       return {mode:runMode,normal,bank,stopped,power,shieldCancelled:true,visualDraws,noBossText:true,proof};
     }""")
+def boss_fire_probe(p,name):
+    # Actual game renderer, all twelve renewal atlases in Campaign, and
+    # the two largest foot offsets in each mini/defense/endless renderer.
+    ids=[f'B{i:02}' for i in range(1,13)] if name=='campaign' else ['B09','B06']
+    out=p.evaluate("""async ids=>{
+      const S=ZZNewEnemySprites,scale=isMiniHorde()?MINI_HORDE_SCALE:1,rows=[],photos={};
+      const forms=[1,2,3,0,2,3,0,1,3,0,1,2];
+      mode='paused';resumeMode='playing';fxEnabled=true;killCombo=0;killTimer=0;comboDisplayTime=0;introFadeAt=-Infinity;
+      clearSkills();active={fire:10};S.reset();bossTrashShots.length=0;hitFlashes.length=0;fx.length=0;particles.length=0;
+      screenShake.until=0;screenShake.zoom=0;screenShake.power=0;
+      const original=CanvasRenderingContext2D.prototype.drawImage,oldWaves=drawFireWaves,oldDepth=drawDepthZombie,oldSpill=drawSoftLightSpill;
+      try{
+       for(const id of ids){
+        if(!await S.request([id],'boss-fire-proof')||!S.ready(id))throw Error('Missing actual '+id+' atlas');
+        const form=forms[Number(id.slice(1))-1],bw=form===3?112:66,bh=form===3?124:88;
+        const z={newEnemyId:id,boss:true,bossForm:form,kind:4,form:3,x:225-bw*scale*.5,y:142,w:bw*scale,h:bh*scale,miniScale:scale,miniBaseW:bw,miniBaseH:bh,hp:40,max:40,row:-1,col:4,seed:0,moveDir:0,burn:0,burnVisualDelay:0,knockTime:0,hitHold:0,recoil:0,newSignature:null};
+        foes=[z];fireWaves.length=0;balls=[newBall(225,PY,0,0,true)];enemyDeaths.length=0;enemyAnimationClock=0;mode='paused';resumeMode='playing';
+        const profile=S.contactProfile(z,enemyAnimationClock),foot=profile.y+profile.h;
+        if(Math.abs(bossFireFoot(z)-foot)>1e-6)throw Error('Foot differs from actual cel '+id);
+        if(applyFireImpact(z,z.x+z.w/2,z.y+z.h/2,0)!==1)throw Error('Real fire ignition failed '+id);
+        const wave=fireWaves[0];wave.t=.12;
+        const trace=[],atlas=burningFlameAtlas(true),stamp=atlas.canvas;
+        CanvasRenderingContext2D.prototype.drawImage=function(img,...a){
+         if(img===stamp&&a.length===8)trace.push({kind:'flame',base:a[5]+atlas.base*scale});
+         return original.call(this,img,...a);
+        };
+        drawFireWaves=function(pass){trace.push({kind:'wave',pass:pass||'air'});return oldWaves(pass)};
+        drawDepthZombie=function(a){if(a===z)trace.push({kind:'body'});return oldDepth(a)};
+        drawSoftLightSpill=function(x,y,r,color,...rest){if(color===BURN_GROUND_COLOR)trace.push({kind:'glow',x,y});return oldSpill(x,y,r,color,...rest)};
+        draw();
+        const body=trace.findIndex(t=>t.kind==='body'),ground=trace.findIndex(t=>t.kind==='wave'&&t.pass==='ground'),glow=trace.findIndex(t=>t.kind==='glow');
+        const flames=trace.filter(t=>t.kind==='flame');
+        if(body<0||ground<0||glow<0||ground>=body||glow>=body||trace[glow].x!==0||trace[glow].y!==0||!flames.length||!flames.every(t=>Math.abs(t.base-(foot-4*scale))<1e-5))throw Error('Actual paint order/anchor '+id+' '+JSON.stringify(trace));
+        if(!wave.ground||Math.abs(wave.y-foot)>1e-6)throw Error('Wave not at visible foot '+id);
+        rows.push({id,scale,form,foot,oldFlameBase:z.y+z.h-4*scale,actualFlameBase:flames[0].base,oldWaveY:z.y+z.h/2,actualWaveY:wave.y,baseBloomPasses:flames.length,groundBeforeBody:true});
+        photos[id]=c.toDataURL('image/png').split(',')[1];
+        CanvasRenderingContext2D.prototype.drawImage=original;drawFireWaves=oldWaves;drawDepthZombie=oldDepth;drawSoftLightSpill=oldSpill;
+       }
+      }finally{CanvasRenderingContext2D.prototype.drawImage=original;drawFireWaves=oldWaves;drawDepthZombie=oldDepth;drawSoftLightSpill=oldSpill;}
+      return {rows,photos};
+    }""",ids)
+    for key,png in out.pop('photos').items():(OUT/f'{name}-fire-foot-{key}.png').write_bytes(base64.b64decode(png))
+    (OUT/f'{name}-fire-foot.json').write_text(json.dumps(out['rows'],indent=2))
+    assert len(out['rows'])==len(ids) and all(r['groundBeforeBody'] and r['actualWaveY']>r['oldWaveY'] and r['actualFlameBase']>r['oldFlameBase'] for r in out['rows']),out
+    print('V797 ACTUAL BOSS FIRE FOOT',name,out['rows'],flush=True)
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     try:
@@ -211,6 +256,7 @@ with sync_playwright() as p:
             counter=counter_probe(page)
             for key,png in counter.pop('proof').items(): (OUT/f'{name}-counter-{key}.png').write_bytes(base64.b64decode(png))
             print('BOSS COUNTER ACTUAL',name,counter,flush=True);page.screenshot(path=str(OUT/f'{name}-boss-counter.png'))
+            boss_fire_probe(page,name)
             assert not errors,errors;result[name]=reports;print("V732 ACTUAL",name,len(reports),"encounters",flush=True);context.close()
         if not selected or selected=="campaign":
             context,page,errors=setup(browser,True);enter(page,"#start","campaign");fallback=stage(page,4)

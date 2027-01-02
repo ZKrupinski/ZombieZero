@@ -377,6 +377,10 @@ function drawHardGroundShadow(cx,foot,width,depth=6,cast=true,alpha=.30){
  g.restore();
 }
 function drawWorldGroundShadows(){
+ // Real fire spread uses the original hit position, but the boss-only
+ // visible shockwave and reflected fire glow belong on the floor.
+ if(typeof drawFireWaves==='function')drawFireWaves('ground');
+ if(typeof drawBossBurnGroundSpills==='function')drawBossBurnGroundSpills();
  // Rhythm reflections share the original ground pass and remain behind planted shadows.
  const rhythm=typeof window!=='undefined'?window.ZZComboRhythm:null;
  if(rhythm?.isActive()){rhythm.floor(g,W,H);rhythm.ground(g,foes,citizens,car,heroCarShadowFoot(),heroCombinedArtScale(),citizenArtScale(),knockVisualPosition);}
@@ -787,9 +791,9 @@ function drawEffectLightSpills(){
  }
  // Exception: burning zombies keep their light attached to their flames.
  for(const actor of foes){
-  if(!(actor.burn>0)||actor.burnVisualDelay>0)continue;
+  if(actor.boss||!(actor.burn>0)||actor.burnVisualDelay>0)continue;
   const z=knockVisualPosition(actor);
-  drawSoftLightSpill(z.x+z.w*.5,z.y+z.h-20*(z.miniScale||1),(z.boss?48:29)*(z.miniScale||1),
+  drawSoftLightSpill(z.x+z.w*.5,z.y+z.h-20*(z.miniScale||1),29*(z.miniScale||1),
     BURN_GROUND_COLOR,.23*Math.min(1,actor.burn/.3),true);
  }
  // Every ball trail gets a floor wake, even without a skill. Active fire,
@@ -4486,22 +4490,33 @@ function applyFireImpact(z,x,y,level){
   }
  }
  if(count&&fxEnabled){
-  fireWaves.push({x,y,radius,t:0,life:.28,seed:clock*2.4});
+  // Target selection above MUST continue to use the original collider
+  // center and radius. Only the visible boss wave is placed at its feet.
+  if(z.boss){
+   const visible=knockVisualPosition(z);
+   fireWaves.push({x:visible.x+visible.w/2,y:bossFireFoot(visible),radius,t:0,life:.28,seed:clock*2.4,ground:true});
+  }else fireWaves.push({x,y,radius,t:0,life:.28,seed:clock*2.4});
  }
  return count;
 }
-function drawFireWaves(){
+function drawFireWaves(pass='air'){
  if(!fxEnabled||!fireWaves.length)return;
  g.save();g.globalCompositeOperation='lighter';g.shadowBlur=0;
  for(const f of fireWaves){
+  if(!!f.ground!==(pass==='ground'))continue;
   const u=Math.min(1,f.t/f.life),r=f.radius*(.16+.84*Math.sin(u*Math.PI/2)),fade=1-u;
+  // Boss wave is an elliptical floor projection, not an overlay crossing
+  // the face/body. Normal and elite contact waves keep their original art.
+  const x=f.ground?0:f.x,y=f.ground?0:f.y;
+  if(f.ground){g.save();g.translate(f.x,f.y);g.scale(1,.62);}
   g.strokeStyle='#ff9c42';g.lineWidth=2.4*fade+.5;g.globalAlpha=.25*fade;
-  g.beginPath();g.arc(f.x,f.y,r,0,Math.PI*2);g.stroke();
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();
   for(let i=0;i<12;i++){
    const a=f.seed+i*Math.PI/6,sz=1.5+2.5*fade;
    g.fillStyle=i%3?'#ff9a3d':'#fff0a0';g.globalAlpha=.62*fade;
-   g.fillRect(f.x+Math.cos(a)*r-sz/2,f.y+Math.sin(a)*r-sz/2,sz,sz);
+   g.fillRect(x+Math.cos(a)*r-sz/2,y+Math.sin(a)*r-sz/2,sz,sz);
   }
+  if(f.ground)g.restore();
  }
  g.restore();
 }
@@ -5528,6 +5543,36 @@ function drawActiveItemIcons(){
  }
 }
 function drawIcon(k,x,y){g.save();g.translate(x-12,y-12);g.scale(.75,.75);g.strokeStyle=SKILLS[k].color;g.lineWidth=2.5;g.lineCap='round';g.lineJoin='round';const circle=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke()};if(k==='dual'){circle(9,12,5);circle(23,20,5)}if(k==='triple'){circle(16,7,4);circle(7,23,4);circle(25,23,4)}if(k==='power'){circle(16,16,12);g.stroke(new Path2D('M17 6 10 18H16L15 26 23 13H17Z'))}if(k==='fire')g.stroke(new Path2D('M17 3C21 12 13 12 19 17L24 11C33 23 25 30 16 29S3 21 8 13L11 18C15 14 11 10 17 3Z'));if(k==='slow'){circle(16,17,11);g.stroke(new Path2D('M16 10V18L22 21M12 2H20M16 2V4'))}if(k==='bazooka')g.stroke(new Path2D('M5 21 20 6 27 13 12 28ZM18 8 24 14M6 22 4 28 10 26M19 3 21 1M28 10 31 9M26 3 29 0'));if(k==='pierce'){circle(6,16,4);g.beginPath();g.moveTo(12,16);g.lineTo(29,16);g.moveTo(22,9);g.lineTo(29,16);g.lineTo(22,23);g.stroke()}if(k==='shield')g.stroke(new Path2D('M16 3 27 7V17C27 23 16 29 16 29S5 23 5 17V7ZM10 16 14 20 22 11'));g.restore()}
+// The renewed sprites deliberately extend BELOW their old collider/frame
+// anchor. Their pre-baked alpha contact strips already describe each live
+// cel's exact visible bottom, with the identical scale and mini transform
+// used by drawAt. Reuse them instead of scanning a sprite or guessing a
+// common height. Standby artwork uses the family's approved foot bounds.
+// The two older square boss atlases have 12/18 logical px clear lower
+// padding; the cropped original two use the existing planted pivot.
+function bossFireFoot(z){
+ const scale=z.miniScale||1,pivot=z.y+z.h+2*scale;
+ if(z.newEnemyId&&typeof window!=='undefined'){
+  const sprites=window.ZZNewEnemySprites,c=sprites?.catalog?.[z.newEnemyId];
+  const profile=sprites?.contactProfile?.(z,typeof enemyAnimationClock==='number'?enemyAnimationClock:0);
+  if(profile&&Number.isFinite(profile.y+profile.h))return profile.y+profile.h;
+  if(c&&Number.isFinite(c.foot?.[3])&&Number.isFinite(c.anchor?.[1])){
+   const unit=c.size/c.cell*(sprites.scaleFor?.(z,c)||1)*scale;
+   return pivot+(c.foot[3]-c.anchor[1])*unit;
+  }
+ }
+ return pivot-(!z.newEnemyId?(z.bossForm===3?18:z.bossForm===2?12:0)*scale:0);
+}
+function drawBossBurnGroundSpills(){
+ if(!fxEnabled)return;
+ for(const actor of foes){
+  if(!actor.boss||!(actor.burn>0)||actor.burnVisualDelay>0||actor.fortressFrozenUntil>clock)continue;
+  const z=knockVisualPosition(actor),scale=z.miniScale||1;
+  g.save();g.translate(z.x+z.w*.5,bossFireFoot(z));g.scale(1,.62);
+  drawSoftLightSpill(0,0,48*scale,BURN_GROUND_COLOR,.23*Math.min(1,actor.burn/.3),true);
+  g.restore();
+ }
+}
 // Fire stays attached to each burning enemy and sits on top of its sprite.
 function drawBurningOverlays(){
  const single=arguments[0],pass=arguments[1];
@@ -5537,7 +5582,7 @@ function drawBurningOverlays(){
  const paint=()=>{for(const actor of single?[single]:foes){
   if(!(actor.burn>0)||actor.burnVisualDelay>0||actor.fortressFrozenUntil>clock)continue;
   const z=knockVisualPosition(actor),scale=z.miniScale||1;
-  const cx=z.x+z.w/2,base=z.y+z.h-4*scale,fade=Math.min(1,z.burn/.25);
+  const cx=z.x+z.w/2,base=(z.boss?bossFireFoot(z):z.y+z.h)-4*scale,fade=Math.min(1,z.burn/.25);
   const atlas=burningFlameAtlas(!!z.boss);
   g.save();
   if(atlas&&typeof g.drawImage==='function'){
