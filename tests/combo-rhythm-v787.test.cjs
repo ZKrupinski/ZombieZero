@@ -226,3 +226,63 @@ fireFrame(181,1000);assert.equal(api.snapshot().breakGlint,0);
 fireFrame(182,0);assert.equal(api.snapshot().breakShards,0);
 warmFire(183,1000);fireFrame(183,0);fireFrame(183,0,{enabled:false});assert.equal(api.snapshot().breakShards,0);
 console.log('PASS brighter local lighting, one-shot fracture, slow decay, cancellation and wave isolation.');
+
+// v796: measure a controlled actual-contact burst through every fever step.
+// Same upper-field origin, no phantom lower-field flash. Single cached
+// radial layer on top of the original independently projected solids.
+const fever=[];
+for(const n of [5,15,30,50,100]){
+ const wave=200+n;
+ warmFire(wave,n);
+ api.noteImpact(225,165,clock,wave);
+ let d=0,alpha=0,particles=0;
+ for(let f=0;f<28;f++){
+  clock+=1/60;api.beginFrame({clock,count:n,tier:1,wave,active:true,enabled:true,bpm:150});
+  const at=paints;api.floor(g,450,710);api.surface(g,450,710);
+  const a=api.snapshot();
+  assert(a.stamps<=a.budget&&a.stamps===paints-at);
+  assert(a.bloomCount<=1&&a.bloomBottom<=710*.69+1e-7&&a.fireBottom<710*.70,a);
+  if(a.bloomCount)assert.deepEqual([...a.bloomOrigin],[225,165]);
+  d=Math.max(d,a.bloomDiameter);alpha=Math.max(alpha,a.bloomAlpha);particles=Math.max(particles,a.fireCount);
+ }
+ fever.push({n,d,alpha,particles,gain:api.cameraGain(n)});
+}
+for(let i=1;i<fever.length;i++){
+ assert(fever[i].d>fever[i-1].d+15,fever);
+ assert(fever[i].alpha>=fever[i-1].alpha,fever);
+ assert(fever[i].particles>fever[i-1].particles,fever);
+ assert(fever[i].gain>fever[i-1].gain,fever);
+}
+assert(fever[4].d>300&&fever[4].alpha>.78&&fever[4].particles>=30,fever);
+assert(fever[4].gain>=2.25);
+console.log('PASS progressive 5→100 fever: ',JSON.stringify(fever));
+media.matches=true;assert.equal(api.cameraGain(100),1);media.matches=false;
+assert.equal(api.cameraGain(0),1);
+assert.equal(api.cameraGain(5000),api.cameraGain(100));
+let cameraNow=1000;
+const camSource=game.slice(game.indexOf('const screenShake='),game.indexOf('const feedbackDiagnostics='));
+const cam=new Function('env',`
+ let cameraKick=0,lastCameraFeedback=0,killCombo=0,killTimer=6,mode='playing',fxEnabled=true;
+ const performance={now:env.now},window={ZZComboRhythm:env.api};
+ ${camSource}
+ return {set:(c,on=true,m='playing')=>{killCombo=c;fxEnabled=on;mode=m},cameraFeedback,cameraOffset,screenShake}
+`)({api,now:()=>cameraNow});
+const shake=[];
+for(const n of [0,5,15,30,50,100]){
+ cam.set(n);cameraNow+=150;cam.cameraFeedback(2.6,true);
+ shake.push(cam.screenShake.power);
+ const end=cam.screenShake.until;
+ for(let i=0;i<75;i++){cameraNow++;const v=cam.cameraOffset();if(v?.overscan){
+  assert((v.overscan-1)*450/2+1e-8>=Math.abs(v.x));
+  assert((v.overscan-1)*710/2+1e-8>=Math.abs(v.y));
+ }cam.cameraFeedback(2.6,true);assert.equal(cam.screenShake.until,end)}
+}
+assert(shake.every((k,i)=>i===0||k>shake[i-1]),shake);
+assert(shake[5]/shake[0]>=2.25,shake);
+cameraNow+=250;cam.set(100);cam.cameraFeedback(4.6,true,true);assert.equal(cam.screenShake.power,14);
+const deadline=cam.screenShake.until;
+for(let i=0;i<80;i++){cameraNow++;cam.cameraFeedback(4.6,true,true);assert.equal(cam.screenShake.until,deadline)}
+cameraNow+=200;cam.set(100,false);cam.cameraFeedback(2.6,true);assert.equal(cam.screenShake.power,shake[0]);
+cameraNow+=200;cam.set(100,true,'paused');cam.cameraFeedback(2.6,true);assert.equal(cam.screenShake.power,shake[0]);
+cameraNow+=200;cam.set(100);cam.cameraFeedback(2.6,false);assert.equal(cam.screenShake.combo,false);
+console.log('PASS stronger whole-world impact shake 0→100, bounded critical, no stacking, no edge gaps, off modes unchanged:',shake);

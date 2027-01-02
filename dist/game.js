@@ -6666,7 +6666,7 @@ function draw(){if(typeof auditEnemyVisibility==='function')auditEnemyVisibility
   if(!rhythm.beginFrame(v))rhythm=null;
  }
  sharedParticleGlow=useSharedParticleGlow();
- if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset)g.translate(shakeOffset.x,shakeOffset.y);const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
+ if((!fxRenderer||fxRenderer.height!==H)&&window.FXRenderer)fxRenderer=new window.FXRenderer(W,H);if(fxRenderer&&fxEnabled){fxRenderer.begin()}g.clearRect(0,0,W,H);g.save();const shakeOffset=cameraOffset();if(shakeOffset){g.translate(shakeOffset.x,shakeOffset.y);if(shakeOffset.overscan>1){g.translate(W/2,H/2);g.scale(shakeOffset.overscan,shakeOffset.overscan);g.translate(-W/2,-H/2)}}const zoom=heroCameraZoom();const spring=heroCameraSpring(zoom);if(spring){if(spring.stretch>1){g.translate(0,spring.pivotY);g.scale(1,spring.stretch);g.translate(0,-spring.pivotY)}g.translate(0,spring.offset)}if(zoom){g.translate(zoom.x,zoom.y);g.scale(zoom.scale,zoom.scale);g.translate(-zoom.x,-zoom.y)}background();drawWorldGroundShadows();drawTrashContact('world');drawCrowd();drawDodgeGhosts();const structureMode=isFortress()||(typeof hasEndlessStructures==='function'&&hasEndlessStructures());
  const buildingStructures=mode==='building'||mode==='paused'&&resumeMode==='building';
  const structureGlow=fxEnabled?paint=>{paint(g);captureBloom(()=>paint(g))}:null;
  const depthSorted=structureMode&&!buildingStructures&&typeof fortress?.drawDepth==='function';
@@ -7135,7 +7135,7 @@ const PLAYER_HAPTIC_KINDS=new Set([
  'serve','racket','car','poisonBlock','blocked','groggy','groggyRecover'
 ]);
 // V415: compact real-time camera impulse. No queued or extended shakes.
-const screenShake={power:0,started:0,until:0,phase:0,critical:false,hero:false,zoom:0,zoomAt:-Infinity,zoomDuration:100,springPower:0,springTailMs:0,focusX:225,focusY:584};
+const screenShake={power:0,started:0,until:0,phase:0,critical:false,hero:false,combo:false,zoom:0,zoomAt:-Infinity,zoomDuration:100,springPower:0,springTailMs:0,focusX:225,focusY:584};
 const feedbackNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
 const CAMERA_REST_MS=45;
 const CAMERA_AMPLITUDE_SCALE=1.15;
@@ -7144,6 +7144,10 @@ function overheadReturn(vx,vy){return vy>0&&Math.abs(vx)<=vy}
 function cameraFeedback(strength,zombieImpact=false,criticalLabel=false,heroStrike=false,serveStrike=false,overhead=false){
  if(!(strength>0))return;
  const now=feedbackNow();
+ // V796: combo only amplifies the existing combat impulse; it does not
+ // queue shocks or alter the motor, hit timing, physics, hero zoom or input.
+ const comboBoost=zombieImpact&&typeof killCombo==='number'&&typeof killTimer==='number'&&killTimer>0&&typeof mode!=='undefined'&&mode==='playing'&&typeof fxEnabled!=='undefined'&&fxEnabled&&typeof window!=='undefined'&&!window.ZZScreenFX?.blocksGameplay?.()?
+  (window.ZZComboRhythm?.cameraGain?.(killCombo)||1):1;
  // V418: own strike gets the highest priority, a single bounded pulse and
  // a short zoom toward the hero. Rapid multiball contacts do not accumulate.
  if(heroStrike){
@@ -7151,7 +7155,7 @@ function cameraFeedback(strength,zombieImpact=false,criticalLabel=false,heroStri
   // V423: serve and return have independent zoom ranges and recovery times.
   screenShake.power=serveStrike?12:9.5;screenShake.started=now;screenShake.until=now+100;
   screenShake.phase=(screenShake.phase+1.41)%6.283;
-  screenShake.hero=true;screenShake.critical=false;
+  screenShake.hero=true;screenShake.critical=false;screenShake.combo=false;
   screenShake.zoom=serveStrike?.03+Math.random()*.015:.015+Math.random()*.005;screenShake.zoomAt=now;screenShake.zoomDuration=serveStrike?200:overhead?180:100;
   // V431: a distinct vertical spring, never a second shake impulse.
   screenShake.springPower=serveStrike?4:overhead?3.5:2.5;
@@ -7169,20 +7173,20 @@ function cameraFeedback(strength,zombieImpact=false,criticalLabel=false,heroStri
  // (even during its rest), but never restart another critical envelope.
  if(criticalLabel){
   if(screenShake.critical&&screenShake.until>0&&now<screenShake.until+CAMERA_REST_MS)return;
-  screenShake.power=8*.82*CAMERA_AMPLITUDE_SCALE;screenShake.started=now;screenShake.until=now+84;
+  screenShake.power=Math.min(14,8*.82*CAMERA_AMPLITUDE_SCALE*comboBoost);screenShake.combo=comboBoost>1;screenShake.started=now;screenShake.until=now+84;
   screenShake.phase=(screenShake.phase+1.41)%6.283;screenShake.critical=true;screenShake.hero=false;
   cameraKick=screenShake.power;lastCameraFeedback=now;return;
  }
- const power=(strength<.5?.45:Math.min(5.2,(1.7+2.4*strength)*.65))*(zombieImpact?.82:1)*CAMERA_AMPLITUDE_SCALE;
+ const power=Math.min(12,(strength<.5?.45:Math.min(5.2,(1.7+2.4*strength)*.65))*(zombieImpact?.82:1)*CAMERA_AMPLITUDE_SCALE*comboBoost);
  const life=(strength>=4?90:strength>=2?75:60)*(zombieImpact?.8:1);
  // Stronger impacts can take over amplitude, never restart phase or extend
  // the current impulse. Ignore every request during the quiet interval.
  if(now<screenShake.until){
-  if(power>screenShake.power){screenShake.power=power;cameraKick=power}
+  if(power>screenShake.power){screenShake.power=power;screenShake.combo=comboBoost>1;cameraKick=power}
   return;
  }
  if(screenShake.until>0&&now<screenShake.until+CAMERA_REST_MS)return;
- screenShake.power=power;screenShake.started=now;screenShake.until=now+life;screenShake.critical=false;screenShake.hero=false;
+ screenShake.power=power;screenShake.combo=comboBoost>1;screenShake.started=now;screenShake.until=now+life;screenShake.critical=false;screenShake.hero=false;
  screenShake.phase=(screenShake.phase+1.41)%6.283;
  cameraKick=power;lastCameraFeedback=now;
 }
@@ -7193,7 +7197,10 @@ function cameraOffset(){
  const fade=Math.pow(Math.min(1,remaining/life),.8);
  const power=screenShake.power*fade;
  const phase=screenShake.phase+(now-screenShake.started)*.1344;
- return {x:Math.sin(phase)*power*.92,y:Math.cos(phase*1.2)*power*.72};
+ const x=Math.sin(phase)*power*.92,y=Math.cos(phase*1.2)*power*.72;
+ // Only the stronger combo impulse receives a tiny, instantaneous
+ // render-only overscan; no black strips at the game canvas edges.
+ return screenShake.combo?{x,y,overscan:1+2*Math.max(Math.abs(x)/450,Math.abs(y)/710)}:{x,y};
 }
 // The zoom only transforms the world render. HUD, collision space and input
 // stay in their original coordinates. Bloom captures the same world matrix.

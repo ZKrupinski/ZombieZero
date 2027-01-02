@@ -16,9 +16,9 @@
   [7,3],[8,4],[6,11],[10,6],[2,9],[0,9],[9,10],[8,2],[10,1],[11,4]
  ];
  // 40 letter ranks remain under the same continuous seven intensity envelopes.
- const peaks=[0,.19,.32,.48,.63,.77,.91,.98];
+ const peaks=[0,.27,.44,.62,.79,.925,.963,.992];
  const gates=[0,5,15,30,50,100,300,1000];
- const canvasW=1536,canvasH=512,cell=64,fieldCell=128;
+ const canvasW=1536,canvasH=640,cell=64,fieldCell=128;
  const PATTERN_NAMES=['ORBIT','DOUBLE HALO','NORTH BLOOM','SOUTH BLOOM','LEFT BLOOM','RIGHT BLOOM','DIAGONAL ECHO','CROSS ECHO','TWIN STARS','SIDE GATES','TRIPLE HALO','STAR SHOWER'];
  // Phrase styles specify only small LOCAL offsets and diameter around an
  // actual recent enemy impact. No absolute screen-position origins.
@@ -41,7 +41,10 @@
  const BREAK_DURATION=1.34;
  let priorStage=0,priorWave=-1,breakAt=-Infinity,breakAge=Infinity,breakFrom=0,breakLevel=0,breakX=0,breakY=0,breakHasImpact=false,breakShards=0,breakGlint=0;
  function resetBreak(){breakAt=-Infinity;breakAge=Infinity;breakFrom=breakLevel=breakShards=breakGlint=0;breakHasImpact=false;}
- const lightGain=()=>1.12+breakGlint*.37;
+ // Gradual fever lift at every band, already energetic by 50 and near
+ // peak at 100. This is local additive glow, not a whole-screen flash.
+ const lightGain=()=>1.24+energy*.82+breakGlint*.37;
+ const cameraGain=count=>media?.matches||!Number.isFinite(count)||count<5?1:1+1.30*Math.sqrt(clamp((count-4)/96));
  function fracture(g,W,H){
   if(breakAge>=BREAK_DURATION||breakAge<0)return;
   const u=clamp(breakAge/BREAK_DURATION),n=perf===2?8:perf===1||dense?12:24;
@@ -78,7 +81,8 @@
  const hitQueue=Array.from({length:EVENT_CAP},()=>({x:0,y:0,time:0,wave:-1}));
  let eventRead=0,eventWrite=0,fireWave=-1,fireClock=0,lastFireAt=-Infinity,fireSeed=7619,fireLimit=0;
  let fireCount=0,fireCubes=0,fireDots=0,fireTrails=0,fireBottom=0,fireReach=0,fireWide=0,fireOriginX=0,fireOriginY=0,fireEmitted=0;
- const burstSizes=[0,7,11,16,22,29,36,44];
+ const burstSizes=[0,7,15,23,34,48,55,60];
+ let bloomCount=0,bloomBottom=0,bloomDiameter=0,bloomAlpha=0,bloomOriginX=0,bloomOriginY=0;
  const vertices=new Float32Array(16);
  // Counterclockwise face indices viewed from outside. Positive winding in
  // screen projection faces the camera; three illuminated faces per cube.
@@ -96,7 +100,7 @@
   for(const p of firePool)if(p.wave!==wave||clock-p.born>=p.life)available++;
   const n=Math.min(burstSizes[high],available,capacity);
   if(n<1)return;
-  const initial=fireRandom()*TAU,boost=.72+high*.104;
+  const initial=fireRandom()*TAU,boost=.74+high*.14;
   let k=0,liveCount=0;
   for(const p of firePool)if(p.wave===wave&&clock-p.born<p.life)liveCount++;
   for(const p of firePool){
@@ -106,11 +110,11 @@
    // Give the outer particles approximately the same radius as the
    // beat-driven ring (~150–175 logical pixels at high combo). The
    // velocity distribution keeps a dense inner core AND a wide shell.
-   const speed=(135+fireRandom()*240)*boost;
+   const speed=(135+fireRandom()*270)*boost;
    const kind=k%4===0||high>=5&&k%4===1?1:0;
    p.born=hit.time;p.life=.49+fireRandom()*.34+high*.032;p.wave=wave;
    p.x=hit.x;p.y=hit.y;p.vx=Math.cos(direction)*speed;p.vy=Math.sin(direction)*speed*.90;
-   p.vz=(19+fireRandom()*47)*boost;p.size=(kind?2.1+fireRandom()*2.5:1.0+fireRandom()*1.7)*(1+high*.072);
+   p.vz=(19+fireRandom()*47)*boost;p.size=(kind?2.1+fireRandom()*2.5:1.0+fireRandom()*1.7)*(1+high*.085);
    p.kind=kind;p.color=(k%7===0?(palette+5)%12:k%3===0?accent:palette);
    p.yaw=fireRandom()*TAU;p.pitch=fireRandom()*TAU;p.roll=fireRandom()*TAU;
    p.spin=(fireRandom()>.5?1:-1)*(2.8+fireRandom()*5.6);
@@ -145,7 +149,7 @@
   }
   // A low-alpha expanded silhouette supplies an additive glow; three
   // individually shaded faces form a sharp, rotating luminous solid.
-  g.fillStyle=waveColors[p.color];g.globalAlpha=brightness*.13;
+  g.fillStyle=waveColors[p.color];g.globalAlpha=brightness*.23;
   g.beginPath();g.moveTo(x-size*2.8,y);g.lineTo(x,y-size*2.8);g.lineTo(x+size*2.8,y);g.lineTo(x,y+size*2.8);g.closePath();g.fill();
   let faces=0;
   for(let j=0;j<6;j++){
@@ -153,7 +157,7 @@
    const winding=(vertices[b]-vertices[a])*(vertices[c+1]-vertices[a+1])-(vertices[b+1]-vertices[a+1])*(vertices[c]-vertices[a]);
    if(winding<=0)continue;
    g.fillStyle=j%3===0?'#fff9df':waveColors[p.color];
-   g.globalAlpha=brightness*(j%3===0?.93:j%3===1?.79:.39);
+   g.globalAlpha=brightness*(j%3===0?1:j%3===1?.90:.51);
    g.beginPath();g.moveTo(vertices[a],vertices[a+1]);g.lineTo(vertices[b],vertices[b+1]);g.lineTo(vertices[c],vertices[c+1]);g.lineTo(vertices[d],vertices[d+1]);g.closePath();g.fill();faces++;
   }
   return faces;
@@ -178,25 +182,30 @@
    const laneFade=clamp((lane-y)/42);
    if(x<-14||x>W+14||y<-20||y+size*3.1>=lane||laneFade<=0)continue;
    const power=Math.pow(1-u,.64)*Math.min(1,.48+u*12)*(.62+.15*kickPulse+.11*snarePulse+.40*flashPulse);
-   const brightness=clamp(power*laneFade*(.76+energy*.31)*lightGain(),0,.98);
+   const brightness=clamp(power*laneFade*(.84+energy*.36)*lightGain(),0,1);
    if(brightness<.018)continue;
    // Tapered vector streaks: direction from actual travel, never a
    // screen-wide beam. Wide dim color and a crisp hot inner core.
    const back=Math.min(t,.048+.026*energy),tailDrag=(1-Math.exp(-1.7*(t-back)))/1.7;
    const tailX=p.x+p.vx*tailDrag,tailY=p.y+p.vy*tailDrag-Math.max(0,p.vz*(t-back)-49*(t-back)*(t-back));
    if(back>.012&&tailY+size*1.2<lane){
-    g.strokeStyle=waveColors[p.color];g.globalAlpha=brightness*.23;g.lineWidth=size*2.4;
+    g.strokeStyle=waveColors[p.color];g.globalAlpha=brightness*.34;g.lineWidth=size*2.8;
     g.beginPath();g.moveTo(tailX,tailY);g.lineTo(x,y);g.stroke();
-    g.strokeStyle=colors[p.color];g.globalAlpha=brightness*.66;g.lineWidth=Math.max(.65,size*.62);
+    g.strokeStyle=colors[p.color];g.globalAlpha=brightness*.88;g.lineWidth=Math.max(.75,size*.78);
     g.beginPath();g.moveTo(tailX,tailY);g.lineTo(x,y);g.stroke();fireTrails++;
    }
+   // A true soft halo for selected real particles, using the one
+   // prewarmed lens. Dense/low detail keeps the stepped additive rings
+   // and the shared radial bloom, without increasing particle work.
+   if(peakLayer>=3&&perf===0&&!dense&&used%4===0&&y+size*4<lane)
+    stamp(g,p.color,0,x,y,size*8,size*8,brightness*.48);
    if(p.kind&&size>1.05){projectCube(g,x,y,size,t,p,brightness);fireCubes++;}
    else{
     // Crisp point with a small, soft-looking stepped vector corona.
-    g.fillStyle=waveColors[p.color];g.globalAlpha=brightness*.13;
+    g.fillStyle=waveColors[p.color];g.globalAlpha=brightness*.24;
     g.beginPath();g.arc(x,y,size*3.1,0,TAU);g.fill();
-    g.globalAlpha=brightness*.37;g.beginPath();g.arc(x,y,size*1.65,0,TAU);g.fill();
-    g.fillStyle='#fffef0';g.globalAlpha=brightness*.91;g.beginPath();g.arc(x,y,Math.max(.65,size*.72),0,TAU);g.fill();fireDots++;
+    g.globalAlpha=brightness*.57;g.beginPath();g.arc(x,y,size*1.65,0,TAU);g.fill();
+    g.fillStyle='#fffef0';g.globalAlpha=brightness;g.beginPath();g.arc(x,y,Math.max(.75,size*.80),0,TAU);g.fill();fireDots++;
    }
    const reach=Math.hypot(x-p.x,y-p.y);
    fireReach=Math.max(fireReach,reach);if(reach>=90)fireWide++;
@@ -241,7 +250,7 @@
     // Radial lens with long, smooth highlight roll-off. Reused for every
     // surface and actor; no shadowBlur or per-frame gradient allocation.
     let gr=a.createRadialGradient(x+32,32,0,x+32,32,31.5);
-    for(const [at,alpha] of [[0,.89],[.16,.72],[.36,.40],[.63,.13],[.86,.025],[1,0]])gr.addColorStop(at,rgba(alpha));
+    for(const [at,alpha] of [[0,.96],[.16,.81],[.36,.47],[.63,.18],[.86,.035],[1,0]])gr.addColorStop(at,rgba(alpha));
     a.fillStyle=gr;a.fillRect(x,0,64,64);
     // Satin specular ribbon: tapered on both axes, not a solid vector bar.
     const ribbon=a.createLinearGradient(0,64,0,128);
@@ -263,7 +272,7 @@
     // Eight facets look native to the voxel world when projected on the floor.
     a.save();a.translate(x+32,224);
     const oct=()=>{a.beginPath();for(let k=0;k<8;k++){const t=(k+.5)*TAU/8,xx=Math.cos(t)*25,yy=Math.sin(t)*25;k?a.lineTo(xx,yy):a.moveTo(xx,yy)}a.closePath()};
-    for(const [width,alpha] of [[12,.04],[9,.065],[6,.11],[3.5,.25],[1.65,.68]]){
+    for(const [width,alpha] of [[12,.065],[9,.10],[6,.17],[3.5,.32],[1.65,.84]]){
      oct();a.strokeStyle=rgba(alpha);a.lineWidth=width;a.lineJoin='bevel';a.stroke();
     }
     a.restore();
@@ -304,12 +313,12 @@
     // faceted particles, not an outline drawn on the game board.
     a.save();a.translate(ox,256);a.beginPath();a.rect(0,0,128,128);a.clip();
     const gr=a.createRadialGradient(64,64,16,64,64,63);
-    [[0,0],[.21,.015],[.48,.055],[.63,.13],[.78,.07],[.93,.015],[1,0]].forEach(([p,q])=>gr.addColorStop(p,rgba(q)));
+    [[0,0],[.21,.018],[.48,.075],[.63,.17],[.78,.10],[.93,.018],[1,0]].forEach(([p,q])=>gr.addColorStop(p,rgba(q)));
     a.fillStyle=gr;a.fillRect(0,0,128,128);
     for(let j=0;j<3;j++){
      const rad=42+j*8;
-     a.strokeStyle=rgba(.12+j*.048);a.lineWidth=8-j; a.beginPath();a.arc(64,64,rad,0,TAU);a.stroke();
-     a.strokeStyle=rgba(.45+j*.105);a.lineWidth=1.8; a.beginPath();a.arc(64,64,rad,.14+j*.34,TAU-.25+j*.34);a.stroke();
+     a.strokeStyle=rgba(.18+j*.048);a.lineWidth=8-j; a.beginPath();a.arc(64,64,rad,0,TAU);a.stroke();
+     a.strokeStyle=rgba(.54+j*.105);a.lineWidth=1.8; a.beginPath();a.arc(64,64,rad,.14+j*.34,TAU-.25+j*.34);a.stroke();
     }
     for(let j=0;j<13;j++){
      const theta=rand(j+7)*TAU,rad=27+rand(j+71)*30,span=.14+rand(j+151)*.54;
@@ -332,7 +341,7 @@
     for(let j=0;j<3;j++){
      const y=16+j*29;
      const beam=a.createLinearGradient(0,y-24,128,y+24);
-     [[0,0],[.15,.04],[.35,.12],[.55,.22],[.77,.12],[1,0]].forEach(([p,q])=>beam.addColorStop(p,rgba(q)));
+     [[0,0],[.15,.055],[.35,.16],[.55,.28],[.77,.16],[1,0]].forEach(([p,q])=>beam.addColorStop(p,rgba(q)));
      a.fillStyle=beam;a.beginPath();a.moveTo(-8,y+30);a.bezierCurveTo(26,y-22,80,y+32,136,y-12);
      a.bezierCurveTo(84,y+49,30,y-2,-8,y+47);a.closePath();a.fill();
      a.strokeStyle=rgba(.11+j*.045);a.lineWidth=2.3;
@@ -345,6 +354,28 @@
      const size=.28+rand(j+123)*1.0,alpha=.14+rand(j+231)*.56;
      if(j%5===0)glow(px,py,3.6+size,alpha*.60);
      gem(px,py,size,alpha);
+    }
+    a.restore();
+    // One prepainted radial explosion per palette. Fine luminous rays
+    // spread into separated particles and individual glows; the empty
+    // intervals keep the actual sprites readable. This extra atlas row
+    // is generated only once, before the stage.
+    a.save();a.translate(ox,512);a.beginPath();a.rect(0,0,128,128);a.clip();
+    for(let j=0;j<32;j++){
+     const theta=j*TAU/32+(rand(j+445)-.5)*.12;
+     const ca=Math.cos(theta),sa=Math.sin(theta);
+     const inner=10+rand(j+173)*12,outer=43+rand(j+379)*17;
+     const x1=64+ca*inner,y1=64+sa*inner,x2=64+ca*outer,y2=64+sa*outer;
+     const ray=a.createLinearGradient(x1,y1,x2,y2);
+     [[0,0],[.19,.14],[.43,.82],[.76,.57],[1,0]].forEach(([at,q])=>ray.addColorStop(at,rgba(q)));
+     a.strokeStyle=ray;a.lineCap='round';
+     a.lineWidth=4.0+rand(j+507)*2.4;a.globalAlpha=.33;
+     a.beginPath();a.moveTo(x1,y1);a.lineTo(x2,y2);a.stroke();
+     a.lineWidth=.75+rand(j+607)*.95;a.globalAlpha=1;
+     a.beginPath();a.moveTo(x1,y1);a.lineTo(x2,y2);a.stroke();
+     const tip=inner+(outer-inner)*(.53+rand(j+809)*.33),px=64+ca*tip,py=64+sa*tip;
+     glow(px,py,3.0+rand(j+137)*2.5,.57);
+     gem(px,py,.52+rand(j+47)*.9,.91);
     }
     a.restore();
    }
@@ -450,7 +481,7 @@
   if(Number.isFinite(lastClock)&&clock<lastClock){clearAnchors(true);clearFire();resetBreak();priorStage=0;priorWave=-1;}
   lastClock=clock;
   renderedStamps=actorStamps=sparkStamps=pickupStamps=eqStamps=eqSpan=ringCount=ringBottom=ringOffset=sweepCount=sweepBottom=0;
-  fireCount=fireCubes=fireDots=fireTrails=fireBottom=fireReach=fireWide=breakShards=0;
+  fireCount=fireCubes=fireDots=fireTrails=fireBottom=fireReach=fireWide=breakShards=bloomCount=bloomBottom=bloomDiameter=bloomAlpha=0;
   if(!enabled||!active||!ready||media?.matches){
    energy=0;live=false;lastLive=false;resetBreak();priorStage=0;priorWave=-1;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=flashPulse=eqSpan=0;clearAnchors(true);clearFire();resetEQ();
    FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;
@@ -469,7 +500,7 @@
   breakAge=clock-breakAt;
   breakGlint=breakAge>=0&&breakAge<.19?Math.exp(-breakAge/.075):0;
   if(stage>0){lastTier=clamp(tier,0,39)|0;palette=pairs[lastTier][0];accent=pairs[lastTier][1];}
-  let target=stage>0?peaks[stage]+Math.min(.016,(tier%4)*.004):0;
+  let target=stage>0?Math.min(.999,peaks[stage]+Math.min(.012,(tier%4)*.003)):0;
   // Fade into full flow immediately enough to reward a streak, decay gently
   // after loss; no pending visual timer can outlive another screen.
   if(!lastLive)energy=0;
@@ -546,13 +577,13 @@
  }
  function stamp(g,index,row,x,y,w,h,alpha){
   if(alpha<=.006||w<=0||h<=0||renderedStamps>=FRAME.budget)return false;
-  g.globalAlpha=clamp(alpha*lightGain(),0,.87);g.drawImage(atlas,index*64,row*64,64,64,x-w/2,y-h/2,w,h);
+  g.globalAlpha=clamp(alpha*lightGain(),0,.96);g.drawImage(atlas,index*64,row*64,64,64,x-w/2,y-h/2,w,h);
   renderedStamps++;FRAME.stamps=renderedStamps;return true;
  }
  function field(g,index,kind,x,y,w,h,alpha,angle=0){
   if(alpha<=.008||renderedStamps>=FRAME.budget)return;
   g.save();g.translate(x,y);if(angle)g.rotate(angle);
-  g.globalAlpha=clamp(alpha*lightGain(),0,.90);
+  g.globalAlpha=clamp(alpha*lightGain(),0,1);
   g.drawImage(atlas,index*128,256+kind*128,128,128,-w/2,-h/2,w,h);
   g.restore();renderedStamps++;FRAME.stamps=renderedStamps;
  }
@@ -566,13 +597,13 @@
  function meter(g,index,x,y,w,h,alpha,mirror=false){
   if(alpha<=.008||renderedStamps>=FRAME.budget)return;
   g.save();g.translate(x,y);if(mirror)g.scale(-1,1);
-  g.globalAlpha=clamp(alpha*lightGain(),0,.96);
+  g.globalAlpha=clamp(alpha*lightGain(),0,1);
   g.drawImage(atlas,768+index*64,0,64,64,0,0,w,h);
   g.restore();renderedStamps++;eqStamps++;FRAME.stamps=renderedStamps;
  }
  function equalizer(g,W,H){
   const step=perf===2||perf===1||dense?2:1,n=12;
-  const reach=peakLayer>=6?94:peakLayer>=4?68:peakLayer>=3?51:28;
+  const reach=[0,32,41,54,70,86,92,94][peakLayer]||28;
   for(let i=0;i<n;i+=step){
    let lv=0,rv=0;
    for(let j=0;j<step;j++){lv=Math.max(lv,eqValues[i+j]);rv=Math.max(rv,eqValues[n-1-i-j]);}
@@ -580,7 +611,7 @@
    // The kick expands the rail, bass adds body, actual FFT sets the
    // silhouette. Each band's luminosity also follows its own signal.
    const width=v=>Math.min(W*.20,8+reach*(.23+.66*Math.pow(v,.65)+.25*kickPulse+.13*bassPulse));
-   const alpha=v=>energy*(.42+.32*v+.19*kickPulse+.07*snarePulse)*(.73+.68*flashPulse);
+   const alpha=v=>energy*(.45+.34*v+.20*kickPulse+.08*snarePulse)*(.78+.68*flashPulse);
    const shift=Math.floor(lastTier/3)%12;
    meter(g,(i+shift)%12,0,y,width(lv),h,alpha(lv));
    meter(g,(n-1-i+shift)%12,W,y,width(rv),h,alpha(rv),true);
@@ -647,6 +678,26 @@
   if(priorKickAge<.43)drawContactRing(g,W,H,outgoingAnchor,id,priorKickIndex,priorKickAge,a,true);
   drawContactRing(g,W,H,kickAnchor,id,kickIndex,kickAge,a);
  }
+ // Real-hit radial firework expands under the actors, in addition to
+ // the music-anchored rings. At 5/15/30/50/100 the radius and strength
+ // grow clearly. Wide glowing rays cost a single cached draw per burst.
+ function paintContactBloom(g,W,H){
+  const age=fireClock-lastFireAt;
+  if(stage<1||age<0||age>=.49||!Number.isFinite(age))return;
+  const y=fireOriginY,x=fireOriginX;
+  if(y<0||y>H*.61)return;
+  const u=age/.49,travel=1-Math.pow(1-u,2.0);
+  const maxDiameter=Math.min(W*.87,2*(H*.69-y));
+  const diam=Math.min(maxDiameter,(62+peakLayer*23)+(80+peakLayer*25)*travel);
+  if(diam<48)return;
+  const alpha=(.26+.081*peakLayer)*energy*Math.min(1,.46+u*10)*Math.pow(1-u,.72)*(.80+.24*flashPulse);
+  const before=renderedStamps;
+  field(g,(palette+1)%12,2,x,y,diam,diam,alpha,kickIndex*.13);
+  if(renderedStamps>before){
+   bloomCount++;bloomDiameter=diam;bloomBottom=y+diam*.5;bloomAlpha=clamp(alpha*lightGain());
+   bloomOriginX=x;bloomOriginY=y;
+  }
+ }
  function floor(g,W,H){
   if(!FRAME.active)return;
   const a=energy;
@@ -655,6 +706,7 @@
   // sliding fog. They're behind the game sprites and do not flash white.
   stamp(g,palette,0,22,H*.30,202,H*.70,a*(.14+.20*kickPulse+.05*flashPulse));
   stamp(g,accent,0,W-22,H*.70,202,H*.70,a*(.13+.19*bassPulse+.04*flashPulse));
+  paintContactBloom(g,W,H);
   const alpha=peakLayer>=3?a:a*.81;
   if(stage>0||breakAge<.08){
    if(patternBlend<1&&previousPattern!==pattern)paintPattern(g,W,H,previousPattern,alpha*(1-patternBlend));
@@ -761,6 +813,6 @@
   }
   FRAME.sparks=sparkStamps;finish(g);
  }
- function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,fireCount,fireCubes,fireDots,fireTrails,fireBottom,fireReach,fireWide,fireLimit,fireEmitted,fireOrigin:[fireOriginX,fireOriginY],flashPulse,breakAge,breakGlint,breakShards,lightGain:lightGain(),impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
- window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,noteImpact,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
+ function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,fireCount,fireCubes,fireDots,fireTrails,fireBottom,fireReach,fireWide,fireLimit,fireEmitted,fireOrigin:[fireOriginX,fireOriginY],bloomCount,bloomBottom,bloomDiameter,bloomAlpha,bloomOrigin:[bloomOriginX,bloomOriginY],flashPulse,breakAge,breakGlint,breakShards,lightGain:lightGain(),impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
+ window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,noteImpact,cameraGain,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
 })();
