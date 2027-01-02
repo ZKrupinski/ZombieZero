@@ -241,10 +241,10 @@ with sync_playwright() as p:
         result=page.evaluate("""()=>{const C=ZZCrane,keys=Array.from({length:36},(_,i)=>C.visualKey('z_green_zombie','0-mix-'+i));
           const silhouettes=keys.map(k=>JSON.stringify(C.shapes(k)));
           const d=ZZProgression.garage(),board=d.crane;
-          return {keys,distinct:new Set(silhouettes).size,pixels:window.__clawMascotTestPixels.size,allMasks:keys.every(k=>k.startsWith('z_green_zombie@')&&C.shapes(k).length>0),bodies:board.bodies.length,stock:C.ZOMBIES.length,
-             green:board.bodies.filter(v=>v.id==='z_green_zombie').map(v=>C.visualKey(v.id,v.serial)),coins:d.tickets,credits:d.craneCredits};}""")
+          return {keys,distinct:new Set(silhouettes).size,pixels:window.__clawMascotTestPixels.size,allMasks:keys.every(k=>k.startsWith('z_green_zombie@')&&C.shapes(k).length>0),bodies:board.bodies.length,stock:C.CATALOG_ZOMBIES.length,legacyStock:C.ZOMBIES.length,newMasks:C.CATALOG_ADDITIONS.every(z=>C.shapes(z.id).length>0),
+             green:board.bodies.filter(v=>v.id==='z_green_zombie'||v.id.startsWith('z_mascot_')).map(v=>C.visualKey(v.id,v.serial)),coins:d.tickets,credits:d.craneCredits};}""")
         assert result["allMasks"] and len(set(result["keys"]))==36 and result["distinct"]>=6 and result["pixels"]==36,result
-        assert result["bodies"]>0 and result["stock"]==15 and len(set(result["green"]))>=2 and result["coins"]==10 and result["credits"]==0,result
+        assert result["bodies"]>0 and result["stock"]==80 and result["legacyStock"]==15 and result["newMasks"] and len(set(result["green"]))>=12 and result["coins"]==10 and result["credits"]==0,result
         # Verify actual draw loop, not only the manifest: canvas is painted and shows stock.
         page.wait_for_function("""()=>{const c=document.getElementById('claw-canvas'),d=c.getContext('2d').getImageData(50,200,400,300).data;return d.some((v,i)=>i%4===3&&v>0)}""",timeout=15000)
         print("V731 ACTUAL CLAW",result,flush=True)

@@ -73,8 +73,8 @@
   const shake=t<.60?Math.sin(t/.60*Math.PI*6)*Math.pow(1-t/.60,1.5):0;
   return {flash,shake};
  }
- const codexBtn=document.createElement('button');codexBtn.id='claw-codex-open';codexBtn.type='button';codexBtn.innerHTML='<img src="assets/ui/crane-codex-v798/book.svg" alt="">';codexBtn.setAttribute('aria-label','Collection');
- dialog.querySelector('header').insertBefore(codexBtn,$('radio-close'));
+ const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
+ const codexBtn=$('claw-codex-open');
  let codex=null;
  function showCodex(){
   if(!dialog.open||!window.ZZCraneCodex||!C.catalogReady()||!interruptIdle())return;
@@ -83,7 +83,6 @@
   codex.open();
  }
  codexBtn.onclick=showCodex;
- const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
  let escapeNoticeUntil=0;
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
  function hasStock(){const p=C.stockPolicy(data(),HEROES);return !!(p.heroes.length||p.zombies.length||p.returning.length)}
