@@ -47,7 +47,7 @@ window.__SLOWQA={
  report:()=>qaSlowSamples.slice()
 };
 `;
-const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.webmanifest':'application/manifest+json'};
+const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.webmanifest':'application/manifest+json'};
 let current=runs[0];
 const server=http.createServer((req,res)=>{try{
  const u=new URL(req.url,'http://local');if(u.pathname==='/native-performance.js'){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(native)}
@@ -76,7 +76,7 @@ async function main(){
     await pg.goto(url+'/?lang=en&renewal=1',{waitUntil:'domcontentloaded',timeout:90000});
     await pg.waitForFunction(()=>!document.documentElement.classList.contains('zz-launching'),{},{timeout:90000});
     await pg.locator('#boot-start').click({timeout:90000});
-    await pg.waitForFunction(()=>document.getElementById('boot-screen')?.hidden&&window.ZZScreenFX?.phase()==='idle',{},{timeout:90000});
+    try{await pg.waitForFunction(()=>document.getElementById('boot-screen')?.hidden&&window.ZZScreenFX?.phase()==='idle',{},{timeout:90000});}catch(error){console.error('BOOT QA',run.name,await pg.evaluate(()=>({hidden:document.getElementById('boot-screen')?.hidden,phase:window.ZZScreenFX?.phase(),status:document.getElementById('boot-load-status')?.textContent,failedImages:Array.from(document.images).filter(i=>i.complete&&!i.naturalWidth&&i.src).map(i=>i.src.split('/').pop()).slice(0,15)})));throw error}
     await pg.locator('#mini-horde').waitFor({state:'visible',timeout:60000});
     await pg.waitForFunction(()=>!document.querySelector('#mini-horde')?.disabled&&getComputedStyle(document.querySelector('#mini-horde')).pointerEvents!=='none',{},{timeout:60000});
     await pg.locator('#mini-horde').click({timeout:90000});
