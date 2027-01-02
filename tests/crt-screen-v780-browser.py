@@ -133,20 +133,29 @@ with sync_playwright() as pw:
         if not FAST:
             # Inspect the actual optical glass at a deterministic moment:
             # the base glass is static; only the prepainted tape plate moves.
-            tape=p.evaluate("""()=>{const e=document.querySelector('#zz-crt-screen');
-              const a=document.getAnimations().find(a=>a.animationName==='zz-crt-tape-v793');
-              if(!a)return null;a.pause();a.currentTime=0;
-              return {opacity:getComputedStyle(e,'::before').opacity,filter:getComputedStyle(e,'::before').filter};}""")
-            assert tape and float(tape['opacity'])==0 and tape['filter']=='none',tape
+            # Restart the *same* production keyframes with a negative
+            # delay. A CSS pseudo-element animation can be replaced by
+            # Chromium during screenshot/viewport compositing; do not
+            # retain or scrub a stale Animation object across captures.
+            def tape_frame(delay):
+                p.evaluate("""delay=>{let s=document.getElementById('crt-qa-tape');
+                  if(!s){s=document.createElement('style');s.id='crt-qa-tape';document.head.appendChild(s)}
+                  s.textContent='#zz-crt-screen::before{animation:none!important}';
+                  const e=document.querySelector('#zz-crt-screen');getComputedStyle(e,'::before').animationName;
+                  s.textContent='#zz-crt-screen::before{animation:zz-crt-tape-v793 19.7s linear -'+delay+'ms infinite paused!important}';
+                }""",delay)
+                settle(p)
+                return p.locator('#zz-crt-screen').evaluate("e=>{const s=getComputedStyle(e,'::before');return {opacity:+s.opacity,filter:s.filter,name:s.animationName}}")
+            tape=tape_frame(0)
+            assert tape['name']=='zz-crt-tape-v793' and tape['opacity']==0 and tape['filter']=='none',tape
             p.screenshot(path=str(OUT/'tape-quiet.png'))
-            tape=p.evaluate("""()=>{const a=document.getAnimations().find(a=>a.animationName==='zz-crt-tape-v793');
-              a.currentTime=19700*.132;return {opacity:+getComputedStyle(document.querySelector('#zz-crt-screen'),'::before').opacity};}""")
+            tape=tape_frame(19700*.132)
             assert tape['opacity']>.45,tape
             p.screenshot(path=str(OUT/'tape-chromatic-dropout.png'))
+            p.evaluate("()=>document.getElementById('crt-qa-tape').remove()")
             p.emulate_media(reduced_motion='reduce')
             assert p.locator('#zz-crt-screen').evaluate("e=>getComputedStyle(e,'::before').display")=='none'
             p.emulate_media(reduced_motion='no-preference')
-            p.evaluate("()=>document.getAnimations().filter(a=>a.animationName==='zz-crt-tape-v793').forEach(a=>a.play())")
             report['tape_chromatic_dropout']=tape
 
         p.locator('#boot-start').tap(timeout=90000)
