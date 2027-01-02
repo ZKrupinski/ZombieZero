@@ -29,11 +29,15 @@ window.ZZCrane=(()=>{
   ...Array.from({length:18},(_,i)=>({id:'z_E'+String(i+1).padStart(2,'0'),group:'elite',model:'E'+String(i+1).padStart(2,'0'),grade:1})),
   ...Array.from({length:12},(_,i)=>({id:'z_B'+String(i+1).padStart(2,'0'),group:'boss',model:'B'+String(i+1).padStart(2,'0'),grade:2}))
  ];
- const legacyGroup=id=>id==='z_green_zombie'?'mascot':/^z_(big_zombie|trash_can|water_jug|large_trash)$/.test(id)?'boss':/^z_(trash-bag|volume-bag|water-bottle)$/.test(id)?'elite':'object';
+ // Seven classic object forms are now elites in the live collection. Keep
+ // the original legacy-only physics fixture/fallback economy until the complete
+ // production catalogue is registered; no new charge or stock before assets load.
+ const promotedObjects=new Set(['z_red_barrel','z_black_barrel','z_red_brain_cube','z_cardboard_box','z_wooden_crate','z_black_brain_cube','z_yellow_brain_cube']);
+ const legacyGroup=id=>id==='z_green_zombie'?'mascot':/^z_(big_zombie|trash_can|water_jug|large_trash)$/.test(id)?'boss':'elite';
  const CATALOG_ZOMBIES=[...ZOMBIES.map(z=>({...z,group:legacyGroup(z.id),grade:legacyGroup(z.id)==='boss'?2:legacyGroup(z.id)==='elite'?1:0})),...CATALOG_ADDITIONS];
  const catalogById=new Map(CATALOG_ZOMBIES.map(z=>[z.id,z]));
  const isZombie=id=>catalogById.has(id),availableZombies=()=>CATALOG_ZOMBIES.filter(z=>geometry.has(z.id));
- const zombieNuts=id=>!isZombie(id)?0:[1,3,5][catalogById.get(id).grade];
+ const zombieNuts=id=>!isZombie(id)?0:promotedObjects.has(id)&&!catalogReady()?1:[1,3,5][catalogById.get(id).grade];
  let catalogPrepared=false;
  const catalogReady=()=>catalogPrepared||(catalogPrepared=geometry.has(mascotLookKey(0))&&CATALOG_ADDITIONS.every(z=>geometry.has(z.id)));
  const collectionMigrated=new WeakSet();
@@ -206,13 +210,15 @@ window.ZZCrane=(()=>{
   const rows=[
    ['heroes-original','hero',base,12,6],['heroes-city','hero',extra.slice(0,8),8,4],['heroes-festival','hero',extra.slice(8,16),8,4],['heroes-adventure','hero',extra.slice(16,24),8,4],
    ['mascot','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='mascot').map(z=>z.id),15,12],
-   ['object','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='object').map(z=>z.id),5,5],
-   ['elite','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='elite').map(z=>z.id),10,10],
+   ['elite','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='elite').map(z=>z.id),15,15],
    ['boss','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='boss').map(z=>z.id),15,15]
   ];
   return rows.filter(r=>r[2].length).map(([id,kind,ids,coins,nuts])=>{
-   const count=ids.filter(z=>collectionCount(d,z)>0).length,claimed=d.craneCatalogClaims?.[id]===true;
-   return {id,kind,ids,coins,nuts,count,total:ids.length,claimed,ready:count===ids.length&&!claimed};
+   const count=ids.filter(z=>collectionCount(d,z)>0).length,oldElite=d.craneCatalogClaims?.elite===true,oldObject=d.craneCatalogClaims?.object===true;
+   const claimed=id==='elite'?oldElite&&oldObject:d.craneCatalogClaims?.[id]===true;
+   // Merge the two old rewards without double-paying existing saves.
+   const paid=id==='elite'?(oldElite?10:0)+(oldObject?5:0):0;
+   return {id,kind,ids,coins:claimed?coins:coins-paid,nuts:claimed?nuts:nuts-paid,count,total:ids.length,claimed,ready:count===ids.length&&!claimed};
   });
  }
  function body(id,serial,x,y,a=0){return {id,serial,x,y,a,vx:0,vy:0,w:0}}
@@ -594,7 +600,7 @@ window.ZZCrane=(()=>{
   return ((h^(h>>>16))>>>0)/4294967296<chance;
  }
  // Lifetime capture totals are separate from combat XP and shared badges.
- const catchLimit=id=>[30,20,10,Infinity][stockTier(id)]??Infinity;
+ const catchLimit=id=>promotedObjects.has(id)?30:([30,20,10,Infinity][stockTier(id)]??Infinity);
  const catchCount=(d,id)=>Math.max(Math.max(0,Math.floor(Number(d?.craneCaughtCounts?.[id])||0)),catalogById.has(id)&&d?.craneCatalogVersion===1?safeClearCount(d.craneCatalogCounts?.[id]):0);
  const remainingStock=(d,id)=>Math.max(0,catchLimit(id)-catchCount(d,id));
  // A mastered doll can make a rare one-copy return without refilling its old slots.
@@ -760,7 +766,7 @@ window.ZZCrane=(()=>{
     const unseen=rot(candidates.filter(id=>missing.has(id)),(Math.max(1,round)-1)*n),seen=rot(candidates.filter(id=>!missing.has(id)),(Math.max(1,round)-1)*n);
     for(const id of [...unseen,...seen].slice(0,n)){if(ids.length>=limit)break;add(id);}
    };
-   choose('boss',2);choose('elite',6);choose('object',7);choose('mascot',12);
+   choose('boss',2);choose('elite',9);choose('mascot',19);
    while(ids.length<limit){
     const distinct=zombies.filter(id=>can(id)&&!qty.has(id));
     const id=stockPick(distinct.length?distinct:zombies.filter(can),ZOMBIE_STOCK_WEIGHTS,rng);
@@ -1144,6 +1150,7 @@ window.ZZCrane=(()=>{
    const group=collectionGroups(d,roster).find(g=>g.id===arg&&g.ready);
    if(!group)return undefined;
    d.craneCatalogClaims[group.id]=true;
+   if(group.id==='elite')d.craneCatalogClaims.object=true; // both historic portions are settled
    d.tickets=Math.min(1e9,safeClearCount(d.tickets)+group.coins);
    d.craneNuts=Math.min(1e9,d.craneNuts+group.nuts);
    return 0;

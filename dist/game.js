@@ -138,7 +138,7 @@ const hero=()=>HEROES[selectedHero];
 const endlessSkillRank=id=>typeof runMode!=='undefined'&&runMode==='endless'?(window.ZZEndlessGrowth?.baseRank?.(id)||0):0;
 const endlessRunBonus=id=>typeof runMode!=='undefined'&&runMode==='endless'?(window.ZZEndlessGrowth?.bonus(id)||0):0;
 // Every over-cap rank strengthens damage without expanding collision geometry, ball count, or timers.
-const endlessMasteryDamage=(kind,z)=>runMode==='endless'?(window.ZZEndlessGrowth?.masteryMultiplier?.(kind,!!(z.boss||Number.isInteger(z.eliteKind)||z.newEnemyId),killCombo>=5&&killTimer>0,has)||1):1;
+const endlessMasteryDamage=(kind,z)=>runMode==='endless'?(window.ZZEndlessGrowth?.masteryMultiplier?.(kind,!!(z.boss||Number.isInteger(z.eliteKind)||z.newEnemyId||z.form>0),killCombo>=5&&killTimer>0,has)||1):1;
 const maxHeroLives=()=>hero().lives+Math.max(0,garageCombat().lives||0)+endlessRunBonus('life');
 const growth=id=>window.ZZProgression?.level?.(id)||0;
 // V60 approved 192px idle atlas -> 108px game artwork, top-left = (car-54, PY-59).
@@ -1498,7 +1498,9 @@ function zombieHP(form,kind=0,stage=wave){
  // Opening two stages use low durability before the full progression starts.
  const base=(stage<=2?2:3)+(stage>=20?1:0)+(stage>=38?1:0);
  const tier=Math.floor(kind/2);
- const bonus=stage<=2&&(form===1||form===4)?0:([0,2,3,3,2,2,4,2][form??0]??0);
+ // Keep the first two comic introduction stages forgiving. In later waves
+ // seven classic object elites gain role-specific durability; preserve their art/AI.
+ const bonus=stage<=2&&(form===1||form===4)?0:([0,5,8,6,5,8,9,5][form??0]??0);
  return base+tier+bonus;
 }
 // Distinct original enemy silhouettes remain visible in every endless wave.
@@ -1541,7 +1543,7 @@ function setStageForms(regulars,stage){
  for(const z of regulars){
   const hp=zombieHP(z.form,z.kind,stage);
   z.hp=z.max=runMode==='endless'
-   ?Math.min(hp,3+Math.floor(Math.max(0,endlessWaveNumber()-1)/3))
+   ?Math.min(hp,3+Math.floor(Math.max(0,endlessWaveNumber()-1)/3)+(z.form>0?Math.min(5,Math.floor(Math.max(0,endlessWaveNumber()-1)/2)):0))
    :hp;
  }
 }
@@ -1770,7 +1772,7 @@ function enemySpeed(z){
  const pace=Number.isFinite(z.seed)?.80+.43*((seed*.61803398875)%1):1;
  const pulse=Number.isFinite(z.seed)?1+.14*Math.sin(clock*.8+seed*1.73):1;
  return marchBase()*enemyDisplacementScale()*(z.boss?(z.bossForm===3?.44:.62):[1.1,1.04,.97,.89,.82][z.kind])*
-   pace*pulse*enemySlowRate()*(z.boss||typeof citizenTempoRate==='undefined'?1:citizenTempoRate)*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1);
+   pace*pulse*(z.boss?1:([1,1.12,1.06,1.15,1.20,1.05,1.10,1.17][z.form]??1))*enemySlowRate()*(z.boss||typeof citizenTempoRate==='undefined'?1:citizenTempoRate)*(typeof peachMovementMultiplier==='function'?peachMovementMultiplier(z):1);
 }
 // Frequent short physical steps blend down/front/left/right animations even
 // while the full horde is intact. The sprites face the ACTUAL movement vector.
@@ -4229,18 +4231,19 @@ function applyKnockback(z,impact,n=1){
  // Contact transfers displacement to successive zombies. Attempt shorter
  // shoves when tightly packed ranks, bosses or road edges block the impulse.
  const distance=Math.min(50,36+Math.min(n,5)*3)*enemyDisplacementScale()*(impact.push||1);
+ const resistantDistance=distance*([1,.88,.76,.90,.96,.74,.82,.93][z.form]??1);
  const dirX=vx/mag,dirY=vy/mag;
  for(const factor of [1,.85,.7,.55,.4,.25,.12]){
   const plans=impact.duck?fortress.duckKnockPlan(z,dirX,dirY,foes,insideZombieRoad,impact.struck):new Map();
   if(impact.duck&&!plans.size)return false;
   // Reflect lateral impact at the painted side walls instead of embedding a
   // knocked zombie in a wall. Full chains remain collision-checked as before.
-  const proposedX=z.x+dirX*distance*factor;
+  const proposedX=z.x+dirX*resistantDistance*factor;
   const low=zombieMinX(),high=zombieMaxX(z);
   const reflectedX=proposedX<low?2*low-proposedX:
                    proposedX>high?2*high-proposedX:proposedX;
   const pushX=reflectedX-z.x;
-  const pushY=dirY*distance*factor;
+  const pushY=dirY*resistantDistance*factor;
   if(!impact.duck&&!planKnockPush(z,pushX,pushY,plans))continue;
   let valid=true;
   for(const [a,pa] of plans)

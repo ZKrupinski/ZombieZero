@@ -1,5 +1,8 @@
 /* One self-contained illustrated collector's cabinet, fitted to the game board. */
-#radio-dialog[open]>header>#claw-codex-open{box-sizing:border-box!important;border:0!important;min-width:0!important;min-height:0!important;width:calc(var(--crane-w)*.105)!important;height:calc(var(--crane-w)*.105)!important;padding:0!important;background:transparent!important;box-shadow:none!important;position:absolute!important;right:calc(var(--crane-w)*.095)!important;top:0!important;left:auto!important;z-index:2!important;cursor:pointer;filter:drop-shadow(0 2px 2px #0009)}
+#radio-dialog[open]>header>#claw-codex-open{box-sizing:border-box!important;border:0!important;min-width:0!important;min-height:0!important;width:calc(var(--crane-w)*.105)!important;height:calc(var(--crane-w)*.105)!important;padding:0!important;background:transparent!important;box-shadow:none!important;position:absolute!important;right:auto!important;top:0!important;left:0!important;z-index:2!important;cursor:pointer;filter:drop-shadow(0 2px 2px #0009)}
+#radio-dialog[open]#radio-dialog>header{left:calc(var(--board-offset-x,(100% - var(--crane-w))/2) + 5px)!important;right:calc(var(--board-offset-x,(100% - var(--crane-w))/2) + 5px)!important;width:auto!important;height:calc(var(--crane-w)*.105)!important;pointer-events:none!important;}
+#radio-dialog[open]#radio-dialog>header>#radio-close{position:absolute!important;top:0!important;right:0!important;left:auto!important;pointer-events:auto!important}
+#radio-dialog[open]#radio-dialog>header>#claw-codex-open{pointer-events:auto!important}
 #claw-codex-open img{width:100%;height:100%;object-fit:contain}#claw-codex-open:disabled{opacity:.45}#claw-codex-open:active{transform:scale(.93)}
 #claw-codex-dialog[open]{--gold:#e4b96a;--ink:#23394f;position:fixed!important;inset:0!important;margin:auto!important;box-sizing:border-box!important;display:block!important;width:min(96vw,calc(94dvh * 450 / 710),450px)!important;height:min(94dvh,calc(96vw * 710 / 450),710px)!important;max-width:96vw!important;max-height:94dvh!important;padding:clamp(8px,2.4vw,11px)!important;border:3px solid #c19a59!important;border-radius:13px!important;background:radial-gradient(ellipse at 50% 10%,#405779,#152439 65%,#101c2b)!important;box-shadow:0 0 0 2px #17212b,0 0 0 5px #806337,inset 0 0 0 2px #f2d18e,inset 0 0 18px #000,0 12px 45px #000b!important;color:#f7e9c7!important;overflow:hidden!important;font-family:system-ui,sans-serif!important;touch-action:manipulation;font-size:clamp(10px,2.7vw,14px);text-shadow:none;z-index:10001}
 #claw-codex-dialog::backdrop{background:#080e1bcc}
@@ -22,7 +25,7 @@
 .codex-tab canvas{width:100%;height:100%}.codex-tab strong{font-size:clamp(10px,3.1vw,16px);white-space:nowrap}.codex-tab b{font-size:clamp(10px,2.8vw,15px);color:#fff3be;font-variant-numeric:tabular-nums}
 #claw-codex-dialog .codex-tab[data-active=true]{background:linear-gradient(#365d83,#224967);border-color:#a6d7fe;box-shadow:inset 0 0 0 1px #7abffa,0 2px #101e2e}
 #claw-codex-dialog .codex-tab[data-active=true]:last-child{background:linear-gradient(#477c62,#254c41);border-color:#a5e9bd;box-shadow:inset 0 0 0 1px #79bf9c,0 2px #101e2e}
-.codex-filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4%}
+.codex-filters{grid-template-columns:repeat(var(--sets,4),minmax(0,1fr));gap:1.4%}
 #claw-codex-dialog .codex-filter{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1%;background:linear-gradient(#394a61,#1d2b40);border:1px solid #586b82;border-radius:5px;box-shadow:inset 0 1px #ffffff18;text-align:center;color:#c7d4e3}
 .codex-filter span{font-size:clamp(9px,2.6vw,13px);line-height:1.08;font-weight:800;white-space:nowrap}.codex-filter b{font-size:clamp(10px,2.8vw,15px);line-height:1.15;font-variant-numeric:tabular-nums;color:#f2d99f}
 #claw-codex-dialog .codex-filter[data-active=true]{color:#fff5d8;background:linear-gradient(#8c6638,#4b3928);border-color:#efc977;box-shadow:inset 0 1px #ffe4a8}#claw-codex-dialog .codex-filter[data-ready=true]{border-color:#fff376}
@@ -45,3 +48,43 @@
 #claw-codex-dialog .codex-claim:disabled{background:linear-gradient(#4b535e,#303944);border-color:#647282;box-shadow:none;color:#acb6c5;cursor:default}
 #claw-codex-dialog .codex-claim[data-claimed=true]{color:#a5e7ae}
 .codex-error{position:absolute;bottom:0;right:3%;color:#ffaaa0}
+
+/* v799: the codex is a mini claw cabinet, not a gold-trimmed book.
+   Static specular chrome, hot-pink lacquer, dark glass and cyan shelf lighting. */
+#claw-codex-dialog[open]{--ink:#16152e;--neon:#ff70e3;border:3px solid #ffc4ec!important;border-radius:15px!important;background:radial-gradient(ellipse at 12% 8%,#ff6cc52e 0%,transparent 40%),radial-gradient(ellipse at 96% 65%,#38b8ec25,transparent 50%),linear-gradient(150deg,#302747,#1b1c38 48%,#15152d)!important;box-shadow:0 0 0 2px #8a125d,0 0 0 5px #dd339a,inset 0 0 0 2px #fc4da9,inset 0 0 17px #d231ab55,0 12px 45px #000d!important;color:#f8f3ff!important}
+#claw-codex-dialog::backdrop{background:#150b24cf}
+#claw-codex-dialog .codex-frame{border-radius:7px}
+#claw-codex-dialog .codex-head{border:1px solid #ffb5de!important;border-radius:8px 8px 5px 5px;box-shadow:inset 0 1px 1px #fff6,0 2px 0 #701044,0 3px 8px #ff36ac66;background:linear-gradient(105deg,#4b126b,#ad1d88 23%,#50205c 52%,#9e1f7c 80%,#361b64)!important;overflow:hidden}
+#claw-codex-dialog .codex-head::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,#fff4 0%,#fff0 36%,#0003 100%);pointer-events:none}
+#claw-codex-dialog .codex-head h2{position:relative;color:#fff!important;font-style:italic;letter-spacing:.045em!important;filter:drop-shadow(0 2px 0 #2e104a) drop-shadow(0 0 5px #ff81e7)}
+#claw-codex-dialog .codex-head .codex-book{position:relative;height:84%;filter:drop-shadow(0 2px 1px #280d4066)}
+#claw-codex-dialog .codex-x{right:1.5%;height:78%}
+#claw-codex-dialog .codex-tab{background:linear-gradient(175deg,#3f405c,#24233e 42%,#17162f);border-color:#735e9b;box-shadow:inset 0 1px #c3c2f35c,0 2px #110b27}
+#claw-codex-dialog .codex-tab b{color:#ebf8ff}
+#claw-codex-dialog .codex-tab[data-active=true]{background:linear-gradient(#5e2b70,#361748 60%,#57245c);border-color:#ff9ddf;box-shadow:inset 0 0 0 1px #ff8cde88,0 0 8px #ec54c449,0 2px #100b25}
+#claw-codex-dialog .codex-tab[data-active=true]:last-child{background:linear-gradient(#225e76,#17374f 60%,#234b6b);border-color:#73f6f7;box-shadow:inset 0 0 0 1px #65ecfa77,0 0 8px #45cff84d,0 2px #101324}
+#claw-codex-dialog .codex-filter{background:linear-gradient(#41405d,#251e42);border-color:#6d608c;box-shadow:inset 0 1px #cfbbfd38,0 1px #101027;color:#dcd9ed}
+#claw-codex-dialog .codex-filter b{color:#c5e9ff}
+#claw-codex-dialog .codex-filter[data-active=true]{background:linear-gradient(#a83d95,#692a76 48%,#461c5d);border-color:#ffa9e4;color:#fff;box-shadow:inset 0 1px #ffcce8,0 0 7px #ff76cc44}
+#claw-codex-dialog .codex-filter[data-active=true] b{color:#fff0fa}
+#claw-codex-dialog .codex-filter[data-ready=true]{border-color:#fef38d}
+#claw-codex-dialog .codex-content{background:linear-gradient(132deg,#52d8ff12,transparent 42%,#f83ccf14 80%),linear-gradient(#171a31,#2b2547);border-color:#aca0d4;border-radius:9px;box-shadow:inset 0 0 0 1px #6fcaff35,inset 0 0 13px #000a,0 0 5px #e65acf44}
+#claw-codex-dialog .codex-card{background:radial-gradient(ellipse at 50% 32%,#57648966,#262a4760 70%,#1a1a37),linear-gradient(155deg,#49456a,#232039);border-color:#716d9a;box-shadow:inset 0 1px #d8f4ff20,inset 0 -2px #13152a,0 1px 2px #0007}
+#claw-codex-dialog .codex-card[data-owned=true]{background:radial-gradient(ellipse at 50% 38%,#5b93a288,#294b6099 58%,#21334c),linear-gradient(#43667e,#24354e);border-color:#a3faff;box-shadow:inset 0 0 0 1px #66dce75c,0 0 4px #57dcfc6b}
+#claw-codex-dialog .codex-card[data-owned=true] .codex-mark{color:#9afff6}
+#claw-codex-dialog .codex-number{color:#dbe4f6;background:#17142bd0}
+#claw-codex-dialog .codex-mark{color:#a6b1d4}
+#claw-codex-dialog .codex-detail h3{color:#fdf3ff}
+#claw-codex-dialog .codex-detail strong{color:#9ff7ff}
+#claw-codex-dialog .codex-back{background:linear-gradient(#52698c,#313049);border-color:#b3d7fa;color:#f4f5ff}
+#claw-codex-dialog .codex-footer{background:linear-gradient(150deg,#ff98d02b,transparent 30%),linear-gradient(#50294f,#301b43);border-color:#ff97d6;box-shadow:inset 0 1px #ffdcf18c,0 -2px #8e215a,0 0 7px #fa44bd2d}
+#claw-codex-dialog .codex-meter{background:#190f29;border-color:#8c508f;height:6px}
+#claw-codex-dialog .codex-meter i{background:linear-gradient(#f3ffff,#4fe5f6 55%,#2f8fc4)}
+#claw-codex-dialog .codex-currency b{color:#fdf5dc}
+#claw-codex-dialog .codex-claim{background:linear-gradient(#fff3ab,#ffd060 46%,#e48731 52%,#c65027);border-color:#fff0ae;color:#422445;box-shadow:0 2px #4e1841,inset 0 1px #fff9de,0 0 7px #fff29c55}
+#claw-codex-dialog .codex-claim:disabled{background:linear-gradient(#434460,#292840);border-color:#696685;color:#b7bbd0;box-shadow:none}
+#claw-codex-dialog .codex-claim[data-claimed=true]{color:#9df1ef;font-weight:900}
+#claw-codex-dialog .codex-empty{grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:center;color:#c0badf;font-weight:800;letter-spacing:.03em}
+#claw-codex-dialog .codex-content[data-scroll=true]{overflow-y:auto;overflow-x:hidden;touch-action:pan-y!important;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#f760c9 #241b35}
+#claw-codex-dialog .codex-grid[data-scroll=true]{height:auto;min-height:100%;grid-template-rows:none;grid-auto-rows:clamp(50px,17vw,88px);align-content:start;touch-action:pan-y!important}
+#claw-codex-dialog .codex-grid[data-scroll=true] button{touch-action:pan-y!important}
