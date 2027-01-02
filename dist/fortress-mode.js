@@ -666,7 +666,7 @@ function resolve(z,oldX,oldY,dt,onBreak,now=Infinity){
  if((z.fortressFrozenUntil||0)>now||(z.trashStopUntil||0)>now||(z.hitShakeUntil||0)>now||(z.knockTime||0)>0)return true;
  if(z.fortressTarget!==hit.id){z.fortressTarget=hit.id;z.fortressBite=0}
  // V489: sustained defenses; elite 3x and boss 4.5x normal bite DPS.
- const elite=Number.isInteger(z.eliteKind);
+ const elite=Number.isInteger(z.eliteKind)||(!z.boss&&Number.isInteger(z.form)&&z.form>0);
  z.fortressBite=(z.fortressBite||0)+dt*(z.boss||elite?1.5:1);
  const bitePeriod=hit.kind==='bollard'?.48:.78;
  if(z.fortressBite>=bitePeriod){

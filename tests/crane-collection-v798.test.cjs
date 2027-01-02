@@ -11,7 +11,7 @@ for(let i=0;i<36;i++)C.registerMask(C.mascotLookKey(i),alpha);
 assert(C.catalogReady());assert.equal(C.CATALOG_ZOMBIES.length,80);assert.equal(new Set(C.CATALOG_ZOMBIES.map(z=>z.id)).size,80);
 const d=G.blank();C.migrate(d,roster);
 let groups=C.collectionGroups(d,roster);
-assert.deepEqual(Array.from(groups,g=>g.total),[11,8,8,8,36,7,21,16]);assert.equal(groups[0].count,1);
+assert.deepEqual(Array.from(groups,g=>g.total),[11,8,8,8,36,28,16]);assert.equal(groups[0].count,1);
 const fresh=C.stockPolicy(d,roster);assert.equal(fresh.zombies.length,80);assert.equal(fresh.grade,0);
 const rngFor=i=>{let s=i+1;return()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)};
 const reach=new Set();for(let round=1;round<=40;round++){
@@ -25,7 +25,16 @@ const actual=G.blank();actual.tickets=10;actual.crane={version:9,round:2,kicks:3
 C.migrate(actual,roster);assert.equal(C.modify(actual,'crane-settle',{kind:'settle',x:240},roster),0);
 assert.equal(C.collectionCount(actual,'z_E01'),1);assert.equal(C.collectionCount(actual,'z_E02'),0);assert.equal(actual.craneNuts,3);assert.equal(actual.tickets,10);
 assert.equal(C.modify(actual,'crane-collection-claim','elite',roster),undefined);
-const object=C.collectionGroups(actual,roster).find(g=>g.id==='object');for(const id of object.ids)actual.craneCatalogCounts[id]=1;
-assert.equal(C.modify(actual,'crane-collection-claim','object',roster),0);assert.equal(actual.tickets,15);assert.equal(actual.craneNuts,8);assert.equal(C.modify(actual,'crane-collection-claim','object',roster),undefined);
-const reload=JSON.parse(JSON.stringify(actual));C.migrate(reload,roster);assert.equal(C.collectionCount(reload,'z_E01'),1);assert(C.collectionGroups(reload,roster).find(g=>g.id==='object').claimed);assert.equal(C.modify(reload,'crane-collection-claim','object',roster),undefined);
+const objects=['z_red_barrel','z_black_barrel','z_red_brain_cube','z_cardboard_box','z_wooden_crate','z_black_brain_cube','z_yellow_brain_cube'];
+for(const id of objects){assert.equal(C.CATALOG_ZOMBIES.find(z=>z.id===id).group,'elite');assert.equal(C.stockTier(id),1);assert.equal(C.zombieNuts(id),3);assert.equal(C.catchLimit(id),30);}
+const elite=C.collectionGroups(actual,roster).find(g=>g.id==='elite');assert.equal(elite.total,28);for(const id of elite.ids)actual.craneCatalogCounts[id]=1;
+const full=JSON.parse(JSON.stringify(actual));
+for(const [oldElite,oldObject,reward] of [[false,false,15],[true,false,5],[false,true,10],[true,true,0]]){
+ const copy=JSON.parse(JSON.stringify(full));copy.craneCatalogClaims={elite:oldElite,object:oldObject};C.migrate(copy,roster);
+ const e=C.collectionGroups(copy,roster).find(g=>g.id==='elite');assert.equal(e.ready,reward>0);
+ const before=[copy.tickets,copy.craneNuts];assert.equal(C.modify(copy,'crane-collection-claim','elite',roster),reward?0:undefined);
+ assert.equal(copy.tickets,before[0]+reward);assert.equal(copy.craneNuts,before[1]+reward);
+ assert.equal(C.modify(copy,'crane-collection-claim','elite',roster),undefined);assert.equal(C.modify(copy,'crane-collection-claim','object',roster),undefined);
+ const reload=JSON.parse(JSON.stringify(copy));C.migrate(reload,roster);assert.equal(C.collectionCount(reload,'z_E01'),1);assert(C.collectionGroups(reload,roster).find(g=>g.id==='elite').claimed);assert.equal(C.modify(reload,'crane-collection-claim','elite',roster),undefined);
+}
 console.log('PASS 35 heroes, 80 distinct zombies in actual stock policy, all reached, real chute award, historic migration, one-time reward reload');

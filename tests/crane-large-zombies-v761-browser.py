@@ -103,7 +103,9 @@ try:
     page.locator('#radio-open').click(timeout=90000)
     page.locator('#radio-dialog[open]').wait_for(timeout=120000)
     assert page.evaluate("ZZProgression.garage().crane.round")==reset['round']
-    # Exercise production codex overlay, all 8 sections and a real once-only reward.
+    # Verify upper-left book and production overlay, all 7 sections, exact visibility/reward.
+    book=page.locator('#claw-codex-open').bounding_box();close=page.locator('#radio-close').bounding_box()
+    assert book['x']+book['width']<close['x'] and book['x']<page.evaluate('innerWidth')*.28,(book,close)
     page.locator('#claw-codex-open').click(timeout=30000)
     codex=page.locator('#claw-codex-dialog[open]');codex.wait_for()
     assert codex.locator('.codex-card').count()==11
@@ -126,13 +128,20 @@ try:
         assert codex.locator('.codex-card canvas[data-locked=true]').first.evaluate("c=>{let p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]>=250){if(p[i]!==117||p[i+1]!==131||p[i+2]!==152)return false;n++}return n>50}")
     page.screenshot(path=str(out/'v798-hero-silhouettes.png'))
     codex.locator('.codex-tab').nth(1).click()
-    for i,n in enumerate([36,7,21,16]):
+    collected_mascots=page.evaluate("()=>ZZCrane.collectionGroups(ZZProgression.garage(),HEROES).find(g=>g.id==='mascot').count")
+    for i,n in enumerate([collected_mascots,28,16]):
         codex.locator('.codex-filter').nth(i).click()
         assert codex.locator('.codex-card').count()==n
-        assert codex.locator('.codex-card canvas[data-locked=true]').count()==0
+        if i==0:
+            assert codex.locator('.codex-card[data-owned=true]').count()==n
+            assert codex.locator('.codex-card canvas[data-locked=true]').count()==0
+        else:
+            assert codex.locator('.codex-card canvas[data-locked=true]').count()==codex.locator('.codex-card[data-owned=false]').count()
+            assert codex.locator('.codex-card canvas[data-locked=true]').count()>0
+            assert codex.locator('.codex-card canvas[data-locked=true]').first.evaluate("c=>{let p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]>=250){if(p[i]!==117||p[i+1]!==131||p[i+2]!==152)return false;n++}return n>50}")
         assert codex.locator('.codex-card canvas').evaluate_all("cs=>cs.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>100))")
         assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2")
-        page.screenshot(path=str(out/f'v798-zombies-{i}.png'))
+        page.screenshot(path=str(out/f'v799-zombies-{i}.png'))
     codex.locator('.codex-card').first.click()
     assert codex.locator('.codex-detail canvas').count()==1
     codex.locator('.codex-back').click()
@@ -148,7 +157,12 @@ try:
     # Open a genuine small mobile context rather than changing the active cabinet's viewport.
     ctx.close()
     small=browser.new_context(viewport={'width':320,'height':568},screen={'width':320,'height':568},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers='block')
-    small.add_init_script(f"""if(location.pathname==='/'&&!sessionStorage.getItem('v761-seeded')){{localStorage.setItem('zz-growth-v1',JSON.stringify({json.dumps(save)}));sessionStorage.setItem('v761-seeded','1');}}""")
+    # Seed all 36 genuine acquired mascot IDs only in the separate test save,
+    # to prove the acquired-only list supports a long real collection.
+    full_save=json.loads(json.dumps(save))
+    full_save['garage']['craneCatalogVersion']=1
+    full_save['garage']['craneCatalogCounts']={'z_green_zombie':1,**{f'z_mascot_{i:02d}':1 for i in range(1,36)}}
+    small.add_init_script(f"""if(location.pathname==='/'&&!sessionStorage.getItem('v761-seeded')){{localStorage.setItem('zz-growth-v1',JSON.stringify({json.dumps(full_save)}));sessionStorage.setItem('v761-seeded','1');}}""")
     page=small.new_page()
     page.on('pageerror',lambda exc:errors.append(str(exc)))
     page.goto(url+'/?lang=en',wait_until='domcontentloaded',timeout=120000)
@@ -163,11 +177,28 @@ try:
     codex.locator('.codex-filter').first.click()
     assert codex.locator('.codex-card').count()==36
     assert page.evaluate("innerWidth<=320&&innerHeight<=568"),page.evaluate("[innerWidth,innerHeight]")
-    assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2&&Array.from(d.querySelectorAll('.codex-card')).every(c=>{let r=c.getBoundingClientRect(),p=d.getBoundingClientRect();return r.top>=p.top&&r.bottom<=p.bottom&&r.left>=p.left&&r.right<=p.right})")
-    page.screenshot(path=str(out/'v798-small-mobile.png'))
+    assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2")
+    pane=codex.locator('.codex-content')
+    assert pane.evaluate('p=>p.scrollHeight>p.clientHeight+100')
+    header_before=codex.locator('.codex-head').bounding_box()
+    footer_before=codex.locator('.codex-footer').bounding_box()
+    r=pane.bounding_box();cdp=small.new_cdp_session(page)
+    x=r['x']+r['width']*.5;y=r['y']+r['height']*.80
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+    for i in range(1,9):
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y-i*r['height']*.07}]})
+        page.wait_for_timeout(20)
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    page.wait_for_function("document.querySelector('.codex-content').scrollTop>20",timeout=5000)
+    assert codex.locator('.codex-head').bounding_box()==header_before
+    assert codex.locator('.codex-footer').bounding_box()==footer_before
+    page.screenshot(path=str(out/'v799-small-mobile-scroll.png'))
+    codex.locator('.codex-card').last.scroll_into_view_if_needed()
+    scroll_before=pane.evaluate('p=>p.scrollTop')
     codex.locator('.codex-card').last.click()
     assert codex.locator('.codex-detail canvas').count()==1
     codex.locator('.codex-back').click()
+    assert abs(codex.locator('.codex-content').evaluate('p=>p.scrollTop')-scroll_before)<2
     codex.locator('.codex-x').click()
     assert not codex.is_visible()
     assert not errors,errors
