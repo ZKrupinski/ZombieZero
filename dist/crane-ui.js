@@ -77,7 +77,7 @@
  dialog.querySelector('header').insertBefore(codexBtn,$('radio-close'));
  let codex=null;
  function showCodex(){
-  if(!dialog.open||!C.catalogReady()||!interruptIdle())return;
+  if(!dialog.open||!window.ZZCraneCodex||!C.catalogReady()||!interruptIdle())return;
   releaseJoystick(false);
   codex??=window.ZZCraneCodex.create({C,P,heroes:HEROES,drawPortrait:drawCodexPortrait,onClose:()=>{if(dialog.open&&g){hud();draw();joy.focus({preventScroll:true});}}});
   codex.open();
@@ -119,7 +119,7 @@
   wallet.closest('.crane-pocket').dataset.digits=String(pockets.length);
   collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
   const valid=ready(),empty=!valid||C.empty(board()),stock=hasStock(),kind=anim?.command.kind;
-  codexBtn.disabled=!C.catalogReady()||kind==='grab'||kind==='reset';
+  codexBtn.disabled=!window.ZZCraneCodex||!C.catalogReady()||kind==='grab'||kind==='reset';
   codexBtn.setAttribute('aria-label',window.ZZCraneCodex?.label('collection')||'Collection');
   const pose=controlsPose(credits,coins,kind,d.craneReserved,empty);
   coinSlot.disabled=!valid||!pose.insert||(!stock&&empty);
@@ -165,7 +165,7 @@
  ].map(([outfit,face,hair,skin])=>({outfit,face,hair,skin}));
  let mascotPreparation=null;
  function prepareMascots(){
-  if(!window.ZZRenewalBridge?.enabled||!window.ZZRenewalCatalog)return Promise.resolve();
+  if(!window.ZZRenewalCatalog)return Promise.resolve();
   if(mascotPreparation)return mascotPreparation;
   mascotPreparation=(async()=>{
    const base=new URL('assets/ip/renewal-v2/walk/',location.href),src=name=>new URL(name+'?v=730-v754-illustrative',base).href;
@@ -329,7 +329,7 @@
  }
  function warmCrane(){
   if(dialog.open||loading||!['menu','over'].includes(mode))return;
-  prepareAll().catch(e=>console.warn('Crane prewarm:',e));
+  Promise.all([prepareArt(),prepareChrome(),prepareMascots()]).catch(e=>console.warn('Crane prewarm:',e));
  }
  async function show(){
   if(!['menu','over'].includes(mode)||loading||dialog.open)return;

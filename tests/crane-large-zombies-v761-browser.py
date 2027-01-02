@@ -128,6 +128,11 @@ try:
         assert codex.locator('.codex-card canvas').evaluate_all("cs=>cs.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>100))")
         assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2")
         page.screenshot(path=str(out/f'v798-zombies-{i}.png'))
+    page.set_viewport_size({'width':320,'height':568})
+    codex.locator('.codex-filter').first.click()
+    assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2&&Array.from(d.querySelectorAll('.codex-card')).every(c=>{let r=c.getBoundingClientRect(),p=d.getBoundingClientRect();return r.top>=p.top&&r.bottom<=p.bottom&&r.left>=p.left&&r.right<=p.right})")
+    page.screenshot(path=str(out/'v798-small-mobile.png'))
+    page.set_viewport_size({'width':450,'height':710})
     codex.locator('.codex-card').first.click()
     assert codex.locator('.codex-detail canvas').count()==1
     codex.locator('.codex-back').click()
