@@ -66,7 +66,7 @@ with sync_playwright() as pw:
    stage(p,1000)
    seen=[];spec=[]
    while len(seen)<12:
-    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.beatPulse>.60&&!seen.includes(f.pattern)}",arg=seen,timeout=55000)
+    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.kickAge>.10&&f.kickAge<.19&&!seen.includes(f.pattern)}",arg=seen,timeout=55000)
     f=p.evaluate("ZZComboRhythm.snapshot()")
     if f['pattern'] in seen:continue
     seen.append(f['pattern']);spec.append(f)

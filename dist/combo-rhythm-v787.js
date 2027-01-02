@@ -24,6 +24,7 @@
  // variations move its center, diameter and secondary accents, not a
  // continuous screen-wide air current.
  const origins=[[.50,.49,1.00],[.50,.52,.89],[.43,.26,.87],[.57,.72,.93],[.23,.51,.88],[.77,.46,.88],[.32,.30,.95],[.68,.70,.94],[.25,.32,.80],[.10,.50,.88],[.50,.45,1.09],[.65,.30,.78]];
+ const waveColors=['#32ffb1','#37aaff','#ffbd35','#ff3fa4','#9860ff','#ff742c','#19eaff','#a6ff33','#ff6555','#5775ff','#ef83ff','#e6ff8b'];
  const eqPalette=['#ff315f','#ff782e','#ffe13d','#bbff38','#35fa77','#19eecb','#20cfff','#4380ff','#8254ff','#c943ff','#ff4fc8','#ff8a63'];
  const bandEdges=[40,110,200,330,530,850,1350,2200,3500,5600,9000,14000,20000];
  const bandLo=new Uint16Array(12),bandHi=new Uint16Array(12),eqTargets=new Float32Array(12),eqValues=new Float32Array(12);
@@ -83,7 +84,7 @@
     const x=768+i*64,[r,g,b]=rgb(eqPalette[i]),rgba=q=>'rgba('+r+','+g+','+b+','+q+')';
     a.save();a.translate(x,0);a.beginPath();a.rect(0,0,64,64);a.clip();
     const gr=a.createLinearGradient(0,0,64,0);
-    [[0,.92],[.08,1],[.15,.90],[.28,.67],[.43,.35],[.67,.12],[1,0]].forEach(([p,q])=>gr.addColorStop(p,rgba(q)));
+    [[0,.96],[.09,1],[.22,.93],[.38,.77],[.55,.46],[.78,.15],[1,0]].forEach(([p,q])=>gr.addColorStop(p,rgba(q)));
     a.fillStyle=gr;a.fillRect(0,0,64,64);
     const core=a.createLinearGradient(0,0,13,0);
     [[0,.12],[.26,.68],[.55,.34],[1,0]].forEach(([p,q])=>core.addColorStop(p,'rgba(255,255,246,'+q+')'));
@@ -96,7 +97,7 @@
    // represents dozens of volumetric motes and light streaks in ONE
    // bitmap draw. The higher tiers stay rich even on the lowest FX budget.
    for(let i=0;i<colors.length;i++){
-    const [r,g,b]=rgb(colors[i]),rgba=q=>'rgba('+r+','+g+','+b+','+q+')';
+    const [r,g,b]=rgb(waveColors[i]),rgba=q=>'rgba('+r+','+g+','+b+','+q+')';
     const ox=i*fieldCell;
     const rand=k=>((k*733+97)%997)/997;
     const glow=(x,y,s,alpha)=>{
@@ -117,8 +118,8 @@
     a.fillStyle=gr;a.fillRect(0,0,128,128);
     for(let j=0;j<3;j++){
      const rad=42+j*8;
-     a.strokeStyle=rgba(.07+j*.035);a.lineWidth=6-j; a.beginPath();a.arc(64,64,rad,0,TAU);a.stroke();
-     a.strokeStyle=rgba(.23+j*.07);a.lineWidth=1.2; a.beginPath();a.arc(64,64,rad,.14+j*.34,TAU-.25+j*.34);a.stroke();
+     a.strokeStyle=rgba(.12+j*.048);a.lineWidth=8-j; a.beginPath();a.arc(64,64,rad,0,TAU);a.stroke();
+     a.strokeStyle=rgba(.45+j*.105);a.lineWidth=1.8; a.beginPath();a.arc(64,64,rad,.14+j*.34,TAU-.25+j*.34);a.stroke();
     }
     for(let j=0;j<13;j++){
      const theta=rand(j+7)*TAU,rad=27+rand(j+71)*30,span=.14+rand(j+151)*.54;
@@ -346,15 +347,15 @@
  }
  function equalizer(g,W,H){
   const step=perf===2||perf===1||dense?2:1,n=12;
-  const reach=peakLayer>=6?76:peakLayer>=4?59:peakLayer>=3?45:27;
+  const reach=peakLayer>=6?94:peakLayer>=4?68:peakLayer>=3?51:28;
   for(let i=0;i<n;i+=step){
    let lv=0,rv=0;
    for(let j=0;j<step;j++){lv=Math.max(lv,eqValues[i+j]);rv=Math.max(rv,eqValues[n-1-i-j]);}
    const y=i*H/n,h=step*H/n;
    // The kick expands the rail, bass adds body, actual FFT sets the
    // silhouette. Each band's luminosity also follows its own signal.
-   const width=v=>8+reach*(.19+.66*Math.pow(v,.65)+.23*kickPulse+.11*bassPulse);
-   const alpha=v=>energy*(.44+.36*v+.26*kickPulse+.10*snarePulse);
+   const width=v=>Math.min(W*.20,8+reach*(.23+.66*Math.pow(v,.65)+.25*kickPulse+.13*bassPulse));
+   const alpha=v=>energy*(.49+.37*v+.27*kickPulse+.10*snarePulse);
    const shift=Math.floor(lastTier/3)%12;
    meter(g,(i+shift)%12,0,y,width(lv),h,alpha(lv));
    meter(g,(n-1-i+shift)%12,W,y,width(rv),h,alpha(rv),true);
@@ -367,19 +368,19 @@
   // Every actual kick has an expanding circular shock front (including
   // syncopation), rapid initial growth then a slower decay. It never
   // sweeps a long curtain across the field.
-  const life=clamp(age/.35),travel=1-Math.pow(1-life,1.6);
-  const radius=(92+W*.89*travel)*scale;
+  const life=clamp(age/.43),travel=1-Math.pow(1-life,1.6);
+  const radius=(118+W*.95*travel)*scale;
   const off=Math.sin(kickIndex*.53)*W*.065;
   const x=W*ox+off,y=H*oy+Math.cos(kickIndex*.39)*H*.035;
-  const fade=Math.pow(1-life,.85),hit=a*fade*(.58+.35*bassStrength);
+  const fade=Math.pow(1-life,.70),hit=a*fade*(.87+.40*bassStrength);
   field(g,palette,0,x,y,radius,radius*.91,hit,(kickIndex%32)*.08);
   // An echo expanding from the same beat, bright arcs but not white
   // screen fill. Wide color changes come from the actual combo palette.
   if(peakLayer>=3){
-   const echo=clamp((age-.045)/.32);
+   const echo=clamp((age-.045)/.36);
    if(age>=.045&&echo<1){
     const z=(64+W*.79*(1-Math.pow(1-echo,1.5)))*scale;
-    field(g,accent,0,x,y,z,z*.94,a*.66*Math.pow(1-echo,1.1),-(kickIndex%16)*.13);
+    field(g,accent,0,x,y,z,z*.94,a*.85*Math.pow(1-echo,.9),-(kickIndex%16)*.13);
    }
   }
   // Bass is a tighter second pulse with its own eighth-note clock;
