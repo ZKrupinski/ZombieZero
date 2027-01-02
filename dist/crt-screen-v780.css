@@ -1,14 +1,15 @@
 /* v780: a quiet CRT phosphor-glass finish, not a second renderer.
    One static composited sheet: pastel toe/shoulder color mix, narrow
    horizontal scanlines, stationary fine grain, and soft edge falloff.
-   No backdrop-filter, shader, animation, distortion or frame-loop work. */
+   No backdrop-filter, shader, scene distortion or frame-loop work.
+   v793: a tiny prepainted analog tape layer uses only opacity/transform. */
 :root {
- --zz-crt-vignette: radial-gradient(ellipse farthest-corner at 50% 49%,transparent 42%,rgba(20,19,35,.026) 58%,rgba(14,16,31,.085) 76%,rgba(11,12,24,.205) 100%);
- --zz-crt-lines: repeating-linear-gradient(to bottom,rgba(16,19,31,.073) 0px,rgba(16,19,31,.073) 1px,transparent 1px,transparent 3px);
+ --zz-crt-vignette: radial-gradient(ellipse farthest-corner at 50% 49%,transparent 32%,rgba(24,20,23,.055) 52%,rgba(16,14,23,.138) 73%,rgba(12,10,19,.295) 100%);
+ --zz-crt-lines: repeating-linear-gradient(to bottom,rgba(16,19,31,.102) 0px,rgba(16,19,31,.102) 1px,transparent 1px,transparent 3px);
  --zz-crt-grain: url("data:image/png;base64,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");
- /* The small neutral warm-lilac mix lifts blacks and softens highlights
+ /* The small subtle warm sepia mix lifts blacks and softens highlights
     equally, without a white wash or loss of any sprite detail. */
- --zz-crt-color: linear-gradient(rgba(169,158,174,.080),rgba(169,158,174,.080));
+ --zz-crt-color: linear-gradient(rgba(184,167,139,.083),rgba(184,167,139,.083));
 }
 #zz-crt-screen,dialog::after {
  pointer-events:none!important;
@@ -67,4 +68,28 @@ html.zz-crt-off #radio-dialog[open]#radio-dialog::after {
  #zz-crt-screen,dialog::after,html:not(.zz-crt-off) #radio-dialog[open]#radio-dialog::after {
   content:none!important;display:none!important;view-transition-name:none!important;
  }
+}
+
+/* Old tape / phosphor convergence: occasional short RGB-offset dropout
+   lines and film dust, never a full-board filter or displacement. The
+   layer is transparent for most of each 19s cycle; no per-frame JS. */
+#zz-crt-screen::before {
+ content:"";position:absolute;inset:-3px;pointer-events:none;
+ background-image:url("data:image/png;base64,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");
+ background-size:192px 100%;background-repeat:repeat-x;
+ opacity:0;transform:translate3d(0,0,0);
+ animation:zz-crt-tape-v793 19.7s linear infinite;
+}
+@keyframes zz-crt-tape-v793 {
+ 0%,13%,14.4%,48%,49.2%,81%,82.4%,100% {opacity:0;transform:translate3d(0,0,0)}
+ 13.2% {opacity:.55;transform:translate3d(-2px,1px,0)}
+ 13.6% {opacity:.22;transform:translate3d(2px,0,0)}
+ 14.0% {opacity:.30;transform:translate3d(-1px,0,0)}
+ 48.2% {opacity:.38;transform:translate3d(2px,-1px,0)}
+ 48.6% {opacity:.18;transform:translate3d(-2px,0,0)}
+ 81.2% {opacity:.48;transform:translate3d(-2px,0,0)}
+ 81.7% {opacity:.26;transform:translate3d(2px,1px,0)}
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active) {
+ #zz-crt-screen::before {display:none!important;animation:none!important}
 }

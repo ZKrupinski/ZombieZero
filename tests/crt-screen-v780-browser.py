@@ -130,6 +130,34 @@ with sync_playwright() as pw:
         if p.locator('#zz-launch-cover').is_visible():surface(p)
         p.wait_for_function("!document.documentElement.classList.contains('zz-launching')",timeout=120000);idle(p)
         if not FAST:pair(p,'title',surface(p))
+        if not FAST:
+            # Inspect the actual optical glass at a deterministic moment:
+            # the base glass is static; only the prepainted tape plate moves.
+            # Restart the *same* production keyframes with a negative
+            # delay. A CSS pseudo-element animation can be replaced by
+            # Chromium during screenshot/viewport compositing; do not
+            # retain or scrub a stale Animation object across captures.
+            def tape_frame(delay):
+                p.evaluate("""delay=>{let s=document.getElementById('crt-qa-tape');
+                  if(!s){s=document.createElement('style');s.id='crt-qa-tape';document.head.appendChild(s)}
+                  s.textContent='#zz-crt-screen::before{animation:none!important}';
+                  const e=document.querySelector('#zz-crt-screen');getComputedStyle(e,'::before').animationName;
+                  s.textContent='#zz-crt-screen::before{animation:zz-crt-tape-v793 19.7s linear -'+delay+'ms infinite paused!important}';
+                }""",delay)
+                settle(p)
+                return p.locator('#zz-crt-screen').evaluate("e=>{const s=getComputedStyle(e,'::before');return {opacity:+s.opacity,filter:s.filter,name:s.animationName}}")
+            tape=tape_frame(0)
+            assert tape['name']=='zz-crt-tape-v793' and tape['opacity']==0 and tape['filter']=='none',tape
+            p.screenshot(path=str(OUT/'tape-quiet.png'))
+            tape=tape_frame(19700*.132)
+            assert tape['opacity']>.45,tape
+            p.screenshot(path=str(OUT/'tape-chromatic-dropout.png'))
+            p.evaluate("()=>document.getElementById('crt-qa-tape').remove()")
+            p.emulate_media(reduced_motion='reduce')
+            assert p.locator('#zz-crt-screen').evaluate("e=>getComputedStyle(e,'::before').display")=='none'
+            p.emulate_media(reduced_motion='no-preference')
+            report['tape_chromatic_dropout']=tape
+
         p.locator('#boot-start').tap(timeout=90000)
         p.wait_for_function("document.getElementById('boot-screen')?.hidden",timeout=120000);idle(p)
         board=surface(p,'#game')

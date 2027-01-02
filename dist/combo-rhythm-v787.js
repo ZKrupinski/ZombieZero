@@ -36,6 +36,35 @@
  let beatPulse=0,accentPulse=0,fastPulse=0,peakLayer=0,perf=0,dense=false,lightBudget=0,particleBudget=0;
  let kickPulse=0,bassPulse=0,snarePulse=0,kickAge=0,bassAge=0,snareAge=0,kickIndex=0,priorKickAge=Infinity,priorKickIndex=0,bossBeat=false,eqSpan=0;
  let bassStrength=0,trebleStrength=0,flashPulse=0;
+ // On a genuine combo break, release the existing light into a single
+ // bright fracture and a longer, smoothly decaying tail. No white flash.
+ const BREAK_DURATION=1.34;
+ let priorStage=0,priorWave=-1,breakAt=-Infinity,breakAge=Infinity,breakFrom=0,breakLevel=0,breakX=0,breakY=0,breakHasImpact=false,breakShards=0,breakGlint=0;
+ function resetBreak(){breakAt=-Infinity;breakAge=Infinity;breakFrom=breakLevel=breakShards=breakGlint=0;breakHasImpact=false;}
+ const lightGain=()=>1.12+breakGlint*.37;
+ function fracture(g,W,H){
+  if(breakAge>=BREAK_DURATION||breakAge<0)return;
+  const u=clamp(breakAge/BREAK_DURATION),n=perf===2?8:perf===1||dense?12:24;
+  const opacity=Math.pow(1-u,1.55)*(.74+.26*breakGlint)*Math.min(1,breakFrom*1.1);
+  start(g);
+  for(let i=0;i<n;i++){
+   // Fragments begin on the actual spectral rails and (when still
+   // available) the prior impact's light rim. Never seed empty lower space.
+   const seed=(i*73+lastTier*29)%131,side=i&1,fromRing=breakHasImpact&&i%3!==0;
+   const angle=i*2.399963+seed*.021,travel=1-Math.exp(-breakAge*3.0);
+   const dx=Math.cos(angle),dy=Math.sin(angle);
+   const x=fromRing?breakX+dx*(25+travel*(75+seed%70)):(side?W-1:1)+(side?-1:1)*(7+seed%19+travel*(18+seed%25));
+   const y=fromRing?breakY+dy*(24+travel*(62+seed%50)):(.08+(seed%83)/100)*H+Math.sin(angle)*travel*28;
+   const size=(2.0+seed%5*.62)*(1-u*.75);
+   if(x<0||x>W||y<0||y>H||fromRing&&y+size*3>H*.69)continue;
+   const a=opacity*(.6+.4*Math.sin(angle+1.57)**2);
+   g.save();g.translate(x,y);g.rotate(angle+breakAge*(side?4:-4));
+   g.fillStyle=waveColors[(palette+i%3*3)%12];g.globalAlpha=a*.30;g.fillRect(-size*1.9,-size*.9,size*3.8,size*1.8);
+   g.fillStyle=colors[(palette+i%3*3)%12];g.globalAlpha=a*.9;g.beginPath();g.moveTo(-size,-size*.6);g.lineTo(size*1.2,-size);g.lineTo(size*.65,size*.85);g.lineTo(-size*.8,size*.45);g.closePath();g.fill();
+   g.fillStyle='#fffce5';g.globalAlpha=a*.76;g.fillRect(-size*.7,-size*.55,size*1.35,Math.max(.65,size*.32));g.restore();breakShards++;
+  }
+  finish(g);
+ }
  const lastImpact={x:0,y:0,time:-Infinity,wave:-1};
  const kickAnchor={x:0,y:0,valid:false,index:NaN,epoch:-1,wave:-1,source:false};
  const outgoingAnchor={x:0,y:0,valid:false,index:NaN,epoch:-1,wave:-1,source:false};
@@ -148,8 +177,8 @@
    const size=p.size*perspective*(1-.53*u);
    const laneFade=clamp((lane-y)/42);
    if(x<-14||x>W+14||y<-20||y+size*3.1>=lane||laneFade<=0)continue;
-   const power=Math.pow(1-u,.64)*Math.min(1,.48+u*12)*(.56+.14*kickPulse+.10*snarePulse+.38*flashPulse);
-   const brightness=clamp(power*laneFade*(.72+energy*.29),0,.90);
+   const power=Math.pow(1-u,.64)*Math.min(1,.48+u*12)*(.62+.15*kickPulse+.11*snarePulse+.40*flashPulse);
+   const brightness=clamp(power*laneFade*(.76+energy*.31)*lightGain(),0,.98);
    if(brightness<.018)continue;
    // Tapered vector streaks: direction from actual travel, never a
    // screen-wide beam. Wide dim color and a crisp hot inner core.
@@ -418,23 +447,39 @@
  }
  function beginFrame({clock=0,count=0,tier=0,wave=1,active=false,enabled=false,playingAudio=false,audioTime=NaN,bpm=146,perfTier=0,balls=1,enemies=0}={}){
   const dt=Number.isFinite(lastClock)?clamp(clock-lastClock,0,.1):0;
-  if(Number.isFinite(lastClock)&&clock<lastClock){clearAnchors(true);clearFire();}
+  if(Number.isFinite(lastClock)&&clock<lastClock){clearAnchors(true);clearFire();resetBreak();priorStage=0;priorWave=-1;}
   lastClock=clock;
   renderedStamps=actorStamps=sparkStamps=pickupStamps=eqStamps=eqSpan=ringCount=ringBottom=ringOffset=sweepCount=sweepBottom=0;
-  fireCount=fireCubes=fireDots=fireTrails=fireBottom=fireReach=fireWide=0;
+  fireCount=fireCubes=fireDots=fireTrails=fireBottom=fireReach=fireWide=breakShards=0;
   if(!enabled||!active||!ready||media?.matches){
-   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=flashPulse=eqSpan=0;clearAnchors(true);clearFire();resetEQ();
+   energy=0;live=false;lastLive=false;resetBreak();priorStage=0;priorWave=-1;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=flashPulse=eqSpan=0;clearAnchors(true);clearFire();resetEQ();
    FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;
    return false;
   }
   live=true;stage=profile(count);
+  if(priorWave!==wave){resetBreak();priorStage=0;}
+  if(stage>0){
+   if(breakAt!==-Infinity)resetBreak();
+  }else if(priorStage>0&&lastLive&&energy>.06){
+   breakAt=clock;breakFrom=energy;breakLevel=priorStage;
+   breakHasImpact=lastImpact.wave===wave&&clock-lastImpact.time>=0&&clock-lastImpact.time<=contactLifetime&&lastImpact.y<710*.62;
+   breakX=lastImpact.x;breakY=lastImpact.y;
+  }
+  priorStage=stage;priorWave=wave;
+  breakAge=clock-breakAt;
+  breakGlint=breakAge>=0&&breakAge<.19?Math.exp(-breakAge/.075):0;
   if(stage>0){lastTier=clamp(tier,0,39)|0;palette=pairs[lastTier][0];accent=pairs[lastTier][1];}
   let target=stage>0?peaks[stage]+Math.min(.016,(tier%4)*.004):0;
   // Fade into full flow immediately enough to reward a streak, decay gently
   // after loss; no pending visual timer can outlive another screen.
   if(!lastLive)energy=0;
-  lastLive=true;energy+=(target-energy)*(1-Math.exp(-dt*(target>energy?6.3:3.8)));
-  if(target===0&&energy<.015){energy=0;hudOff();patternKey=null;clearAnchors();clearFire();resetEQ();flashPulse=0;FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;return false}
+  lastLive=true;
+  if(stage===0&&breakAge>=0&&breakAge<BREAK_DURATION){
+   energy=breakFrom*Math.pow(1-breakAge/BREAK_DURATION,1.45);
+  }else if(stage===0&&breakAt!==-Infinity){
+   energy=0;resetBreak();
+  }else energy+=(target-energy)*(1-Math.exp(-dt*(target>energy?6.3:3.8)));
+  if(target===0&&energy<.015&&breakAge>=BREAK_DURATION){energy=0;hudOff();patternKey=null;clearAnchors();clearFire();resetEQ();flashPulse=0;FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;return false}
   if(energy<.008){FRAME.active=false;FRAME.energy=energy;return false}
   const synced=playingAudio&&Number.isFinite(audioTime)&&Number.isFinite(scheduledAt)&&audioTime-scheduledAt<.34&&scheduledAt-audioTime<.20;
   // A scheduled note can be up to 90ms ahead; interpolate backwards to the
@@ -445,7 +490,7 @@
   beatPulse=softPulse(fract(phase/4),.09,5.4);
   accentPulse=softPulse(fract(phase/2),.12,4.8);
   fastPulse=softPulse(fract(phase),.18,4.0);
-  peakLayer=stage||Math.max(1,Math.round(energy*7));subdivision=peakLayer>=6?1:peakLayer>=4?2:4;
+  peakLayer=stage||(breakAge<BREAK_DURATION?breakLevel:Math.max(1,Math.round(energy*7)));subdivision=peakLayer>=6?1:peakLayer>=4?2:4;
   // Rotate every two or three MUSICAL bars, with an uninterrupted deck
   // across song loops. A step of five traverses all 12 styles before any
   // repeat, including when a new song resets its local note counter.
@@ -454,7 +499,7 @@
   // brief audio-clock gaps cannot skip entries in the twelve-style deck.
   const nextKey=synced&&phase>=0?wave+':audio:'+trackEpoch+':'+Math.floor(phase/32):
    !playingAudio?wave+':silent:'+Math.floor(phase/32):null;
-  if(peakLayer>=3&&nextKey!==null&&nextKey!==patternKey){
+  if(stage>0&&peakLayer>=3&&nextKey!==null&&nextKey!==patternKey){
    const next=patternInitialized?(pattern+5)%PATTERN_NAMES.length:((lastTier*5+wave*7)%PATTERN_NAMES.length);
    previousPattern=patternInitialized?pattern:next;pattern=next;
    patternBlend=patternKey===null?1:0;patternKey=nextKey;patternInitialized=true;
@@ -471,7 +516,7 @@
   let gap=16;
   for(const k of kicks){const d=(note-k+16)%16;if(d>0&&d<gap)gap=d;}
   priorKickIndex=kickIndex-gap;priorKickAge=kickAge+gap*step;
-  chooseKickAnchor(clock,wave,synced);
+  if(stage>0)chooseKickAnchor(clock,wave,synced);
   bassStrength=eqSource==='spectrum'?clamp((eqValues[0]+eqValues[1]+eqValues[2])/3):.52;
   trebleStrength=eqSource==='spectrum'?clamp((eqValues[7]+eqValues[8]+eqValues[9])/3):.42;
   kickPulse=beatEnvelope(kickAge,.018,.115)*(.73+.27*bassStrength);
@@ -501,13 +546,13 @@
  }
  function stamp(g,index,row,x,y,w,h,alpha){
   if(alpha<=.006||w<=0||h<=0||renderedStamps>=FRAME.budget)return false;
-  g.globalAlpha=clamp(alpha,0,.78);g.drawImage(atlas,index*64,row*64,64,64,x-w/2,y-h/2,w,h);
+  g.globalAlpha=clamp(alpha*lightGain(),0,.87);g.drawImage(atlas,index*64,row*64,64,64,x-w/2,y-h/2,w,h);
   renderedStamps++;FRAME.stamps=renderedStamps;return true;
  }
  function field(g,index,kind,x,y,w,h,alpha,angle=0){
   if(alpha<=.008||renderedStamps>=FRAME.budget)return;
   g.save();g.translate(x,y);if(angle)g.rotate(angle);
-  g.globalAlpha=clamp(alpha,0,.81);
+  g.globalAlpha=clamp(alpha*lightGain(),0,.90);
   g.drawImage(atlas,index*128,256+kind*128,128,128,-w/2,-h/2,w,h);
   g.restore();renderedStamps++;FRAME.stamps=renderedStamps;
  }
@@ -521,7 +566,7 @@
  function meter(g,index,x,y,w,h,alpha,mirror=false){
   if(alpha<=.008||renderedStamps>=FRAME.budget)return;
   g.save();g.translate(x,y);if(mirror)g.scale(-1,1);
-  g.globalAlpha=clamp(alpha,0,.88);
+  g.globalAlpha=clamp(alpha*lightGain(),0,.96);
   g.drawImage(atlas,768+index*64,0,64,64,0,0,w,h);
   g.restore();renderedStamps++;eqStamps++;FRAME.stamps=renderedStamps;
  }
@@ -611,8 +656,10 @@
   stamp(g,palette,0,22,H*.30,202,H*.70,a*(.14+.20*kickPulse+.05*flashPulse));
   stamp(g,accent,0,W-22,H*.70,202,H*.70,a*(.13+.19*bassPulse+.04*flashPulse));
   const alpha=peakLayer>=3?a:a*.81;
-  if(patternBlend<1&&previousPattern!==pattern)paintPattern(g,W,H,previousPattern,alpha*(1-patternBlend));
-  paintPattern(g,W,H,peakLayer>=3?pattern:0,alpha*patternBlend);
+  if(stage>0||breakAge<.08){
+   if(patternBlend<1&&previousPattern!==pattern)paintPattern(g,W,H,previousPattern,alpha*(1-patternBlend));
+   paintPattern(g,W,H,peakLayer>=3?pattern:0,alpha*patternBlend);
+  }
   equalizer(g,W,H);
   finish(g);
  }
@@ -671,6 +718,7 @@
  function surface(g,W,H){
   if(!FRAME.active)return;
   impactFireworks(g,W,H);
+  fracture(g,W,H);
   if(peakLayer<3)return;
   start(g);
   const mix=energy*(.032+.054*kickPulse+.032*flashPulse);
@@ -713,6 +761,6 @@
   }
   FRAME.sparks=sparkStamps;finish(g);
  }
- function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,fireCount,fireCubes,fireDots,fireTrails,fireBottom,fireReach,fireWide,fireLimit,fireEmitted,fireOrigin:[fireOriginX,fireOriginY],flashPulse,impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
+ function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,fireCount,fireCubes,fireDots,fireTrails,fireBottom,fireReach,fireWide,fireLimit,fireEmitted,fireOrigin:[fireOriginX,fireOriginY],flashPulse,breakAge,breakGlint,breakShards,lightGain:lightGain(),impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
  window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,noteImpact,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
 })();

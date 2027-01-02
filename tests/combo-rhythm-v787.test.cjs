@@ -210,3 +210,19 @@ api.noteImpact(220,120,clock,174);assert(fireFrame(174).fireCount>0);
 const fireOff=fireFrame(174,1000,{enabled:false});assert.equal(fireOff.fireCount,0);assert.equal(fireOff.flashPulse,0);
 assert.equal(fireFrame(174).fireCount,0,'no resurrection after FX LIGHT');
 console.log('PASS actual contact-driven vector firework count, combo growth, cube/dot mix, trails, fresh-stage isolation, player lane and adaptive six-ball caps.');
+
+// Combo break is one local release, not a new hit, and is held long enough
+// to see the fracture. It dies at 1.34s, does not renew on repeated zero,
+// and cancels on a new streak, wave, pause or FX LIGHT.
+warmFire(180,1000);api.noteImpact(225,170,clock,180);fireFrame(180);
+const beforeBreak=api.snapshot().energy;
+const exit0=fireFrame(180,0);assert(exit0.breakGlint>.95&&exit0.lightGain>1.4&&exit0.breakShards>0,exit0);
+let exitMid;for(let i=0;i<48;i++)exitMid=fireFrame(180,0);
+assert(exitMid.active&&exitMid.breakAge>.65&&exitMid.energy<beforeBreak&&exitMid.energy>.10&&exitMid.breakShards>0,exitMid);
+for(let i=0;i<50;i++)fireFrame(180,0);
+assert.equal(api.snapshot().active,false);assert.equal(api.snapshot().breakShards,0);
+warmFire(181,1000);fireFrame(181,0);assert(api.snapshot().breakGlint>.9);
+fireFrame(181,1000);assert.equal(api.snapshot().breakGlint,0);
+fireFrame(182,0);assert.equal(api.snapshot().breakShards,0);
+warmFire(183,1000);fireFrame(183,0);fireFrame(183,0,{enabled:false});assert.equal(api.snapshot().breakShards,0);
+console.log('PASS brighter local lighting, one-shot fracture, slow decay, cancellation and wave isolation.');

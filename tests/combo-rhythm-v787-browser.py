@@ -27,7 +27,7 @@ def enter(p,m):
  p.wait_for_function("audioRunning()&&sound&&musicEnabled&&musicTrack!==null",timeout=12000)
 def stage(p,n):
  p.evaluate("""n=>{killCombo=n;killTimer=n?6:0;comboDisplayTime=n?1.45:0;draw()}""",n)
- p.wait_for_timeout(850 if n else 1200)
+ p.wait_for_timeout(850 if n else 1550)
  if n:p.wait_for_function("ZZComboRhythm.snapshot().beatPulse>.7",timeout=3000)
  return p.evaluate("""()=>{music();draw();let f=ZZComboRhythm.snapshot(),step=60/musicTempo/4;
      let expected=(beat-1)+(audio.currentTime-(nextBeat-step))/step;
@@ -122,8 +122,14 @@ with sync_playwright() as pw:
    p.evaluate("clearInterval(window.__proofImpactTimer);killCombo=0;killTimer=0;draw()")
    p.wait_for_timeout(100)
    fade=p.evaluate("ZZComboRhythm.snapshot()")
-   assert 0<fade['energy']<old,fade
-   p.wait_for_timeout(1300)
+   assert 0<fade['energy']<old and fade['breakShards']>0 and fade['breakAge']<.5,fade
+   p.screenshot(path=str(OUT/'combo-fracture.jpg'),type='jpeg',quality=94,scale='css')
+   p.wait_for_timeout(450)
+   tail=p.evaluate("ZZComboRhythm.snapshot()")
+   assert tail['active'] and tail['energy']<fade['energy'] and tail['breakShards']>0,tail
+   p.screenshot(path=str(OUT/'combo-fracture-tail.jpg'),type='jpeg',quality=94,scale='css')
+   (OUT/'combo-fracture.json').write_text(json.dumps({'early':fade,'tail':tail},indent=2))
+   p.wait_for_timeout(1500)
    assert not p.evaluate("ZZComboRhythm.snapshot().active")
    stage(p,1000)
    off=p.evaluate("()=>{fxEnabled=false;draw();return ZZComboRhythm.snapshot()}")
