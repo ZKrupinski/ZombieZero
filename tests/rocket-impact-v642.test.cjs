@@ -26,6 +26,7 @@ const ctx={itemBirths:{clear(){itemBirthClears++}},W:450,H:710,g,mode:'playing',
 };
 vm.createContext(ctx);
 vm.runInContext([
+ pick('const endlessMasteryDamage=', 'const maxHeroLives='),
  pick('function damage(', '// Fire has a hard simultaneous'),
  pick('function rocketDeathFlight(', 'function updateEnemyVisuals('),
  pick('function drawEnemyDeaths(', '// Apply a single uniform canvas transform'),

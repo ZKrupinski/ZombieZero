@@ -89,7 +89,7 @@ with sync_playwright() as pw:
               const levels=Object.fromEntries(ZZEndlessGrowth.defs.map(d=>[d.id,d.cap]));levels.resist=4;
               s.endlessProgress={version:1,levels};const cp=s.checkpoints.endless;
               cp.wave=62;cp.pendingGrowth=11;cp.career.clears=11;
-              s.garage.best.endless=11;s.modeDiscoveries={...(s.modeDiscoveries||{}),soccer:{notice:true,new:false}};
+              s.garage.best.endless=11;s.modeDiscoveries={...(s.modeDiscoveries||{}),soccer:{notice:false,new:false}};
               cp.extras.growth={version:2,levels,lastChoiceWave:10,pending:{wave:11,ids:['resist']}};
               localStorage.setItem(key,JSON.stringify(s));}""")
             page.reload(wait_until='domcontentloaded',timeout=120000)
@@ -98,7 +98,10 @@ with sync_playwright() as pw:
             page.wait_for_function("document.getElementById('boot-screen')?.hidden&&ZZScreenFX.phase()==='idle'",timeout=90000)
             page.locator('#endless').click(timeout=30000)
             page.locator('#zz-checkpoint-dialog button').first.click(timeout=15000)
-            panel.wait_for(state='visible',timeout=120000)
+            page.wait_for_function("document.querySelector('#endless-growth-dialog')?.open||stageUnlockDialog?.open",timeout=60000)
+            if page.evaluate("!!stageUnlockDialog?.open"):
+                page.locator('dialog[open] button').first.click()
+            panel.wait_for(state='visible',timeout=60000)
             assert panel.locator('.eg-card').count()==3
             assert panel.locator('.eg-card').first.get_attribute('data-perk')=='resist'
             assert 'MAX' not in panel.inner_text()
