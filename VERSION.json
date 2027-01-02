@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Combo fever grows clearly from 5 to 100: stronger additive core and bloom, genuine contact radial rays and wider live firework shells, plus graduated bounded world shake. Original music timing, collision and haptics stay unchanged.",
+  "status": "Boss fire: use the actual visible cel bottom for burning flame, glow and floor wave; keep the original collider-centered propagation radius and damage. Verified all 12 renewed bosses and the earlier four anchor conventions.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v796",
+  "release_version": "v797",
   "release_date": "2027-01-02"
 }
