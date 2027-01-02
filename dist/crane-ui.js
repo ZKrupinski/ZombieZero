@@ -73,6 +73,16 @@
   const shake=t<.60?Math.sin(t/.60*Math.PI*6)*Math.pow(1-t/.60,1.5):0;
   return {flash,shake};
  }
+ const codexBtn=document.createElement('button');codexBtn.id='claw-codex-open';codexBtn.type='button';codexBtn.innerHTML='<img src="assets/ui/crane-codex-v798/book.svg" alt="">';codexBtn.setAttribute('aria-label','Collection');
+ dialog.querySelector('header').insertBefore(codexBtn,$('radio-close'));
+ let codex=null;
+ function showCodex(){
+  if(!dialog.open||!C.catalogReady()||!interruptIdle())return;
+  releaseJoystick(false);
+  codex??=window.ZZCraneCodex.create({C,P,heroes:HEROES,drawPortrait:drawCodexPortrait,onClose:()=>{if(dialog.open&&g){hud();draw();joy.focus({preventScroll:true});}}});
+  codex.open();
+ }
+ codexBtn.onclick=showCodex;
  const data=()=>P.garage(),board=()=>data().crane,ready=()=>C.valid(board(),HEROES);
  let escapeNoticeUntil=0;
  const clamp=n=>Math.max(40,Math.min(C.MAX_X,n));
@@ -99,7 +109,7 @@
   const nuts=body.querySelector('#claw-nuts');
   if(nuts?.nextSibling)nuts.nextSibling.nodeValue=' / '+C.RESET_COST+' '+craneText('NUT');
  }
- if(typeof document!=='undefined')document.addEventListener?.('zz-language-change',()=>{if(!dialog.open||!g)return;localizeCabinet();hud();if(craneNoteSource)setCraneNote(craneNoteSource,...craneNoteArgs)});
+ if(typeof document!=='undefined')document.addEventListener?.('zz-language-change',()=>{if(!dialog.open||!g)return;localizeCabinet();hud();codex?.refresh();if(craneNoteSource)setCraneNote(craneNoteSource,...craneNoteArgs)});
  function hud(){
   const d=data(),credits=Number(d.craneCredits)||0,coins=Number(d.tickets)||0,credit=String(credits).padStart(3,'0');
   tickets.setAttribute('aria-label',craneText('Inserted credit: {0}',credit));
@@ -109,6 +119,8 @@
   wallet.closest('.crane-pocket').dataset.digits=String(pockets.length);
   collection.textContent=String(board()?.bodies?.length??0).padStart(2,'0');
   const valid=ready(),empty=!valid||C.empty(board()),stock=hasStock(),kind=anim?.command.kind;
+  codexBtn.disabled=!C.catalogReady()||kind==='grab'||kind==='reset';
+  codexBtn.setAttribute('aria-label',window.ZZCraneCodex?.label('collection')||'Collection');
   const pose=controlsPose(credits,coins,kind,d.craneReserved,empty);
   coinSlot.disabled=!valid||!pose.insert||(!stock&&empty);
   coinSlot.setAttribute('aria-label',craneText('Insert one coin · {0} available',coins));
@@ -176,6 +188,9 @@
    // Atomic switch: no loading textures in the pile, and every silhouette
    // is registered before simulation begins. Only small composite cells remain.
    for(const {key,tile,alpha} of ready){C.registerMask(key,alpha);zombieArt.set(key,tile);}
+   for(const spec of C.CATALOG_ADDITIONS.filter(z=>z.mascot)){
+    const key=C.mascotLookKey(spec.mascot);C.aliasMask(spec.id,key);zombieArt.set(spec.id,zombieArt.get(key));
+   }
    renderer.resetCaches?.();renderer.images={};
   })().catch(e=>{mascotPreparation=null;console.warn('Claw mascot renewal unavailable:',e);});
   return mascotPreparation;
@@ -238,7 +253,30 @@
   })().finally(()=>{newDollPreparation=null;newDollSignature=null;});
   return newDollPreparation;
  }
- const prepareAll=()=>{glass?.prepare();return Promise.all([prepareArt(),prepareChrome(),prepareMascots(),prepareNewDolls()]);};
+ let catalogPreparation=null;
+ function prepareCatalogModels(){
+  if(catalogPreparation)return catalogPreparation;
+  catalogPreparation=(async()=>{
+   const img=new Image();img.src='assets/ui/crane-codex-v798/models.webp?v=798';await decodeRequired(img);
+   if(img.naturalWidth!==1536||img.naturalHeight!==1280)throw Error('Invalid collection atlas');
+   const ready=[];
+   for(const [i,z] of C.CATALOG_ADDITIONS.filter(v=>v.model).entries()){
+    const tile=document.createElement('canvas');tile.width=tile.height=256;
+    tile.getContext('2d').drawImage(img,i%6*256,Math.floor(i/6)*256,256,256,0,0,256,256);
+    const b=spriteBounds(z.id,tile,false,0),c=document.createElement('canvas');c.width=c.height=C.MASK;
+    const q=c.getContext('2d',{willReadFrequently:true}),scale=C.dollScale(z.id,b.w,b.h),dw=b.w*scale,dh=b.h*scale;
+    q.imageSmoothingQuality='high';q.drawImage(tile,b.x,b.y,b.w,b.h,(C.MASK-dw)/2,(C.MASK-dh)/2,dw,dh);
+    const rgba=q.getImageData(0,0,C.MASK,C.MASK).data,alpha=new Uint8Array(C.MASK*C.MASK);
+    let covered=0;for(let j=0;j<alpha.length;j++){alpha[j]=rgba[j*4+3];covered+=alpha[j]>=100;}
+    if(covered<20||covered>alpha.length*.9)throw Error('Invalid collection mask '+z.id);
+    ready.push({id:z.id,tile,alpha});
+    if(i%4===3)await new Promise(r=>setTimeout(r,0));
+   }
+   for(const {id,tile,alpha} of ready){C.registerMask(id,alpha);zombieArt.set(id,tile);}
+  })().catch(e=>{catalogPreparation=null;throw e;});
+  return catalogPreparation;
+ }
+ const prepareAll=()=>{glass?.prepare();return Promise.all([prepareArt(),prepareChrome(),Promise.all([prepareMascots(),prepareCatalogModels()]).then(()=>{if(!C.catalogReady())throw Error('Collection assets incomplete');return prepareNewDolls();})]);};
  const roster=()=>[...HEROES,...C.ZOMBIES];
  function prepareArt(){
   if(C.masksReady(roster()))return Promise.resolve();
@@ -404,6 +442,14 @@
  function drop(){if(!hasAimCredit(data())||!ready()||C.empty(board())||!interruptIdle())return;const p=C.suspendedPose(swing);execute('crane-grab',{kind:'grab',x:p.x,rail:x,pivotX:swing.x,swingV:swing.v,swingW:swing.w,tilt:swing.tilt,depth:Number(depthInput.value)})}
  function rect(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill()}
  function poly(points,color){g.fillStyle=color;g.beginPath();g.moveTo(...points[0]);for(const p of points.slice(1))g.lineTo(...p);g.closePath();g.fill()}
+ function drawCodexPortrait(id,canvas,hidden=false){
+  const key=id==='z_green_zombie'?C.mascotLookKey(0):id;
+  const {img,atlas,row}=art(key),ctx=canvas.getContext('2d');
+  if(!img||!(img.width||img.naturalWidth))return false;
+  const b=spriteBounds(key,img,atlas,row),scale=Math.min(canvas.width/b.w,canvas.height/b.h)*.94,w=b.w*scale,h=b.h*scale;
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingQuality='high';ctx.drawImage(img,b.x,b.y,b.w,b.h,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+  if(hidden){ctx.globalCompositeOperation='source-in';ctx.fillStyle='#758398';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalCompositeOperation='source-over';}return true;
+ }
  function spriteBounds(id,img,atlas,row){
   if(boundsCache.has(id))return boundsCache.get(id);
   const sx=0,sy=atlas?row*192:0,sw=atlas?192:(img.naturalWidth||img.width),sh=atlas?192:(img.naturalHeight||img.height);
@@ -684,6 +730,7 @@
  }
  function tick(now){
   if(!dialog.open||!g)return;
+  if(codex?.isOpen()){lastTime=now;raf=requestAnimationFrame(tick);return;}
   const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;
   if(anim)advancePlayback(anim,dt);
   else{
@@ -700,7 +747,7 @@
  open.addEventListener('pointerenter',warmCrane,{passive:true});
  open.onclick=show;$('radio-close').onclick=()=>{if(!['grab','reset'].includes(anim?.command.kind))dialog.close();};
  dialog.addEventListener('cancel',e=>{if(['grab','reset'].includes(anim?.command.kind))e.preventDefault();});
- dialog.addEventListener('close',()=>{releaseJoystick(false);clearTimeout(coinTimer);window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;dollLayerOrder=[];idleSettleAvailable=true;clearStockReaction();clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
+ dialog.addEventListener('close',()=>{codex?.close();releaseJoystick(false);clearTimeout(coinTimer);window.ZZCraneMusic?.({active:false});craneAiming=false;craneMusicResultUntil=0;window.ZZCraneMotor?.({motion:0});audioPrevious=null;audioBodies.clear();prizeGlowAt=-Infinity;dollLayerOrder=[];idleSettleAvailable=true;clearStockReaction();clearPrizes();cancelAnimationFrame(raf);if(anim&&!['grab','reset'].includes(anim.command.kind))interruptIdle();anim=null;move=0;g=null;renderHeroes()});
  dialog.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===$('claw-joystick')){e.preventDefault();e.stopPropagation();drop()}});
  window.addEventListener('blur',()=>releaseJoystick?.(false));
 })();

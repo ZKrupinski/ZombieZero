@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="cover" x2=".7" y2="1"><stop stop-color="#315977"/><stop offset=".52" stop-color="#193b59"/><stop offset="1" stop-color="#0c233d"/></linearGradient><linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fff1a5"/><stop offset=".45" stop-color="#eabb56"/><stop offset="1" stop-color="#a26c29"/></linearGradient><linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff9df"/><stop offset=".65" stop-color="#e1cfa0"/><stop offset="1" stop-color="#bd955c"/></linearGradient></defs>
+<path d="M11 33L50 17Q61 15 66 24L107 15Q115 14 117 22L121 91L72 115Q64 120 55 115L7 95Z" fill="#142235" stroke="#07131f" stroke-width="4" stroke-linejoin="round"/>
+<path d="M8 27L52 14Q61 12 65 21L107 11Q115 10 116 20L120 85L72 109Q64 113 55 109L8 90Z" fill="url(#cover)" stroke="url(#gold)" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M15 25L51 18Q59 17 63 25L63 102Q58 96 50 94L15 84Z" fill="url(#paper)" stroke="#76502b" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M65 25L109 17L112 81L70 102Q67 104 65 101Z" fill="url(#paper)" stroke="#76502b" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M16 85L51 94Q59 96 63 102M70 102L112 81M17 88L52 98M72 105L112 85" fill="none" stroke="#ad8151" stroke-width="2"/>
+<path d="M65 25L65 103" stroke="#bb8d44" stroke-width="3"/>
+<path d="M21 31L53 27M23 35L54 31M72 33L102 27M74 38L102 32M75 78L102 69M75 84L103 76" stroke="#9e805c" stroke-width="2.5" opacity=".65" stroke-linecap="round"/>
+<path d="M27 44L49 40L54 48L52 73L30 77L23 69L23 51Z" fill="#6db766" stroke="#497a4d" stroke-width="2"/>
+<path d="M25 43L48 39L54 48L28 53Z" fill="#553d36" stroke="#40322f" stroke-width="1.5"/>
+<path d="M28 54L39 53L39 64L28 65ZM41 52L51 51L51 62L41 63Z" fill="#fff8dc"/><path d="M34 58h3v4h-3M46 56h3v4h-3" fill="#bd4947"/>
+<path d="M35 68L46 66" stroke="#3b5740" stroke-width="3" stroke-linecap="round"/>
+<path d="M87 43L92 53L103 53L95 60L97 71L87 65L77 71L79 60L71 54L82 53Z" fill="url(#gold)" stroke="#9c652c" stroke-width="2"/>
+<path d="M6 27L18 24L18 31L9 34ZM105 13L116 11L117 22L111 24ZM8 80L17 83L17 91L8 88ZM109 78L119 74L120 85L109 90Z" fill="url(#gold)" stroke="#986b32"/>
+</svg>

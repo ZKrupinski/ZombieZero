@@ -103,6 +103,38 @@ try:
     page.locator('#radio-open').click(timeout=90000)
     page.locator('#radio-dialog[open]').wait_for(timeout=120000)
     assert page.evaluate("ZZProgression.garage().crane.round")==reset['round']
+    # Exercise production codex overlay, all 8 sections and a real once-only reward.
+    page.locator('#claw-codex-open').click(timeout=30000)
+    codex=page.locator('#claw-codex-dialog[open]');codex.wait_for()
+    assert codex.locator('.codex-card').count()==11
+    assert codex.locator('.codex-card[data-owned=true]').count()==11
+    assert codex.locator('.codex-claim').is_enabled()
+    before=page.evaluate("()=>{let d=ZZProgression.garage();return {board:JSON.stringify(d.crane),tickets:d.tickets,nuts:d.craneNuts}}")
+    codex.locator('.codex-claim').click()
+    assert codex.locator('.codex-claim').is_disabled()
+    after=page.evaluate("()=>{let d=ZZProgression.garage();return {board:JSON.stringify(d.crane),tickets:d.tickets,nuts:d.craneNuts,claimed:d.craneCatalogClaims['heroes-original']}}")
+    assert after['claimed'] and after['tickets']==before['tickets']+12 and after['nuts']==before['nuts']+6 and after['board']==before['board']
+    for i in range(1,4):
+        codex.locator('.codex-filter').nth(i).click()
+        assert codex.locator('.codex-card').count()==8
+        assert codex.locator('.codex-card canvas[data-locked=true]').count()>0
+        assert codex.locator('.codex-card canvas[data-locked=true]').first.evaluate("c=>{let p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]>=250){if(p[i]!==117||p[i+1]!==131||p[i+2]!==152)return false;n++}return n>50}")
+    page.screenshot(path=str(out/'v798-hero-silhouettes.png'))
+    codex.locator('.codex-tab').nth(1).click()
+    for i,n in enumerate([36,7,21,16]):
+        codex.locator('.codex-filter').nth(i).click()
+        assert codex.locator('.codex-card').count()==n
+        assert codex.locator('.codex-card canvas[data-locked=true]').count()==0
+        assert codex.locator('.codex-card canvas').evaluate_all("cs=>cs.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>100))")
+        assert codex.evaluate("d=>d.scrollHeight<=d.clientHeight+2&&d.scrollWidth<=d.clientWidth+2")
+        page.screenshot(path=str(out/f'v798-zombies-{i}.png'))
+    codex.locator('.codex-card').first.click()
+    assert codex.locator('.codex-detail canvas').count()==1
+    codex.locator('.codex-back').click()
+    codex.locator('.codex-x').click()
+    assert not codex.is_visible()
+    assert page.evaluate("ZZProgression.garage().crane.round")==reset['round']
+
     assert not errors,errors
     (out/'report.json').write_text(json.dumps(dict(initial=initial,probes=probes,final=final,reset=reset),indent=2))
     print('PASS v776 actual paid reset:',len(regular)-len(heroes),'zombies,',len(heroes),'regular heroes,',len(reset['visible']),'distinct render looks,',len(set(new+won_new)),'new drivers',flush=True)

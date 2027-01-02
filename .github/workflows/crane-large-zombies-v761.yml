@@ -5,6 +5,9 @@ on:
     paths:
       - 'dist/crane.js'
       - 'dist/crane-ui.js'
+      - 'dist/crane-codex.*'
+      - 'dist/assets/ui/crane-codex-v798/**'
+      - 'tests/crane-collection-v798.test.cjs'
       - 'tests/crane-large-zombies-v761*'
       - 'tests/crane-pacing-v776.test.cjs'
       - '.github/workflows/crane-large-zombies-v761.yml'
@@ -22,6 +25,7 @@ jobs:
           python-version: '3.12'
       - run: node tests/crane-large-zombies-v761.test.cjs
       - run: node tests/crane-pacing-v776.test.cjs
+      - run: node tests/crane-collection-v798.test.cjs
       - run: node tools/rebuild-throwables-atlas-v237.cjs
       - run: node tools/polish-throwables-atlas-v238.cjs
       - run: pip install playwright Pillow

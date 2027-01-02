@@ -21,16 +21,30 @@ window.ZZCrane=(()=>{
   ...['trash-bag','volume-bag','water-bottle'].map(key=>({id:'z_'+key,src:'assets/ip/v2/elites/'+key+'-v145.png',cols:8,rows:7})),
   ...['water_jug','large_trash'].map(key=>({id:'z_'+key,src:'assets/ip/v2/bosses/'+key+'-v146.png',cols:8,rows:5}))
  ];
- const isZombie=id=>ZOMBIES.some(z=>z.id===id),availableZombies=()=>ZOMBIES.filter(z=>geometry.has(z.id));
- const zombieNuts=id=>!isZombie(id)?0:/^z_(big_zombie|trash_can|water_jug|large_trash)$/.test(id)?5:/^z_(trash-bag|volume-bag|water-bottle)$/.test(id)?3:1;
+ // The original 15 prize IDs remain valid for every historical board.
+ // New dolls are independent collection/stock IDs, not repeated aliases
+ // of the old lifetime quotas. Their alpha art comes from existing sprites.
+ const CATALOG_ADDITIONS=[
+  ...Array.from({length:35},(_,i)=>({id:'z_mascot_'+String(i+1).padStart(2,'0'),group:'mascot',mascot:i+1,grade:0})),
+  ...Array.from({length:18},(_,i)=>({id:'z_E'+String(i+1).padStart(2,'0'),group:'elite',model:'E'+String(i+1).padStart(2,'0'),grade:1})),
+  ...Array.from({length:12},(_,i)=>({id:'z_B'+String(i+1).padStart(2,'0'),group:'boss',model:'B'+String(i+1).padStart(2,'0'),grade:2}))
+ ];
+ const legacyGroup=id=>id==='z_green_zombie'?'mascot':/^z_(big_zombie|trash_can|water_jug|large_trash)$/.test(id)?'boss':/^z_(trash-bag|volume-bag|water-bottle)$/.test(id)?'elite':'object';
+ const CATALOG_ZOMBIES=[...ZOMBIES.map(z=>({...z,group:legacyGroup(z.id),grade:legacyGroup(z.id)==='boss'?2:legacyGroup(z.id)==='elite'?1:0})),...CATALOG_ADDITIONS];
+ const catalogById=new Map(CATALOG_ZOMBIES.map(z=>[z.id,z]));
+ const isZombie=id=>catalogById.has(id),availableZombies=()=>CATALOG_ZOMBIES.filter(z=>geometry.has(z.id));
+ const zombieNuts=id=>!isZombie(id)?0:[1,3,5][catalogById.get(id).grade];
+ let catalogPrepared=false;
+ const catalogReady=()=>catalogPrepared||(catalogPrepared=geometry.has(mascotLookKey(0))&&CATALOG_ADDITIONS.every(z=>geometry.has(z.id)));
+ const collectionMigrated=new WeakSet();
  const tier=id=>tiers[id]??window.ZZHeroExpansion?.get(id)?.tier??(isZombie(id)?0:2),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),copy=x=>JSON.parse(JSON.stringify(x));
  // 1 logical pixel per sample. The exact rendered alpha mask (including holes)
  // is the source of all contacts; there are no authored circle/box doll shapes.
  const MASK=96,ART=84,HALF=MASK/2,geometry=new Map();
  // Cabinet-only reduction: every zombie is 2/3 of its v761 size.
  // Keep hero dolls at 84px; render and collision use the same scale.
- const smallZombie=id=>isZombie(id)&&!/^z_(big_zombie|trash_can|water_jug|large_trash)$/.test(id);
- const v761ZombieSize=id=>id==='z_large_trash'?90:id==='z_water_jug'?84:id==='z_big_zombie'||id==='z_trash_can'?70:id==='z_trash-bag'||id==='z_volume-bag'||id==='z_water-bottle'?88:84;
+ const smallZombie=id=>isZombie(id)&&catalogById.get(id).grade<2;
+ const v761ZombieSize=id=>/^z_B\d{2}$/.test(id)?90:/^z_E\d{2}$/.test(id)?88:id==='z_large_trash'?90:id==='z_water_jug'?84:id==='z_big_zombie'||id==='z_trash_can'?70:id==='z_trash-bag'||id==='z_volume-bag'||id==='z_water-bottle'?88:84;
  const dollSize=id=>!isZombie(id)?ART:v761ZombieSize(id)*2/3;
  const dollScale=(id,w,h)=>Math.min(dollSize(id)/Math.max(w,h),smallZombie(id)?(74*2/3)/w:Infinity);
  function registerMask(id,alpha){
@@ -62,12 +76,14 @@ window.ZZCrane=(()=>{
  // and animation frames, with no game RNG consumption or new prize identities.
  function mascotLook(id,serial){
   if(id!==MASCOT_ID||serial==null)return id;
-  const s=String(serial),parts=s.match(/^(\d+)-(?:mix|reset|exp)-(\d+)/);
+  const s=String(serial);if(/~M00x*$/.test(s))return mascotLookKey(0);
+  const parts=s.match(/^(\d+)-(?:mix|reset|exp)-(\d+)/);
   let n=0;if(parts)n=(Number(parts[1])*7+Number(parts[2])*5)%MASCOT_LOOK_COUNT;
   else{for(const ch of s)n=(Math.imul(n,31)+ch.charCodeAt(0))>>>0;n%=MASCOT_LOOK_COUNT;}
   return mascotLookKey(n);
  }
  const mascotLookKey=i=>MASCOT_ID+'@'+i;
+ const aliasMask=(id,key)=>{if(!geometry.has(key))return false;geometry.set(id,geometry.get(key));return true;};
  const mascotKeys=new Map();
  // New enemy dolls are cosmetic variants of existing same-tier stock.
  // Stable per-doll suffix preserves replay/save/physics and does not add a
@@ -94,7 +110,7 @@ window.ZZCrane=(()=>{
   return [...choose(api.eligibleElites(stage,'campaign'),3),...(grade>=2?choose(api.eligibleBosses(stage,'campaign'),2):[])];
  }
  function plannedDollLooks(d,roster){
-  const {grade}=stockPolicy(d,roster),models=plannedLookPool(d,grade),out=new Map();
+  const {grade}=stockPolicy(d,roster),models=catalogReady()?[]:plannedLookPool(d,grade),out=new Map();
   const add=(id,model,saved=false)=>{
    if(!variantMatches(id,model))return;
    const key=variantKey(id,model);out.set(key,{id,model,key,saved:saved||out.get(key)?.saved===true});
@@ -105,7 +121,8 @@ window.ZZCrane=(()=>{
   for(const model of models)for(const z of ZOMBIES)add(z.id,model);
   return [...out.values()];
  }
- function selectVisualSerial(id,serial,pool,counts){
+ function selectVisualSerial(id,serial,pool,counts,catalog=false){
+  if(catalog)return id===MASCOT_ID?serial+'~M00':serial;
   if(variantModel(serial))return serial;
   const group=stockTier(id),cap=group===1?2:group===2?1:0;
   if(!isZombie(id)||!cap||(counts[group]||0)>=cap)return serial;
@@ -151,14 +168,53 @@ window.ZZCrane=(()=>{
   d.craneCredits=Number.isFinite(d.craneCredits)?clamp(Math.floor(d.craneCredits),0,999):0;
   d.craneReserved=d.craneReserved===true;
   const counts=d.craneCaughtCounts;
-  d.craneCaughtCounts=Object.fromEntries([...roster.map(h=>h.id),...ZOMBIES.map(z=>z.id)].filter(id=>Number.isFinite(counts?.[id])&&counts[id]>0).map(id=>[id,clamp(Math.floor(counts[id]),0,1e9)]));
+  d.craneCaughtCounts=Object.fromEntries([...roster.map(h=>h.id),...CATALOG_ZOMBIES.map(z=>z.id)].filter(id=>Number.isFinite(counts?.[id])&&counts[id]>0).map(id=>[id,clamp(Math.floor(counts[id]),0,1e9)]));
   d.craneNuts=Number.isFinite(d.craneNuts)?Math.max(0,Math.min(1e9,Math.floor(d.craneNuts))):0;
   if(!Array.isArray(d.craneOwned))d.craneOwned=roster.filter((h,i)=>starters.includes(h.id)||(h.id==='mechanic'&&d.mechanic)||Number(d.xp?.[i])>0||Object.keys(d.loads?.[i]||{}).length>0).map(h=>h.id);
   d.craneOwned=[...new Set([...roster.filter(h=>starters.includes(h.id)).map(h=>h.id),...d.craneOwned])];
   if(d.mechanic&&!d.craneOwned.includes('mechanic'))d.craneOwned.push('mechanic');
+  if(catalogReady()||d.craneCatalogVersion===1)migrateCollection(d);
   return d;
  }
  const owned=(d,id)=>starters.includes(id)||!!d?.craneOwned?.includes(id)||(id==='mechanic'&&!!d?.mechanic);
+ function collectionId(id,look=id){
+  if(!isZombie(id))return id;
+  if(id===MASCOT_ID){const m=String(look).match(/^z_green_zombie@(\d+)$/),i=m?Number(m[1]):0;if(i>0&&i<36)return 'z_mascot_'+String(i).padStart(2,'0');}
+  const m=String(look).match(/@([EB]\d{2})$/),model=m?'z_'+m[1]:null;
+  return model&&catalogById.has(model)&&catalogById.get(model).grade===catalogById.get(id).grade?model:id;
+ }
+ // Historic saves prove the old prize identity, but do not prove which
+ // cosmetic variant was caught. Keep all old counts, recover only explicitly
+ // recorded last-prize variants, and never mark the rest as obtained.
+ function historicalCollection(d){
+  const counts={};for(const z of CATALOG_ZOMBIES){const n=safeClearCount(d.craneCaughtCounts?.[z.id]);if(n)counts[z.id]=n;}
+  for(const r of d.crane?.last?.rewards||[])if(r.zombie&&isZombie(r.id)&&r.look){const id=collectionId(r.id,r.look);if(id!==r.id)counts[id]=Math.max(counts[id]||0,1);}
+  return counts;
+ }
+ function migrateCollection(d){
+  if(collectionMigrated.has(d))return;
+  if(d.craneCatalogVersion!==1){d.craneCatalogCounts=historicalCollection(d);d.craneCatalogVersion=1;}
+  const old=d.craneCatalogCounts||{};d.craneCatalogCounts=Object.fromEntries(CATALOG_ZOMBIES.filter(z=>safeClearCount(old[z.id])>0).map(z=>[z.id,safeClearCount(old[z.id])]));
+  const claims=d.craneCatalogClaims||{};d.craneCatalogClaims=Object.fromEntries(['heroes-original','heroes-city','heroes-festival','heroes-adventure','mascot','object','elite','boss'].filter(id=>claims[id]===true).map(id=>[id,true]));collectionMigrated.add(d);
+ }
+ function collectionCount(d,id){
+  if(!isZombie(id))return owned(d,id)?1:0;
+  return safeClearCount(d.craneCatalogVersion===1?d.craneCatalogCounts?.[id]:historicalCollection(d)[id]);
+ }
+ function collectionGroups(d,roster){
+  const heroIds=roster.map(h=>h.id),base=heroIds.slice(0,11),extra=heroIds.slice(11);
+  const rows=[
+   ['heroes-original','hero',base,12,6],['heroes-city','hero',extra.slice(0,8),8,4],['heroes-festival','hero',extra.slice(8,16),8,4],['heroes-adventure','hero',extra.slice(16,24),8,4],
+   ['mascot','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='mascot').map(z=>z.id),15,12],
+   ['object','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='object').map(z=>z.id),5,5],
+   ['elite','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='elite').map(z=>z.id),10,10],
+   ['boss','zombie',CATALOG_ZOMBIES.filter(z=>z.group==='boss').map(z=>z.id),15,15]
+  ];
+  return rows.filter(r=>r[2].length).map(([id,kind,ids,coins,nuts])=>{
+   const count=ids.filter(z=>collectionCount(d,z)>0).length,claimed=d.craneCatalogClaims?.[id]===true;
+   return {id,kind,ids,coins,nuts,count,total:ids.length,claimed,ready:count===ids.length&&!claimed};
+  });
+ }
  function body(id,serial,x,y,a=0){return {id,serial,x,y,a,vx:0,vy:0,w:0}}
  const materials=new Map();
  function material(id){
@@ -539,7 +595,7 @@ window.ZZCrane=(()=>{
  }
  // Lifetime capture totals are separate from combat XP and shared badges.
  const catchLimit=id=>[30,20,10,Infinity][stockTier(id)]??Infinity;
- const catchCount=(d,id)=>Math.max(0,Math.floor(Number(d?.craneCaughtCounts?.[id])||0));
+ const catchCount=(d,id)=>Math.max(Math.max(0,Math.floor(Number(d?.craneCaughtCounts?.[id])||0)),catalogById.has(id)&&d?.craneCatalogVersion===1?safeClearCount(d.craneCatalogCounts?.[id]):0);
  const remainingStock=(d,id)=>Math.max(0,catchLimit(id)-catchCount(d,id));
  // A mastered doll can make a rare one-copy return without refilling its old slots.
  const RETURNING_STOCK_CHANCE=.14;
@@ -579,7 +635,10 @@ window.ZZCrane=(()=>{
    featured=first||choices[0]||null;
   }
   const eligibleHeroes=ids.filter(id=>tier(id)===0||(tier(id)<=grade&&owned(d,id))||id===featured||(hasExpansion&&expansion.get(id)&&tier(id)<=expansionGrade));
-  const eligibleZombies=availableZombies().map(z=>z.id).filter(id=>stockTier(id)<=grade);
+  const catalog=catalogReady();
+  // Every zombie family can rotate into a new cabinet, while the existing
+  // hero progression, next-tier preview and hero scarcity remain unchanged.
+  const eligibleZombies=availableZombies().map(z=>z.id).filter(id=>catalog||ZOMBIES.some(z=>z.id===id)&&stockTier(id)<=grade);
   const heroes=eligibleHeroes.filter(id=>remainingStock(d,id)>0);
   const zombies=eligibleZombies.filter(id=>remainingStock(d,id)>0);
   const returning=[...eligibleHeroes,...eligibleZombies].filter(id=>id!==featured&&remainingStock(d,id)===0);
@@ -588,7 +647,7 @@ window.ZZCrane=(()=>{
   const api=window.ZZNewEnemySprites,stage=Math.floor(Number(d?.best?.campaign)||0);
   const eligible=api&&grade>=1?[...api.eligibleElites(stage,'campaign'),...(grade>=2?api.eligibleBosses(stage,'campaign'):[])]:[];
   const looks=[...new Set([...geometry.keys()].map(k=>k.match(/@([EB][0-9]{2})$/)?.[1]).filter(m=>eligible.includes(m)))];
-  return {grade,featured,heroes,zombies,remaining,returning,preview,newHeroes:heroes.filter(id=>!owned(d,id)),unownedHeroes:ids.filter(id=>!owned(d,id)),...(looks.length?{looks}:{})};
+  return {grade,featured,heroes,zombies,remaining,returning,preview,newHeroes:heroes.filter(id=>!owned(d,id)),unownedHeroes:ids.filter(id=>!owned(d,id)),...(catalog?{catalog:true,missing:zombies.filter(id=>!collectionCount(d,id))}:looks.length?{looks}:{})};
  }
  const hasStock=policy=>!!(policy.heroes.length||policy.zombies.length||policy.returning.length);
  function stockAllowed(board,policy){
@@ -611,7 +670,7 @@ window.ZZCrane=(()=>{
  }
  function resetCommand(d,roster,x=43){
   const policy=stockPolicy(d,roster);
-  return {kind:'reset',x,roster:policy.heroes,zombies:policy.zombies,featured:policy.featured,remaining:policy.remaining,returning:policy.returning,preview:policy.preview,newHeroes:policy.newHeroes,...(policy.looks?.length?{looks:policy.looks}:{})};
+  return {kind:'reset',x,roster:policy.heroes,zombies:policy.zombies,featured:policy.featured,remaining:policy.remaining,returning:policy.returning,preview:policy.preview,newHeroes:policy.newHeroes,...(policy.catalog?{catalog:true,missing:policy.missing}:policy.looks?.length?{looks:policy.looks}:{})};
  }
  function stockPick(ids,weights,rng){
   const buckets=weights.map((_,i)=>ids.filter(id=>stockTier(id)===i));
@@ -691,6 +750,25 @@ window.ZZCrane=(()=>{
   // distinct types, not clones; higher tiers remain weighted and gated.
   const normal=shuffle(zombies.filter(id=>stockTier(id)===0&&id!==MASCOT_ID),rng);
   const limit=count-reserve;
+  if(policy.catalog){
+   // Distinct rotating slots from the full catalogue. A small elite/boss
+   // selection every refresh, majority basic, no change to hero odds.
+   // Rotate by round rather than pinning one uncollected doll forever.
+   const missing=new Set(policy.missing||[]),rot=(a,n)=>a.length?a.slice(n%a.length).concat(a.slice(0,n%a.length)):[];
+   const choose=(group,n)=>{
+    const candidates=zombies.filter(id=>catalogById.get(id)?.group===group&&can(id));
+    const unseen=rot(candidates.filter(id=>missing.has(id)),(Math.max(1,round)-1)*n),seen=rot(candidates.filter(id=>!missing.has(id)),(Math.max(1,round)-1)*n);
+    for(const id of [...unseen,...seen].slice(0,n)){if(ids.length>=limit)break;add(id);}
+   };
+   choose('boss',2);choose('elite',6);choose('object',7);choose('mascot',12);
+   while(ids.length<limit){
+    const distinct=zombies.filter(id=>can(id)&&!qty.has(id));
+    const id=stockPick(distinct.length?distinct:zombies.filter(can),ZOMBIE_STOCK_WEIGHTS,rng);
+    if(!add(id))break;
+   }
+   if(comeback)ids.push(comeback);
+   return shuffle(ids,rng);
+  }
   if(zombies.includes(MASCOT_ID))for(let i=0;i<2&&ids.length<limit;i++)add(MASCOT_ID);
   for(const id of normal){if(ids.length>=limit)break;add(id);}
   while(ids.length<limit){
@@ -746,7 +824,7 @@ window.ZZCrane=(()=>{
   if(!old&&featured&&!ids.includes(featured)&&ids.length>=limit)ids.pop();
   const missing=!old&&featured&&!ids.includes(featured)?featured:null;
   const left={...policy?.remaining};for(const id of ids)if(left[id]!=null)left[id]--;
-  ids.push(...cabinetStockIds({heroes:old?[]:heroes.filter(id=>id!==featured||id===missing),zombies,featured:missing,remaining:left,returning:ids.some(id=>returnSet.has(id))?[]:old?returning.filter(isZombie):returning,newHeroes:old?[]:policy?.newHeroes},limit-ids.length,rng,round));
+  ids.push(...cabinetStockIds({heroes:old?[]:heroes.filter(id=>id!==featured||id===missing),zombies,featured:missing,remaining:left,returning:ids.some(id=>returnSet.has(id))?[]:old?returning.filter(isZombie):returning,newHeroes:old?[]:policy?.newHeroes,catalog:policy?.catalog,missing:policy?.missing},limit-ids.length,rng,round));
   const used=new Set(),oldById=new Map(),lookCounts={};
   for(const v of old?.bodies??[])if(variantModel(v.serial)){const g=stockTier(v.id);lookCounts[g]=(lookCounts[g]||0)+1;}
   if(old)for(const v of old.bodies){const q=oldById.get(v.id)||[];q.push(v.serial);oldById.set(v.id,q);}
@@ -760,7 +838,7 @@ window.ZZCrane=(()=>{
    let top=heightAt(x);if(top<150){for(let k=0;k<5;k++){const candidate=LEFT+43+rng()*(RIGHT-LEFT-86),height=heightAt(candidate);if(height>top){x=candidate;top=height;}}}
    const y=Math.max(70,top-95-rng()*35);
    const existing=oldById.get(id)?.shift();
-   let serial=existing??selectVisualSerial(id,round+'-mix-'+i,policy?.looks,lookCounts);
+   let serial=existing??selectVisualSerial(id,round+'-mix-'+i,policy?.looks,lookCounts,policy?.catalog);
    while(used.has(serial))serial+='x';used.add(serial);
    const d=body(id,serial,x,y,(rng()-.5)*1.6);
    if(id===preview)d.preview=true;
@@ -820,7 +898,7 @@ window.ZZCrane=(()=>{
    const heroes=(command.roster||[]).filter(id=>!isZombie(id)&&geometry.has(id)),zombies=Array.isArray(command.zombies)?command.zombies.filter(id=>isZombie(id)&&geometry.has(id)):availableZombies().map(z=>z.id);
    const count=RESET_MIN+Math.floor(rng()*(RESET_MAX-RESET_MIN+1));
    const preview=geometry.has(command.preview)?command.preview:null;
-   const ids=cabinetStockIds({heroes,zombies,featured:command.featured,remaining:command.remaining,returning:command.returning?.filter(id=>geometry.has(id)),newHeroes:command.newHeroes},count-(preview?1:0),rng,(b.round||0)+1);
+   const ids=cabinetStockIds({heroes,zombies,featured:command.featured,remaining:command.remaining,returning:command.returning?.filter(id=>geometry.has(id)),newHeroes:command.newHeroes,catalog:command.catalog,missing:command.missing},count-(preview?1:0),rng,(b.round||0)+1);
    if(preview)ids.push(preview);
    const claw={x:startX,y:56,rail:startX,gap:CLOSED_GAP};
    // Only newly dropped stock can win; the old pile is discarded without rewards.
@@ -831,7 +909,7 @@ window.ZZCrane=(()=>{
    const lookCounts={};
    for(let i=0;i<ids.length;i++){
     const id=ids[i],x=300+rng()*(RIGHT-48-300),y=238+rng()*54;
-    const serial=selectVisualSerial(id,b.round+'-reset-'+i,command.looks,lookCounts);
+    const serial=selectVisualSerial(id,b.round+'-reset-'+i,command.looks,lookCounts,command.catalog);
     const d=body(id,serial,x,y,(rng()-.5)*1.2);
     if(id===preview)d.preview=true;
     d.vy=125+rng()*95;d.vx=-35-rng()*75;b.bodies.push(d);
@@ -1056,11 +1134,20 @@ window.ZZCrane=(()=>{
   // Rarity and lifetime limits govern restocking, not a prize already through
   // the chute. The simulator removes each physical body before recording it.
   const rewards=[],knownHeroes=new Set(roster.map(h=>h.id));
-  for(const [index,id] of caught.entries()){if(!knownHeroes.has(id)&&!isZombie(id))continue;d.craneCaughtCounts[id]=Math.min(1e9,catchCount(d,id)+1);if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;const look=looks[index];rewards.push({id,zombie:true,newHero:false,nuts,...(look!==id&&geometry.has(look)&&(id===MASCOT_ID||look.startsWith(id+'@')&&variantMatches(id,look.slice(id.length+1)))?{look}: {})});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
+  for(const [index,id] of caught.entries()){if(!knownHeroes.has(id)&&!isZombie(id))continue;d.craneCaughtCounts[id]=Math.min(1e9,catchCount(d,id)+1);if(isZombie(id)){const nuts=zombieNuts(id);d.craneNuts=Math.min(1e9,d.craneNuts+nuts);d.badges=(d.badges||0)+1;const look=looks[index];if(d.craneCatalogVersion===1){const collectible=collectionId(id,look);d.craneCatalogCounts[collectible]=Math.min(1e9,safeClearCount(d.craneCatalogCounts[collectible])+1);}rewards.push({id,zombie:true,newHero:false,nuts,...(look!==id&&geometry.has(look)&&(id===MASCOT_ID||look.startsWith(id+'@')&&variantMatches(id,look.slice(id.length+1)))?{look}: {})});continue;}const i=roster.findIndex(h=>h.id===id),was=owned(d,id);if(!was){d.craneOwned.push(id);if(id==='mechanic')d.mechanic=true}else{d.xp[i]=(d.xp[i]||0)+1;d.badges=(d.badges||0)+1}rewards.push({id,newHero:!was})}
   return rewards;
  }
  function modify(d,action,arg,roster,rng=Math.random){
   migrate(d,roster);
+  if(action==='crane-collection-claim'){
+   if(!catalogReady()||d.craneCatalogVersion!==1)return undefined;
+   const group=collectionGroups(d,roster).find(g=>g.id===arg&&g.ready);
+   if(!group)return undefined;
+   d.craneCatalogClaims[group.id]=true;
+   d.tickets=Math.min(1e9,safeClearCount(d.tickets)+group.coins);
+   d.craneNuts=Math.min(1e9,d.craneNuts+group.nuts);
+   return 0;
+  }
   if(action==='crane-insert'){
    if(!(d.tickets>0)||d.craneCredits>=999||d.craneReserved)return undefined;
    d.tickets--;d.craneCredits++;return 0;
@@ -1094,7 +1181,7 @@ window.ZZCrane=(()=>{
    if(d.craneNuts<RESET_COST||!valid(d.crane,roster)||!masksReady([...roster,...ZOMBIES]))return undefined;
    const cmd=resetCommand(d,roster,arg?.x);if(!cmd.roster.length&&!cmd.zombies.length&&!cmd.returning.length)return undefined;
    const p=arg&&typeof arg==='object'?prepared.get(arg):null;if(p)prepared.delete(arg);
-   const sameRoster=Array.isArray(arg?.roster)&&JSON.stringify(arg.roster)===JSON.stringify(cmd.roster)&&JSON.stringify(arg.zombies)===JSON.stringify(cmd.zombies)&&arg.featured===cmd.featured&&JSON.stringify(arg.remaining)===JSON.stringify(cmd.remaining)&&JSON.stringify(arg.returning)===JSON.stringify(cmd.returning)&&arg.preview===cmd.preview&&JSON.stringify(arg.newHeroes??[])===JSON.stringify(cmd.newHeroes??[])&&JSON.stringify(arg.looks??[])===JSON.stringify(cmd.looks??[]);
+   const sameRoster=Array.isArray(arg?.roster)&&JSON.stringify(arg.roster)===JSON.stringify(cmd.roster)&&JSON.stringify(arg.zombies)===JSON.stringify(cmd.zombies)&&arg.featured===cmd.featured&&JSON.stringify(arg.remaining)===JSON.stringify(cmd.remaining)&&JSON.stringify(arg.returning)===JSON.stringify(cmd.returning)&&arg.preview===cmd.preview&&JSON.stringify(arg.newHeroes??[])===JSON.stringify(cmd.newHeroes??[])&&JSON.stringify(arg.looks??[])===JSON.stringify(cmd.looks??[])&&!!arg.catalog===!!cmd.catalog&&JSON.stringify(arg.missing??[])===JSON.stringify(cmd.missing??[]);
    const result=p&&sameRoster&&p.initial===JSON.stringify(d.crane)?p.result:simulate(d.crane,cmd,false);
    d.crane=result.board;d.craneNuts-=RESET_COST;const rewards=awardCaught(d,result.caught,roster,result.caughtLooks);d.crane.last={kind:'reset',rewards};return 0;
   }
@@ -1109,5 +1196,5 @@ window.ZZCrane=(()=>{
   const rewards=awardCaught(d,r.caught,roster,r.caughtLooks);
   d.crane.last={kind:cmd.kind,rewards,gripMode:r.gripMode||null,struggled:!!r.struggled,dropped:!!r.dropEvent,previewEscaped:!!r.previewEscaped};return 0;
  }
- return {MASCOT_LOOK_COUNT,mascotLookKey,visualKey,plannedDollLooks,dropVariantMask,RARE_CAMPAIGN_STAGE,campaignClearCount,rarityCap,stockIds,cabinetStockIds,CABINET_HERO_LIMIT,CABINET_NEW_LIMIT,RESET_MIN,RESET_MAX,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,dollScale,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,separateSplitGrip,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
+ return {CATALOG_ZOMBIES,CATALOG_ADDITIONS,catalogReady,aliasMask,collectionId,collectionCount,collectionGroups,MASCOT_LOOK_COUNT,mascotLookKey,visualKey,plannedDollLooks,dropVariantMask,RARE_CAMPAIGN_STAGE,campaignClearCount,rarityCap,stockIds,cabinetStockIds,CABINET_HERO_LIMIT,CABINET_NEW_LIMIT,RESET_MIN,RESET_MAX,stockTier,catchLimit,catchCount,remainingStock,stockPolicy,stockAllowed,needsStockRefresh,needsPreviewRefresh,resetCommand,material,FREE_PLAY,RESET_COST,zombieNuts,ZOMBIES,isZombie,dollSize,dollScale,PILE_TOP,startSimulation,W,H,tier,owned,migrate,makeBoard,valid,empty,points,step,simulate,modify,shapes,aimTarget,finger,jaws,gripKind,OPEN_GAP,CLOSED_GAP,registerMask,masksReady,distance,MASK,ART,DESCEND_GAP,fingerContact,closeFinger,separateSplitGrip,unsupported,settle,pendulum,seatHead,contactSlope,suspendedPose,attachment,ROPE_PIVOT,FLOOR,LEFT,RIGHT,DIVIDER_TOP,CHUTE_RIGHT,MAX_X,MAX_DEPTH,BOARD_SIZE,BOARD_VERSION};
 })();

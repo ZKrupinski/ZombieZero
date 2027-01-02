@@ -150,7 +150,7 @@ window.ZZGarage = (() => {
   return chips;
  }
  function modify(data,action,id,hero,chips){
-  if(craneMode){if(action==='crane-init'||action==='crane-grab'||action==='crane-kick'||action==='crane-wiggle'||action==='crane-settle'||action==='crane-reset'||action==='crane-insert'||action==='crane-reserve'||action==='crane-cancel')return window.ZZCrane.modify(data,action,id,roster);}
+  if(craneMode){if(action==='crane-init'||action==='crane-grab'||action==='crane-kick'||action==='crane-wiggle'||action==='crane-settle'||action==='crane-reset'||action==='crane-insert'||action==='crane-reserve'||action==='crane-cancel'||action==='crane-collection-claim')return window.ZZCrane.modify(data,action,id,roster);}
   if(craneOwnership&&(action==='radio'||action==='batch'))return undefined;
   const p=byId[id];
   if(action==='batch' || action==='radio'){
