@@ -35,7 +35,7 @@
  let phase=0,whole=0,eighth=0,sixteenth=0,measure=0,stage=0,palette=0,accent=1,pattern=0,subdivision=4;
  let beatPulse=0,accentPulse=0,fastPulse=0,peakLayer=0,perf=0,dense=false,lightBudget=0,particleBudget=0;
  let kickPulse=0,bassPulse=0,snarePulse=0,kickAge=0,bassAge=0,snareAge=0,kickIndex=0,priorKickAge=Infinity,priorKickIndex=0,bossBeat=false,eqSpan=0;
- let bassStrength=0,trebleStrength=0;
+ let bassStrength=0,trebleStrength=0,flashPulse=0;
  const lastImpact={x:0,y:0,time:-Infinity,wave:-1};
  const kickAnchor={x:0,y:0,valid:false,index:NaN,epoch:-1,wave:-1,source:false};
  const outgoingAnchor={x:0,y:0,valid:false,index:NaN,epoch:-1,wave:-1,source:false};
@@ -48,7 +48,7 @@
  const firePool=Array.from({length:FIRE_CAP},()=>({born:-Infinity,life:0,wave:-1,x:0,y:0,vx:0,vy:0,vz:0,size:0,yaw:0,pitch:0,roll:0,spin:0,kind:0,color:0}));
  const hitQueue=Array.from({length:EVENT_CAP},()=>({x:0,y:0,time:0,wave:-1}));
  let eventRead=0,eventWrite=0,fireWave=-1,fireClock=0,lastFireAt=-Infinity,fireSeed=7619,fireLimit=0;
- let fireCount=0,fireCubes=0,fireDots=0,fireTrails=0,fireBottom=0,fireOriginX=0,fireOriginY=0,fireEmitted=0;
+ let fireCount=0,fireCubes=0,fireDots=0,fireTrails=0,fireBottom=0,fireReach=0,fireWide=0,fireOriginX=0,fireOriginY=0,fireEmitted=0;
  const burstSizes=[0,7,11,16,22,29,36,44];
  const vertices=new Float32Array(16);
  // Counterclockwise face indices viewed from outside. Positive winding in
@@ -74,10 +74,13 @@
    if(k>=n||liveCount>=fireLimit)break;
    if(p.wave===wave&&clock-p.born<p.life)continue;
    const direction=initial+k*2.399963+(fireRandom()-.5)*.43;
-   const speed=(52+fireRandom()*121)*boost;
+   // Give the outer particles approximately the same radius as the
+   // beat-driven ring (~150–175 logical pixels at high combo). The
+   // velocity distribution keeps a dense inner core AND a wide shell.
+   const speed=(135+fireRandom()*240)*boost;
    const kind=k%4===0||high>=5&&k%4===1?1:0;
-   p.born=hit.time;p.life=.44+fireRandom()*.34+high*.032;p.wave=wave;
-   p.x=hit.x;p.y=hit.y;p.vx=Math.cos(direction)*speed;p.vy=Math.sin(direction)*speed*.77;
+   p.born=hit.time;p.life=.49+fireRandom()*.34+high*.032;p.wave=wave;
+   p.x=hit.x;p.y=hit.y;p.vx=Math.cos(direction)*speed;p.vy=Math.sin(direction)*speed*.90;
    p.vz=(19+fireRandom()*47)*boost;p.size=(kind?2.1+fireRandom()*2.5:1.0+fireRandom()*1.7)*(1+high*.072);
    p.kind=kind;p.color=(k%7===0?(palette+5)%12:k%3===0?accent:palette);
    p.yaw=fireRandom()*TAU;p.pitch=fireRandom()*TAU;p.roll=fireRandom()*TAU;
@@ -136,7 +139,7 @@
    const t=fireClock-p.born;
    if(p.wave!==fireWave||t<0||t>=p.life)continue;
    if(index++%stride!==0||used>=fireLimit)continue;
-   const u=t/p.life,drag=(1-Math.exp(-2.15*t))/2.15;
+   const u=t/p.life,drag=(1-Math.exp(-1.7*t))/1.7;
    // Independent ballistic lift gives a 3D sense of depth without
    // distorting the sprites. As sparks fall, their cores contract.
    const z=Math.max(0,p.vz*t-49*t*t);
@@ -145,12 +148,12 @@
    const size=p.size*perspective*(1-.53*u);
    const laneFade=clamp((lane-y)/42);
    if(x<-14||x>W+14||y<-20||y+size*3.1>=lane||laneFade<=0)continue;
-   const power=Math.pow(1-u,.74)*Math.min(1,.48+u*12)*(.64+.24*kickPulse+.12*snarePulse);
+   const power=Math.pow(1-u,.64)*Math.min(1,.48+u*12)*(.56+.14*kickPulse+.10*snarePulse+.38*flashPulse);
    const brightness=clamp(power*laneFade*(.72+energy*.29),0,.90);
    if(brightness<.018)continue;
    // Tapered vector streaks: direction from actual travel, never a
    // screen-wide beam. Wide dim color and a crisp hot inner core.
-   const back=Math.min(t,.085+.045*energy),tailDrag=(1-Math.exp(-2.15*(t-back)))/2.15;
+   const back=Math.min(t,.048+.026*energy),tailDrag=(1-Math.exp(-1.7*(t-back)))/1.7;
    const tailX=p.x+p.vx*tailDrag,tailY=p.y+p.vy*tailDrag-Math.max(0,p.vz*(t-back)-49*(t-back)*(t-back));
    if(back>.012&&tailY+size*1.2<lane){
     g.strokeStyle=waveColors[p.color];g.globalAlpha=brightness*.23;g.lineWidth=size*2.4;
@@ -166,6 +169,8 @@
     g.globalAlpha=brightness*.37;g.beginPath();g.arc(x,y,size*1.65,0,TAU);g.fill();
     g.fillStyle='#fffef0';g.globalAlpha=brightness*.91;g.beginPath();g.arc(x,y,Math.max(.65,size*.72),0,TAU);g.fill();fireDots++;
    }
+   const reach=Math.hypot(x-p.x,y-p.y);
+   fireReach=Math.max(fireReach,reach);if(reach>=90)fireWide++;
    fireBottom=Math.max(fireBottom,y+size*3.1,back>.012&&tailY+size*1.2<lane?tailY+size*1.2:0);used++;
   }
   fireCount=used;finish(g);
@@ -416,9 +421,9 @@
   if(Number.isFinite(lastClock)&&clock<lastClock){clearAnchors(true);clearFire();}
   lastClock=clock;
   renderedStamps=actorStamps=sparkStamps=pickupStamps=eqStamps=eqSpan=ringCount=ringBottom=ringOffset=sweepCount=sweepBottom=0;
-  fireCount=fireCubes=fireDots=fireTrails=fireBottom=0;
+  fireCount=fireCubes=fireDots=fireTrails=fireBottom=fireReach=fireWide=0;
   if(!enabled||!active||!ready||media?.matches){
-   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=eqSpan=0;clearAnchors(true);clearFire();resetEQ();
+   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=flashPulse=eqSpan=0;clearAnchors(true);clearFire();resetEQ();
    FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;
    return false;
   }
@@ -429,7 +434,7 @@
   // after loss; no pending visual timer can outlive another screen.
   if(!lastLive)energy=0;
   lastLive=true;energy+=(target-energy)*(1-Math.exp(-dt*(target>energy?6.3:3.8)));
-  if(target===0&&energy<.015){energy=0;hudOff();patternKey=null;clearAnchors();clearFire();resetEQ();FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;return false}
+  if(target===0&&energy<.015){energy=0;hudOff();patternKey=null;clearAnchors();clearFire();resetEQ();flashPulse=0;FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;return false}
   if(energy<.008){FRAME.active=false;FRAME.energy=energy;return false}
   const synced=playingAudio&&Number.isFinite(audioTime)&&Number.isFinite(scheduledAt)&&audioTime-scheduledAt<.34&&scheduledAt-audioTime<.20;
   // A scheduled note can be up to 90ms ahead; interpolate backwards to the
@@ -472,6 +477,15 @@
   kickPulse=beatEnvelope(kickAge,.018,.115)*(.73+.27*bassStrength);
   bassPulse=beatEnvelope(bassAge,.014,.083)*(.55+.45*bassStrength);
   snarePulse=beatEnvelope(snareAge,.012,.075)*(.72+.28*trebleStrength);
+  // A short, beat-locked light accent rather than a full-screen strobe.
+  // Kick and snare strike their actual audio timestamps; faster bass
+  // subdivisions become noticeable at higher streaks. Only existing
+  // localized lights, spark cores and peripheral EQ are modulated.
+  const kickGlint=beatEnvelope(kickAge,.010,.043);
+  const snareGlint=.84*beatEnvelope(snareAge,.008,.037);
+  const bassGlint=(peakLayer>=4?.68:.26)*beatEnvelope(bassAge,.009,.032);
+  flashPulse=clamp(Math.max(kickGlint,snareGlint,bassGlint)*(.70+.30*energy));
+
 
 
   perf=clamp(perfTier,0,2)|0;dense=balls>=4||enemies>100;
@@ -521,7 +535,7 @@
    // The kick expands the rail, bass adds body, actual FFT sets the
    // silhouette. Each band's luminosity also follows its own signal.
    const width=v=>Math.min(W*.20,8+reach*(.23+.66*Math.pow(v,.65)+.25*kickPulse+.13*bassPulse));
-   const alpha=v=>energy*(.49+.37*v+.27*kickPulse+.10*snarePulse);
+   const alpha=v=>energy*(.42+.32*v+.19*kickPulse+.07*snarePulse)*(.73+.68*flashPulse);
    const shift=Math.floor(lastTier/3)%12;
    meter(g,(i+shift)%12,0,y,width(lv),h,alpha(lv));
    meter(g,(n-1-i+shift)%12,W,y,width(rv),h,alpha(rv),true);
@@ -538,7 +552,7 @@
   const zone=clamp(1-(Math.max(0,y-H*.43))/(H*.31),.24,1);
   const sizeLimit=yy=>Math.min(W*.78,Math.max(52,2*(H*.69-yy)));
   const life=clamp(age/.43),travel=1-Math.pow(1-life,1.6);
-  const fade=Math.pow(1-life,.70),hit=a*zone*fade*(.87+.40*bassStrength);
+  const fade=Math.pow(1-life,.70),hit=a*zone*fade*(.75+.32*bassStrength+.42*flashPulse);
   // All radial draws share the local contact constraint. The upper limit
   // applies even to echo and bass; nothing flashes in an empty player lane.
   const draw=(color,xx,yy,desired,alpha,angle,small=false)=>{
@@ -551,7 +565,7 @@
   draw(palette,x,y,(102+W*.82*travel)*scale,hit,(index%32)*.08);
   const echo=clamp((age-.045)/.36);
   if(peakLayer>=3&&age>=.045&&echo<1&&(!previous||perf===0&&!dense))
-   draw(accent,x,y,(59+W*.69*(1-Math.pow(1-echo,1.5)))*scale,a*zone*.85*Math.pow(1-echo,.9),-(index%16)*.13);
+   draw(accent,x,y,(59+W*.69*(1-Math.pow(1-echo,1.5)))*scale,a*zone*(.70+.30*flashPulse)*Math.pow(1-echo,.9),-(index%16)*.13);
   if(previous)return;
   const bLife=clamp(bassAge/.22);
   if(peakLayer>=3&&bLife<1)draw(accent,x,y,(58+W*.32*Math.sqrt(bLife))*scale,a*zone*(.15+.29*bassPulse)*(1-bLife),0,true);
@@ -579,7 +593,7 @@
   const x=clamp(kickAnchor.x+dir*(u-.5)*100,0,W);
   const y=clamp(kickAnchor.y+Math.sin(u*Math.PI)*8,0,H*.68-halfY);
   const envelope=Math.sin(Math.PI*u),before=renderedStamps;
-  field(g,accent,1,x,y,width,height,a*envelope*(.22+.09*bassStrength+.05*snarePulse),theta);
+  field(g,accent,1,x,y,width,height,a*envelope*(.18+.09*bassStrength+.05*snarePulse+.11*flashPulse),theta);
   if(renderedStamps>before){sweepCount++;sweepBottom=Math.max(sweepBottom,y+halfY);}
  }
  function paintPattern(g,W,H,id,a){
@@ -594,8 +608,8 @@
   start(g);
   // Large but gentle ambient accents; distinct musical envelopes, not
   // sliding fog. They're behind the game sprites and do not flash white.
-  stamp(g,palette,0,22,H*.30,202,H*.70,a*(.16+.20*kickPulse));
-  stamp(g,accent,0,W-22,H*.70,202,H*.70,a*(.15+.19*bassPulse));
+  stamp(g,palette,0,22,H*.30,202,H*.70,a*(.14+.20*kickPulse+.05*flashPulse));
+  stamp(g,accent,0,W-22,H*.70,202,H*.70,a*(.13+.19*bassPulse+.04*flashPulse));
   const alpha=peakLayer>=3?a:a*.81;
   if(patternBlend<1&&previousPattern!==pattern)paintPattern(g,W,H,previousPattern,alpha*(1-patternBlend));
   paintPattern(g,W,H,peakLayer>=3?pattern:0,alpha*patternBlend);
@@ -608,8 +622,8 @@
   start(g);
   // Light reflects from the player's wheels and the crowd's planted feet.
   // Global illumination sweeps all figures. Local reflections are bounded.
-  stamp(g,palette,0,car,heroFoot-5,118*heroScale,41*heroScale,a*(.29+.27*beatPulse));
-  stamp(g,accent,1,car,heroFoot+2,84*heroScale,24*heroScale,a*(.26+.20*accentPulse));
+  stamp(g,palette,0,car,heroFoot-5,118*heroScale,41*heroScale,a*(.23+.25*beatPulse+.15*flashPulse));
+  stamp(g,accent,1,car,heroFoot+2,84*heroScale,24*heroScale,a*(.21+.20*accentPulse+.12*flashPulse));
   if(peakLayer>=4){const q=fract(phase/4),w=(76+q*44)*heroScale;
    stamp(g,palette,3,car,heroFoot-3,w,w*.38,a*.42*Math.sin(Math.PI*q));}
   if(peakLayer>=2){
@@ -624,14 +638,14 @@
     // Center on actual visible ground pivot; don't redraw the actor or
     // apply brightness filters that could spoil its original artwork.
     const scale=z.miniScale||1,foot=z.y+z.h+2*scale-(!z.newEnemyId&&z.boss&&z.bossForm===3?18*scale:0);
-    stamp(g,l,0,z.x+z.w*.5,foot-2,z.w*1.55,(z.boss?23:12)*scale,a*local*(.11+.17*beatPulse));
-    if(peakLayer>=4&&i%2===0&&perf===0&&!dense)stamp(g,l,0,z.x+z.w*.5,z.y+z.h*.51,z.w*1.44,z.h*1.32,a*(.07+.075*beatPulse));
+    stamp(g,l,0,z.x+z.w*.5,foot-2,z.w*1.55,(z.boss?23:12)*scale,a*local*(.09+.15*beatPulse+.09*flashPulse));
+    if(peakLayer>=4&&i%2===0&&perf===0&&!dense)stamp(g,l,0,z.x+z.w*.5,z.y+z.h*.51,z.w*1.44,z.h*1.32,a*(.06+.07*beatPulse+.055*flashPulse));
     actorStamps++;seen++;
    }
    if(citizens){
     const cs=Math.max(1,Math.ceil(citizens.length/(perf===2?4:9)));
     for(let i=0;i<citizens.length;i+=cs){const p=citizens[i];if(!p?.alive)continue;
-     stamp(g,(i+whole)%2?accent:palette,0,p.x,p.y+19*citizenScale,35*citizenScale,16*citizenScale,a*(.12+.15*beatPulse));
+     stamp(g,(i+whole)%2?accent:palette,0,p.x,p.y+19*citizenScale,35*citizenScale,16*citizenScale,a*(.10+.15*beatPulse+.075*flashPulse));
      actorStamps++;
     }
    }
@@ -650,7 +664,7 @@
  }
  function pickup(g,x,y){
   if(!FRAME.active||peakLayer<3||pickupStamps>=6)return;
-  pickupStamps++;start(g);stamp(g,accent,0,x,y,40,40,energy*(.10+.16*accentPulse));finish(g);
+  pickupStamps++;start(g);stamp(g,accent,0,x,y,40,40,energy*(.09+.14*accentPulse+.075*flashPulse));finish(g);
  }
  // Subtle surface reflection on actors/devices and arena art, but behind
  // the real ball, its skill trail and impact labels. No per-sprite filter.
@@ -659,7 +673,7 @@
   impactFireworks(g,W,H);
   if(peakLayer<3)return;
   start(g);
-  const mix=energy*(.035+.065*kickPulse);
+  const mix=energy*(.032+.054*kickPulse+.032*flashPulse);
   stamp(g,palette,0,W*.12,H*.36,W*.44,H*.62,mix);
   if(peakLayer>=5)stamp(g,accent,0,W*.88,H*.72,W*.44,H*.62,mix*.78);
   finish(g);
@@ -680,7 +694,7 @@
    const x=side?W-distance:distance;
    const envelope=Math.sin(Math.PI*life);
    const size=(4+seed%6)*(1+peakLayer*.16);
-   stamp(g,(seed+measure)%3===0?accent:palette,2,x,y,size,size,a*envelope*(.23+.32*bassPulse+.37*snarePulse+.14*sub));
+   stamp(g,(seed+measure)%3===0?accent:palette,2,x,y,size,size,a*envelope*(.20+.26*bassPulse+.30*snarePulse+.12*sub+.26*flashPulse));
    sparkStamps++;
   }
   // Periphery responds like stage light hits, not beams sweeping the
@@ -688,8 +702,8 @@
   // occur locally and disappear quickly.
   if(peakLayer>=3){
    const y=H*(.14+.72*((kickIndex%16+16)%16)/16);
-   stamp(g,palette,0,0,y,64,128,a*(.13+.38*kickPulse));
-   stamp(g,accent,0,W,H-y,64,128,a*(.12+.38*kickPulse));
+   stamp(g,palette,0,0,y,64,128,a*(.10+.30*kickPulse+.22*flashPulse));
+   stamp(g,accent,0,W,H-y,64,128,a*(.09+.30*kickPulse+.22*flashPulse));
   }
   if(peakLayer>=6){
    for(let k=0;k<(dense||perf===2?2:4);k++){
@@ -699,6 +713,6 @@
   }
   FRAME.sparks=sparkStamps;finish(g);
  }
- function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,fireCount,fireCubes,fireDots,fireTrails,fireBottom,fireLimit,fireEmitted,fireOrigin:[fireOriginX,fireOriginY],impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
+ function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,fireCount,fireCubes,fireDots,fireTrails,fireBottom,fireReach,fireWide,fireLimit,fireEmitted,fireOrigin:[fireOriginX,fireOriginY],flashPulse,impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
  window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,noteImpact,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
 })();
