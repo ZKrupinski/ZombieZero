@@ -59,13 +59,13 @@
      grid.append(b);
     });content.append(grid);
    }
-   const footer=el('footer','codex-footer');const chest=img(ASSET+'chest.svg','codex-chest');
+   const footer=el('div','codex-footer');const chest=img(ASSET+'chest.svg','codex-chest');
    const status=el('div','codex-reward');status.append(el('b','',label('reward')+' · '+set.count+'/'+set.total));
    const meter=el('div','codex-meter');const fill=el('i');fill.style.width=(set.count/set.total*100)+'%';meter.append(fill);status.append(meter);
    const rewards=el('div','codex-currency');rewards.append(img('assets/ui/crane-v595/coin.png'),el('b','',String(set.coins)),img(ASSET+'nut.svg'),el('b','',String(set.nuts)));status.append(rewards);
    const claim=button('codex-claim',label(set.claimed?'claimed':set.ready?'claim':'locked'),()=>{if(!set.ready)return;error=!P.garageAction('crane-collection-claim',set.id,0);render();});
    claim.disabled=!set.ready;claim.dataset.claimed=String(set.claimed);footer.append(chest,status,claim);if(error)footer.append(el('small','codex-error',label('error')));
-   d.replaceChildren(header,tabs,filters,content,footer);
+   const frame=el('div','codex-frame');frame.append(header,tabs,filters,content,footer);d.replaceChildren(frame);
   }
   d.addEventListener('close',()=>{selected=null;error=false;onClose?.();});
   return {open(){if(!d.open){d.showModal();render();d.querySelector('.codex-x').focus({preventScroll:true});}},close(){if(d.open)d.close();},isOpen:()=>d.open,refresh:render};

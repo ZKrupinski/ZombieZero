@@ -110,6 +110,11 @@ try:
     assert codex.locator('.codex-card[data-owned=true]').count()==11
     assert codex.locator('.codex-claim').is_enabled()
     before=page.evaluate("()=>{let d=ZZProgression.garage();return {board:JSON.stringify(d.crane),tickets:d.tickets,nuts:d.craneNuts}}")
+    page.wait_for_timeout(650)
+    page.screenshot(path=str(out/'v798-book-before-claim.png'))
+    layout=codex.locator('.codex-claim').evaluate("b=>{const r=b.getBoundingClientRect(),d=b.closest('dialog').getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);return {button:r.toJSON(),dialog:d.toJSON(),hit:hit?.outerHTML?.slice(0,150),pointer:getComputedStyle(b).pointerEvents,inside:b.contains(hit)}}")
+    print('v798 CLAIM LAYOUT',layout,flush=True)
+    assert layout['inside'],layout
     codex.locator('.codex-claim').click()
     assert codex.locator('.codex-claim').is_disabled()
     after=page.evaluate("()=>{let d=ZZProgression.garage();return {board:JSON.stringify(d.crane),tickets:d.tickets,nuts:d.craneNuts,claimed:d.craneCatalogClaims['heroes-original']}}")
