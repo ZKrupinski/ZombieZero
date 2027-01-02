@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "Rhythm lighting evolves through twelve non-repeating musical phrases, directional auroras, inward/outward waves and corner patterns; BGM-only FFT visualizer reflected on side rails and lower floor with existing exact BPM sync and performance caps.",
+  "status": "Circular kick-driven pulse choreography with twelve varied origins and scale profiles; exact scheduled kick, bass and snare envelopes plus continuous vivid full-height BGM FFT side rails. No gameplay or audio changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v788",
+  "release_version": "v789",
   "release_date": "2027-01-02"
 }
