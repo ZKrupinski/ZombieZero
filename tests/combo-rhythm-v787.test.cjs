@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync('dist/combo-rhythm-v787.js','utf8'),game=fs.readFileSync('dist/game.js','utf8');
 const no=()=>{},gradient={addColorStop:no};
-let creates=0,saves=0,paints=0,media={matches:false};
-const g={save(){saves++},restore(){saves--},drawImage(){paints++},fillRect:no,beginPath:no,rect:no,clip:no,moveTo:no,lineTo:no,bezierCurveTo:no,arc:no,closePath:no,fill:no,stroke:no,translate:no,rotate:no,
+let creates=0,saves=0,paints=0,draws=[],media={matches:false};
+const g={save(){saves++},restore(){saves--},drawImage(...args){paints++;draws.push(args)},fillRect:no,beginPath:no,rect:no,clip:no,moveTo:no,lineTo:no,bezierCurveTo:no,arc:no,closePath:no,fill:no,stroke:no,translate:no,rotate:no,scale:no,
  createRadialGradient:()=>gradient,createLinearGradient:()=>gradient};
 const hud={attrs:{},style:{setProperty:no,removeProperty:no},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]}};
 const window={},context={window,document:{createElement(){creates++;return{getContext:()=>g}},querySelector:()=>hud},matchMedia:()=>media,Math};
@@ -79,6 +79,33 @@ assert.equal(api.snapshot().pattern,beforeReset,'future downbeat does not change
 clock+=.1;api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:200.09});
 assert.equal(api.snapshot().pattern,(beforeReset+5)%12,'one transition at next track actual downbeat');
 
+// The actual scheduled percussion has a syncopated kick at step 6, not
+// a generic every-quarter pulse. Bass and snare have their own envelopes.
+function percussionAt(sub,boss=false){
+ api.setBossBeat(boss);api.schedule(300,sub,.10);clock+=.016;
+ api.beginFrame({clock,count:1000,tier:32,wave:9,active:true,enabled:true,bpm:150,playingAudio:true,audioTime:300.018});
+ return api.snapshot();
+}
+const kick=percussionAt(6),snare=percussionAt(4),offKick=percussionAt(10),bossKick=percussionAt(10,true);
+assert(kick.kickAge<.025&&kick.kickPulse>.6&&kick.bassPulse>.5,kick);
+assert(snare.snareAge<.025&&snare.snarePulse>.55&&snare.kickPulse<.12,snare);
+assert(bossKick.kickPulse>offKick.kickPulse+.35,[bossKick,offKick]);
+api.setBossBeat(false);
+for(const perfTier of [0,1,2]){
+ sample(1000,32,{perfTier,balls:1,enemies:24});
+ draws=[];api.floor(g,450,710);
+ const f=api.snapshot(),meters=draws.filter(a=>a.length===9&&a[1]>=768&&a[2]===0&&a[3]===64&&a[4]===64);
+ const expected=perfTier?12:24;
+ assert.equal(f.eqSpan,710);
+ assert.equal(meters.length,expected);
+ assert(Math.abs(meters.reduce((n,a)=>n+a[8],0)-1420)<1e-7,'each rail covers the full 710px height');
+ assert(meters.every(a=>a[7]>=8&&a[7]<95),'luminous rail stays peripheral');
+ assert(new Set(meters.map(a=>a[1])).size>=6,'a real multicolor spectrum');
+}
+console.log('PASS actual syncopated kick, bass, snare, boss accents and full-height color rail coverage, all performance tiers.');
+
+// Restore a real analyzer frame for the following off-state assertion.
+percussionAt(6);
 const captured=api.snapshot();assert.equal(captured.eqSource,'spectrum');
 clock+=.016;api.beginFrame({clock,count:1000,tier:32,active:true,enabled:false,playingAudio:true,audioTime:150});
 assert.equal(api.snapshot().eqSource,'idle');assert.equal(api.snapshot().eqStamps,0);assert.equal(api.snapshot().eqReads,captured.eqReads);

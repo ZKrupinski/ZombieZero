@@ -1014,7 +1014,7 @@ const audioSkills={fire:'skillFire',pierce:'skillPierce',power:'skillPower',slow
   if(beat>=(musicTrack.bars||16)*16)beginMusic(boss,nextBeat);
   const theme=musicTrack,step=60/musicTempo/4,i=beat%64,bar=Math.floor(i/16),sub=i%16;
   // The visual engine receives the actual scheduled sixteenth-note timestamp.
-  if(typeof window!=='undefined')window.ZZComboRhythm?.schedule(nextBeat,beat,step);
+  if(typeof window!=='undefined'){window.ZZComboRhythm?.schedule(nextBeat,beat,step);window.ZZComboRhythm?.setBossBeat?.(boss);}
   const phrase=Math.floor(beat/64)%4,section=Math.floor(beat/128)%4,modern=!!theme.hook;
   const progression=modern&&(section===1||section===2)?theme.answer:theme.chords;
   const chord=progression[bar],root=theme.root+chord,delay=Math.max(0,nextBeat-audio.currentTime);

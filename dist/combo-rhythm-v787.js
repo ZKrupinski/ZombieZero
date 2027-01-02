@@ -19,7 +19,12 @@
  const peaks=[0,.19,.32,.48,.63,.77,.91,.98];
  const gates=[0,5,15,30,50,100,300,1000];
  const canvasW=1536,canvasH=512,cell=64,fieldCell=128;
- const PATTERN_NAMES=['ORBIT','IMPLOSION','EASTWARD','WESTWARD','WATERFALL','UPDRAFT','SLASH','CROSSWIND','TWIN STARS','SIDE GATES','SERPENT','STAR SHOWER'];
+ const PATTERN_NAMES=['ORBIT','DOUBLE HALO','NORTH BLOOM','SOUTH BLOOM','LEFT BLOOM','RIGHT BLOOM','DIAGONAL ECHO','CROSS ECHO','TWIN STARS','SIDE GATES','TRIPLE HALO','STAR SHOWER'];
+ // The signature is always an expanding circular kick wave. Phrase
+ // variations move its center, diameter and secondary accents, not a
+ // continuous screen-wide air current.
+ const origins=[[.50,.49,1.00],[.50,.52,.89],[.43,.26,.87],[.57,.72,.93],[.23,.51,.88],[.77,.46,.88],[.32,.30,.95],[.68,.70,.94],[.25,.32,.80],[.10,.50,.88],[.50,.45,1.09],[.65,.30,.78]];
+ const eqPalette=['#ff315f','#ff782e','#ffe13d','#bbff38','#35fa77','#19eecb','#20cfff','#4380ff','#8254ff','#c943ff','#ff4fc8','#ff8a63'];
  const bandEdges=[40,110,200,330,530,850,1350,2200,3500,5600,9000,14000,20000];
  const bandLo=new Uint16Array(12),bandHi=new Uint16Array(12),eqTargets=new Float32Array(12),eqValues=new Float32Array(12);
  let analyser=null,analysisBus=null,analysisContext=null,spectrum=null,lastSpectrumAt=-Infinity,eqSource='idle',eqReads=0,eqStamps=0;
@@ -29,6 +34,8 @@
  let energy=0,lastClock=NaN,lastTier=0,lastLive=false,live=false;
  let phase=0,whole=0,eighth=0,sixteenth=0,measure=0,stage=0,palette=0,accent=1,pattern=0,subdivision=4;
  let beatPulse=0,accentPulse=0,fastPulse=0,peakLayer=0,perf=0,dense=false,lightBudget=0,particleBudget=0;
+ let kickPulse=0,bassPulse=0,snarePulse=0,kickAge=0,bassAge=0,snareAge=0,kickIndex=0,bossBeat=false,eqSpan=0;
+ let bassStrength=0,trebleStrength=0;
  let renderedStamps=0,actorStamps=0,sparkStamps=0,pickupStamps=0;
  const FRAME={active:false,energy:0,level:0,phase:0,source:'idle',quarter:0,eighth:0,sixteenth:0,stamps:0,actors:0,sparks:0,budget:0};
  const rgb=hex=>[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
@@ -70,21 +77,19 @@
     }
     a.restore();
    }
-   // Pre-painted light meter: a row of translucent bevelled LED facets,
-   // with a narrow luminous core and smooth halo. Stretch this bitmap on
-   // the wall; never paint hard-edged UI rectangles over gameplay.
+   // Continuous spectral rails: a saturated vertical light blade, soft
+   // inward glow, and glassy edge. No miniature horizontal LED islands.
    for(let i=0;i<colors.length;i++){
-    const x=768+i*64,[r,g,b]=rgb(colors[i]),rgba=q=>'rgba('+r+','+g+','+b+','+q+')';
+    const x=768+i*64,[r,g,b]=rgb(eqPalette[i]),rgba=q=>'rgba('+r+','+g+','+b+','+q+')';
     a.save();a.translate(x,0);a.beginPath();a.rect(0,0,64,64);a.clip();
-    const halo=a.createRadialGradient(32,32,1,32,32,31);
-    halo.addColorStop(0,rgba(.64));halo.addColorStop(.43,rgba(.22));halo.addColorStop(1,rgba(0));a.fillStyle=halo;a.fillRect(0,0,64,64);
-    for(let j=0;j<5;j++){
-     const xx=5+j*11;
-     a.fillStyle=rgba(.50);a.fillRect(xx,23,9,18);
-     a.fillStyle=rgba(.88);a.fillRect(xx+1,25,7,13);
-     a.fillStyle='rgba(255,255,245,.76)';a.fillRect(xx+1,25,7,3);
-     a.fillStyle=rgba(.23);a.fillRect(xx+1,37,7,3);
-    }
+    const gr=a.createLinearGradient(0,0,64,0);
+    [[0,.92],[.08,1],[.15,.90],[.28,.67],[.43,.35],[.67,.12],[1,0]].forEach(([p,q])=>gr.addColorStop(p,rgba(q)));
+    a.fillStyle=gr;a.fillRect(0,0,64,64);
+    const core=a.createLinearGradient(0,0,13,0);
+    [[0,.12],[.26,.68],[.55,.34],[1,0]].forEach(([p,q])=>core.addColorStop(p,'rgba(255,255,246,'+q+')'));
+    a.fillStyle=core;a.fillRect(0,0,13,64);
+    // Tiny transverse highlights add material without interrupting coverage.
+    a.fillStyle=rgba(.28);a.fillRect(0,0,29,2);a.fillRect(0,62,29,2);
     a.restore();
    }
    // Two high-density, prepainted light-field masks per palette. Each
@@ -110,6 +115,11 @@
     const gr=a.createRadialGradient(64,64,16,64,64,63);
     [[0,0],[.21,.015],[.48,.055],[.63,.13],[.78,.07],[.93,.015],[1,0]].forEach(([p,q])=>gr.addColorStop(p,rgba(q)));
     a.fillStyle=gr;a.fillRect(0,0,128,128);
+    for(let j=0;j<3;j++){
+     const rad=42+j*8;
+     a.strokeStyle=rgba(.07+j*.035);a.lineWidth=6-j; a.beginPath();a.arc(64,64,rad,0,TAU);a.stroke();
+     a.strokeStyle=rgba(.23+j*.07);a.lineWidth=1.2; a.beginPath();a.arc(64,64,rad,.14+j*.34,TAU-.25+j*.34);a.stroke();
+    }
     for(let j=0;j<13;j++){
      const theta=rand(j+7)*TAU,rad=27+rand(j+71)*30,span=.14+rand(j+151)*.54;
      a.strokeStyle=rgba(.10+rand(j+201)*.09);a.lineWidth=3.6+rand(j+60)*2.5;a.lineCap='round';
@@ -207,7 +217,20 @@
    scheduledAt=time;scheduledIndex=index;scheduledStep=step;
   }
  }
+ function setBossBeat(boss){bossBeat=!!boss;}
  function resetBeat(){scheduledAt=NaN;trackEpoch++;}
+ // These are precisely the percussion and bass trigger positions in the
+ // original music() scheduler, including its syncopated kick on step 6.
+ // Envelopes use elapsed AUDIO seconds, not a separate animation timer.
+ function drumAge(p,notes){
+  const sub=((p%16)+16)%16;
+  let age=16;
+  for(const n of notes)age=Math.min(age,(sub-n+16)%16);
+  return age;
+ }
+ const normalKicks=[0,6,8],bossKicks=[0,6,8,10],snares=[4,12];
+ const beatEnvelope=(seconds,attack,decay)=>seconds<attack?(.42+.58*seconds/attack):Math.exp(-(seconds-attack)/decay);
+
  const fract=n=>n-Math.floor(n);
  const softPulse=(p,a=.105,k=5.7)=>p<a?p/a:Math.exp(-k*(p-a));
  function profile(count){
@@ -234,9 +257,9 @@
  function beginFrame({clock=0,count=0,tier=0,wave=1,active=false,enabled=false,playingAudio=false,audioTime=NaN,bpm=146,perfTier=0,balls=1,enemies=0}={}){
   const dt=Number.isFinite(lastClock)?clamp(clock-lastClock,0,.1):0;
   lastClock=clock;
-  renderedStamps=actorStamps=sparkStamps=pickupStamps=eqStamps=0;
+  renderedStamps=actorStamps=sparkStamps=pickupStamps=eqStamps=eqSpan=0;
   if(!enabled||!active||!ready||media?.matches){
-   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;resetEQ();
+   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=eqSpan=0;resetEQ();
    FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;
    return false;
   }
@@ -274,6 +297,16 @@
   }
   patternBlend=clamp(patternBlend+dt*2.8);
   sampleEQ(dt,playingAudio,audioTime);
+  const step=synced?scheduledStep:15/clamp(bpm,80,190);
+  const ka=drumAge(phase,bossBeat?bossKicks:normalKicks);
+  kickAge=ka*step;bassAge=fract(phase/2)*2*step;snareAge=drumAge(phase,snares)*step;
+  kickIndex=Math.floor(phase-ka+1e-5);
+  bassStrength=eqSource==='spectrum'?clamp((eqValues[0]+eqValues[1]+eqValues[2])/3):.52;
+  trebleStrength=eqSource==='spectrum'?clamp((eqValues[7]+eqValues[8]+eqValues[9])/3):.42;
+  kickPulse=beatEnvelope(kickAge,.018,.115)*(.73+.27*bassStrength);
+  bassPulse=beatEnvelope(bassAge,.014,.083)*(.55+.45*bassStrength);
+  snarePulse=beatEnvelope(snareAge,.012,.075)*(.72+.28*trebleStrength);
+
 
   perf=clamp(perfTier,0,2)|0;dense=balls>=4||enemies>100;
   // A six-ball horde gets the same essential lighting with a cheaper
@@ -299,137 +332,86 @@
  }
  function start(g){g.save();g.globalCompositeOperation='lighter';g.shadowBlur=0;g.shadowColor='transparent';}
  function finish(g){g.restore();}
- // Stage-native spectrum: rows of compact luminous segments inside the
- // side-wall margins. Each band is a genuine FFT bin group of the music.
- // At higher tiers a second mirrored spectrum is reflected on the floor.
- function meter(g,index,x,y,w,h,alpha){
+ // Full-height mirrored multicolour spectral walls. The spectrum is
+ // segmented by actual frequency bands, but luminous coverage is continuous
+ // from y=0 to H. A wide bass-driven inward halo and clear glassy rail
+ // leave the central collision area readable. Low detail merges adjacent
+ // frequency bins, preserving full height rather than leaving gaps.
+ function meter(g,index,x,y,w,h,alpha,mirror=false){
   if(alpha<=.008||renderedStamps>=FRAME.budget)return;
-  g.globalAlpha=clamp(alpha,0,.80);
-  g.drawImage(atlas,768+index*64,0,64,64,x-w/2,y-h/2,w,h);
-  renderedStamps++;eqStamps++;FRAME.stamps=renderedStamps;
+  g.save();g.translate(x,y);if(mirror)g.scale(-1,1);
+  g.globalAlpha=clamp(alpha,0,.88);
+  g.drawImage(atlas,768+index*64,0,64,64,0,0,w,h);
+  g.restore();renderedStamps++;eqStamps++;FRAME.stamps=renderedStamps;
  }
  function equalizer(g,W,H){
-  const a=energy,step=perf===2?2:perf===1||dense?2:1,margin=peakLayer>=5?34:peakLayer>=3?27:18,n=12;
+  const step=perf===2||perf===1||dense?2:1,n=12;
+  const reach=peakLayer>=6?76:peakLayer>=4?59:peakLayer>=3?45:27;
   for(let i=0;i<n;i+=step){
-   const lo=i,hi=n-1-i,lv=eqValues[lo],rv=eqValues[hi],left=3+margin*Math.pow(lv,.67)*(.88+.12*beatPulse),right=3+margin*Math.pow(rv,.67)*(.88+.12*beatPulse);
-   const y=90+i*(H-192)/(n-1),alpha=a*(.44+.49*beatPulse);
-   meter(g,i%3?palette:accent,left*.5+1,y,left,19+peakLayer*1.25,alpha*(.48+.52*lv));
-   meter(g,i%3?accent:palette,W-right*.5-1,y,right,19+peakLayer*1.25,alpha*(.48+.52*rv));
+   let lv=0,rv=0;
+   for(let j=0;j<step;j++){lv=Math.max(lv,eqValues[i+j]);rv=Math.max(rv,eqValues[n-1-i-j]);}
+   const y=i*H/n,h=step*H/n;
+   // The kick expands the rail, bass adds body, actual FFT sets the
+   // silhouette. Each band's luminosity also follows its own signal.
+   const width=v=>8+reach*(.19+.66*Math.pow(v,.65)+.23*kickPulse+.11*bassPulse);
+   const alpha=v=>energy*(.44+.36*v+.26*kickPulse+.10*snarePulse);
+   const shift=Math.floor(lastTier/3)%12;
+   meter(g,(i+shift)%12,0,y,width(lv),h,alpha(lv));
+   meter(g,(n-1-i+shift)%12,W,y,width(rv),h,alpha(rv),true);
   }
-  if(peakLayer>=4){
-   // Floor-reflected musical spectrum behind the driver/crowd, not a
-   // textual HUD. Low notes carry broad reflections; high notes flicker.
-   const stride=perf===2?3:2;
-   for(let i=0;i<n;i+=stride){
-    const v=eqValues[i],x=36+i*(W-72)/(n-1),h=10+(peakLayer>=6?50:31)*v;
-    g.save();g.translate(x,H-96-h*.5);g.rotate(-Math.PI/2);
-    meter(g,i%2?palette:accent,0,0,h,22,a*(.27+.40*v)*(.60+.40*accentPulse));g.restore();
-   }
-  }
+  eqSpan=H;
  }
  function paintPattern(g,W,H,id,a){
   if(a<.012)return;
-  const beat=beatPulse,fast=accentPulse,period=peakLayer>=6?4:8;
-  const t=fract(phase/period),q=fract(phase/period+.50),flow=fract(phase/(peakLayer>=6?16:32));
-  const pulse=Math.sin(Math.PI*t),pulse2=Math.sin(Math.PI*q),angle=(measure%8)*.30+phase*.012;
-  const power=a*(.37+.22*beat),second=a*(.25+.24*fast);
-  // Every route has its own actual world-space origin and path. Only
-  // ORBIT / IMPLOSION use a central radial field.
-  switch(id){
-   case 0: { // Original outward nebular wave, retained.
-    const size=155+t*W*.92,r=145+q*W*.93;
-    field(g,palette,0,W*.5,H*.48,size,size*.82,a*.80*pulse,angle);
-    field(g,accent,0,W*.5,H*.55,r,r*.82,a*.70*pulse2,-angle*.6);
-    if(peakLayer>=7){const u=fract(phase/8+.33),z=162+u*W*.62;
-     field(g,(measure&1)?accent:palette,0,W*.5+Math.sin(phase*TAU/32)*W*.14,H*.35,z,z*.72,a*.48*Math.sin(Math.PI*u),angle*.8+.8);}
-    field(g,palette,1,W*.5+(flow-.5)*45,H*.5,W*1.06,H*.96,power,.15);break;
+  const [ox,oy,scale]=origins[id],age=kickAge;
+  // Every actual kick has an expanding circular shock front (including
+  // syncopation), rapid initial growth then a slower decay. It never
+  // sweeps a long curtain across the field.
+  const life=clamp(age/.35),travel=1-Math.pow(1-life,1.6);
+  const radius=(92+W*.89*travel)*scale;
+  const off=Math.sin(kickIndex*.53)*W*.065;
+  const x=W*ox+off,y=H*oy+Math.cos(kickIndex*.39)*H*.035;
+  const fade=Math.pow(1-life,.85),hit=a*fade*(.58+.35*bassStrength);
+  field(g,palette,0,x,y,radius,radius*.91,hit,(kickIndex%32)*.08);
+  // An echo expanding from the same beat, bright arcs but not white
+  // screen fill. Wide color changes come from the actual combo palette.
+  if(peakLayer>=3){
+   const echo=clamp((age-.045)/.32);
+   if(age>=.045&&echo<1){
+    const z=(64+W*.79*(1-Math.pow(1-echo,1.5)))*scale;
+    field(g,accent,0,x,y,z,z*.94,a*.66*Math.pow(1-echo,1.1),-(kickIndex%16)*.13);
    }
-   case 1: { // Reverse: waves draw together toward the middle.
-    const size=145+(1-t)*W*.99,r=145+(1-q)*W*.99;
-    field(g,palette,0,W*.5,H*.54,size,size*.92,a*.78*pulse,-angle);
-    field(g,accent,0,W*.5,H*.46,r,r*.91,a*.66*pulse2,angle+.8);
-    field(g,accent,1,W*.5,H*.52,W*1.02,H*.92,second,-.26);break;
+  }
+  // Bass is a tighter second pulse with its own eighth-note clock;
+  // snare adds localized bright sparks along the circumference.
+  const bLife=clamp(bassAge/.22),bSize=(62+W*.42*Math.sqrt(bLife))*scale;
+  if(peakLayer>=3&&bLife<1)stamp(g,accent,3,x,y,bSize,bSize*.90,a*(.15+.29*bassPulse)*(1-bLife));
+  if(peakLayer>=4){
+   const x2=W*(1-ox),y2=H*(1-oy),q=clamp(snareAge/.29);
+   if(id===8||id===9||id===6||id===7||id===10||id===11){
+    const z=75+W*.58*travel;
+    field(g,accent,0,x2,y2,z,z*.91,hit*.68,-(kickIndex%24)*.12);
+   }else if(q<1){
+    const z=65+W*.45*q;
+    stamp(g,accent,3,x2,y2,z,z*.92,a*.45*snarePulse);
    }
-   case 2: case 3: { // Horizontal lateral aurora, either direction.
-    const d=id===2?1:-1,span=W*1.30,x=(d>0?-W*.15:W*1.15)+d*span*flow;
-    const x2=(d>0?-W*.15:W*1.15)+d*span*fract(flow+.38);
-    field(g,palette,1,x,H*.5,H*.94,W*.70,power,Math.PI/2);
-    field(g,accent,1,x2,H*.5,H*.88,W*.56,second,-Math.PI/2);
-    g.save();g.translate(x,H*.5);g.rotate(Math.PI/2);stamp(g,palette,1,0,0,H*.98,112,a*(.18+.19*beat));g.restore();break;
-   }
-   case 4: case 5: { // Top-to-bottom and bottom-to-top light curtains.
-    const d=id===4?1:-1,span=H*1.26,y=(d>0?-H*.13:H*1.13)+d*span*flow;
-    const y2=(d>0?-H*.13:H*1.13)+d*span*fract(flow+.4);
-    field(g,palette,1,W*.5,y,W*1.16,H*.56,power,0);
-    field(g,accent,1,W*.5,y2,W*1.08,H*.48,second,Math.PI);
-    stamp(g,palette,1,W*.5,y,W*.94,104,a*(.20+.17*beat));break;
-   }
-   case 6: case 7: { // Two sweeping opposite diagonals.
-    const d=id===6?1:-1,x=W*(d>0?flow:1-flow),y=H*(.13+.74*flow),opp=fract(flow+.48);
-    field(g,palette,1,x,y,W*1.39,H*.53,power,d*.70);
-    field(g,accent,1,W*(d>0?opp:1-opp),H*(.13+.74*opp),W*1.22,H*.52,second,d*.72);
-    g.save();g.translate(x,y);g.rotate(d*.66);stamp(g,palette,1,0,0,W*1.4,97,a*(.20+.20*beat));g.restore();break;
-   }
-   case 8: { // Counter-rotating binary stars at opposite corners.
-    const w=110+t*W*.70,r=110+q*W*.70;
-    field(g,palette,0,W*.16,H*.25,w,w*.86,a*.82*pulse,angle);
-    field(g,accent,0,W*.84,H*.75,r,r*.86,a*.76*pulse2,-angle);
-    field(g,accent,1,W*.50,H*.51,W*1.1,H*.9,second,.42);break;
-   }
-   case 9: { // Wall-born, mirrored wave gates. No centre origin.
-    const z=105+t*W*.92,r=105+q*W*.92;
-    field(g,palette,0,-W*.05,H*.46,z,z*1.7,a*.82*pulse,angle);
-    field(g,accent,0,W*1.05,H*.54,r,r*1.7,a*.78*pulse2,-angle);
-    field(g,palette,1,W*.5,H*.50,H*.94,W*.77,power,Math.PI/2);break;
-   }
-   case 10: { // Serpentine flow: drifting S-shaped light ribbons.
-    const x=W*(.5+.22*Math.sin(flow*TAU)),y=H*(.17+.66*flow),u=fract(flow+.5);
-    field(g,palette,1,x,y,W*1.18,H*.51,power,.38*Math.cos(flow*TAU));
-    field(g,accent,1,W*(.5+.22*Math.sin(u*TAU)),H*(.17+.66*u),W*1.16,H*.5,second,-.38*Math.cos(u*TAU));
-    field(g,palette,0,x,y,W*.50,W*.44,a*.48*beat,angle);break;
-   }
-   case 11: { // Staggered falling star clusters, alternating sides.
-    for(let k=0;k<3;k++){
-     const u=fract(flow+k*.333),x=W*(k%2?.70:.32)+W*.11*Math.sin(u*TAU+k),y=H*(-.12+u*1.22);
-     field(g,k%2?accent:palette,1,x,y,W*.92,H*.43,a*(.30+.25*fast),k%2?.52:-.52);
-    }
-    if(peakLayer>=5)field(g,accent,0,W*(.25+.50*flow),H*(.18+.64*flow),W*.56,W*.49,a*.46*pulse,-angle);break;
+   if((id===10||id===11)&&peakLayer>=6){
+    const z=70+W*.46*travel;
+    field(g,(palette+5)%12,0,W*.50,H*.25,z,z*.89,hit*.55,.4);
    }
   }
  }
  function floor(g,W,H){
   if(!FRAME.active)return;
-  const a=energy,beat=beatPulse,offset=fract(phase/16);
+  const a=energy;
   start(g);
-  // Warm/cool opposing stage light sources. Light is behind all sprites,
-  // its center is on the painted arena, never a flat white screen flash.
-  stamp(g,palette,0,30+(pattern%3===1?20:0),H*.29,260,H*.80,a*(.25+.19*beat));
-  stamp(g,accent,0,W-26,H*.64,286,H*.86,a*(.23+.16*beat));
-  // The floor follows a musical phrase, while local glints follow tempo.
-  if(peakLayer>=2){
-   const sweep=pattern%3===1?1-offset:pattern%3===2?.5-.5*Math.cos(offset*TAU):offset;
-   const y=60+sweep*(H-130);
-   stamp(g,palette,1,W*.5,y,W*.94,90,a*(.22+.17*beat));
-   stamp(g,accent,1,W*.5,H-y,W*.86,70,a*(.13+.10*accentPulse));
-  }
-  if(peakLayer>=3){
-   // Edge lighting reads as architectural light reflected off masonry.
-   const travel=fract(phase/32),y=H*(.17+.66*travel);
-   stamp(g,palette,0,9,y,106,H*.56,a*(.32+.20*beat));
-   stamp(g,accent,0,W-9,H-y,104,H*.56,a*(.30+.20*beat));
-   if(peakLayer>=4&&perf<2){
-    // Crossed soft beams are thin at ground, never opaque diagonal bars.
-    const direction=pattern%2?-1:1;
-    g.save();g.translate(W*.5,H*.51);g.rotate(direction*(.32+.10*Math.sin(phase*TAU/64)));
-    stamp(g,palette,1,0,0,W*1.10,122,a*(.15+.18*beat));g.restore();
-    if(peakLayer>=6&&!dense&&perf===0){g.save();g.translate(W*.5,H*.49);g.rotate(-direction*.42);
-     stamp(g,accent,1,0,0,W*1.08,100,a*(.11+.065*beat));g.restore();}
-   }
-  }
-  if(peakLayer>=3){
-   if(patternBlend<1&&previousPattern!==pattern)paintPattern(g,W,H,previousPattern,a*(1-patternBlend));
-   paintPattern(g,W,H,pattern,a*patternBlend);
-  }
+  // Large but gentle ambient accents; distinct musical envelopes, not
+  // sliding fog. They're behind the game sprites and do not flash white.
+  stamp(g,palette,0,22,H*.30,202,H*.70,a*(.16+.20*kickPulse));
+  stamp(g,accent,0,W-22,H*.70,202,H*.70,a*(.15+.19*bassPulse));
+  const alpha=peakLayer>=3?a:a*.81;
+  if(patternBlend<1&&previousPattern!==pattern)paintPattern(g,W,H,previousPattern,alpha*(1-patternBlend));
+  paintPattern(g,W,H,peakLayer>=3?pattern:0,alpha*patternBlend);
   equalizer(g,W,H);
   finish(g);
  }
@@ -488,9 +470,9 @@
  function surface(g,W,H){
   if(!FRAME.active||peakLayer<3)return;
   start(g);
-  const drift=.5+.25*Math.sin(phase*TAU/64),mix=energy*(.037+.052*beatPulse);
-  stamp(g,palette,0,W*drift,H*.36,W*.78,H*.82,mix);
-  if(peakLayer>=5)stamp(g,accent,0,W*(1-drift),H*.72,W*.72,H*.62,mix*.78);
+  const mix=energy*(.035+.065*kickPulse);
+  stamp(g,palette,0,W*.12,H*.36,W*.44,H*.62,mix);
+  if(peakLayer>=5)stamp(g,accent,0,W*.88,H*.72,W*.44,H*.62,mix*.78);
   finish(g);
  }
  function foreground(g,W,H){
@@ -509,33 +491,25 @@
    const x=side?W-distance:distance;
    const envelope=Math.sin(Math.PI*life);
    const size=(4+seed%6)*(1+peakLayer*.16);
-   stamp(g,(seed+measure)%3===0?accent:palette,2,x,y,size,size,a*envelope*(.34+.44*sub));
+   stamp(g,(seed+measure)%3===0?accent:palette,2,x,y,size,size,a*envelope*(.23+.32*bassPulse+.37*snarePulse+.14*sub));
    sparkStamps++;
   }
-  // The main beat produces a pair of thin glass reflections on the frame,
-  // not a repeating full-screen high-contrast flash. Higher subdivisions
-  // are restricted to small peripheral sparks only.
+  // Periphery responds like stage light hits, not beams sweeping the
+  // playing surface. Kick/bass are visible on both edges; the snare glints
+  // occur locally and disappear quickly.
   if(peakLayer>=3){
-   const pulseY=H*(.10+.80*fract(phase/16));
-   stamp(g,palette,0,1,pulseY,46,160,a*(.14+.18*beat));
-   stamp(g,accent,0,W-1,H-pulseY,46,160,a*(.12+.16*beat));
+   const y=H*(.14+.72*((kickIndex%16+16)%16)/16);
+   stamp(g,palette,0,0,y,64,128,a*(.13+.38*kickPulse));
+   stamp(g,accent,0,W,H-y,64,128,a*(.12+.38*kickPulse));
   }
   if(peakLayer>=6){
-   // Long glassy shard reflections suggest several moving stage lights.
-   // They remain entirely in the outermost frame, not on the collision area.
-   if(perf<2){
-    const beatTravel=fract(phase/8);
-    for(let k=0;k<(dense?2:4);k++){
-     const y=H*fract(beatTravel+k*.223);
-     stamp(g,k%2?accent:palette,1,k%2?W-10:10,y,48+peakLayer*3,22,a*(.12+.16*beat));
-    }
+   for(let k=0;k<(dense||perf===2?2:4);k++){
+    const y=H*(.15+k*.22);
+    stamp(g,(palette+3+k*2)%12,2,k%2?W-9:9,y,16,16,a*.50*snarePulse);
    }
-   const y=H*(.15+.70*fract(phase/32));
-   stamp(g,accent,0,0,y,78,230,a*(.10+.12*beat));
-   stamp(g,palette,0,W,H-y,78,230,a*(.10+.12*beat));
   }
   FRAME.sparks=sparkStamps;finish(g);
  }
- function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
- window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,resetBeat,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
+ function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
+ window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
 })();

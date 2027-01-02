@@ -47,7 +47,8 @@ with sync_playwright() as pw:
    assert f['actualCombo']==n and f['mode']==m,f
    if n:
     assert f['active'] and f['source']=='audio' and f['eqSource']=='spectrum',f
-    assert f['eqStamps']>0 and f['eqReads']>0 and max(f['eqBands'])>.025,f
+    assert f['eqStamps']>0 and f['eqReads']>0 and max(f['eqBands'])>.025 and f['eqSpan']==710,f
+    assert 0<=f['kickPulse']<=1 and 0<=f['bassPulse']<=1 and 0<=f['snarePulse']<=1,f
     # Sample was taken synchronously just after music(), so phase must
     # match the actual scheduled note, not an independent RAF timer.
     assert abs(f['phase']-f['expected'])<.30,f
@@ -77,6 +78,7 @@ with sync_playwright() as pw:
       p.screenshot(path=str(OUT/f'frame-{f["pattern"]:02}-{j:02}.jpg'),type='jpeg',quality=84,scale='css')
       p.wait_for_timeout(55)
    assert len(set(seen))==12 and all(f['eqSource']=='spectrum' and f['eqStamps']>0 for f in spec),seen
+   assert all(f['eqSpan']==710 for f in spec),spec
    assert len({tuple(round(v,2) for v in f['eqBands']) for f in spec})>=5,'live band readback evolves with the original music'
    (OUT/'patterns.json').write_text(json.dumps(spec,indent=2))
    print('PASS actual complete 12-pattern no-repeat phrase cycle, live BGM spectrum and changing band readback',seen,flush=True)
