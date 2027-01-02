@@ -160,3 +160,40 @@ assert(game.includes('window.ZZComboRhythm?.prewarm(g)'),'before gameplay');
 assert(game.includes("v.count=killTimer>0&&!balls[0]?.held?killCombo:0"),'only active real streak');
 assert(game.includes('if(!rhythm.beginFrame(v))rhythm=null;'),'zero rendering when inactive');
 console.log('PASS 7 intensity bands, lookahead clock interpolation, bound six-ball budget, no actor mutation, smooth loss and all off states.');
+
+// Real vector fireworks: contact-only, independent spinning solids and
+// points, no phantom bursts from a music tick, no sprites for the new layer.
+media.matches=false;
+function fireFrame(wave,count=1000,opts={}){
+ clock+=1/60;api.beginFrame({clock,count,tier:count>=1000?32:1,wave,active:true,enabled:true,bpm:150,...opts});
+ api.surface(g,450,710);return api.snapshot();
+}
+function warmFire(wave,count){
+ for(let i=0;i<60;i++)fireFrame(wave,count);
+}
+warmFire(150,5);assert.equal(api.snapshot().fireCount,0);
+api.noteImpact(211,155,clock,150);let lo=fireFrame(150,5);
+assert(lo.fireCount>0&&lo.fireCount<=7&&lo.fireCubes>0&&lo.fireDots>0,lo);
+assert.deepEqual([...lo.fireOrigin],[211,155]);
+warmFire(151,1000);assert.equal(api.snapshot().fireCount,0);
+api.noteImpact(244,192,clock,151);let hiFire=fireFrame(151);
+assert(hiFire.fireCount>=30&&hiFire.fireCount>lo.fireCount&&hiFire.fireCubes>lo.fireCubes&&hiFire.fireTrails>0,hiFire);
+assert.deepEqual([...hiFire.fireOrigin],[244,192]);
+assert(hiFire.fireBottom<710*.70);
+for(let f=0;f<120;f++)fireFrame(151);
+assert.equal(api.snapshot().fireCount,0,'firework fully dies without new contact');
+api.noteImpact(225,575,clock,151);assert.equal(fireFrame(151).fireCount,0,'no bright player-lane burst');
+for(const perfTier of [0,1,2]){
+ const wave=170+perfTier;warmFire(wave,1000);
+ for(let i=0;i<120;i++){
+  for(let j=0;j<12;j++)api.noteImpact(40+j*28,155+j%3*30,clock,wave);
+  const snap=fireFrame(wave,5000,{perfTier,balls:6,enemies:144});
+  assert(snap.fireCount<=snap.fireLimit&&snap.fireBottom<=710*.70&&snap.fireCubes+snap.fireDots===snap.fireCount,snap);
+  assert.equal(snap.fireLimit,perfTier===2?22:40);
+ }
+}
+assert.equal(fireFrame(174,1000).fireCount,0,'no prior-wave particles');
+api.noteImpact(220,120,clock,174);assert(fireFrame(174).fireCount>0);
+assert.equal(fireFrame(174,1000,{enabled:false}).fireCount,0);
+assert.equal(fireFrame(174).fireCount,0,'no resurrection after FX LIGHT');
+console.log('PASS actual contact-driven vector firework count, combo growth, cube/dot mix, trails, fresh-stage isolation, player lane and adaptive six-ball caps.');

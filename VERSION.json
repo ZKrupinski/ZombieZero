@@ -4,8 +4,8 @@
   "date": "2026-11-07",
   "source_version": 19,
   "source_commit": "080b4105490138bd057971c819e1391587add283",
-  "status": "BPM-synced radial lights emit only near recent real enemy impacts; each kick locks its own contact, localized echo and a subtle accompanying directional ribbon protect the lower player lane. Existing full-height color BGM equalizer, combo tiers, music and gameplay untouched.",
+  "status": "Live vector fireworks at real impacts: pooled ballistic 3D rotating cube geometry, crisp point sparks and colored streaks scale with combo tier and musical envelopes. Existing impact-bound radial and sweep lights retained; bounded adaptive rendering, lower aiming lane protected, no gameplay/audio changes.",
   "repository": "https://github.com/ZKrupinski/ZombieZero",
-  "release_version": "v790",
+  "release_version": "v791",
   "release_date": "2027-01-02"
 }

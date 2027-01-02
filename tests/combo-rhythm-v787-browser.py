@@ -45,14 +45,16 @@ with sync_playwright() as pw:
   # must receive its true visual position from the normal damage path.
   p.wait_for_timeout(1200)
   quiet=stage(p,1000)
-  assert quiet['ringCount']==0 and quiet['sweepCount']==0 and quiet['eqStamps']>0,quiet
+  assert quiet['ringCount']==0 and quiet['sweepCount']==0 and quiet['fireCount']==0 and quiet['eqStamps']>0,quiet
   impact=p.evaluate("""()=>{const z=foes.find(z=>z.hp>.1&&z.y<300);if(!z)throw Error('no live upper enemy');
    damage(z,.01,false,{x:0,y:-1});const p=knockVisualPosition(z),f=ZZComboRhythm.snapshot();
    return {expected:[p.x+z.w/2,p.y+z.h/2],impact:f.impact,wave};}""")
   assert abs(impact['impact']['x']-impact['expected'][0])<.01 and abs(impact['impact']['y']-impact['expected'][1])<.01,impact
   assert impact['impact']['wave']==impact['wave'],impact
-  p.wait_for_function("ZZComboRhythm.snapshot().ringCount>0&&ZZComboRhythm.snapshot().anchor.valid",timeout=3000)
+  p.wait_for_function("ZZComboRhythm.snapshot().ringCount>0&&ZZComboRhythm.snapshot().anchor.valid&&ZZComboRhythm.snapshot().fireCount>0",timeout=3000)
   actual=p.evaluate("ZZComboRhythm.snapshot()")
+  assert actual['fireCubes']>0 and actual['fireDots']>0 and actual['fireBottom']<=710*.70,actual
+  p.screenshot(path=str(OUT/f'{m}-impact-fireworks.png'),scale='css')
   assert actual['ringOffset']<45 and actual['ringBottom']<=710*.76,actual
   # A deterministic contact-only fixture feeds genuine upper zombie
   # centers during the frozen screenshot comparison, never fabricated
@@ -74,6 +76,7 @@ with sync_playwright() as pw:
     # match the actual scheduled note, not an independent RAF timer.
     assert abs(f['phase']-f['expected'])<.30,f
     assert f['stamps']>0 and f['stamps']<=f['budget'],f
+    assert f['fireCount']<=f['fireLimit'] and f['fireBottom']<=710*.70 and f['fireCubes']+f['fireDots']==f['fireCount'],f
     assert f['actors']<=f['maxActorStamps'] and f['sparks']<=f['maxSparks'],f
     if n>=30:assert f['actors']>0 and f['sparks']>0,f
    else:assert not f['active'] and f['stamps']==0 and f['eqStamps']==0,f
@@ -87,7 +90,7 @@ with sync_playwright() as pw:
    stage(p,1000)
    seen=[];spec=[]
    while len(seen)<12:
-    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.kickAge>.10&&f.kickAge<.19&&f.ringCount>0&&f.anchor.valid&&!seen.includes(f.pattern)}",arg=seen,timeout=55000)
+    p.wait_for_function("seen=>{const f=ZZComboRhythm.snapshot();return f.active&&f.source==='audio'&&f.patternBlend>.85&&f.kickAge>.10&&f.kickAge<.19&&f.ringCount>0&&f.anchor.valid&&f.fireCubes>0&&f.fireDots>0&&!seen.includes(f.pattern)}",arg=seen,timeout=55000)
     f=p.evaluate("ZZComboRhythm.snapshot()")
     if f['pattern'] in seen:continue
     seen.append(f['pattern']);spec.append(f)
@@ -135,9 +138,9 @@ with sync_playwright() as pw:
     b.trail=Array.from({length:8},(_,j)=>({x:b.x-j*4,y:b.y+j*8}));return b;});
     active.fire=30;active.pierce=30;active.power=30;
     const result=[];for(let k of [0,1,2]){perfTier=k;killCombo=5000;killTimer=6;comboDisplayTime=1.45;
-      let times=[];for(let i=0;i<12;i++){clock+=1/60;const t=performance.now();draw();times.push(performance.now()-t)}
+      let times=[];for(let i=0;i<12;i++){clock+=1/60;const z=foes[i%foes.length];if(z)ZZComboRhythm.noteImpact(z.x+z.w/2,z.y+z.h/2,clock,wave);const t=performance.now();draw();times.push(performance.now()-t)}
       const f=ZZComboRhythm.snapshot();result.push({perfTier:k,foes:foes.length,balls:balls.length,times,frame:f})}return result}""")
-   assert all(r['balls']==6 and r['frame']['stamps']<=r['frame']['budget'] and r['frame']['eqStamps']>0 for r in stress),stress
+   assert all(r['balls']==6 and r['frame']['stamps']<=r['frame']['budget'] and r['frame']['eqStamps']>0 and r['frame']['fireCount']<=r['frame']['fireLimit'] and r['frame']['fireCount']>0 for r in stress),stress
    assert stress[0]['frame']['budget']>=stress[1]['frame']['budget']>stress[2]['frame']['budget'],stress
    rows.append({'stress':stress})
    p.screenshot(path=str(OUT/'mini-six-ball.jpg'),type='jpeg',quality=93,scale='css')

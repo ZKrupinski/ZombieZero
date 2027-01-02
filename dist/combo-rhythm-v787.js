@@ -3,7 +3,7 @@
  * ZOMBIE ZERO / RHYTHM LIGHTING
  * A purely visual instrument driven by the already scheduled original BGM.
  * No audio generation, playback rate changes, physics, scoring or actor edits.
- * Every frame reuses a small bitmap atlas and a fixed particle/light budget.
+ * Every frame reuses a small bitmap atlas and pooled, live projected vector geometry.
  */
 (()=>{
  const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
@@ -40,9 +40,142 @@
  const kickAnchor={x:0,y:0,valid:false,index:NaN,epoch:-1,wave:-1,source:false};
  const outgoingAnchor={x:0,y:0,valid:false,index:NaN,epoch:-1,wave:-1,source:false};
  let ringCount=0,ringBottom=0,ringOffset=0,sweepCount=0,sweepBottom=0;const contactLifetime=1.10;
+ // Real impact firework geometry: a small fixed pool, not a sprite sheet.
+ // Each point has independent velocity, ballistic height, lifetime and 3D
+ // spin. Geometry is projected onto the existing Canvas2D board at its
+ // actual backing resolution, without a second canvas or a WebGL context.
+ const FIRE_CAP=84,EVENT_CAP=8;
+ const firePool=Array.from({length:FIRE_CAP},()=>({born:-Infinity,life:0,wave:-1,x:0,y:0,vx:0,vy:0,vz:0,size:0,yaw:0,pitch:0,roll:0,spin:0,kind:0,color:0}));
+ const hitQueue=Array.from({length:EVENT_CAP},()=>({x:0,y:0,time:0,wave:-1}));
+ let eventRead=0,eventWrite=0,fireWave=-1,fireClock=0,lastFireAt=-Infinity,fireSeed=7619,fireLimit=0;
+ let fireCount=0,fireCubes=0,fireDots=0,fireTrails=0,fireBottom=0,fireOriginX=0,fireOriginY=0,fireEmitted=0;
+ const burstSizes=[0,7,11,16,22,29,36,44];
+ const vertices=new Float32Array(16);
+ // Counterclockwise face indices viewed from outside. Positive winding in
+ // screen projection faces the camera; three illuminated faces per cube.
+ const cubeFaces=[[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]];
+ const cubeSigns=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+ const fireRandom=()=>{fireSeed=(Math.imul(fireSeed,1664525)+1013904223)>>>0;return fireSeed/4294967296;};
+ function clearFire(clearEvents=true){
+  for(const p of firePool)p.born=-Infinity;
+  if(clearEvents)eventRead=eventWrite;
+  lastFireAt=-Infinity;fireEmitted=0;
+ }
+ function emitFire(clock,wave,hit){
+  const high=peakLayer,capacity=dense?Math.min(fireLimit,perf===2?12:20):fireLimit;
+  let available=0;
+  for(const p of firePool)if(p.wave!==wave||clock-p.born>=p.life)available++;
+  const n=Math.min(burstSizes[high],available,capacity);
+  if(n<1)return;
+  const initial=fireRandom()*TAU,boost=.72+high*.104;
+  let k=0,liveCount=0;
+  for(const p of firePool)if(p.wave===wave&&clock-p.born<p.life)liveCount++;
+  for(const p of firePool){
+   if(k>=n||liveCount>=fireLimit)break;
+   if(p.wave===wave&&clock-p.born<p.life)continue;
+   const direction=initial+k*2.399963+(fireRandom()-.5)*.43;
+   const speed=(52+fireRandom()*121)*boost;
+   const kind=k%4===0||high>=5&&k%4===1?1:0;
+   p.born=hit.time;p.life=.44+fireRandom()*.34+high*.032;p.wave=wave;
+   p.x=hit.x;p.y=hit.y;p.vx=Math.cos(direction)*speed;p.vy=Math.sin(direction)*speed*.77;
+   p.vz=(19+fireRandom()*47)*boost;p.size=(kind?2.1+fireRandom()*2.5:1.0+fireRandom()*1.7)*(1+high*.072);
+   p.kind=kind;p.color=(k%7===0?(palette+5)%12:k%3===0?accent:palette);
+   p.yaw=fireRandom()*TAU;p.pitch=fireRandom()*TAU;p.roll=fireRandom()*TAU;
+   p.spin=(fireRandom()>.5?1:-1)*(2.8+fireRandom()*5.6);
+   k++;liveCount++;
+  }
+  if(k){fireOriginX=hit.x;fireOriginY=hit.y;fireEmitted+=k;lastFireAt=clock;}
+ }
+ function updateFire(clock,wave){
+  if(fireWave!==wave){clearFire(false);fireWave=wave;}
+  fireClock=clock;
+  fireLimit=perf===2?22:perf===1||dense?40:72;
+  // Select the newest genuine contact in a burst window. Continuous
+  // multi-ball impacts cannot allocate, grow the pool, or flood the field.
+  let hit=null;
+  while(eventRead!==eventWrite){
+   const q=hitQueue[eventRead%EVENT_CAP];eventRead++;
+   if(q.wave===wave&&clock-q.time>=-.002&&clock-q.time<.15&&q.y<=710*.66)hit=q;
+  }
+  if(hit&&stage>0&&clock-lastFireAt>=Math.max(.085,.19-peakLayer*.014))emitFire(clock,wave,hit);
+ }
+ function projectCube(g,x,y,size,t,p,brightness){
+  // Euler rotation of eight actual 3D vertices, perspective projection.
+  // View along +z toward the eye. No image, scaling stamp, or shadowBlur.
+  const a=p.yaw+t*p.spin,b=p.pitch+t*p.spin*.73,r=p.roll+t*p.spin*.39;
+  const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cr=Math.cos(r),sr=Math.sin(r);
+  for(let i=0;i<8;i++){
+   const v=cubeSigns[i],xx=v[0]*ca+v[2]*sa,zz=-v[0]*sa+v[2]*ca;
+   const yy=v[1]*cb-zz*sb,z=v[1]*sb+zz*cb;
+   const perspective=1/(1-z*.12);
+   vertices[i*2]=x+(xx*cr-yy*sr)*size*perspective;
+   vertices[i*2+1]=y+(xx*sr+yy*cr)*size*perspective;
+  }
+  // A low-alpha expanded silhouette supplies an additive glow; three
+  // individually shaded faces form a sharp, rotating luminous solid.
+  g.fillStyle=waveColors[p.color];g.globalAlpha=brightness*.13;
+  g.beginPath();g.moveTo(x-size*2.8,y);g.lineTo(x,y-size*2.8);g.lineTo(x+size*2.8,y);g.lineTo(x,y+size*2.8);g.closePath();g.fill();
+  let faces=0;
+  for(let j=0;j<6;j++){
+   const f=cubeFaces[j],a=f[0]*2,b=f[1]*2,c=f[2]*2,d=f[3]*2;
+   const winding=(vertices[b]-vertices[a])*(vertices[c+1]-vertices[a+1])-(vertices[b+1]-vertices[a+1])*(vertices[c]-vertices[a]);
+   if(winding<=0)continue;
+   g.fillStyle=j%3===0?'#fff9df':waveColors[p.color];
+   g.globalAlpha=brightness*(j%3===0?.93:j%3===1?.79:.39);
+   g.beginPath();g.moveTo(vertices[a],vertices[a+1]);g.lineTo(vertices[b],vertices[b+1]);g.lineTo(vertices[c],vertices[c+1]);g.lineTo(vertices[d],vertices[d+1]);g.closePath();g.fill();faces++;
+  }
+  return faces;
+ }
+ function impactFireworks(g,W,H){
+  if(!FRAME.active||!fireLimit)return;
+  let used=0;const lane=H*.70;
+  const stride=Math.max(1,Math.ceil(firePool.reduce((n,p)=>n+(p.wave===fireWave&&fireClock-p.born<p.life?1:0),0)/fireLimit));
+  let index=0;
+  start(g);g.lineCap='round';g.lineJoin='round';
+  for(const p of firePool){
+   const t=fireClock-p.born;
+   if(p.wave!==fireWave||t<0||t>=p.life)continue;
+   if(index++%stride!==0||used>=fireLimit)continue;
+   const u=t/p.life,drag=(1-Math.exp(-2.15*t))/2.15;
+   // Independent ballistic lift gives a 3D sense of depth without
+   // distorting the sprites. As sparks fall, their cores contract.
+   const z=Math.max(0,p.vz*t-49*t*t);
+   const perspective=1+z*.006;
+   const x=p.x+p.vx*drag,y=p.y+p.vy*drag-z;
+   const size=p.size*perspective*(1-.53*u);
+   const laneFade=clamp((lane-y)/42);
+   if(x<-14||x>W+14||y<-20||y+size*3.1>=lane||laneFade<=0)continue;
+   const power=Math.pow(1-u,.74)*Math.min(1,.48+u*12)*(.64+.24*kickPulse+.12*snarePulse);
+   const brightness=clamp(power*laneFade*(.72+energy*.29),0,.90);
+   if(brightness<.018)continue;
+   // Tapered vector streaks: direction from actual travel, never a
+   // screen-wide beam. Wide dim color and a crisp hot inner core.
+   const back=Math.min(t,.085+.045*energy),tailDrag=(1-Math.exp(-2.15*(t-back)))/2.15;
+   const tailX=p.x+p.vx*tailDrag,tailY=p.y+p.vy*tailDrag-Math.max(0,p.vz*(t-back)-49*(t-back)*(t-back));
+   if(back>.012&&tailY+size*1.2<lane){
+    g.strokeStyle=waveColors[p.color];g.globalAlpha=brightness*.23;g.lineWidth=size*2.4;
+    g.beginPath();g.moveTo(tailX,tailY);g.lineTo(x,y);g.stroke();
+    g.strokeStyle=colors[p.color];g.globalAlpha=brightness*.66;g.lineWidth=Math.max(.65,size*.62);
+    g.beginPath();g.moveTo(tailX,tailY);g.lineTo(x,y);g.stroke();fireTrails++;
+   }
+   if(p.kind&&size>1.05){projectCube(g,x,y,size,t,p,brightness);fireCubes++;}
+   else{
+    // Crisp point with a small, soft-looking stepped vector corona.
+    g.fillStyle=waveColors[p.color];g.globalAlpha=brightness*.13;
+    g.beginPath();g.arc(x,y,size*3.1,0,TAU);g.fill();
+    g.globalAlpha=brightness*.37;g.beginPath();g.arc(x,y,size*1.65,0,TAU);g.fill();
+    g.fillStyle='#fffef0';g.globalAlpha=brightness*.91;g.beginPath();g.arc(x,y,Math.max(.65,size*.72),0,TAU);g.fill();fireDots++;
+   }
+   fireBottom=Math.max(fireBottom,y+size*3.1,back>.012&&tailY+size*1.2<lane?tailY+size*1.2:0);used++;
+  }
+  fireCount=used;finish(g);
+ }
+
  function noteImpact(x,y,time,wave){
   if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(time)||!Number.isFinite(wave))return;
   lastImpact.x=x;lastImpact.y=y;lastImpact.time=time;lastImpact.wave=wave;
+  const q=hitQueue[eventWrite%EVENT_CAP];q.x=x;q.y=y;q.time=time;q.wave=wave;
+  eventWrite++;if(eventWrite-eventRead>EVENT_CAP)eventRead=eventWrite-EVENT_CAP;
  }
  function clearAnchors(clearImpact=false){
   kickAnchor.valid=outgoingAnchor.valid=false;kickAnchor.index=outgoingAnchor.index=NaN;
@@ -280,11 +413,12 @@
  }
  function beginFrame({clock=0,count=0,tier=0,wave=1,active=false,enabled=false,playingAudio=false,audioTime=NaN,bpm=146,perfTier=0,balls=1,enemies=0}={}){
   const dt=Number.isFinite(lastClock)?clamp(clock-lastClock,0,.1):0;
-  if(Number.isFinite(lastClock)&&clock<lastClock)clearAnchors(true);
+  if(Number.isFinite(lastClock)&&clock<lastClock){clearAnchors(true);clearFire();}
   lastClock=clock;
   renderedStamps=actorStamps=sparkStamps=pickupStamps=eqStamps=eqSpan=ringCount=ringBottom=ringOffset=sweepCount=sweepBottom=0;
+  fireCount=fireCubes=fireDots=fireTrails=fireBottom=0;
   if(!enabled||!active||!ready||media?.matches){
-   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=eqSpan=0;clearAnchors(true);resetEQ();
+   energy=0;live=false;lastLive=false;hudOff();patternKey=null;patternBlend=1;kickPulse=bassPulse=snarePulse=eqSpan=0;clearAnchors(true);clearFire();resetEQ();
    FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;
    return false;
   }
@@ -295,7 +429,7 @@
   // after loss; no pending visual timer can outlive another screen.
   if(!lastLive)energy=0;
   lastLive=true;energy+=(target-energy)*(1-Math.exp(-dt*(target>energy?6.3:3.8)));
-  if(target===0&&energy<.015){energy=0;hudOff();patternKey=null;clearAnchors();resetEQ();FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;return false}
+  if(target===0&&energy<.015){energy=0;hudOff();patternKey=null;clearAnchors();clearFire();resetEQ();FRAME.active=false;FRAME.energy=0;FRAME.level=0;FRAME.source='idle';FRAME.stamps=FRAME.actors=FRAME.sparks=FRAME.budget=0;return false}
   if(energy<.008){FRAME.active=false;FRAME.energy=energy;return false}
   const synced=playingAudio&&Number.isFinite(audioTime)&&Number.isFinite(scheduledAt)&&audioTime-scheduledAt<.34&&scheduledAt-audioTime<.20;
   // A scheduled note can be up to 90ms ahead; interpolate backwards to the
@@ -341,6 +475,7 @@
 
 
   perf=clamp(perfTier,0,2)|0;dense=balls>=4||enemies>100;
+  updateFire(clock,wave);
   // A six-ball horde gets the same essential lighting with a cheaper
   // deterministic spatial sample. No per-actor filters or extra bloom pass.
   lightBudget=perf===2?7:perf===1||dense?12:24;
@@ -520,7 +655,9 @@
  // Subtle surface reflection on actors/devices and arena art, but behind
  // the real ball, its skill trail and impact labels. No per-sprite filter.
  function surface(g,W,H){
-  if(!FRAME.active||peakLayer<3)return;
+  if(!FRAME.active)return;
+  impactFireworks(g,W,H);
+  if(peakLayer<3)return;
   start(g);
   const mix=energy*(.035+.065*kickPulse);
   stamp(g,palette,0,W*.12,H*.36,W*.44,H*.62,mix);
@@ -562,6 +699,6 @@
   }
   FRAME.sparks=sparkStamps;finish(g);
  }
- function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
+ function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,ringCount,ringBottom,ringOffset,sweepCount,sweepBottom,fireCount,fireCubes,fireDots,fireTrails,fireBottom,fireLimit,fireEmitted,fireOrigin:[fireOriginX,fireOriginY],impact:{...lastImpact},anchor:{...kickAnchor},outgoing:{...outgoingAnchor},kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
  window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,noteImpact,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
 })();
