@@ -88,3 +88,37 @@
 #claw-codex-dialog .codex-content[data-scroll=true]{overflow-y:auto;overflow-x:hidden;touch-action:pan-y!important;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#f760c9 #241b35}
 #claw-codex-dialog .codex-grid[data-scroll=true]{height:auto;min-height:100%;grid-template-rows:none;grid-auto-rows:clamp(50px,17vw,88px);align-content:start;touch-action:pan-y!important}
 #claw-codex-dialog .codex-grid[data-scroll=true] button{touch-action:pan-y!important}
+
+/* v800: hand-illustrated, transparent 192px neon-metal symbols; one atlas,
+   decoded before the cabinet opens. Labels remain available to assistive tech. */
+#radio-dialog[open]>header>#claw-codex-open{width:calc(var(--crane-w)*.12)!important;height:calc(var(--crane-w)*.12)!important;filter:drop-shadow(0 2px 2px #35112b) drop-shadow(0 0 3px #fe52bc88)}
+#claw-codex-dialog .codex-icon{display:block;width:100%;aspect-ratio:1;background-image:url('assets/ui/crane-codex-v800/tabs.webp');background-repeat:no-repeat;background-size:400% 300%;flex:none;filter:drop-shadow(0 1px 1px #140d2ab3);pointer-events:none}
+#claw-codex-dialog .codex-tab .codex-icon{width:100%;max-height:100%;align-self:center}
+#claw-codex-dialog .codex-tab{grid-template-columns:30% minmax(0,1fr) auto;gap:3%;padding:2% 4%}
+#claw-codex-dialog .codex-filter{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6%;padding:2%;border-radius:7px}
+#claw-codex-dialog .codex-filter .codex-icon{width:clamp(24px,7.3vw,36px);max-height:100%;flex:0 0 auto;}
+#claw-codex-dialog .codex-filter b{font-size:clamp(10px,2.7vw,14px);line-height:1;white-space:nowrap}
+#claw-codex-dialog .codex-filter[data-active=true] .codex-icon{filter:drop-shadow(0 0 4px #ff8cde88)}
+#claw-codex-dialog .codex-head .codex-book{height:96%;filter:drop-shadow(0 2px 2px #210d37) drop-shadow(0 0 3px #ff82d23f)}
+#claw-codex-dialog .codex-chest{height:100%;filter:drop-shadow(0 2px 2px #12091f)}
+
+/* v800 final art direction: one plum/violet-magenta cabinet palette.
+   Gold/cyan/green are limited to the illustrated items and currency, not UI panels. */
+#claw-codex-dialog[open]{background:radial-gradient(ellipse at 10% 6%,#b548b43b 0%,transparent 45%),radial-gradient(ellipse at 96% 78%,#8b429e38,transparent 55%),linear-gradient(150deg,#3b204c,#281b3d 52%,#21162f)!important}
+#claw-codex-dialog .codex-tab,#claw-codex-dialog .codex-filter{background:linear-gradient(168deg,#51405f,#342341 46%,#291c39);border-color:#876592;box-shadow:inset 0 1px #e7baff30,0 2px #190d25;color:#f7e7fb}
+#claw-codex-dialog .codex-tab b,#claw-codex-dialog .codex-filter b{color:#f2dcf7}
+#claw-codex-dialog .codex-tab[data-active=true],#claw-codex-dialog .codex-tab[data-active=true]:last-child,#claw-codex-dialog .codex-filter[data-active=true]{background:linear-gradient(165deg,#b33e98,#763170 43%,#4f245f);border-color:#ffb2e5;box-shadow:inset 0 1px #ffd2ec99,inset 0 0 0 1px #ff8cde55,0 0 8px #ea53c34d,0 2px #26112e;color:#fff}
+#claw-codex-dialog .codex-tab[data-active=true] b,#claw-codex-dialog .codex-filter[data-active=true] b{color:#fff4fd}
+#claw-codex-dialog .codex-content{background:radial-gradient(ellipse at 15% 8%,#b66eb21c 0%,transparent 55%),linear-gradient(160deg,#2b1c41,#38264a);border-color:#ba8cb9;box-shadow:inset 0 0 0 1px #a86da855,inset 0 0 13px #130b24ac,0 0 5px #e65acf44}
+#claw-codex-dialog .codex-card{background:radial-gradient(ellipse at 50% 30%,#65496c77,#3b2d5255 70%,#2a1d3f),linear-gradient(145deg,#534063,#322440);border-color:#886c99;box-shadow:inset 0 1px #f1d7ff20,inset 0 -2px #261932,0 1px 2px #130a2377}
+#claw-codex-dialog .codex-card[data-owned=true]{background:radial-gradient(ellipse at 50% 34%,#a15b9e77,#5d356888 58%,#3f2854),linear-gradient(#70466f,#482b5d);border-color:#f9b7e0;box-shadow:inset 0 0 0 1px #fdbce54d,0 0 4px #ef79c666}
+#claw-codex-dialog .codex-card[data-owned=true] .codex-mark{color:#ffceee}
+#claw-codex-dialog .codex-card .codex-mark,#claw-codex-dialog .codex-number,#claw-codex-dialog .codex-detail strong{color:#e0c5ed}
+#claw-codex-dialog .codex-number{background:#301d40d0}
+#claw-codex-dialog .codex-back{background:linear-gradient(#74537e,#432a59);border-color:#d3a1d1;color:#fff1fa}
+#claw-codex-dialog .codex-footer{background:linear-gradient(150deg,#f497dc25,transparent 30%),linear-gradient(#523052,#382142);border-color:#d989bd;box-shadow:inset 0 1px #ffc3e966,0 -2px #6f245c,0 0 7px #ec66c62d}
+#claw-codex-dialog .codex-meter{background:#2c1739;border-color:#a7669e}
+#claw-codex-dialog .codex-meter i{background:linear-gradient(#fff0fa,#f48acd 45%,#c741ac)}
+#claw-codex-dialog .codex-claim{background:linear-gradient(#ffb9eb,#f067be 43%,#c53891 53%,#74265b);border-color:#ffd1ee;color:#fff6fd;text-shadow:0 1px 1px #7a2358;box-shadow:0 2px #4e1841,inset 0 1px #fff5fb,0 0 7px #fba3de55}
+#claw-codex-dialog .codex-claim:disabled{background:linear-gradient(#53405f,#382742);border-color:#87648a;color:#c9b0d3;text-shadow:none}
+#claw-codex-dialog .codex-claim[data-claimed=true]{color:#f0b9df}
