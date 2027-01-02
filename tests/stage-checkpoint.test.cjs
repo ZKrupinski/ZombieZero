@@ -159,7 +159,7 @@ for(let i=1;i<=100;i++){
 assert(ranker.defs.every(d=>ranker.level(d.id)>=d.cap));
 assert(ranker.masteryProfile().total>0);
 assert.equal(JSON.stringify(a.p.debug().levels),baseLevels);assert.equal(a.p.chips(),baseChips);
-assert.equal(ranker.offer(101,0).length,3);
+const diverse=ranker.offer(101,0);assert.equal(diverse.length,3);assert.equal(new Set(diverse.map(ranker.masteryPath)).size,3);
 assert.equal(ranker.offer(102,1).length,3);
 for(const stage of [51,100,500,1000,100001,1000001]){
  const cp={...payload('endless',stage+50),extras:{growth:{...a.win.ZZEndlessGrowth.snapshot(),lastChoiceWave:stage-1,pending:null}}};

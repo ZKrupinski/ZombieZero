@@ -96,7 +96,11 @@
   const pool=defs.filter(d=>!used.has(d.id)&&level(d.id)<RANK_MAX);
   while(pool.length&&cards.length<3){
    const base=pool.filter(d=>level(d.id)<d.cap);
-   const eligible=base.length?base:pool;
+   // Never offer two cards whose mastery results are identical when
+   // other specialties are available. Old interrupted offers stay intact.
+   const present=new Set(cards.filter(d=>d.cap&&level(d.id)>=d.cap).map(d=>paths[d.id]));
+   const diverse=pool.filter(d=>!present.has(paths[d.id]));
+   const eligible=base.length?base:diverse.length?diverse:pool;
    const weights=eligible.map(d=>d.weight);
    const total=weights.reduce((a,b)=>a+b,0);
    let r=Math.max(0,Math.min(.999999,Number(random())||0))*total,idx=eligible.length-1;
@@ -190,5 +194,5 @@
   }
   hud.onclick=()=>{if(dialog)return;const panel=doc.createElement('dialog');panel.id='endless-rank-detail';add(panel,'h2',t('엔드리스 강화','ENDLESS RANKS','エンドレス強化'));const grid=add(panel,'div',undefined,'eg-detail-grid');const note=add(panel,'p',t('아이콘 선택 · 효과 확인','Tap an icon for details','アイコンで詳細確認'));for(const d of earned){const b=add(grid,'button');b.type='button';b.setAttribute('aria-label',name(d)+' Lv. '+level(d.id));art(b,d);add(b,'b',rankLabel(level(d.id)));b.onclick=()=>{const m=masterRank(d.id);note.textContent=name(d)+' · '+d.effect[langIndex()]+' '+(d.minus?'−':'+')+Number((baseRank(d.id)*d.amount).toFixed(2))+d.suffix+(m?' / '+t('모든 피해','All damage','全ダメージ')+' +'+m*GLOBAL_MASTERY+'% · '+pathNames[paths[d.id]][langIndex()]+' +'+m*SPECIAL_MASTERY+'%':'');};}const close=add(panel,'button',t('닫기','CLOSE','閉じる'),'eg-reload');close.onclick=()=>panel.close();panel.addEventListener('close',()=>{dialog=null;panel.remove();onToggle?.()});(doc.fullscreenElement||doc.body).appendChild(panel);try{panel.showModal();dialog=panel;onToggle?.()}catch{panel.remove()}};
  }
- root.ZZEndlessGrowth=Object.freeze({version:3,updateHud,defs,reset,level,baseRank,masterRank,masteryProfile,masteryMultiplier,bonus,snapshot,restore,offer,choose,showChoice,pendingFor:wave=>pending?.wave===wave,isOpen:()=>!!dialog});
+ root.ZZEndlessGrowth=Object.freeze({version:3,updateHud,defs,reset,level,baseRank,masterRank,masteryPath:id=>paths[id],masteryProfile,masteryMultiplier,bonus,snapshot,restore,offer,choose,showChoice,pendingFor:wave=>pending?.wave===wave,isOpen:()=>!!dialog});
 })(window,document);

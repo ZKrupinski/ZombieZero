@@ -122,6 +122,7 @@ with sync_playwright() as pw:
                 panel.wait_for(state='visible',timeout=30000)
                 assert panel.locator('.eg-card').count()==3 and 'MAX' not in panel.inner_text()
                 assert panel.inner_text().count('모든 피해')==3
+                assert len(set(panel.locator('.eg-card small').all_inner_texts()))==3
                 if stage==12:page.screenshot(path=str(OUT/'ko-stage12-infinite-mastery.png'))
                 chosen=panel.locator('.eg-card').first.get_attribute('data-perk')
                 before=page.evaluate("ZZEndlessGrowth.masteryMultiplier('other')")
