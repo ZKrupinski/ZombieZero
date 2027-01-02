@@ -90,6 +90,16 @@ const kick=percussionAt(6),snare=percussionAt(4),offKick=percussionAt(10),bossKi
 assert(kick.kickAge<.025&&kick.kickPulse>.6&&kick.bassPulse>.5,kick);
 assert(snare.snareAge<.025&&snare.snarePulse>.55&&snare.kickPulse<.12,snare);
 assert(bossKick.kickPulse>offKick.kickPulse+.35,[bossKick,offKick]);
+// At the close 6→8 / boss 8→10 attack pairs, the outgoing wave
+// remains in the actual draw list at its expanded size.
+for(const [sub,boss] of [[8,false],[10,true]]){
+ const f=percussionAt(sub,boss);
+ assert.equal(f.priorKickIndex,sub-2);
+ assert(f.priorKickAge>.19&&f.priorKickAge<.25);
+ draws=[];api.floor(g,450,710);
+ const radial=draws.filter(a=>a.length===9&&a[2]===256&&a[3]===128);
+ assert(radial.some(a=>a[7]>240)&&radial.some(a=>a[7]<220),'new and previous expanding rims coexist');
+}
 api.setBossBeat(false);
 for(const perfTier of [0,1,2]){
  sample(1000,32,{perfTier,balls:1,enemies:24});

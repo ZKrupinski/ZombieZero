@@ -35,7 +35,7 @@
  let energy=0,lastClock=NaN,lastTier=0,lastLive=false,live=false;
  let phase=0,whole=0,eighth=0,sixteenth=0,measure=0,stage=0,palette=0,accent=1,pattern=0,subdivision=4;
  let beatPulse=0,accentPulse=0,fastPulse=0,peakLayer=0,perf=0,dense=false,lightBudget=0,particleBudget=0;
- let kickPulse=0,bassPulse=0,snarePulse=0,kickAge=0,bassAge=0,snareAge=0,kickIndex=0,bossBeat=false,eqSpan=0;
+ let kickPulse=0,bassPulse=0,snarePulse=0,kickAge=0,bassAge=0,snareAge=0,kickIndex=0,priorKickAge=Infinity,priorKickIndex=0,bossBeat=false,eqSpan=0;
  let bassStrength=0,trebleStrength=0;
  let renderedStamps=0,actorStamps=0,sparkStamps=0,pickupStamps=0;
  const FRAME={active:false,energy:0,level:0,phase:0,source:'idle',quarter:0,eighth:0,sixteenth:0,stamps:0,actors:0,sparks:0,budget:0};
@@ -302,6 +302,12 @@
   const ka=drumAge(phase,bossBeat?bossKicks:normalKicks);
   kickAge=ka*step;bassAge=fract(phase/2)*2*step;snareAge=drumAge(phase,snares)*step;
   kickIndex=Math.floor(phase-ka+1e-5);
+  // Adjacent syncopated kicks are 2 sixteenths apart. Retain exactly
+  // one preceding wave to finish its existing decay across the onset.
+  const note=((kickIndex%16)+16)%16,kicks=bossBeat?bossKicks:normalKicks;
+  let gap=16;
+  for(const k of kicks){const d=(note-k+16)%16;if(d>0&&d<gap)gap=d;}
+  priorKickIndex=kickIndex-gap;priorKickAge=kickAge+gap*step;
   bassStrength=eqSource==='spectrum'?clamp((eqValues[0]+eqValues[1]+eqValues[2])/3):.52;
   trebleStrength=eqSource==='spectrum'?clamp((eqValues[7]+eqValues[8]+eqValues[9])/3):.42;
   kickPulse=beatEnvelope(kickAge,.018,.115)*(.73+.27*bassStrength);
@@ -365,6 +371,22 @@
  function paintPattern(g,W,H,id,a){
   if(a<.012)return;
   const [ox,oy,scale]=origins[id],age=kickAge;
+  // Old ring continues expanding with the same center, scale, angle
+  // and envelope instead of collapsing when an adjacent kick arrives.
+  // This costs at most one extra stamp per active phrase; the echo
+  // continues only when the detail budget permits it.
+  if(priorKickAge<.43){
+   const old=clamp(priorKickAge/.43),oldTravel=1-Math.pow(1-old,1.6);
+   const prevX=W*ox+Math.sin(priorKickIndex*.53)*W*.065;
+   const prevY=H*oy+Math.cos(priorKickIndex*.39)*H*.035;
+   const prevR=(118+W*.95*oldTravel)*scale;
+   const oldHit=a*Math.pow(1-old,.70)*(.87+.40*bassStrength);
+   field(g,palette,0,prevX,prevY,prevR,prevR*.91,oldHit,(priorKickIndex%32)*.08);
+   if(peakLayer>=3&&perf===0&&!dense&&priorKickAge<.405){
+    const echo=clamp((priorKickAge-.045)/.36),z=(64+W*.79*(1-Math.pow(1-echo,1.5)))*scale;
+    field(g,accent,0,prevX,prevY,z,z*.94,a*.85*Math.pow(1-echo,.9),-(priorKickIndex%16)*.13);
+   }
+  }
   // Every actual kick has an expanding circular shock front (including
   // syncopation), rapid initial growth then a slower decay. It never
   // sweeps a long curtain across the field.
@@ -511,6 +533,6 @@
   }
   FRAME.sparks=sparkStamps;finish(g);
  }
- function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
+ function snapshot(){return {...FRAME,atlasReady:ready,palette:colors[palette],accent:colors[accent],pattern,patternName:PATTERN_NAMES[pattern],patternBlend,patternCount:PATTERN_NAMES.length,eqSource,eqReads,eqStamps,eqBands:[...eqValues],eqSpan,kickPulse,bassPulse,snarePulse,kickAge,bassAge,snareAge,kickIndex,priorKickAge,priorKickIndex,bassStrength,trebleStrength,subdivision,beatPulse,accentPulse,fastPulse,maxActorStamps:lightBudget+9,maxSparks:particleBudget};}
  window.ZZComboRhythm=Object.freeze({prewarm,bindMusicBus,schedule,setBossBeat,resetBeat,beginFrame,floor,ground,ball,pickup,foreground,surface,isActive:()=>FRAME.active,snapshot});
 })();
